@@ -1,6 +1,7 @@
 import {isContinuedStockForest,isContinuedStockRooftop,isContinuedStockWaterfall,isContinuedStockUchiha,isContinuedStockHotSprings,isContinuedStockFiveKage,isContinuedStockMadara,resumeConfirmedForestChoice} from "./stock-arcade-continue-host.mjs";
 // SINGLE ACRADE resets the mission, shows #450, and only then constructs P1's selector.
 // The mission itself is initialized by P1's assist-F13 callback, never by a menu tap.
+import {isStockArcadeOppositeWinnerSecondStage} from "./stock-arcade-winner-flow.mjs";
 import {createHomeArcadeWinner} from "./stock-home-arcade-winner.mjs";
 import {createHomeArcadeContinue} from "./stock-home-arcade-continue.mjs";
 import {createStockArcadeFinalResult,mountStockArcadeFinalResult} from "./stock-arcade-final-result.mjs";
@@ -40,7 +41,15 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
       },onPhase(p,m){phase=p;mission=m;if(p==="next-loading")loaded=null;}});
     let selectedAudio=selectionAudio,laneLoading=loading,repeatBattle=null,nextAudio=null;
     function openForest(args,host){
-      const {resources}=args,receipts=args.receipts??args.loadingReceipts,rooftop=resources.mission.index===2,waterfall=resources.mission.index===3,uchiha=resources.mission.index===4,hotSprings=resources.mission.index===5,fiveKage=resources.mission.index===6,madara=resources.mission.index===7,stageName=madara?"最终森林第八关":fiveKage?"水影村第七关":hotSprings?"温泉第六关":uchiha?"宇智波村第五关":waterfall?"瀑布第四关":rooftop?"楼顶第三关":"森林第二关";
+      const {resources}=args,receipts=args.receipts??args.loadingReceipts;
+      if(isStockArcadeOppositeWinnerSecondStage(resources.mission)){
+        if(resources.mission.p2.fighter!=="renji")return false;
+        return host.open({...args,loadingReceipts:receipts,life:loadStockFighterLife(()=>globalThis.localStorage),audioContext:post.audioContext,
+          onBuilt(){args.onBuilt();phase="bleach-second-intro";loaded=Object.freeze({jobs:receipts.length,spawn:[resources.map.stage.p1pos,resources.map.stage.p2pos],floorCount:resources.map.stage.floors.length,hpRate:resources.mission.hpRate,enemyAttackRate:resources.mission.attackRate});notice("现世第二关：鸣人与恋次登场。");},
+          onArcadeStageBuilt(fn){releaseBattle=fn;},onArcadeResult,onArcadeRoundOpen(active){phase=active?"bleach-second-active":"bleach-second-round-boundary";if(active)notice("现世第二关：普通移动与攻击有限接入。");else boundary("本关已真实登场，实战尚未接入；对手未重抽。");},
+          onArcadeCombatBoundary(reason){phase="bleach-second-combat-boundary";boundary("现世第二关：当前源动作尚未接入（"+reason+"），对手未重抽。");}});
+      }
+      const rooftop=resources.mission.index===2,waterfall=resources.mission.index===3,uchiha=resources.mission.index===4,hotSprings=resources.mission.index===5,fiveKage=resources.mission.index===6,madara=resources.mission.index===7,stageName=madara?"最终森林第八关":fiveKage?"水影村第七关":hotSprings?"温泉第六关":uchiha?"宇智波村第五关":waterfall?"瀑布第四关":rooftop?"楼顶第三关":"森林第二关";
       return host.open({...args,loadingReceipts:receipts,life:loadStockFighterLife(()=>globalThis.localStorage),audioContext:post.audioContext,
           onBuilt(){args.onBuilt();phase=madara?"eighth-stage-intro":fiveKage?"seventh-stage-intro":hotSprings?"sixth-stage-intro":uchiha?"fifth-stage-intro":waterfall?"fourth-stage-intro":rooftop?"third-stage-intro":"second-stage-intro";loaded=Object.freeze({jobs:receipts.length,spawn:[resources.map.stage.p1pos,resources.map.stage.p2pos],floorCount:resources.map.stage.floors.length,hpRate:mission.hpRate,enemyAttackRate:mission.attackRate});
             notice(stageName+"："+loading.catalog.fighterModel[mission.p2.fighter].name+"登场。");},

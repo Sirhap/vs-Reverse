@@ -1,3 +1,4 @@
+import {isStockArcadeOppositeWinnerSecondStage} from "./stock-arcade-winner-flow.mjs";
 import {loadOriginalStockLightMagicHit} from "./original-stock-light-magic-hit.mjs";
 import {loadOriginalNarutoOneTailAirJ,loadOriginalNarutoOneTailAirU} from "./original-naruto-one-tail-air.mjs";
 import {loadOriginalStockNarutoReplacement} from "./original-stock-naruto-replacement.mjs";
@@ -54,7 +55,7 @@ import {loadOriginalNarutoGroundU} from "./original-naruto-ground-u.mjs";
 import {loadOriginalStockGroundJumpFx} from "./original-stock-ground-jump-fx.mjs";
 import {loadOriginalStockGuardBreakEffects} from "./original-stock-guard-break-effects.mjs";
 import {loadOriginalStockLightMagicGuard} from "./original-stock-light-magic-guard.mjs";
-import {isStockArcadeBleachFirstStage,isStockArcadeNarutoFirstStage} from "./stock-arcade-mission.mjs";
+import {readStockArcadeBleachStage,isStockArcadeBleachFirstStage,isStockArcadeNarutoFirstStage} from "./stock-arcade-mission.mjs";
 import {loadOriginalStockIchigoThrow2} from "./original-stock-ichigo-throw2.mjs";
 import {loadOriginalStockIchigoThrow} from "./original-stock-ichigo-throw.mjs";
 // Fresh resource packs for the already supported fixed 2P fighter slots.
@@ -107,10 +108,11 @@ async function loadOptionalIchigoGuard(signal) {
 
 export async function loadOriginalMode21FighterPacks({id,seat,mode,signal,ichigoGuard=false,ichigoGroundU=false,ichigoGroundUContact=false,ichigoThrow=false,narutoZhao3=false,mission=null,trainingNarutoThrow1=false} = {}) {
   if(mode===22&&id==="sasuke"&&seat===1){const candidate=await loadOriginalMode22SasukePlayerEntry({id,seat,mode,signal});return candidate?Object.freeze({candidate}):null;}
-  if (!((id === "ichigo" && seat === 1) || (id === "naruto" && (seat === 2 || seat===1&&isStockArcadeBleachFirstStage(mission)))) || signal?.aborted) return null;
+  const arcadeNaruto=isStockArcadeBleachFirstStage(mission)||isStockArcadeOppositeWinnerSecondStage(mission)&&!!readStockArcadeBleachStage(mission);
+  if (!((id === "ichigo" && seat === 1) || (id === "naruto" && (seat === 2 || seat===1&&arcadeNaruto))) || signal?.aborted) return null;
   // Await all results before disposal so that a late successful neighboring
   // request cannot leak bitmaps after a cancellation or a failed admission.
-  const magicGuardNeeded=id==="naruto"&&seat===1&&isStockArcadeBleachFirstStage(mission);
+  const magicGuardNeeded=id==="naruto"&&seat===1&&arcadeNaruto;
   const airUFloorPromise=magicGuardNeeded?loadOriginalNarutoAirUFloor({signal}):null;
   const airUPromise=magicGuardNeeded?loadOriginalNarutoAirU({signal}):null;
   const transformPromise=magicGuardNeeded?loadOriginalNarutoWankai({signal}):null;

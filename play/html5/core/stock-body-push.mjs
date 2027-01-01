@@ -100,7 +100,7 @@ export function resolveStockBleachFirstBodyPush(a,b,options,entry){
     if(!isOriginalArcadeSecondFighter(entry,b?.fighterId)||b.actorSymbol!==({uryuu:387,chad:541,ichigo_zero:270})[entry.id]||b.heavy!==({uryuu:2,chad:5,ichigo_zero:3})[entry.id])return null;
     const form={...a,fighterId:a.actorSymbol===1858?"naruto_sw":"naruto_yw"};return push(form,b,options,form,b);
   }
-  if(!isOriginalArcadeSecondFighter(entry,b?.fighterId)||a?.fighterId!=="naruto"||a.actorSymbol!==737||a.heavy!==3||b.actorSymbol!==({uryuu:387,chad:541,ichigo_zero:270})[entry.id]||b.heavy!==({uryuu:2,chad:5,ichigo_zero:3})[entry.id])return null;
+  if(!isOriginalArcadeSecondFighter(entry,b?.fighterId)||a?.fighterId!=="naruto"||a.actorSymbol!==737||a.heavy!==3||b.actorSymbol!==({renji:696,uryuu:387,chad:541,ichigo_zero:270})[entry.id]||b.heavy!==({renji:3,uryuu:2,chad:5,ichigo_zero:3})[entry.id])return null;
   return push(a,b,options,b);
 }
 import {ownsNarutoWankai} from "./stock-arcade-naruto-wankai-clock.mjs";

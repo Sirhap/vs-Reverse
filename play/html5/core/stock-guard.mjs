@@ -309,6 +309,13 @@ export function stockHitWallRecoil(attacker,victim,hitVO,speedPlusDefault=.5){
     x:Math.max(-20,Math.min(20,-hitVO.hitx*attacker.facing*1.4)),y:0,dampingX:.3*speedPlusDefault*6,
   }):null;
 }
+// Shared source doDefenseHit: subtract the initial chip before stamina and
+// the break's second HP debit. Callers own the live geometry and lethal path.
+export function stockLightGuardLoss(power,hp,energy){
+ if(![power,hp,energy].every(Number.isFinite)||power<=0||hp<=0||energy<0)return null;
+ const chip=power*.05,energyCost=Math.min(Math.trunc(power/5),50),breakGuard=energy<energyCost,extraChip=breakGuard?power*.1:0;
+ return Object.freeze({chip,energyCost,breakGuard,extraChip,hpAfter:Math.max(0,hp-chip-extraChip),energyAfter:Math.max(0,energy-energyCost)});
+}
 // A guarded pose with unready/rear defense still takes the existing normal hit path.
 export function resolveStockGuardContact({ animationTick, attacker, victim, speedPlusDefault = 0.5, allowZeroHpBreak = false, allowNarutoJ1FatalChip = false } = {}) {
   if (animationTick !== true || !attacker || !victim) return null;
@@ -358,9 +365,7 @@ export function resolveStockGuardContact({ animationTick, attacker, victim, spee
     }
     return Object.freeze({ ...base, kind: "unblocked", reason: "lethal-chip", chip });
   }
-  const energyCost = Math.min(Math.trunc(attack.power / 5), 50);
-  const breakGuard = victim.energy < energyCost;
-  const extraChip = breakGuard ? attack.power / 10 : 0;
+  const {energyCost,breakGuard,extraChip}=stockLightGuardLoss(attack.power,victim.hp,victim.energy);
   // Unlike the ordinary chip above, doBreakDefense only clamps HP; it does not dispatch DIE.
   if (victim.hp <= chip + extraChip && (narutoGuard || !allowZeroHpBreak || victim[guardLife] === undefined)) return null;
   const contact = Object.freeze({

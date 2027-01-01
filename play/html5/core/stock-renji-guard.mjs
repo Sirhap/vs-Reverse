@@ -1,3 +1,5 @@
+import {isStockArcadeOppositeWinnerSecondStage} from "./stock-arcade-winner-flow.mjs";
+import {ownsBleachArcadeTarget} from "./stock-arcade-bleach-naruto-strike.mjs";
 // #696 first-form defenseType=0: a light blade is #603/snd_fykan,
 // not Naruto's fist guard #571. The #696 guard poses already live in reactions.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
@@ -39,7 +41,9 @@ export function prepareRenjiGuardRoofDrop(p,a,input,c,fixed){
  return {...createStockWalk("renji",a),actionState:a.actionState};
 }
 export function stepRenjiGuard(p,a,input,c,fixed){
- if(c.mode!==40||!authentic(p,a))return null;
+ const source=c.mode===20&&isStockArcadeOppositeWinnerSecondStage(c.arcadeMission)&&c.arcadeMission.p2.fighter==="renji"&&
+  c.resources?.p2?.stageTwo?.renjiGuard===p&&ownsBleachArcadeTarget(a,{mission:c.arcadeMission,entry:c.resources.p2.stageTwo,resources:c.resources,receipts:c.receipts});
+ if(c.mode!==40&&!source||!authentic(p,a))return null;
  const active=isRenjiGuardLive(a);
  if(!active&&!(c.actionEnabled!==false&&a.active==="move"&&!a.move?.jumpState&&["idle","walk"].includes(a.pose)&&input.down&&!input.up&&!input.skill&&!input.super&&!input.attack&&!input.jump&&!input.assist&&!input.dash))return null;
  const base=advanceStockWalkPosition(fixed),seed=active?base:{...base,...createStockGuard(base,{profile:RENJI_GUARD_PROFILE}),justDefenseFrames:a.justDefenseFrames??0};

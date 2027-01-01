@@ -1,3 +1,5 @@
+import {isRenjiGuardLive,stepRenjiGuard} from "./stock-renji-guard.mjs";
+import {stockGuardRearHit,stockLightGuardLoss,applyStockGuardContact,STOCK_NARUTO_LIGHT_GUARD_FX} from "./stock-guard.mjs";
 import {readOneTailNativeAirJ,readOneTailNativeAirU} from "./stock-arcade-naruto-one-tail-native-air.mjs";
 import {ownsArcadeOneTailKon} from "./stock-arcade-one-tail-kon.mjs";
 import {readStockKonAttackRect} from "./stock-kon-assist-contact.mjs";
@@ -29,11 +31,13 @@ import {claimArcadeChadAirContact,readArcadeNarutoPlayerJ,readArcadeNarutoPlayer
 import {createStockJump,pollStockJump,stepStockJumpAnimation,stepStockJumpPhysics,STOCK_JUMP_PROFILES} from "./stock-jump.mjs";
 import {stepStockWalk,advanceStockWalkPosition} from "./stock-walk.mjs";
 import {resolveStagePosition} from "./xianshi-stage.mjs";
+import {isStockArcadeOppositeWinnerSecondStage} from "./stock-arcade-winner-flow.mjs";
+import {enterRenjiFirstJ,stepRenjiFirstJ} from "./stock-renji-first-j.mjs";
 import {enterChadFirstJ,stepChadFirstJ} from "./stock-chad-first-j.mjs";
 import {enterIchigoZeroFirstJ,stepIchigoZeroFirstJ} from "./stock-ichigo-zero-first-j.mjs";
 import {enterUryuuFirstJ,stepUryuuFirstJ,spawnUryuuFirstArrow,stepUryuuFirstArrow,isOwnedUryuuFirstArrow} from "./stock-uryuu-first-j.mjs";
 import {stockSecondJIntersection} from "./stock-second-j.mjs";
-const f=Object.freeze,actors=f({uryuu:f({symbol:387,hurt:985,heavy:2,energy:150,enter:enterUryuuFirstJ,step:stepUryuuFirstJ}),chad:f({symbol:541,hurt:859,heavy:5,energy:100,enter:enterChadFirstJ,step:stepChadFirstJ}),ichigo_zero:f({symbol:270,hurt:604,heavy:3,energy:100,enter:enterIchigoZeroFirstJ,step:stepIchigoZeroFirstJ})});
+const f=Object.freeze,actors=f({renji:f({symbol:696,hurt:1035,heavy:3,energy:100,enter:enterRenjiFirstJ,step:stepRenjiFirstJ}),uryuu:f({symbol:387,hurt:985,heavy:2,energy:150,enter:enterUryuuFirstJ,step:stepUryuuFirstJ}),chad:f({symbol:541,hurt:859,heavy:5,energy:100,enter:enterChadFirstJ,step:stepChadFirstJ}),ichigo_zero:f({symbol:270,hurt:604,heavy:3,energy:100,enter:enterIchigoZeroFirstJ,step:stepIchigoZeroFirstJ})});
 const nativeJumpOwners=new WeakMap(),fallOwners=new WeakMap(),lockedHits=new WeakMap(),terminal=new WeakMap(),targetOwners=new WeakMap();
 export const isArcadeBleachJ4Fall=(a,mission)=>fallOwners.get(a)===mission&&a.active==="j4-fall"&&a.j4Jump?.fighter===a.id&&a.j4Jump.frame===a.frame;
 export const isArcadeBleachNativeJump=(a,mission)=>nativeJumpOwners.get(a)===mission&&a.active==="native-jump"&&a.nativeJump?.fighter===a.id&&a.nativeJump.frame===a.frame;
@@ -47,7 +51,8 @@ export function claimBleachNarutoLockedHit(hit,death,attacker,victim){
 const toRect=b=>b?{left:b.x,top:b.y,right:b.x+b.width,bottom:b.y+b.height}:null;
 export function createArcadeBleachNarutoStrike({resources,receipts}={}){
  const mission=resources?.mission,entry=resources?.p2?.stageTwo,stage=resources?.map?.stage,profile=actors[entry?.id];
- if(!profile||!isStockArcadeBleachFirstStage(mission)||!isOriginalArcadeSecondFighter(entry,mission.p2.fighter)||!ownsStockBattleLoadingReceipts(resources,receipts)||resources.map.scene!=="jianchang")return null;
+ const second=isStockArcadeOppositeWinnerSecondStage(mission)&&mission.p2.fighter==="renji";
+ if(!profile||!(isStockArcadeBleachFirstStage(mission)||second)||!isOriginalArcadeSecondFighter(entry,mission.p2.fighter)||!ownsStockBattleLoadingReceipts(resources,receipts)||resources.map.scene!==(second?"xianshi":"jianchang"))return null;
  const targets=new WeakSet(),hits=new WeakMap(),spent=new WeakSet();
  const live=()=>ownsStockBattleLoadingReceipts(resources,receipts)&&isOriginalArcadeSecondFighter(entry);
  const own=a=>{const v=f(a);targets.add(v);targetOwners.set(v,{mission,entry,resources,receipts,body:()=>body(v)});if(v.active==="j4-fall")fallOwners.set(v,mission);if(v.active==="native-jump")nativeJumpOwners.set(v,mission);return v;};
@@ -55,11 +60,11 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
  const floor=a=>a.y===stage.playerBottom&&!a.inAir&&a.x>stage.left&&a.x<stage.right;
  function beginTarget({x,y,facing,hp=1000}={}){
   if(!live()||![x,y,hp].every(Number.isFinite)||hp<=0||![1,-1].includes(facing)||!floor({x,y}))return null;
-  return own({id:entry.id,slot:"p2",actorSymbol:profile.symbol,heavy:profile.heavy,x,y,facing,hp,hpMax:hp,energy:profile.energy,energyMax:profile.energy,fzqi:100,qi:0,attackRate:1,actionState:0,frame:1,child:2,pose:"idle",active:"move",idleFacingTicks:0,alive:true,isAlive:true,isFighter:true,inAir:false,grounded:true,isTouchBottom:true,isTouchSide:false,cachedBodyFrame:1,hitGap:0,canBeHit:true,isAllowBeHit:true,vecX:0,vecY:0});
+  return own({id:entry.id,slot:"p2",actorSymbol:profile.symbol,heavy:profile.heavy,x,y,facing,hp,hpMax:hp,energy:profile.energy,energyMax:profile.energy,fzqi:100,qi:0,attackRate:mission.attackRate,actionState:0,frame:1,child:2,pose:"idle",active:"move",idleFacingTicks:0,alive:true,isAlive:true,isFighter:true,inAir:false,grounded:true,isTouchBottom:true,isTouchSide:false,cachedBodyFrame:1,hitGap:0,canBeHit:true,isAllowBeHit:true,vecX:0,vecY:0});
  }
  function body(a){
   if(!valid(a)||a.cachedBodyFrame!==a.frame)return null;
-  return toRect(a.pose==="hurt"||["down-j-fly","zhao3-fly","throw2-fly","bisha-fly","upper-bisha-fly","air-u-heavy-down"].includes(a.active)?entry.reactions.bodyArea(a.frame,a.x,a.y,a.facing):a.active==="native-air-j"?entry.arcadeChadAir.bodyArea(a.frame,a.x,a.y,a.facing):a.pose==="j1"?entry.firstJ.bodyArea(a.frame,a.x,a.y,a.facing):a.pose==="dash"?entry.dash.body(a):entry.body(a));
+  return toRect(a.pose==="hurt"||second&&isRenjiGuardLive(a)||["down-j-fly","zhao3-fly","throw2-fly","bisha-fly","upper-bisha-fly","air-u-heavy-down"].includes(a.active)?entry.reactions.bodyArea(a.frame,a.x,a.y,a.facing):a.active==="native-air-j"?entry.arcadeChadAir.bodyArea(a.frame,a.x,a.y,a.facing):a.pose==="j1"?entry.firstJ.bodyArea(a.frame,a.x,a.y,a.facing):a.pose==="dash"?entry.dash.body(a):entry.body(a));
  }
  function sampleKon(kon,target){
   if(!ownsArcadeOneTailKon(kon,resources,receipts)||!kon.hitActive||!valid(target)||!target.alive||!target.canBeHit||target.hitGap!==0||!floor(target)||target.isTouchSide||!["idle","walk","hurt","j1"].includes(target.pose))return null;
@@ -73,7 +78,7 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
   // Native one-tail J4 k3 keeps the signed victim airborne and hittable during its fall.
   const oneUTarget=!!(target?.inAir&&isArcadeBleachJ4Fall(target,mission)&&target.lastHurtId==="k3"&&attacker?.inAir&&attacker.active==="naruto-yw-air-u");
   if(!valid(target)||!animation||!opposingPair||earlierContact||simultaneous||target.isTouchSide||attacker?.isTouchSide||
-    target.alive!==true||target.canBeHit!==true||target.hitGap!==0||!["idle","walk","hurt","j1","dash"].includes(target.pose)&&!oneUTarget||!(target.hp>0)||spent.has(attacker))return null;
+    target.alive!==true||target.canBeHit!==true||target.hitGap!==0||!["idle","walk","hurt","j1","dash"].includes(target.pose)&&!(second&&isRenjiGuardLive(target))&&!oneUTarget||!(target.hp>0)||spent.has(attacker))return null;
   if(attacker.active==="naruto-down-bisha"&&isArcadeNarutoPlayer(attacker,mission)){
    const r=sampleNarutoDownBishaBody(attacker.bishaState,body(target));if(!r)return null;const vo=r.vo,hit=f({attacker:"naruto",target:entry.id,frame:attacker.frame,hitVO:vo,power:vo.power,hpBefore:target.hp,hpAfter:Math.max(0,target.hp-vo.power),hitRect:r.rect,pushX:vo.hitx*attacker.facing,hurtTime:vo.hurtTime});
    hits.set(hit,{attacker,target});if(hit.hpAfter===0)terminal.set(hit,{mission,entry,resources,receipts,attacker,victim:target});return hit;
@@ -127,6 +132,23 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
   const vo=pack.hitVO,hit=f({attacker:"naruto",target:entry.id,frame:isDown?445:408,hitVO:vo,power:vo.power,hpBefore:0,hpAfter:0,hitRect:r.contact,pushX:vo.hitx*shot.facing,hurtTime:vo.hurtTime,detached:true});
   lockedHits.set(hit,{death,attacker,victim:target});return {hit,shot:r.updated};
  }
+ function beginGuardContact(hit,target){
+  const a=hits.get(hit)?.attacker;
+  if(!second||!valid(target)||hits.get(hit)?.target!==target||!a||spent.has(a)||!isRenjiGuardLive(target)||
+    hit.hitVO.id!=="k1"||hit.hitVO.hitType!==2||a.actorSymbol!==737||!target.defenseActive||stockGuardRearHit(target,a))return null;
+  const loss=stockLightGuardLoss(hit.power,target.hp,target.energy);
+  if(!loss||target.hp<=loss.chip+loss.extraChip)return f({boundary:"r2-guard-lethal"});
+  const {breakGuard,...damage}=loss,vectorX=(breakGuard?Math.max(5,Math.min(10,hit.hitVO.hitx)):hit.hitVO.hitx)*a.facing,rect=hit.hitRect;
+  const row=f({...damage,kind:breakGuard?"break":"block",attacker:"p1",target:"p2",frame:hit.frame,hitVO:hit.hitVO,hitType:2,
+   hpBefore:target.hp,energyBefore:target.energy,hitGap:4,holdAnimation:breakGuard?42:5,vectorX,dampingX:breakGuard?.1:1,
+   victimQiGain:Math.min(20,hit.power*.08),hitCenter:f({x:rect.x+rect.width/2,y:rect.y+rect.height/2}),effectFacing:a.facing,
+   guardFx:STOCK_NARUTO_LIGHT_GUARD_FX,breakFx:breakGuard?f({symbolId:679,soundId:6,facing:target.facing}):null});
+  const n=breakGuard?{...target,hp:row.hpAfter,energy:row.energyAfter,energyCooldown:24,energyOverLoad:false,qi:Math.min(300,target.qi+row.victimQiGain),active:"hurt",pose:"hurt",actionState:21,actionLabel:"被打",
+   frame:profile.hurt,child:0,age:0,hurtHold:42,hitGap:4,canBeHit:false,cachedBodyFrame:null,vecX:vectorX,vecY:0,
+   guardProfile:null,renjiGuard:null,isDefensing:false,defenseActive:false,defending:false,defenseHiting:false,defenseHold:0}:applyStockGuardContact(target,row);
+  if(!n)return f({boundary:"r2-guard-source"});
+  hits.delete(hit);spent.add(a);return f({actor:own({...n,isAllowBeHit:false}),row});
+ }
  function beginHurt(hit,target){const n=beginHurtRaw(hit,target);return n&&hit.power!==hit.hitVO.power&&n.hp!==hit.hpAfter?own({...n,hp:hit.hpAfter}):n;}
  function beginHurtRaw(hit,target){
   const authority=hits.get(hit);if(!valid(target)||authority?.target!==target||spent.has(authority.attacker)||!(hit.hpAfter>0))return null;
@@ -155,7 +177,7 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
   if(authority.attacker.active==="naruto-yw-down-j"){const a=startArcadeNarutoOneTailDownJFly(target,hit);return a?own(a):null;}
   if(hit.hitVO.id==="kj1"){const a=startArcadeNarutoDownJFly(target,hit);return a?own(a):null;}
   const airJ=hit.hitVO.id==="tk",upperFloorImpact=hit.hitVO.id==="sbs",positiveGround=airJ||fourAirU||upperFloorImpact||hit.hitVO.id==="cbs3"||hit.hitVO.id==="cbs4",catchHeld=["sh1","sh2"].includes(hit.hitVO.id)||authority.attacker.active==="naruto-yw-up-j"&&hit.hitVO.id==="kj2";
-  return own({...target,lastHurtId:hit.hitVO.id,candidateJ:null,hp:hit.hpAfter,frame:profile.hurt,child:0,active:"hurt",pose:"hurt",actionState:21,actionLabel:"被打",age:0,catchHeld,hitGap:4,canBeHit:false,isAllowBeHit:false,cachedBodyFrame:null,vecX:hit.pushX,vecY:hit.hitVO.hity<0?hit.hitVO.hity-(["naruto-sw-wu","naruto-yw-up-u"].includes(authority.attacker.active)&&target.inAir?3:6):positiveGround?hit.hitVO.hity:0,airJGroundImpact:airJ||fourAirU||hit.hitVO.id==="cbs3"||hit.hitVO.id==="cbs4",upperFloorImpact,
+  return own({...target,...(second&&isRenjiGuardLive(target)?{guardProfile:null,renjiGuard:null,defenseActive:false,isDefensing:false,defenseHiting:false,defending:false,defenseHold:0}:{}),lastHurtId:hit.hitVO.id,candidateJ:null,hp:hit.hpAfter,frame:profile.hurt,child:0,active:"hurt",pose:"hurt",actionState:21,actionLabel:"被打",age:0,catchHeld,hitGap:4,canBeHit:false,isAllowBeHit:false,cachedBodyFrame:null,vecX:hit.pushX,vecY:hit.hitVO.hity<0?hit.hitVO.hity-(["naruto-sw-wu","naruto-yw-up-u"].includes(authority.attacker.active)&&target.inAir?3:6):positiveGround?hit.hitVO.hity:0,airJGroundImpact:airJ||fourAirU||hit.hitVO.id==="cbs3"||hit.hitVO.id==="cbs4",upperFloorImpact,
    ...(hit.hitVO.hity<0?{j4Launch:true,zhao3FirstLaunch:hit.hitVO.id==="zh3",isApplyG:true,dampingX:.1,dampingY:.5,vec2X:0,vec2Y:0,damping2X:0,damping2Y:0,gravity:4}:positiveGround?{j4Launch:false,zhao3FirstLaunch:false,isApplyG:true,dampingX:.1,dampingY:.5,vec2X:target.vec2X??0,vec2Y:target.vec2Y??0,damping2X:target.damping2X??0,damping2Y:target.damping2Y??0,gravity:hit.airborneVictim?target.gravity??4:4}:{}),hurtHold:Math.max(4,Math.round(hit.hurtTime/1000*30)+3)});
  }
  function stepHurt(a,{animation=false,worldRan=true,camera,tick,speedPlus=.5}={}){
@@ -204,7 +226,7 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
   return own({...a,...s,active:"native-air-j",pose:"attack",nativeJump:null,chadAir:s,chadAirSpent:true,grounded:!s.inAir,child:s.childTick,cachedBodyFrame:animation?s.frame:a.cachedBodyFrame,qi:Math.min(300,a.qi+s.qiDelta),move:null});
  }
  function chadAirContact(a,hit){return valid(a)&&a.active==="native-air-j"&&!a.nativeAirHit&&claimArcadeChadAirContact(hit,a,mission,entry)?own({...a,nativeAirHit:true,qi:Math.min(300,a.qi+70*.17)}):null;}
- function advance(a,target,command,{animation=false,camera,actionEnabled=true,tick,speedPlus=.5}={}){
+ function advance(a,target,command,{animation=false,camera,actionEnabled=true,tick,speedPlus=.5,...ctx}={}){
   if(!valid(a))return null;
   if(a.active==="air-u-heavy-down"){
    const events=[],next=advanceArcadeNarutoAirUHeavy(a,{animation,speedPlus,camera},stage,(actor,shakeY)=>events.push({x:actor.x,y:actor.y,shakeY}));
@@ -236,6 +258,12 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
    return own({...a,...s,j4Jump:s,grounded:!s.inAir,active:"j4-fall",pose:"j4-fall",actionLabel:s.phase==="landing"?"落地":"落",child,canBeHit:ready,isAllowBeHit:ready,justHurtResume:!ready,cachedBodyFrame:animation?s.frame:a.cachedBodyFrame,move:land?{evidence:{tick,event:"land"}}:null});
   }
   const cam={zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect},fixed=resolveStagePosition({...a,isFighter:true},{stage,camera:cam,speedPlus}),moved=advanceStockWalkPosition(fixed,{speedPlus});
+  if(second&&(isRenjiGuardLive(a)||command.action==="defense")){
+   const next=stepRenjiGuard(entry.renjiGuard,a,{down:command.defense===true,left:command.left,right:command.right},
+    {...ctx,mode:20,arcadeMission:mission,resources,receipts,stage,camera,animation,actionEnabled},fixed);
+   if(!next)return null;
+   return own({...next,child:next.pose==="idle"?3:0,cachedBodyFrame:next.pose==="idle"?1:next.cachedBodyFrame,isAllowBeHit:next.canBeHit});
+  }
   if(actionEnabled&&command.action==="jump"&&["idle","walk"].includes(a.pose)){
    const prior=createStockJump(a.id,{x:moved.x,y:moved.y,facing:moved.facing,vecX:moved.vecX,isTouchBottom:moved.isTouchBottom,platformContact:moved.platformContact,frame:moved.frame});
    return advanceNativeJump(moved,prior,command,{animation,actionEnabled,tick,speedPlus});
@@ -250,5 +278,5 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
  function moveArrows(a,animation,speedPlus=.5){if(valid(a)&&entry.id!=="uryuu")return a;return valid(a)?own({...a,uryuuArrows:f((a.uryuuArrows??[]).map(v=>stepUryuuFirstArrow(entry.arrowCombat.arrow,v,{animation,stage,speedPlus})).filter(Boolean))}):null;}
  function replaceArrow(a,index,old,arrow,receipt){if(!valid(a)||entry.id!=="uryuu"||a.uryuuArrows?.[index]!==old||!isOwnedUryuuFirstArrow(entry.arrowCombat.arrow,arrow)||!claimNarutoDownArrowClash(receipt,old,arrow))return null;const list=[...a.uryuuArrows];list[index]=arrow;return own({...a,uryuuArrows:f(list)});}
  function arrowContact(a,index,arrow){if(!valid(a)||!a.uryuuArrows?.[index])return null;const list=[...a.uryuuArrows];list[index]=arrow;return own({...a,uryuuArrows:f(list),qi:Math.min(300,a.qi+2)});}
- return f({beginTarget,body,justHit:(a,id)=>valid(a)&&a.active==="hurt"&&a.lastHurtId===id,sample,sampleKon,airborneContact,sampleShot,sampleClone,sampleLockedShot,beginHurt,stepHurt,retainGauges,capture,push,advance,chadAirContact,moveArrows,replaceArrow,arrowContact});
+ return f({beginTarget,body,justHit:(a,id)=>valid(a)&&a.active==="hurt"&&a.lastHurtId===id,sample,sampleKon,airborneContact,sampleShot,sampleClone,sampleLockedShot,beginGuardContact,beginHurt,stepHurt,retainGauges,capture,push,advance,chadAirContact,moveArrows,replaceArrow,arrowContact});
 }

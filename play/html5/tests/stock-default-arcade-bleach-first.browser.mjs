@@ -5,6 +5,7 @@ import {trialNarutoDownBisha} from "./helpers/arcade-naruto-down-bisha-live.mjs"
 import {trialNarutoUpperBisha} from "./helpers/arcade-naruto-upper-bisha.mjs";
 import {trialNarutoGroundBishaFinal} from "./helpers/arcade-naruto-ground-bisha-final.mjs";
 import {trialNarutoGroundBisha} from "./helpers/arcade-naruto-ground-bisha.mjs";
+import {readFileSync} from "node:fs";
 import assert from "node:assert/strict";import {createRequire} from "node:module";import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL),b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true});
 assert(!url.search&&!url.hash);
@@ -12,12 +13,46 @@ try{
  const c=await b.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,serviceWorkers:"block"}),p=await c.newPage(),errors=[];
  const trial=process.env.BVN_BLEACH_GROUND??"player",rival=process.env.BVN_BLEACH_RIVAL??"uryuu";p.on("pageerror",e=>errors.push(e.message));
  const heldAirJ=process.env.BVN_HELD_AIR_J_U==="1"&&trial==="air-j-u-hit-link";
+ const r2Control=process.env.BVN_BLEACH_R2_CONTROL??"",winnerNext=!!process.env.BVN_BLEACH_WINNER_NEXT;
+ assert(["","jump-ordinary","guard"].includes(r2Control));assert(!r2Control||winnerNext&&Number(process.env.BVN_BLEACH_SECOND_DRAW)>=2/3,"R2 controlled paths require original Renji draw");
+ const guardLine=r2Control==="guard"?readFileSync(new URL("../core/stock-arcade-candidate-ai.mjs",import.meta.url),"utf8").split("\n").findIndex(l=>l.includes('sample("defense"'))+1:0;
+ if(r2Control==="guard")assert(guardLine>0);
  if(trial==="ground-up-u-hit")await c.addInitScript(()=>{
    window.zhao3ScoreDraw=0;const draw=CanvasRenderingContext2D.prototype.drawImage;
    CanvasRenderingContext2D.prototype.drawImage=function(im,...args){
      if(this.canvas.id==="duel"&&window.bvnStockBleachFirstIntro?.ground?.p1.active==="naruto-zhao3"&&im?.width===57&&im.height===502&&args.length===8)
        window.zhao3ScoreDraw++;
      return draw.call(this,im,...args);
+   };
+ });
+ if(process.env.BVN_BLEACH_WINNER_NEXT)await c.addInitScript(()=>{
+   const draw=CanvasRenderingContext2D.prototype.drawImage;
+   window.r2Visual={narutoJ:0,narutoHurt:0,renjiJ:0,renjiHurt:0,renjiGuard:0,renjiJump:0,jumpFx:0,landFx:0};
+   window.r2SourceAudio=[];
+   const start=AudioBufferSourceNode.prototype.start;
+   AudioBufferSourceNode.prototype.start=function(...args){
+    if(this.buffer&&window.bvnStockBleachSecondIntro?.ground)window.r2SourceAudio.push([this.buffer.length,this.buffer.sampleRate,this.buffer.numberOfChannels,this.loop]);
+    return Reflect.apply(start,this,args);
+   };
+   window.r2Physical=[];
+   for(const type of ["keydown","keyup"])addEventListener(type,e=>{
+    if(e.isTrusted&&window.bvnStockBleachSecondIntro?.playable&&["KeyA","KeyD","KeyJ"].includes(e.code))window.r2Physical.push([type,e.code]);
+   });
+   CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
+    const r=Reflect.apply(draw,this,[image,...args]),ground=window.bvnStockBleachSecondIntro?.ground;
+    if(!ground||this.canvas.id!=="duel"||args.length!==8)return r;
+    const [w,h]=[image.width,image.height];
+    if(w===54&&h===223&&ground.p1.active==="attack")window.r2Visual.narutoJ++;
+    if(w===52&&h===160&&ground.p1.active==="hurt")window.r2Visual.narutoHurt++;
+    if(w===127&&h===340&&ground.p2.candidateJ)window.r2Visual.renjiJ++;
+    if(w===94&&h===1966&&ground.p2.active==="native-jump")window.r2Visual.renjiJump++;
+    if(w===342&&h===22)window.r2Visual.jumpFx++;
+    if(w===333&&h===17)window.r2Visual.landFx++;
+    if(w===137&&h===3034){
+     if(ground.p2.pose==="hurt")window.r2Visual.renjiHurt++;
+     if(ground.p2.active==="guard")window.r2Visual.renjiGuard++;
+    }
+    return r;
    };
  });
  if(heldAirJ)await c.addInitScript(()=>{
@@ -43,7 +78,31 @@ try{
  if(trial.endsWith("-one-native-air")||trial.endsWith("-one-native-air-pair")||trial.endsWith("-one-native-air-pair-u"))await c.addInitScript(traceOneTailArt,[{id:"oneAirJ",w:512,h:77,sha:"11062c8f3049fb78a519784557dbc6a5faafe21592fafb6382410b4a5d0a7f14"},{id:"oneAirU",w:512,h:80,sha:"e0bc131d0221d22e8bb5ab17a75d965898a0d0cab127d6366a523ae9c540813a"}]);
  if(trial.endsWith("-one-kon"))await c.addInitScript(traceOneTailArt,[{id:"kon",w:187,h:1989,sha:"c932e1f77f96fb40e3390cbecad88b353c21051777c984054eaccec2d53c1119"}]);
  if(trial.endsWith("-one-replacement"))await c.addInitScript(traceOneTailArt,[{id:"replacement",w:992,h:132,sha:"9359a2d462d1300ef0ef4692142255f309fbd0649269e67639e365dedc9298fa"}]);
- await c.addInitScript(({kind,pick,rival,nextPick})=>{Error.stackTraceLimit=50;const rand=Math.random;let draws=0;Math.random=()=>{const stack=Error().stack;if(stack.includes("initSingle")){draws++;window.missionDraws=draws;return draws===2?nextPick:pick;}
+ await c.addInitScript(({kind,pick,rival,nextPick,r2Control,guardLine,winnerNext})=>{Error.stackTraceLimit=50;const rand=Math.random;let draws=0,replayIndex=0;window.r2ControlledDraws=0;window.r2ControlledKeys=[];
+  // One source-decision row from the actual native tick20 RED, not a fabricated
+  // actor or a replay of the whole match. Other controlled rows are legal
+  // source draws for the bounded ordinary-hit fixture.
+  const jumpRow=[.013625655960451621,.7115836506262456,.8634320294789857,.09802233641416525,.27939825121888706,.22979107040723834,.5455171433677451,.15984630739383954,.0005864731129652245,.04436979618743386,.7519791755635826,.3764459032448333];
+  Math.random=()=>{const stack=Error().stack;if(stack.includes("initSingle")){draws++;window.missionDraws=draws;if(draws===2)return nextPick;return draws===1?pick:rand();}
+  if(draws>=2&&winnerNext){
+   if(r2Control&&stack.includes("sampleArcadeBleachSecondNeutral")){
+    const g=window.bvnStockBleachSecondIntro?.ground;
+    if(g){window.r2ControlledDraws++;
+     if(r2Control==="guard"){
+      const blocked=g.contacts.some(c=>c.attacker==="p1"&&c.kind==="block"),gap=Math.abs(g.p1.x-g.p2.x);
+      const caller=Number(stack.match(/at sampleNeutral[^\n]*stock-arcade-candidate-ai\.mjs:(\d+):\d+/)?.[1]);
+      if(!blocked&&caller===guardLine&&g.p1.active==="attack"&&g.p1.frame<=130&&["idle","walk"].includes(g.p2.pose)&&gap<=60){
+       window.r2ControlledKeys.push({tick:g.tick,key:"defense",roll:.005846489331678195});return .005846489331678195;
+      }
+      return .95;
+     }
+     if(replayIndex<jumpRow.length&&(replayIndex>0||g.p2.pose==="walk"&&g.p2.frame===19))return jumpRow[replayIndex++];
+     if(g.contacts.some(c=>c.attacker==="p1"&&c.kind==="hit"&&c.hitVO?.id==="k1")&&["idle","walk"].includes(g.p2.pose)&&Math.abs(g.p1.x-g.p2.x)<70)return .0499;
+     return .95;
+    }
+   }
+   return rand();
+  }
   if(["ground-bisha-wankai-four-air-native-counter","ground-bisha-wankai-one-native-air-counter"].includes(kind)&&stack.includes("resolveContacts")&&window.bvnStockBleachFirstIntro?.ground?.p2.active==="native-air-j")return .4;
   if(stack.includes("sampleArcadeBleachFirstNeutral")){const g=window.bvnStockBleachFirstIntro?.ground;
    if(["ground-bisha-wankai-four-air-native-counter","ground-bisha-wankai-one-native-air-counter"].includes(kind)&&window.cpuNativeAir&&g?.p1.inAir){if(g.p2.y-g.p1.y>50)return .15;if(g.p2.active==="native-jump"&&g.p2.y<g.p1.y)return .0499;}
@@ -66,9 +125,9 @@ try{
    if((kind==="cpu"&&g?.contacts.length===0||kind==="cpu-series"||kind==="block"&&g?.contacts.length===0&&g.p1.defenseActive||kind==="break"&&!g?.contacts.some(c=>c.kind==="break")&&g?.p1.defenseActive)&&g&&["idle","walk"].includes(g.p2.pose)&&Math.abs(g.p1.x-g.p2.x)<(rival==="uryuu"?125:55))return .0499;return .95;}return rand();};
   window.nativeAirDraw=0;window.nativeJumpDraw=0;window.wankaiDraw={cast:0,form:0,second:0,four:0,sj:0,sjShadow:0,wi:0,wiFace:0,i:0,iFace:0,si:0,throw1:0,throw2:0,dash:0,dashShadow:0,jump:0,airJ:0,airU:0,airUShadow:0,guard:0,oneU:0,oneDownU:0,oneUpU:0,oneDownJ:0,oneUpJ:0,oneThrow1:0,oneThrow2:0,oneI:0,oneIFace:0,oneWI:0,oneWIFace:0,oneSI:0,oneSIFace:0,oneGuard:0,oneDash:0,oneDashShadow:0,oneHurt:0,oneAirDash:0,oneAirJ:0,oneAirU:0,oneAirUShadow:0};window.bleachBishaDraw={actor:0,face:0,upper:0};window.bleachCatchDraw=0;window.bleachMagicDraw=0;const draw=CanvasRenderingContext2D.prototype.drawImage;CanvasRenderingContext2D.prototype.drawImage=function(im,...args){if(window.traceOneTailBitmap?.(im)==="oneHurt"&&window.bvnStockBleachFirstIntro?.ground?.p1.active==="naruto-yw-hurt")window.wankaiDraw.oneHurt++;if(window.traceOneTailBitmap?.(im)==="oneAirDash")window.wankaiDraw.oneAirDash++;if(window.traceOneTailBitmap?.(im)==="oneAirJ")window.wankaiDraw.oneAirJ++;if(window.traceOneTailBitmap?.(im)==="oneAirU")window.wankaiDraw.oneAirU++;if(im instanceof OffscreenCanvas&&im.width===512&&im.height===80&&this.globalAlpha<1)window.wankaiDraw.oneAirUShadow++;if(window.traceOneTailBitmap?.(im)==="kon")window.oneKonDraw=(window.oneKonDraw??0)+1;if(window.traceOneTailBitmap?.(im)==="replacement")window.oneReplacementDraw=(window.oneReplacementDraw??0)+1;if(window.traceOneTailBitmap?.(im)==="shadow"&&this.globalAlpha<1)window.wankaiDraw.oneDashShadow++;if(window.traceOneTailBitmap?.(im)==="dash"&&window.bvnStockBleachFirstIntro?.ground?.p1.active==="naruto-yw-dash")window.wankaiDraw.oneDash++;if(window.traceOneTailBitmap?.(im)==="guard"&&window.bvnStockBleachFirstIntro?.ground?.p1.active==="naruto-yw-guard")window.wankaiDraw.oneGuard++;if(window.bvnStockBleachFirstIntro?.ground?.p1.active==="naruto-yw-si"){if(im.width===1024&&im.height===303)window.wankaiDraw.oneSI++;if(im.width===169&&im.height===120)window.wankaiDraw.oneSIFace++;}if(["naruto-yw-wi","naruto-yw-air-i"].includes(window.bvnStockBleachFirstIntro?.ground?.p1.active)){if(im.width===512&&im.height===1282)window.wankaiDraw.oneWI++;if(im.width===169&&im.height===120)window.wankaiDraw.oneWIFace++;}if(window.bvnStockBleachFirstIntro?.ground?.p1.active==="naruto-yw-i"){if(im.width===512&&im.height===845)window.wankaiDraw.oneI++;if(im.width===169&&im.height===120)window.wankaiDraw.oneIFace++;}if(im?.width===512&&im.height===65&&window.bvnStockBleachFirstIntro?.ground?.p1.active==="naruto-yw-throw2")window.wankaiDraw.oneThrow2++;if(im?.width===512&&im.height===65)window.wankaiDraw.oneThrow1++;if(im?.width===512&&im.height===193)window.wankaiDraw.oneUpJ++;if(im?.width===512&&im.height===125)window.wankaiDraw.oneDownJ++;if(im?.width===332&&im.height===3193&&window.bvnStockBleachFirstIntro?.ground?.p2.active==="native-air-j")window.nativeAirDraw++;if(kind==="cpu-native-jump"&&window.bvnStockBleachFirstIntro?.ground?.p2.active==="native-jump"&&[["chad",104,2463],["uryuu",512,108],["ichigo_zero",78,559]].some(([id,w,h])=>id===rival&&im?.width===w&&im?.height===h))window.nativeJumpDraw++;if(im?.width===512&&im.height===359)window.wankaiDraw.oneUpU++;if(im?.width===512&&im.height===937)window.wankaiDraw.oneDownU++;if(im?.width===512&&im.height===113)window.wankaiDraw.oneU++;if(im?.width===512&&im.height===71)window.wankaiDraw.guard++;if(im?.width===512&&im.height===92){window.wankaiDraw.airU++;if(this.globalAlpha<.8)window.wankaiDraw.airUShadow++;}if(im?.width===512&&im.height===93)window.wankaiDraw.airJ++;if(im?.width===512&&im.height===141)window.wankaiDraw.jump++;if(im?.width===512&&im.height===74){window.wankaiDraw.dash++;if(this.globalAlpha<.8)window.wankaiDraw.dashShadow++;}if(im?.width===512&&im.height===309)window.wankaiDraw.throw2++;if(im?.width===512&&im.height===72)window.wankaiDraw.throw1++;if(im?.width===1024&&im.height===2444)window.wankaiDraw.si++;if(im?.width===512&&im.height===545)window.wankaiDraw.i++;if(im?.width===169&&im.height===120&&args[2]===254&&args[3]===180)window.wankaiDraw.iFace++;if(im?.width===512&&im.height===1110)window.wankaiDraw.wi++;if(im?.width===170&&im.height===121&&args[2]===254&&args[3]===180)window.wankaiDraw.wiFace++;if(im?.width===512&&im.height===409){window.wankaiDraw.sj++;if(this.globalAlpha<.8)window.wankaiDraw.sjShadow++;}if(im?.width===1024&&im.height===1728)window.wankaiDraw.second++;if(im?.width===512&&im.height===195)window.wankaiDraw.four++;if(im?.width===512&&im.height===397)window.wankaiDraw.cast++;if(im?.width===306&&im.height===2457)window.wankaiDraw.form++;if(im?.width===512&&im?.height===112)window.bleachBishaDraw.upper++;if(im?.width===512&&im?.height===924)window.bleachBishaDraw.actor++;if(im?.width===169&&im?.height===120&&args[2]===254&&args[3]===180)window.bleachBishaDraw.face++;if(im?.width===134&&im?.height===630&&args[2]===132&&args[3]===124)window.bleachCatchDraw++;if(im?.width===59&&im?.height===185)window.bleachMagicDraw++;return draw.call(this,im,...args);};
   window.bleachSound=[];window.bleachWinnerAudio=[];const start=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer){window.bleachSound.push([this.buffer.length,this.loop,this.buffer.sampleRate]);if(this.buffer.sampleRate===16000&&[107712,459072].includes(this.buffer.length))window.bleachWinnerAudio.push([this.buffer.length,this.loop,performance.now()]);}return start.apply(this,a);};
- },{kind:trial,pick:{uryuu:.1,chad:.5,ichigo_zero:.9}[rival],nextPick:Number(process.env.BVN_BLEACH_SECOND_DRAW??{uryuu:.1,chad:.5,ichigo_zero:.9}[rival]),rival});
+ },{kind:trial,pick:{uryuu:.1,chad:.5,ichigo_zero:.9}[rival],nextPick:Number(process.env.BVN_BLEACH_SECOND_DRAW??{uryuu:.1,chad:.5,ichigo_zero:.9}[rival]),rival,r2Control,guardLine,winnerNext});
  const now=Date.UTC(2026,0,1);await p.clock.install({time:now});await p.clock.pauseAt(now+1000);await p.goto(url.href);
- const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,a:window.bvnStockArcadeEvidence,s:window.bvnCharacterSelectEvidence,g:window.bvnStockBleachFirstIntro,notice:document.querySelector("#asset-status").textContent}));
+ const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,a:window.bvnStockArcadeEvidence,s:window.bvnCharacterSelectEvidence,g:window.bvnStockBleachFirstIntro,r2:window.bvnStockBleachSecondIntro,notice:document.querySelector("#asset-status").textContent}));
  async function wait(f,why){for(let i=0;i<1100;i++){const r=await read();if(errors.length)throw Error(errors.join(";"));if(f(r))return r;await p.clock.runFor(20);await sleep(4);}throw Error(why+" "+JSON.stringify(await read()));}
  const tap=async(x,y)=>{const r=await p.locator("#duel").boundingBox();await p.touchscreen.tap(r.x+x*r.width/800,r.y+y*r.height/600);};const mid=z=>tap(z.x+z.width/2,z.y+z.height/2);
  // Signed assets load on wall time, while the original logo uses the virtual clock.
@@ -608,21 +667,104 @@ try{
   assert.equal(voices[1][2]-voices[0][2],6500);
   await tap(400,552);let r=await read();assert.equal(r.a.winner.phase,"transition");
   assert.equal(await p.evaluate(()=>window.missionDraws),1);
-  r=await wait(v=>v.a.phase==="next-stage-boundary","actual opposite-faction R2 original draw boundary");
+  r=await wait(v=>v.a.phase==="next-stage-boundary"||v.a.phase==="bleach-second-active","actual opposite-faction R2 signed loading");
   assert.equal(await p.evaluate(()=>window.missionDraws),2);
   assert.deepEqual([r.a.mission.index,r.a.mission.p1.fighter,r.a.mission.p1.assister,r.a.mission.p2.fighter,r.a.mission.p2.assister,r.a.mission.map,r.a.mission.score],
     [1,"naruto","kon",["ichigo","rukia","renji"][Math.floor(Number(process.env.BVN_BLEACH_SECOND_DRAW??{uryuu:.1,chad:.5,ichigo_zero:.9}[rival])*3)],"kon","xianshi",oldScore+4000]);
-  assert.equal(r.a.winner.loading.completed,0);
+  assert.equal(r.a.winner.loading.completed,6);
   assert.equal(r.a.winner.loading.total,6);
-  assert.equal(r.a.winner.loading.reason,"opposite-stage-resource-unavailable");
+  if(r.a.mission.p2.fighter==="renji"){
+    assert.equal(r.a.phase,"bleach-second-active");
+    assert.equal(r.a.loaded.jobs,6);
+    assert.equal(r.r2.sameIdKonIndependent,true);
+    assert.deepEqual(r.r2.events.filter(e=>e.type==="actor-intro").map(e=>[e.id,e.startFrame,e.idleFrame]),[["naruto",1118,1179],["renji",1125,1186]]);
+    assert.equal(r.r2.finished,true);
+    console.log(JSON.stringify({secondIntro:{...r.r2,ground:null},loaded:r.a.loaded,nativeRandomRestored:!r2Control,controlledLegalSource:r2Control||null}));
+    const soundStart=await p.evaluate(()=>window.bleachSound.length);
+    if(r2Control==="guard"){
+      const guardFrames=new Set();let guardReceipt=null,held=null,press=false,completed=false;
+      for(let i=0;i<800;i++){
+        r=await read();const g=r.r2.ground;
+        if(errors.length)throw Error(errors.join(";"));
+        if(g.reason||r.a.phase!=="bleach-second-active")throw Error("R2 guard boundary "+JSON.stringify({reason:g.reason,p1:g.p1,p2:g.p2,contacts:g.contacts,decisions:g.decisions.slice(-5)}));
+        if(g.p2.active==="guard")guardFrames.add(g.p2.frame);
+        guardReceipt??=g.decisions.find(d=>d.action==="defense"&&d.draws.some(x=>x.key==="defense"&&x.pass));
+        const blocked=g.contacts.some(c=>c.attacker==="p1"&&c.kind==="block");
+        if(blocked&&guardFrames.has(1023)&&g.p2.active==="move"&&g.p2.actionState===0){completed=true;break;}
+        if(press){await p.keyboard.up("j");press=false;}
+        const gap=Math.abs(g.p1.x-g.p2.x),toward=g.p1.x<g.p2.x?"d":"a";
+        const free=["idle","walk"].includes(g.p1.pose)&&g.p1.actionState===0;
+        const moving=free&&!blocked&&gap>40?toward:null;
+        if(held!==moving){if(held)await p.keyboard.up(held);if(moving)await p.keyboard.down(moving);held=moving;}
+        if(!blocked&&!held&&free&&gap<=40&&["idle","walk","guard","guard-recovery","hurt"].includes(g.p2.pose)){await p.keyboard.down("j");press=true;}
+        await p.clock.runFor(17);
+      }
+      if(held)await p.keyboard.up(held);if(press)await p.keyboard.up("j");
+      r=await read();const g=r.r2.ground,block=g.contacts.find(c=>c.kind==="block"&&c.attacker==="p1");
+      const observed=await p.evaluate(()=>({draw:window.r2Visual,physical:window.r2Physical,sourceAudio:window.r2SourceAudio,keys:window.r2ControlledKeys,controlledDraws:window.r2ControlledDraws,missionDraws:window.missionDraws}));
+      console.log(JSON.stringify({secondGuard:{completed,p1:g.p1,p2:g.p2,score:g.score,missionScore:r.a.mission.score,contacts:g.contacts,guardFrames:[...guardFrames],guardReceipt,...observed}}));
+      assert(block&&completed,"actual original guard contact and release");
+      assert.equal(guardReceipt?.draws.find(d=>d.key==="defense")?.roll,.005846489331678195);
+      assert.deepEqual([block.hitType,block.hpBefore-block.hpAfter,block.energyBefore-block.energyAfter,block.holdAnimation],[2,1,4,5]);
+      assert(guardFrames.has(1020)&&guardFrames.has(1023)&&observed.draw.renjiGuard>0);
+      assert(observed.sourceAudio.some(x=>x[0]===13824&&x[1]===22050&&x[2]===1));
+      assert.equal(g.score,oldScore+4000+g.contacts.filter(c=>c.attacker==="p1"&&["hit","break"].includes(c.kind)).length*16);
+      assert.equal(r.a.mission.score,oldScore+4000);assert.equal(observed.missionDraws,2);assert.deepEqual(errors,[]);
+      if(process.env.BVN_BLEACH_NEXT_SHOT)await p.screenshot({path:process.env.BVN_BLEACH_NEXT_SHOT});
+    }else{
+    const seenFrames=[new Set(),new Set()],jumpEvents=new Set();let jumpReceipt=null,held=null,press=false;
+    for(let i=0;i<1100;i++){
+      r=await read();const g=r.r2.ground;
+      if(errors.length)throw Error(errors.join(";"));
+      seenFrames[0].add(g.p1.frame);seenFrames[1].add(g.p2.frame);
+      for(const e of g.jumpFx??[])if(e.seat===2)jumpEvents.add(e.key);
+      jumpReceipt??=g.decisions.find(d=>d.action==="jump"&&d.draws.some(x=>x.key==="jump"&&x.pass));
+      if(g.reason||r.a.phase!=="bleach-second-active")throw Error("R2 active boundary "+JSON.stringify({reason:g.reason,p1:g.p1,p2:g.p2,contacts:g.contacts,decisions:g.decisions.slice(-5)}));
+      if(new Set(g.contacts.filter(c=>c.kind==="hit"&&c.hitVO?.id==="k1").map(c=>c.attacker)).size===2)break;
+      if(press){await p.keyboard.up("j");press=false;}
+      const playerHit=g.contacts.some(c=>c.attacker==="p1"&&c.kind==="hit"&&c.hitVO?.id==="k1");
+      const gap=Math.abs(g.p1.x-g.p2.x),direction=g.p1.x<g.p2.x?"d":"a";
+      const free=["idle","walk"].includes(g.p1.pose)&&g.p1.actionState===0;
+      const moving=free&&gap>(playerHit?50:120)?direction:null;
+      if(held!==moving){if(held)await p.keyboard.up(held);if(moving)await p.keyboard.down(moving);held=moving;}
+      if(!playerHit&&!held&&free&&gap<=120&&(g.p2.pose==="idle"||g.p2.pose==="walk"||g.p2.pose==="hurt"&&g.p2.canBeHit)){
+        await p.keyboard.down("j");press=true;
+      }
+      await p.clock.runFor(17);
+    }
+    if(held)await p.keyboard.up(held);if(press)await p.keyboard.up("j");
+    r=await read();const g=r.r2.ground,player=g.contacts.find(c=>c.attacker==="p1"&&c.kind==="hit"&&c.hitVO?.id==="k1"),cpu=g.contacts.find(c=>c.attacker==="p2"&&c.kind==="hit"&&c.hitVO?.id==="k1");
+    const observed=await p.evaluate(()=>({draw:window.r2Visual,physical:window.r2Physical}));
+    console.log(JSON.stringify({secondBattle:{p1:g.p1,p2:g.p2,contacts:g.contacts,frames:seenFrames.map(s=>[...s]),decisions:g.decisions.slice(-10),score:g.score,missionScore:r.a.mission.score,missionDraws:await p.evaluate(()=>window.missionDraws),sound:(await p.evaluate(()=>window.bleachSound)).slice(soundStart),jumpEvents:[...jumpEvents],jumpReceipt,controlled:r2Control||null,controlledDraws:await p.evaluate(()=>window.r2ControlledDraws),...observed}}));
+    assert(player&&cpu,"actual physical P1 and original CPU source hits");
+    if(r2Control==="jump-ordinary"){
+      assert.equal(jumpReceipt?.draws.find(x=>x.key==="jump")?.roll,.0005864731129652245);
+      assert(seenFrames[1].has(50)&&seenFrames[1].has(55)&&[71,72,73,74].every(f=>seenFrames[1].has(f)),"real original Renji takeoff/landing frames");
+      assert(jumpEvents.has("launch")&&jumpEvents.has("land"),"real shared source jump FX");
+      assert(await p.evaluate(()=>window.r2ControlledDraws)>0);
+    }else assert.equal(await p.evaluate(()=>window.r2ControlledDraws),0);
+    assert(observed.draw.narutoJ>0&&observed.draw.narutoHurt>0&&observed.draw.renjiJ>0&&observed.draw.renjiHurt>0);
+    assert(observed.physical.some(([kind,key])=>kind==="keydown"&&key==="KeyJ"));
+    for(const key of ["KeyA","KeyD","KeyJ"])assert.equal(observed.physical.filter(([kind,k])=>kind==="keydown"&&k===key).length,observed.physical.filter(([kind,k])=>kind==="keyup"&&k===key).length);
+    assert([132,133].includes(player.frame));assert.deepEqual([player.hitType,player.hpBefore-player.hpAfter],[2,20]);
+    assert([135,136].includes(cpu.frame));assert.deepEqual([cpu.hitType,cpu.hpBefore-cpu.hpAfter],[1,20]);
+    const sourceSound=(await p.evaluate(()=>window.bleachSound)).slice(soundStart);assert(sourceSound.some(x=>x[0]===8064&&!x[1]&&x[2]===44100));
+    for(const block of g.contacts.filter(c=>c.kind==="block"))assert.deepEqual([block.hpBefore-block.hpAfter,block.energyBefore-block.energyAfter,block.holdAnimation],[1,4,5]);
+    assert.equal(g.score,oldScore+4000+g.contacts.filter(c=>c.attacker==="p1"&&["hit","break"].includes(c.kind)).length*16);
+    assert.equal(r.a.mission.score,oldScore+4000);assert.equal(await p.evaluate(()=>window.missionDraws),2);
+    assert.deepEqual(errors,[]);
+    if(process.env.BVN_BLEACH_NEXT_SHOT)await p.screenshot({path:process.env.BVN_BLEACH_NEXT_SHOT});
+    }
+  }else{
   await p.clock.runFor(1000);assert.equal(await p.evaluate(()=>window.missionDraws),2);
   assert.equal((await read()).a.mission.score,oldScore+4000);
-  assert.match(r.notice,/已加载 0\/6.*未替换角色/);
+  assert.match(r.notice,/未替换角色|未重抽/);
   if(process.env.BVN_BLEACH_NEXT_SHOT)await p.screenshot({path:process.env.BVN_BLEACH_NEXT_SHOT});
   const generation=r.t.generation;await p.getByRole("button",{name:"返回标题"}).tap();
   await wait(v=>v.t?.generation>generation&&v.t.phase==="title","real exit from unavailable R2 to original title");
   assert.equal(await p.getByRole("button",{name:"返回标题"}).count(),0);
   assert.deepEqual(errors,[]);assert.equal(await p.evaluate(()=>window.missionDraws),2);
   console.log(JSON.stringify({winner:won.a.winner,receipt:won.a.series,score:oldScore,next:r.a.mission,loading:r.a.winner.loading,draws:2,voices:voices.map(v=>v.slice(0,2)),loopDelay:voices[1][2]-voices[0][2],titleNo:true,more:1,titleReturn:generation+1}));
+  }
  }
 }finally{await b.close();}

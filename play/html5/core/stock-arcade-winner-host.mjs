@@ -1,11 +1,10 @@
 // Presentation owner; the menu route supplies its authenticated receipt, old BGM
 // stop, MORE callback and real back-title prompt. Nothing here opens external URLs.
 import {createStockLoadingToBattle,advanceStockLoadingToBattleTransition} from "./stock-first-round-intro.mjs";
-import {createArcadeWinnerFlow,isWinnerMenuSelect,isStockArcadeOppositeWinnerSecondStage} from "./stock-arcade-winner-flow.mjs";
+import {createArcadeWinnerFlow,isWinnerMenuSelect} from "./stock-arcade-winner-flow.mjs";
 import {createArcadeWinnerLoading} from "./stock-arcade-winner-loading.mjs";
 import {isStockArcadeNarutoWinnerMedia} from "./stock-arcade-naruto-winner-media.mjs";
 import {isStockArcadeBleachFirstStage} from "./stock-arcade-mission.mjs";
-import {createStockInitialLoading} from "./stock-initial-loading-state.mjs";
 import {isOriginalArcadeWinner} from "./original-arcade-winner.mjs";
 import {isVerifiedOriginalLoadingCatalog} from "./original-loading-catalog.mjs";
 import {isVerifiedStockSettlementTransition,findStockSettlementTransition} from "./original-settlement-transition.mjs";
@@ -19,8 +18,8 @@ export function mountStockArcadeWinner({canvas,pack,transition,catalog,cues,rece
      ![onLoading,stopPreviousBgm,onMore,onExitRequest,getMusicGain,getSfxGain].every(fn=>typeof fn==="function"))return null;
   const flow=createArcadeWinnerFlow({mission,receipt,score,quotes:pack.quotes,random,readConfig});if(!flow)return null;
   const ctx=canvas.getContext("2d"),abort=new AbortController(),{signal}=abort,held=new Set(),voices=new Set();
-  let closed=false,last=null,carry=0,raf=0,timer=0,hover=null,down=null,modal=false,lane=null,blocked=null,switched=false,claim=null,transfer=null,stageOpened=false;
-  const read=()=>freeze({...flow.read(),modal,hover,down,loading:lane?.read()??blocked});
+  let closed=false,last=null,carry=0,raf=0,timer=0,hover=null,down=null,modal=false,lane=null,switched=false,claim=null,transfer=null,stageOpened=false;
+  const read=()=>freeze({...flow.read(),modal,hover,down,loading:lane?.read()??null});
   function sound(buffer,loop=false){
     const node=audioContext.createBufferSource(),g=audioContext.createGain();node.buffer=buffer;node.loop=loop;
     g.gain.value=loop?getMusicGain():getSfxGain();node.connect(g).connect(audioContext.destination);voices.add(node);
@@ -44,15 +43,6 @@ export function mountStockArcadeWinner({canvas,pack,transition,catalog,cues,rece
   function next(){
     switched=true;releasePresentation();
     const mission=flow.read().next;
-    if(isStockArcadeOppositeWinnerSecondStage(mission)){
-      // Signed original draw, but no signed opposite-side R2 executor yet.
-      // Build only the original pending queue; no callbacks, receipts or combat.
-      const state=createStockInitialLoading({fighters:[mission.p1.fighter,mission.p2.fighter],
-        assists:[mission.p1.assister,mission.p2.assister],mapId:mission.map,
-        fighterModel:catalog.fighterModel,mapModel:catalog.mapModel},{now:win.performance.now(),mode:20,panelY:0,barScale:1});
-      blocked=freeze({mission,state,boundary:freeze({id:mission.p2.fighter,reason:"opposite-stage-resource-unavailable"})});
-      onLoading(blocked);return;
-    }
     lane=createArcadeWinnerLoading({mission,catalog,now:()=>win.performance.now(),onChange:s=>{
       if(!closed)onLoading(s);
     }});

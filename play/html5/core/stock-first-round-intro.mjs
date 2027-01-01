@@ -12,7 +12,7 @@ import {
 import {ownsStockTeamReadyReceipt} from "./stock-team-loading.mjs";
 import {isStockReceiptedLoadingReady} from "./stock-initial-loading-state.mjs";
 import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
-import {isStockArcadeWinnerNextStage,isStockArcadeWinnerThirdStage,isStockArcadeWinnerFourthStage,isStockArcadeWinnerFifthStage,isStockArcadeWinnerSixthStage,isStockArcadeWinnerSeventhStage,isStockArcadeWinnerEighthStage} from "./stock-arcade-winner-flow.mjs";
+import {isStockArcadeOppositeWinnerSecondStage,isStockArcadeWinnerNextStage,isStockArcadeWinnerThirdStage,isStockArcadeWinnerFourthStage,isStockArcadeWinnerFifthStage,isStockArcadeWinnerSixthStage,isStockArcadeWinnerSeventhStage,isStockArcadeWinnerEighthStage} from "./stock-arcade-winner-flow.mjs";
 import {isOriginalRukiaTeamIntro} from "./original-stock-rukia-team-intro.mjs";
 import {isOriginalArcadeCandidateEntry,isOriginalMode22SasukePlayerEntry} from "./original-arcade-candidate-entry.mjs";
 import {isStockArcadeVillageFirstStage,isStockArcadeBleachFirstStage} from "./stock-arcade-mission.mjs";
@@ -50,7 +50,7 @@ function validateReady(state,receipts,mode,playerId="ichigo"){
 /** Consume the exact ready-boundary update; a timer or receipt lookalike is insufficient. */
 export function createStockLoadingToBattle({loadingState,receipts,mode=21,resources=null}={}){
   const arcade=mode===20&&isStockReceiptedLoadingReady(loadingState)&&loadingState.mode===20&&
-    resources?.mode===20&&(isStockArcadeVillageFirstStage(resources.mission)||isStockArcadeBleachFirstStage(resources.mission)&&isOriginalArcadeSecondFighter(resources.p2?.stageTwo,resources.mission.p2.fighter)||(isStockArcadeWinnerNextStage(resources.mission)||isStockArcadeWinnerThirdStage(resources.mission)||isStockArcadeWinnerFourthStage(resources.mission)||(isStockArcadeWinnerFifthStage(resources.mission)||isStockArcadeWinnerSixthStage(resources.mission)||isStockArcadeWinnerSeventhStage(resources.mission)||isStockArcadeWinnerEighthStage(resources.mission)))&&isOriginalArcadeSecondFighter(resources.p2?.stageTwo,resources.mission.p2.fighter))&&ownsStockBattleLoadingReceipts(resources,receipts)&&
+    resources?.mode===20&&(isStockArcadeOppositeWinnerSecondStage(resources.mission)&&resources.map?.scene==="xianshi"||isStockArcadeVillageFirstStage(resources.mission)||isStockArcadeBleachFirstStage(resources.mission)&&isOriginalArcadeSecondFighter(resources.p2?.stageTwo,resources.mission.p2.fighter)||(isStockArcadeWinnerNextStage(resources.mission)||isStockArcadeWinnerThirdStage(resources.mission)||isStockArcadeWinnerFourthStage(resources.mission)||(isStockArcadeWinnerFifthStage(resources.mission)||isStockArcadeWinnerSixthStage(resources.mission)||isStockArcadeWinnerSeventhStage(resources.mission)||isStockArcadeWinnerEighthStage(resources.mission)))&&isOriginalArcadeSecondFighter(resources.p2?.stageTwo,resources.mission.p2.fighter))&&ownsStockBattleLoadingReceipts(resources,receipts)&&
     receipts.every((r,i)=>r===loadingState.completedReceipts[i])&&loadingState.events.some(e=>e.type==="loading-ready-boundary");
   const sasukeMode22=mode===22&&isStockReceiptedLoadingReady(loadingState)&&validateReady(loadingState,receipts,mode,"sasuke")&&receipts.every((r,i)=>r===loadingState.completedReceipts[i]);
   if(!arcade&&!sasukeMode22&&!validateReady(loadingState,receipts,mode))throw new TypeError("The canonical native Mode21 loading sequence is not complete");
@@ -114,7 +114,7 @@ export function createStockFirstRoundIntroController({candidate=null,mission=nul
       return [i+1,frozen({seat:i+1,id:entry.id,label:"开场",startFrame:entry.start,idleFrame:entry.idle,actionState:60})];
     })));
   }
-  const bleach=isStockArcadeBleachFirstStage(mission);
+  const bleach=isStockArcadeBleachFirstStage(mission)||isStockArcadeOppositeWinnerSecondStage(mission)&&mission.p2.fighter==="renji";
   if(bleach&&(!isOriginalArcadeSecondFighter(candidate,mission.p2.fighter)))throw TypeError("Verified original Naruto route opponent required");
   const candidateProfile=candidate&&frozen({seat:teamIntroSeat??2,id:candidate.id,label:"开场",startFrame:candidate.start,idleFrame:candidate.idle,actionState:60});
   const mode22Entry=mode22Resources?.p1?.candidate;

@@ -1,18 +1,18 @@
 // One authenticated Mode20 enemy. #386/#18 is common; actors, transforms, speed and shadows are not.
 import {isOriginalArcadeCandidateDash} from "./original-arcade-candidate-dash.mjs";
 import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
-import {isStockArcadeWinnerNextStage,isStockArcadeWinnerThirdStage,isStockArcadeWinnerFourthStage,isStockArcadeWinnerFifthStage,isStockArcadeWinnerSixthStage,isStockArcadeWinnerSeventhStage,isStockArcadeWinnerEighthStage} from "./stock-arcade-winner-flow.mjs";
+import {isStockArcadeOppositeWinnerSecondStage,isStockArcadeWinnerNextStage,isStockArcadeWinnerThirdStage,isStockArcadeWinnerFourthStage,isStockArcadeWinnerFifthStage,isStockArcadeWinnerSixthStage,isStockArcadeWinnerSeventhStage,isStockArcadeWinnerEighthStage} from "./stock-arcade-winner-flow.mjs";
 import {readArcadeTieredSurface} from "./stock-arcade-tiered-movement.mjs";
 import {isStockArcadeCandidateFirstStage,isStockArcadeBleachFirstStage} from "./stock-arcade-mission.mjs";
 import {ownsBleachArcadeTarget} from "./stock-arcade-bleach-naruto-strike.mjs";
 import {createStockGroundDashShadow} from "./stock-ground-dash-shadow.mjs";
-const f=Object.freeze,speeds=f({uryuu:30,chad:18,ichigo_zero:17.5,madara:70,pain:35,konan:30,naruto_xianren:22.5,jiraiya:50,orochimaru:30,itachi:30,karin:30,sasuke_xz:42,juggo:17.5,gaara:8*3,temari:9*3.5,killerbee:11*6,sakura:6*3,sasuke:8*2.3,lee:10*2.5,kakashi:10*3,neji:8*5});
-const bleachSymbols=f({uryuu:387,chad:541,ichigo_zero:270});
+const f=Object.freeze,speeds=f({renji:8*2.3,uryuu:30,chad:18,ichigo_zero:17.5,madara:70,pain:35,konan:30,naruto_xianren:22.5,jiraiya:50,orochimaru:30,itachi:30,karin:30,sasuke_xz:42,juggo:17.5,gaara:8*3,temari:9*3.5,killerbee:11*6,sakura:6*3,sasuke:8*2.3,lee:10*2.5,kakashi:10*3,neji:8*5});
+const bleachSymbols=f({renji:696,uryuu:387,chad:541,ichigo_zero:270});
 const forestSymbols=f({madara:906,pain:622,konan:561,naruto_xianren:539,jiraiya:371,orochimaru:559,itachi:566,karin:425,sasuke_xz:602,juggo:505,gaara:500,temari:505,killerbee:759,lee:472,kakashi:642,neji:539});
 export function createArcadeCandidateDash({mission,pack,play,resources,receipts}={}){
  const tiered=isStockArcadeWinnerFourthStage(mission)||(isStockArcadeWinnerFifthStage(mission)||isStockArcadeWinnerSixthStage(mission)||isStockArcadeWinnerSeventhStage(mission)),forest=isStockArcadeWinnerNextStage(mission)||isStockArcadeWinnerThirdStage(mission)||isStockArcadeWinnerEighthStage(mission)||tiered;
- const bleach=isStockArcadeBleachFirstStage(mission),entry=resources?.p2?.stageTwo;
- if(!(bleach?resources?.mission===mission&&ownsStockBattleLoadingReceipts(resources,receipts)&&entry?.dash===pack&&resources.map.scene==="jianchang":forest?resources?.mission===mission&&ownsStockBattleLoadingReceipts(resources,receipts)&&resources.p2.stageTwo.id===pack?.id:
+ const opposite=isStockArcadeOppositeWinnerSecondStage(mission)&&mission.p2.fighter==="renji",bleach=isStockArcadeBleachFirstStage(mission)||opposite,entry=resources?.p2?.stageTwo;
+ if(!(bleach?resources?.mission===mission&&ownsStockBattleLoadingReceipts(resources,receipts)&&entry?.dash===pack&&resources.map.scene===(opposite?"xianshi":"jianchang"):forest?resources?.mission===mission&&ownsStockBattleLoadingReceipts(resources,receipts)&&resources.p2.stageTwo.id===pack?.id:
    isStockArcadeCandidateFirstStage(mission))||!isOriginalArcadeCandidateDash(pack,mission.p2.fighter)||pack.customMove===true||typeof play!=="function")return null;
  const ownedDash=new WeakSet();
  const signed=a=>ownsBleachArcadeTarget(a,{mission,entry,resources,receipts});

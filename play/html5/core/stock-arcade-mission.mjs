@@ -4,7 +4,7 @@ import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 export const STOCK_ARCADE_MISSION_SOURCE="43a662f67066b7d1cd34716a00146e9b7f20633130c07e94d5bf7ff0a81b72e7";
 export const STOCK_ARCADE_MISSION_PIN="518211ede3762ba4149eaaf82c0725c728c7d91a061948a89e2aa25f82be50a9";
 const url=new URL("../assets/stock-arcade/mission.json",import.meta.url);
-const catalogs=new WeakSet(),runs=new WeakSet();
+const catalogs=new WeakSet(),runs=new WeakSet(),settledReady=new WeakSet();
 // MessionModel.I.AI_LEVEL (separate from persistent ConfigVO.AI_level).
 // Only a successful initMession updates it; title/reset do not.
 let missionCpuLevel=6;
@@ -47,6 +47,16 @@ export const isStockArcadeCandidateFirstStage=s=>isStockArcadeVillageFirstStage(
 export const isStockArcadeBleachFirstStage=s=>runs.has(s)&&s.phase==="ready"&&s.index===0&&s.comicType===1&&
   s.p1.fighter==="naruto"&&s.p1.assister==="kon"&&s.p2.assister==="orihime"&&s.map==="jianchang"&&
   s.enemyPool.includes(s.p2.fighter)&&["uryuu","chad","ichigo_zero"].includes(s.p2.fighter)&&s.attackRate===1&&s.hpRate===1;
+// Source descriptor only, never a battle/loading receipt. Retain the exact
+// original stage object and reject already-settled ready snapshots without
+// changing the existing first-stage predicate or any mission transition.
+export function readStockArcadeBleachStage(s){
+  if(!runs.has(s)||settledReady.has(s)||s.mode!==20||s.phase!=="ready"||s.comicType!==1||
+    s.p1.fighter!=="naruto"||s.p1.assister!=="kon"||!validLevel(s.aiLevel)||![0,1].includes(s.keyMode)||!validScore(s.score)||!Number.isInteger(s.index))return null;
+  const design=originalArcadeDesign(s.catalog,s.comicType,1),stage=design?.stages[s.index];
+  return stage&&s.stageCount===design.stages.length&&s.enemyPool===stage.fighters&&stage.fighters.includes(s.p2.fighter)&&
+    s.p2.assister===stage.assister&&s.map===stage.map&&s.attackRate===stage.attackRate&&s.hpRate===stage.hpRate?stage:null;
+}
 function initSingle(catalog,{comicType,p1,assist,aiLevel,keyMode,index,score},random){
   const mission=originalArcadeDesign(catalog,comicType,1);
   if(!mission||!validId(p1)||!validId(assist)||!validLevel(aiLevel)||![0,1].includes(keyMode)||!validScore(score)||!Number.isInteger(index)||!mission.stages[index])throw new TypeError("Original Single Arcade selection required");
@@ -64,7 +74,8 @@ export function createStockSingleArcade(catalog,{comicType,p1,assist,aiLevel=1,k
 /** Only the actual game result adapter may call this. Source receipt is not yet wired to Mode20. */
 export function noteStockArcadeResult(state,{winner,score=state?.score}={}){
   if(!runs.has(state)||state.phase!=="ready"||![1,2].includes(winner)||!validScore(score))throw new TypeError("Expected settled Single Arcade stage");
-  return own({...state,score,phase:winner===2?"continue":state.index===state.stageCount-1?"congratulations":"winner"});
+  const settled=own({...state,score,phase:winner===2?"continue":state.index===state.stageCount-1?"congratulations":"winner"});
+  settledReady.add(state);return settled;
 }
 /** WinnerState.goNext dispatches after its actual presentation; do not reroll on a win receipt itself. */
 export function advanceStockArcadeStage(state,{aiLevel=state?.aiLevel,keyMode=state?.keyMode}={},random=Math.random){
