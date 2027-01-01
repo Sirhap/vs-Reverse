@@ -1,3 +1,4 @@
+import {isEndedStockGhost} from "./stock-first-ghost-step.mjs";
 import {readStockRukiaFreeAirSource} from "./stock-rukia-free-air-source.mjs";
 // Canonical first-form Rukia #499, ordinary in-place grounded K on the
 // central Xianshi floor. Signed training also admits the air K and mapped-floor movement.
@@ -27,6 +28,19 @@ export function createStockRukiaJump({x=XIANSHI_STAGE.p1pos.x,y=XIANSHI_STAGE.pl
     landingAttackGranted:false,quickJumpGranted:false,frameCallbacks:0,tick:0,apex:y});
 }
 
+// endGhostStep calls idle() with the remembered controller floor, then
+// restores upward velocity. Only the next real world selects fall; an air
+// ghost instead immediately grants the source F63 fall without refilling.
+export function acceptStockRukiaGhostFall(a){
+ const g=a.ghostStep;
+ if(a.actorSymbol!==499||!isEndedStockGhost(g,499)||g.type==="ground")return null;
+ return own({...a,id:"rukia",phase:g.fromFloor?"ghost-idle":"descent",frame:g.fromFloor?1:J.drop,
+  actionState:0,actionLabel:g.fromFloor?"站立":"落",pose:g.fromFloor?"idle":"jump",jumpTimes:g.endJumps,
+  jumpGranted:true,jumpDelay:0,jumpRegrantDelay:0,quickJumpGranted:false,frameCallbacks:0,
+  landingAttackDelay:0,landingAttackGranted:false,controllerOnFloor:g.fromFloor,isApplyG:true,
+  falling:!g.fromFloor,jumping:false,horizontalAirGrant:true,landingGrant:!g.fromFloor,tick:0,apex:a.y});
+}
+
 export const isStockRukiaNeutralAir=s=>states.has(s)&&s.inAir&&s.frameCallbacks>0&&["rise","midair","descent"].includes(s.phase)&&[53,58].includes(s.frame);
 
 export function isStockRukiaJumpReceipt(receipt){return receipts.has(receipt);}
@@ -38,7 +52,14 @@ export function stepStockRukiaJump(prior,input={},{
   if(!worldRan)return Object.freeze({state:prior,receipt:null});
   let s=stepStockJumpPhysics(prior,{camera,speedPlus});
   const events=[];
-  if(prior.inAir&&!s.inAir&&["descent","drop"].includes(prior.phase)){
+  if(prior.phase==="ghost-idle"){
+    Object.assign(s,{phase:"descent",pose:"jump",actionLabel:"落",frame:J.drop,frameCallbacks:0,
+      controllerOnFloor:false,falling:true,landingGrant:true,horizontalAirGrant:true,vecX:0});
+  }
+  // Ghost-down may physically reach the main floor during its exclusive
+  // render while the FighterMC still remembers an air controller. The
+  // following eligible ordinary wall must deliver the original land action.
+  if(!s.inAir&&(prior.inAir||prior.landingGrant&&!prior.controllerOnFloor)&&["descent","drop","ghost-idle"].includes(prior.phase)){
     Object.assign(s,{phase:"landing",frame:J.land,frameCallbacks:0,vecY:0,dampingY:0,
       jumpTimes:J.capacity,jumpGranted:false,quickJumpGranted:false,jumpRegrantDelay:0,
       landingAttackDelay:1,landingAttackGranted:false});

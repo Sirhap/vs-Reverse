@@ -34,7 +34,8 @@ const verifyUpU=process.env.BVN_RUKIA_UP_U==="1";
 const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
 async function run(){
   const c=await b.newContext({hasTouch:true,isMobile:true,viewport:{width:844,height:390},serviceWorkers:"block"});
-  if(process.env.BVN_RUKIA_GHOST==="ground"){const {observeRukiaGhost}=await import("./helpers/representative-rukia-ghost.mjs");await c.addInitScript(observeRukiaGhost);}
+  if(process.env.BVN_RUKIA_GHOST){const {observeRukiaGhost}=await import("./helpers/representative-rukia-ghost.mjs");await c.addInitScript(observeRukiaGhost);}
+  if(process.env.BVN_RUKIA_GHOST==="coexist"){const {recordRukiaGarraAssist}=await import("./helpers/verify-rukia-garra-assist.mjs");await c.addInitScript(recordRukiaGarraAssist);}
   if(process.env.BVN_RUKIA_GARRA_ASSIST){const {recordRukiaGarraAssist}=await import("./helpers/verify-rukia-garra-assist.mjs");await c.addInitScript(recordRukiaGarraAssist);}
   if(process.env.BVN_RUKIA_ACTIVE_ASSIST){const {recordRukiaActiveAssist}=await import("./helpers/verify-rukia-active-assist.mjs");await c.addInitScript(recordRukiaActiveAssist);}
   if(process.env.BVN_RUKIA_NEUTRAL_AIR_HURT){const {recordRukiaNeutralAirHurt}=await import("./helpers/verify-rukia-neutral-air-hurt.mjs");await c.addInitScript(recordRukiaNeutralAirHurt);}
@@ -189,6 +190,21 @@ async function run(){
     assert.equal(ready.g.hud.portraitManifest,directShikai?"6779eb854ec4c7fc4f374d3ca464a6a24b8b9a577239cc639416340af04e96ad":"b28021eadbfc70a5e92363d1b21f59db0d2c23c47bb2aaa73a5971a06ab8b47d");
     assert.deepEqual(ready.g.hud.portraits,[["p1","portrait-"+selectedId],["p2","portrait-naruto"]]);
     if(directShikai)assert.deepEqual([ready.g.r.p1.fighterId,ready.g.r.p1.actorSymbol,ready.g.r.p1.outerFrame,ready.g.r.p1.frame,ready.g.r.p1Mode],["rukia_shijie",952,3,1,"shikai"]);
+    if(process.env.BVN_RUKIA_GHOST==="coexist"){
+      assert(directShikai);
+      const {verifyRukiaGhostCoexist}=await import("./helpers/representative-rukia-ghost.mjs");await verifyRukiaGhostCoexist({p,until});
+      await p.keyboard.down("Escape");const pause=await until(w=>w.g.pause?.open,"pause active ghost");await p.keyboard.up("Escape");
+      const title=pause.g.pause.paint.rows.find(r=>r.key==="game-title");
+      await middle(title);await p.clock.runFor(80);await middle(title);
+      const confirm=await until(w=>w.g.pause?.titleConfirm?.tweenProgress===1,"title confirm");
+      const yes=confirm.g.pause.titleConfirm.paint.rows.find(r=>r.key==="yes"||r.action==="yes");
+      await middle(yes);await p.clock.runFor(80);await middle(yes);await until(w=>w.t.phase==="title"&&w.t.gen>menu.t.gen,"genuine title return");
+      const at=await p.evaluate(()=>({pcm:__rukiaGhostPaint.pcm.length,dust:__rukiaGhostPaint.dust.length,returned:bvnStockTrainingFightEvidence.returnedToTitle}));
+      await p.clock.runFor(1000);const later=await p.evaluate(()=>({pcm:__rukiaGhostPaint.pcm.length,dust:__rukiaGhostPaint.dust.length,returned:bvnStockTrainingFightEvidence.returnedToTitle}));
+      assert.deepEqual(later,at);assert(at.returned);assert.deepEqual(errors,[]);
+      console.log(JSON.stringify({returnedToTitle:true,ghostAudioAndDrawStable:at}));return;
+    }
+    if(process.env.BVN_RUKIA_GHOST==="vertical"){const {verifyRukiaGhostVertical}=await import("./helpers/representative-rukia-ghost.mjs");await verifyRukiaGhostVertical({p,c,until,directShikai});assert.deepEqual(errors,[]);return;}
     if(process.env.BVN_RUKIA_GHOST==="ground"){const {verifyRukiaGhostGround}=await import("./helpers/representative-rukia-ghost.mjs");await verifyRukiaGhostGround({p,c,until,directShikai});assert.deepEqual(errors,[]);return;}
     if(process.env.BVN_REPRESENTATIVE_MOVE_LIST==="1"){
       const {verifyRepresentativeMoveList}=await import("./helpers/representative-move-list.mjs");

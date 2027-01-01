@@ -1,3 +1,4 @@
+import {isEndedStockGhost} from "./stock-first-ghost-step.mjs";
 import {isStockRukiaShikaiAirDashFall} from "./stock-rukia-dash.mjs";
 // Outer F3 #952 only. Reuse the stock game's gravity/input controller, not
 // Gigai's body, frame numbers or state. Classic K samples held input (FighterKeyCtrl mode 0).
@@ -11,6 +12,18 @@ import {ownsStockRukiaShikaiGuardGrant} from "./stock-rukia-shikai-guard.mjs";
 const f=Object.freeze,owned=new WeakSet(),lands=new WeakSet(),airUBirths=new WeakSet(),key="rukia_shikai";
 const ev=(type,frame,s,extra={})=>f({type,frame,x:s.x,y:s.y,...extra});
 export const isStockRukiaShikaiJump=s=>owned.has(s);
+export function acceptStockRukiaShikaiGhostFall(a){
+ const g=a.ghostStep;
+ if(a.actorSymbol!==952||!isEndedStockGhost(g,952)||g.type==="ground")return null;
+ const s=f(createStockJump(key,{...a,frame:g.fromFloor?1:68,phase:g.fromFloor?"idle":"fall",
+  pose:g.fromFloor?"idle":"jump",actionState:0,actionLabel:g.fromFloor?"站立":"落",controllerOnFloor:g.fromFloor,
+  jumpTimes:g.endJumps,airHitTimes:g.fromFloor?1:a.airHitTimes??1,jumpGranted:true,dropGranted:g.fromFloor,
+  jumpDelay:0,jumpRegrantDelay:0,jumping:false,falling:!g.fromFloor,horizontalAirGrant:true,landingGrant:!g.fromFloor,
+  quickJumpGranted:false,frameCallbacks:0,landingAttackDelay:0,landingAttackGranted:false,childFrame:g.fromFloor?0:2,
+  bodyWarm:true,jumpBodyCache:(a.jumpBodyCache??0)|(g.fromFloor?0:1<<(68-53)),isApplyG:true}));
+ owned.add(s);return s;
+}
+
 export const isStockRukiaShikaiNeutralAir=s=>owned.has(s)&&s.inAir&&s.bodyWarm===true&&["rise","midair","descent"].includes(s.phase)&&[58,63].includes(s.frame);
 export const isStockRukiaShikaiJumpLanding=s=>lands.has(s);
 export function readStockRukiaShikaiJumpBody(s){

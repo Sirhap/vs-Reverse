@@ -17,7 +17,7 @@ export async function verifyRepresentativeMoveList({p,id,readPause}){
   assert(text.includes(id==="rukia"?"空中 I":"无空中 I"));
   assert(text.includes(id==="rukia_shijie"?"无变身":"J+K"));
   if(id==="ichigo")assert(text.includes("鬼步缺原声"));
-  else{assert(text.includes("满100援助气")&&text.includes("Numpad6"));assert(text.includes("鬼步")&&!text.includes("主动援助未在本训练入口验收"));}
+  else{assert(text.includes("满100援助气")&&text.includes("Numpad6"));assert(text.includes("地面鬼步／空中鬼下")&&text.includes("W+L 鬼上")&&text.includes("鬼步缺原声")&&!text.includes("仍待接入"));}
   const box=await panel.boundingBox();assert(box?.height>0&&box.width>0);
   assert.equal(await p.evaluate(()=>document.querySelector("#representative-move-list").scrollWidth<=document.querySelector("#representative-move-list").clientWidth),true);
   const canvas=await p.locator("#duel").boundingBox();assert(canvas&&(box.y>=canvas.y+canvas.height-1||box.x>=canvas.x+canvas.width-1),"reference overlaps original Back button");

@@ -32,24 +32,29 @@ function jumpPhysics(a){
   const old=a.move?.jumpState??createStockJump("ichigo",{x:a.x,y:a.y,facing:a.facing});
   return {...old,x:a.x,y:a.y,facing:a.facing};
 }
-function stepVertical(actor,target,{stage,camera,animation,world}){
+function endFirstVertical(actor,a,physics,g,world){
+  const move=g.fromFloor?resumeJumpFromGroundGhost(actor.move,physics,world):
+    resumeJumpFromAction(actor.move,physics,world,{fromFrame:a.frame,jumpTimes:g.jumpTimes,event:"ghost-"+g.type+"-end",deferLanding:true});
+  const j=move.jumpState;
+  return {...neutralActor({...a,facing:physics.facing},true),...project(j),move,frame:move.actor.frame,pose:move.actor.pose,childFrame:move.evidence.childFrame,
+      actionState:0,actionLabel:move.actor.pose==="idle"?"站立":"落",jumpTimes:j.jumpTimes};
+}
+const nextChild=(n,count)=>count===0?0:n%count+1;
+function stepVertical(actor,target,{stage,camera,animation,world,vertical}){
   const g=actor.ghostStep,physical=stepStockJumpPhysics(actor.ghostPhysics,{stage,camera:viewCamera(camera)});
   let a=casterAssistGauge({...actor,...project(physical),ghostPhysics:physical},animation);
   if(!animation)return a;
   a=stepStockGuardEnergyAnimation(a);
   // GameLogic.isTouchBottomFloor tests strict y>playerBottom, NOT isInAir.
   if(g.remaining===0||g.type==="down"&&physical.y>stage.playerBottom){
-    const fromFloor=g.fromFloor,dir=facing(a,target),physics={...physical,facing:dir,isApplyG:true,vecX:0,
+    const physics={...physical,facing:facing(a,target),isApplyG:true,vecX:0,
       ...(g.type==="up"?{dampingX:0,dampingY:-physical.vecY/10}:{})};
-    const move=fromFloor?resumeJumpFromGroundGhost(actor.move,physics,world):
-      resumeJumpFromAction(actor.move,physics,world,{fromFrame:a.frame,jumpTimes:g.jumpTimes,event:"ghost-"+g.type+"-end",deferLanding:true});
-    const j=move.jumpState;
-    return {...neutralActor({...a,facing:dir},true),...project(j),move,frame:move.actor.frame,pose:move.actor.pose,childFrame:move.evidence.childFrame,
-      actionState:0,actionLabel:move.actor.pose==="idle"?"站立":"落",ghostPhysics:null,ghostChildFrame:0,
-      ghostStep:receipt({...g,phase:"ended",remaining:Math.max(0,g.remaining-1),steps:g.steps+1,endJumps:j.jumpTimes,
+    const next=vertical?.finish?vertical.finish(a,{...project(physics),facing:physics.facing},g):endFirstVertical(actor,a,physics,g,world);
+    return {...next,ghostPhysics:null,ghostChildFrame:0,
+      ghostStep:receipt({...g,phase:"ended",remaining:Math.max(0,g.remaining-1),steps:g.steps+1,endJumps:next.jumpTimes,
         endReason:g.remaining===0?"clock":"bottom"}),ichigoDashRecovery:true,isCross:false,isAllowBeHit:true,canBeHit:true,cachedBodyFrame:null};
   }
-  return {...a,ghostChildFrame:a.ghostChildFrame===4?1:a.ghostChildFrame+1,
+  return {...a,ghostChildFrame:nextChild(a.ghostChildFrame,vertical?.children(g.type)??4),
     ghostStep:receipt({...g,remaining:g.remaining-1,steps:g.steps+1})};
 }
 export function stepFirstGhost(actor,target,input,opts={}){
@@ -61,10 +66,10 @@ export function stepFirstGhost(actor,target,input,opts={}){
 // and the owned neutral/air handoff adapters.
 export const isEndedStockGhost=(g,sourceSymbol)=>owned.has(g)&&g.phase==="ended"&&(sourceSymbol===undefined||g.sourceSymbol===sourceSymbol);
 export function stepStockGhost(actor,target,input,{stage,camera,animation=false,canStart=false,world=0,
-  walk=STOCK_WALK_PROFILES.ichigo,neutral=neutralActor,groundOnly=false}={}){
+  walk=STOCK_WALK_PROFILES.ichigo,neutral=neutralActor,vertical=null}={}){
   if(!actor.alive||stage!==XIANSHI_STAGE)return null;
   if(isFirstGhostActive(actor)){
-    if(!isGroundGhostActive(actor))return stepVertical(actor,target,{stage,camera,animation,world});
+    if(!isGroundGhostActive(actor))return stepVertical(actor,target,{stage,camera,animation,world,vertical});
     const fixed=resolveStagePosition({...actor,isFighter:true},{stage,camera:viewCamera(camera)});
     let a=casterAssistGauge(advanceStockWalkPosition(fixed),animation);
     const g=actor.ghostStep,base=walk;
@@ -84,7 +89,7 @@ export function stepStockGhost(actor,target,input,{stage,camera,animation=false,
     neutralMove=move&&["idle","walk"].includes(actor.pose)&&!actor.move?.jumpState,
     guard=actor.active==="guard"&&actor.actionState===20&&actor.defenseActive!==false,
     airborne=air&&move&&actor.pose==="jump"&&!!actor.move?.jumpState;
-  if(!(ground&&(neutralMove||guard)||airborne)||groundOnly&&(!ground||input.up))return null;
+  if(!(ground&&(neutralMove||guard)||airborne))return null;
   const type=input.up?"up":air?"down":"ground",j=actor.move?.jumpState,
     // W+L calls ordinary doDash / doDashAir earlier. The latter checks
     // remaining jumps before it spends 30 and clears them. If the ghost
@@ -101,11 +106,11 @@ export function stepStockGhost(actor,target,input,{stage,camera,animation=false,
     const fixed=resolveStagePosition({...actor,isFighter:true},{stage,camera:viewCamera(camera)}),a=advanceStockWalkPosition(fixed);
     return {...base,x:a.x,y:a.y,pose:"walk",actionState:20,actionLabel:"走",frame:walk.walkStart+elapsed,vecX:8*dir,vecY:0};
   }
-  const physical=stepStockJumpPhysics(jumpPhysics(actor),{stage,camera:viewCamera(camera)});
-  if(airborne&&!paidDash&&j.horizontalAirGrant)physical.x+=(Number(!!input.right)-Number(!!input.left))*STOCK_WALK_PROFILES.ichigo.speed*.5;
-  const root=type==="up"?STOCK_JUMP_FRAMES.launch:STOCK_JUMP_FRAMES.fall;
+  const physical=stepStockJumpPhysics(vertical?.physics?vertical.physics(actor):jumpPhysics(actor),{stage,camera:viewCamera(camera)});
+  if(airborne&&!paidDash&&j.horizontalAirGrant)physical.x+=(Number(!!input.right)-Number(!!input.left))*(vertical?.speed??STOCK_WALK_PROFILES.ichigo.speed)*.5;
+  const frames=vertical?.frames??STOCK_JUMP_FRAMES,root=type==="up"?frames.launch:frames.fall;
   const ghostPhysics={...physical,frame:root,facing:dir,vecX:0,vecY:type==="up"?-12:15,dampingX:0,dampingY:type==="up"?.1:0,
     isApplyG:paidDash?false:physical.isApplyG,jumpTimes:jumps};
   return {...base,...project(ghostPhysics),pose:"jump",frame:root,actionLabel:type==="up"?"跳":"落",actionState:paidDash?15:actor.actionState,
-    ghostPhysics,ghostChildFrame:2+elapsed};
+    ghostPhysics,ghostChildFrame:vertical?.children(type)===0?0:2+elapsed};
 }
