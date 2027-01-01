@@ -1,5 +1,5 @@
 // Playback of independently admitted original UI cues, not synthesized speech.
-export function createLocalRoundAudio(buffers, acceptedIds = [143, 150, 153, 156, 159, 165, 172], {getSfxGain,segments} = {}) {
+export function createLocalRoundAudio(buffers, acceptedIds = [143, 150, 153, 156, 159, 165, 172], {getSfxGain,segments,sharedAudio=null} = {}) {
   if (!buffers || !acceptedIds.every(id => buffers[id])) throw new TypeError("Original round AudioBuffers required");
   let context = null;
   let resuming = false;
@@ -8,7 +8,7 @@ export function createLocalRoundAudio(buffers, acceptedIds = [143, 150, 153, 156
   function closeWhenDrained() {
     if(!retired||voices.size||!context)return;
     const closing=context;context=null;
-    if(closing.state!=="closed")void closing.close().catch(()=>{});
+    if(!sharedAudio&&closing.state!=="closed")void closing.close().catch(()=>{});
   }
   function emit(id, level) {
     if(retired||context?.state!=="running")return;
@@ -16,7 +16,7 @@ export function createLocalRoundAudio(buffers, acceptedIds = [143, 150, 153, 156
     source.buffer = buffers[id];
     gain.gain.value = level;
     source.connect(gain).connect(context.destination);
-    voices.set(source,id);
+    voices.set(source,{id,gain});
     source.onended=()=>{source.disconnect();gain.disconnect();voices.delete(source);closeWhenDrained();};
     const clip=segments?.[id];
     if(clip)source.start(0,clip.offset,clip.duration);else source.start();
@@ -24,7 +24,21 @@ export function createLocalRoundAudio(buffers, acceptedIds = [143, 150, 153, 156
   return {
     unlock() {
       const Audio = globalThis.AudioContext ?? globalThis.webkitAudioContext;
-      if(!Audio||context||retired)return;
+      if(!Audio||retired||resuming)return;
+      // The trusted title/music owner may already have a running hardware
+      // context. Borrow it without claiming its other sources or lifecycle.
+      if(sharedAudio){
+        context=sharedAudio.readContext();
+        if(context?.state==="running")return;
+        resuming=true;
+        void sharedAudio.unlock().then(()=>{
+          if(retired)return;
+          context=sharedAudio.readContext();
+          for(const [id,level] of queue)emit(id,level);
+        }).catch(()=>{}).finally(()=>{resuming=false;queue=[];});
+        return;
+      }
+      if(context)return;
       context = new Audio();
       resuming = true;
       void context.resume().then(() => { for (const [id, level] of queue) emit(id, level); }).catch(() => {})
@@ -35,15 +49,21 @@ export function createLocalRoundAudio(buffers, acceptedIds = [143, 150, 153, 156
       const value = getSfxGain?.();
       const level = Number.isFinite(value) && value >= 0 && value <= 1 ? value : 0.7;
       if (resuming) queue.push([id, level]);
-      else emit(id, level);
+      else {if(sharedAudio)context=sharedAudio.readContext();emit(id, level);}
     },
-    isPlaying(id){return queue.some(([cue])=>cue===id)||Array.from(voices.values()).includes(id);},
+    isPlaying(id){return queue.some(([cue])=>cue===id)||Array.from(voices.values()).some(voice=>voice.id===id);},
     retire(){
       retired=true;queue=[];closeWhenDrained();
     },
     destroy() {
-      retired=true;queue = [];voices.clear();
-      if(context&&context.state!=="closed")void context.close().catch(()=>{});
+      retired=true;queue = [];
+      if(sharedAudio)for(const [source,{gain}] of voices){
+        source.onended=null;
+        try{source.stop();}catch{}
+        source.disconnect();gain.disconnect();
+      }
+      voices.clear();
+      if(!sharedAudio&&context&&context.state!=="closed")void context.close().catch(()=>{});
       context = null;
     },
   };

@@ -389,8 +389,9 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
   const ghost=!manuallyPaused&&owner.resources&&prior.ichigoDash&&!trainingCandidate(owner.resources)&&before.freeze===0?
     stepFirstGhost(before.p1,before.p2,sampled[0]??{},{
       stage:before.stage,camera:before.camera,animation:effect.effectAnimation,world:before.tick,
-      canStart:before.p2.active==="move"&&!prior.kon?.actor&&!prior.garra?.actor&&prior.kon?.buff?.finished!==false}):null;
-  if(ghost)effect.paused=true; // freeze unrelated assist timelines during the exclusive caster render
+      canStart:!prior.kon?.actor?.cinematic&&!prior.garra?.actor?.cinematic}):null;
+  // EffectCtrl still animates ordinary visual effects while GameCtrl freezes non-caster sprites.
+  // Do not admit a new ghost during an already exclusive assister cut-in.
 
   // #373 F190 or #503 F258 and #602 F479 slowDown(.5) both map to ratio 1.5 for 500ms.
   // GameCtrl's fighter divider resets on changes; EffectCtrl keeps its residue.
@@ -406,6 +407,7 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
    ulqSlow.effectAnimation=effect.effectAnimation;
   }
   const konLane=prior.kon?beginTrainingKonWall(prior.kon,{...effect,input:sampled[0],independent:!!prior.garra&&!sequential}):null;
+  if(ghost)konLane?.renderExclusiveOwner(ghost); // FighterMain.render still calls FighterBuffCtrler for its one live caster
   const saiLane=prior.sai?beginTrainingSaiWall(prior.sai,{...effect,input:sampled[0],frames:owner.resources.sai.media.frames.ink,random:owner.effectRandom}):null;
   const tentenLane=prior.tenten?beginTrainingTentenWall(prior.tenten,{...effect,input:sampled[0],media:owner.resources.tenten,stage:owner.resources.map.stage}):null;
   const shikamaruLane=prior.shikamaru?beginShikamaruWall(prior.shikamaru,{...effect,input:sampled[0],media:owner.resources.shikamaru,stage:owner.resources.map.stage}):null;

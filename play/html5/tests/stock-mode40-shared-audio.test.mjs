@@ -180,3 +180,40 @@ test("rejected resume retains existing active title queue, only discards detache
   assert.deepEqual(playback(),[["start","op",1],["start","confirm",1]]);
   map.dispose();owner.destroy();
 });
+
+test("borrowed local original cues share the prepared owner, isolate gain and stop only their own voices",async()=>{
+  reset();const owner=newOwner(),map=newMap(owner);
+  await map.unlock();assert(map.startMap(pack));
+  const cues=createLocalRoundAudio(signedPause.audio,[223,224],{sharedAudio:owner});
+  cues.unlock();cues.play(223);owner.playDetachedCue(224);
+  assert.equal(Audio.instances.length,1);
+  assert(cues.isPlaying(223));
+  cues.destroy();assert(!cues.isPlaying(223));
+  assert.deepEqual(playback(),[["start","city-map",1],["start","focus",1],["start","confirm",1],["stop","focus",1]]);
+  assert.equal(Audio.instances[0].closes,0);
+  map.dispose();owner.destroy();assert.equal(Audio.instances[0].closes,1);
+});
+
+test("borrowed local cue pending resume coalesces, retirement lets that voice drain without closing its owner",async()=>{
+  reset();Audio.pending=true;const owner=newOwner(),map=newMap(owner);
+  const unlocking=map.unlock();
+  const cues=createLocalRoundAudio(signedPause.audio,[223,224],{sharedAudio:owner});
+  cues.unlock();cues.play(223);assert(cues.isPlaying(223));
+  assert.equal(Audio.instances.length,1);assert.equal(Audio.instances[0].resumes,1);
+  Audio.instances[0].complete();await unlocking;await new Promise(setImmediate);
+  assert.deepEqual(playback(),[["start","focus",1]]);
+  cues.retire();cues.play(224);assert(cues.isPlaying(223));
+  Audio.instances[0].voices[0].finish();assert(!cues.isPlaying(223));
+  assert.equal(Audio.instances[0].closes,0);
+  assert(map.startMap(pack));map.dispose();owner.destroy();assert.equal(Audio.instances[0].closes,1);
+});
+
+test("destroying a borrower before shared resume discards pending local cues but not the owner",async()=>{
+  reset();Audio.pending=true;const owner=newOwner(),map=newMap(owner);
+  const unlocking=map.unlock();
+  const cues=createLocalRoundAudio(signedPause.audio,[223],{sharedAudio:owner});
+  cues.unlock();cues.play(223);cues.destroy();
+  Audio.instances[0].complete();await unlocking;await new Promise(setImmediate);
+  assert.deepEqual(playback(),[]);assert(map.startMap(pack));
+  map.dispose();owner.destroy();assert.equal(Audio.instances[0].closes,1);
+});

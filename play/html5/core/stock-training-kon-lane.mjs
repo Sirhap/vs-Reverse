@@ -40,6 +40,11 @@ export function beginTrainingKonWall(old,{input={},independent=false,paused=fals
       }
     }
   }
+  function renderOwnerBuff(owner){
+    if(owner.slot!=="p1")return;
+    buff=stepStockKonPowerBuff(buff,{ownerId:"p1",ownerRendered:true});
+    if(buff?.finished)powerEffects=powerEffects.filter(effect=>effect.kind!=="sustain");
+  }
   if(!paused){
     visualEffects=ageEffects(visualEffects,visualLifetime);
     powerEffects=ageEffects(powerEffects,visualLifetime);
@@ -49,10 +54,10 @@ export function beginTrainingKonWall(old,{input={},independent=false,paused=fals
   return {
     pauseWorld:actor?.cinematic===true,
     get spawned(){return spawned;},
+    renderExclusiveOwner:renderOwnerBuff,
     beforeActor(owner,opponent,keys,{allowSummon=true,sequential=false}={}){
       if(owner.slot!=="p1")return owner;
-      buff=stepStockKonPowerBuff(buff,{ownerId:"p1",ownerRendered:true});
-      if(buff?.finished)powerEffects=powerEffects.filter(effect=>effect.kind!=="sustain");
+      renderOwnerBuff(owner);
       if(!allowSummon||!held||owner.fzqi<100||!groundedOwner(owner,independent)||opponent.id!=="naruto")return owner;
       if(sequential&&(!exactFloor(owner)||keys.left||keys.right||keys.up||keys.down||keys.attack||keys.jump))return owner;
       spawned=true;

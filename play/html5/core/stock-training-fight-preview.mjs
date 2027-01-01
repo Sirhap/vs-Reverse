@@ -327,7 +327,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     const fx2Base=createFirstJFx({frames:(candidateSlash?ichigoFx:narutoFx).frames,atlas:(candidateSlash?ichigoFx:narutoFx).atlas,play:a2.play,hitType:candidateSlash?1:2});
     const fx2Magic=a2Magic?createFirstJFx({frames:narutoFx.frames,atlas:narutoFx.atlas,play:a2Magic.play,hitType:2}):null;
     const fx2=fx2Magic?{advance(o){fx2Base.advance(o);fx2Magic.advance(o);},draw(g){fx2Base.draw(g);fx2Magic.draw(g);}}:fx2Base;
-    const konVoice=konPainter?kon.voices(resources,{getSfxGain,narutoJ1Fx:narutoFx}):null;
+    const konVoice=konPainter?kon.voices(resources,{getSfxGain,narutoJ1Fx:narutoFx,sharedAudio:pause?.confirm?.audio}):null;
     const garraVoice=garraPainter?garraRuntime.voices(resources,{getSfxGain}):null;
     const konHit=konPainter?createFirstJFx({frames:narutoFx.frames,atlas:narutoFx.atlas,play:()=>{},hitType:2}):null;
     const visible=()=>!disposed&&!document.hidden;
@@ -374,11 +374,11 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     const jumpFx=jumpAudio?createStockGroundJumpFx(sharedGroundJump,jumpAudio,{seat:candidate?2:null,bankaiAirU:bisha?.bankai?.airU,itachiAirU:candidate?.itachiAirU}):null;
     if(jumpAudio)for(const [target,type] of targets)
       target.addEventListener(type,event=>{if(event.isTrusted)jumpAudio.unlock();},{signal:lifecycle.signal});
-    const dashAudio=groundDash?createLocalRoundAudio(groundDash.effects.audio,[18],{getSfxGain}):null;
-    const ghostStepAudio=groundDash?.ghostStepFx?createLocalRoundAudio(groundDash.ghostStepFx.audio,[21],{getSfxGain}):null;
-    const ghostStepFx=ghostStepAudio?createStockGhostStepFx(groundDash.ghostStepFx,id=>ghostStepAudio.play(id)):null;
-    if(ghostStepAudio)for(const [target,type] of targets)
-      target.addEventListener(type,event=>{if(event.isTrusted)ghostStepAudio.unlock();},{signal:lifecycle.signal});
+    // Two independently pinned movement cues share a playback context. Keep
+    // their source IDs distinct; do not exhaust simultaneous realtime contexts.
+    const dashAudio=groundDash?createLocalRoundAudio({...groundDash.effects.audio,...groundDash.ghostStepFx?.audio},
+      groundDash.ghostStepFx?[18,21]:[18],{getSfxGain}):null;
+    const ghostStepFx=groundDash?.ghostStepFx?createStockGhostStepFx(groundDash.ghostStepFx,id=>dashAudio.play(id)):null;
 
     const dashFx=groundDash?.createFx(groundDash.effects,{playSound:id=>dashAudio.play(id),
       acceptLaunch:event=>dashReceipts.has(event)})??null;
@@ -556,7 +556,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
       if(konPainter){
         const actor=state.kon?.actor??null,r=receipt.kon;
         konPaint=freeze({frame:actor?.frame??null,visible:actor?.visible===true,mapHidden:actor?.cinematic===true,
-          x:actor?.x??null,y:actor?.y??null,buff:state.kon?.buff??null,events:r?.events??freeze([]),hit:r?.contact??null});
+          x:actor?.x??null,y:actor?.y??null,buff:state.kon?.buff??null,events:r?.events??freeze([]),hit:r?.contact??null,visualEffects:r?.visualEffects??freeze([]),powerEffects:r?.powerEffects??freeze([])});
       }
       if(garraPainter&&receipt.garra)garraPaint=freeze({...receipt.garra,mapHidden:receipt.garra.cinematic===true,
         hit:receipt.garra.contact??null});
@@ -784,7 +784,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     const skill2=controls.querySelector('[data-key="Numpad4"]'),up2=controls.querySelector('[data-key="ArrowUp"]'),guard=controls.querySelector('[data-key="ArrowDown"]'),attack=controls.querySelector('[data-key="Numpad1"]'),
       assist=controls.querySelector('[data-key="KeyO"]'),assist2=controls.querySelector('[data-key="Numpad6"]');
     active={dispose(){bishaButton?.remove();bisha?.dispose();lifecycle.abort();input.teardown();touch.teardown();loop.pause();a1.destroy();a2.destroy();a2Magic?.destroy();groundUAudio?.destroy();airJ?.destroy();airU?.dispose();thirdJ?.dispose();downJ?.dispose();upJ?.dispose();downU?.dispose();upU?.dispose();throwMedia?.dispose();if(skill)skill.hidden=true;if(upControl){upControl.hidden=true;if(oldUpLabel)upControl.setAttribute("aria-label",oldUpLabel);}if(downControl){downControl.hidden=true;downControl.textContent=oldDownText;if(oldDownLabel)downControl.setAttribute("aria-label",oldDownLabel);}
-      burstAudio?.destroy();replacementAudio?.destroy();renjiAirDash?.dispose();zeroAirDash?.dispose();xzAirDash?.dispose();renjiBisha?.dispose();zyBisha?.dispose();chadBisha?.dispose();kenpachiBisha?.dispose();didalaBisha?.dispose();didalaBishaUp?.dispose();didalaBishaSuper?.dispose();karinBisha?.dispose();ikkakuBisha?.dispose();yinBisha?.dispose();uryuuBisha?.dispose();ulquiorraBisha?.dispose();zeroBisha?.dispose();ulquiorraDash?.dispose();uryuuDash?.dispose();jumpFx?.clear();jumpAudio?.destroy();dashControls?.dispose();dashFx?.clear();dashShadow?.clear();ichigoDashShadow?.clear();kenshinWalkShadow?.clear();diveShadow?.clear();dashShadowPainter?.dispose?.();dashAudio?.destroy();ghostStepFx?.clear();ghostStepAudio?.destroy();
+      burstAudio?.destroy();replacementAudio?.destroy();renjiAirDash?.dispose();zeroAirDash?.dispose();xzAirDash?.dispose();renjiBisha?.dispose();zyBisha?.dispose();chadBisha?.dispose();kenpachiBisha?.dispose();didalaBisha?.dispose();didalaBishaUp?.dispose();didalaBishaSuper?.dispose();karinBisha?.dispose();ikkakuBisha?.dispose();yinBisha?.dispose();uryuuBisha?.dispose();ulquiorraBisha?.dispose();zeroBisha?.dispose();ulquiorraDash?.dispose();uryuuDash?.dispose();jumpFx?.clear();jumpAudio?.destroy();dashControls?.dispose();dashFx?.clear();dashShadow?.clear();ichigoDashShadow?.clear();kenshinWalkShadow?.clear();diveShadow?.clear();dashShadowPainter?.dispose?.();dashAudio?.destroy();ghostStepFx?.clear();
       sai?.dispose();tenten?.dispose();shikamaru?.dispose();suigetsu?.dispose();itachi?.dispose();tsunate?.dispose();obito?.dispose();orihime?.dispose();uryuu?.dispose();yachiru?.dispose();kenpachi?.dispose();byakuya?.dispose();white2?.dispose();minato?.dispose();shishio?.dispose();madara?.dispose();nemu?.dispose();tsuchikage?.dispose();kimimaro?.dispose();jiraiya?.dispose();soifon?.dispose();rangiku?.dispose();yamamoto?.dispose();padipata?.dispose();temari?.dispose();yoruichi?.dispose();halibel?.dispose();hinata?.dispose();ino?.dispose();stake?.dispose();yin?.dispose();grimmjow?.dispose();wanjieVoice?.destroy();curseVoice?.destroy();candidateVoice?.destroy();kenpachiHeavy?.dispose();kenpachiDirection?.dispose();ikkakuGround?.dispose();yinGround?.dispose();toushirouHeavy?.dispose();mayuriJ2Media?.dispose();karinGround?.dispose();ulquiorraGround?.dispose();chadJ4?.dispose();chadDownJ?.dispose();renjiDirection?.dispose();uryuuMedia?.dispose();sasukeHeavy?.dispose();zeroProjectileMedia?.dispose();neixuDirection?.dispose();sasukeDownJ?.dispose();xzJ5?.dispose();xzDownJStart?.dispose();xzAirJ?.dispose();ghostShadow.clear();moveReference.dispose();pauseController?.dispose();if(!returned)pauseAudio?.destroy();konVoice?.dispose({preserveTails:false});garraVoice?.dispose({preserveTails:false});
       if(pauseToggle)pauseToggle.hidden=true;
       controls.removeAttribute("data-training-paused");canvas.removeAttribute("data-practice-pause");

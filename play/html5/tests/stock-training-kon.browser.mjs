@@ -231,8 +231,12 @@ async function run(){
   const controls=p.locator('#local-duel-controls [data-key="KeyO"]');
   const button=await controls.boundingBox();
   assert(button?.height>0,"Original Kon touch control absent");
-  assert(await p.locator('#local-duel-controls [data-key="Numpad6"],#local-duel-controls [data-key="Numpad0"]')
-    .evaluateAll(list=>list.every(e=>e.hidden||!e.getClientRects().length)),"Unexpected P2 assist controls");
+  // The default entry now admits the two independent original assists;
+  // the historical Kon-only query remains a separate bounded legacy route.
+  const p2Assist=p.locator('#local-duel-controls [data-key="Numpad6"]');
+  if(defaultEntry)assert(await p2Assist.isVisible(),"Default verified Garra control missing");
+  else assert(await p2Assist.isHidden(),"Kon-only query must not expose P2 assist");
+  assert(await p.locator('#local-duel-controls [data-key="Numpad0"]').evaluateAll(list=>list.every(e=>e.hidden||!e.getClientRects().length)),"Unexpected unmapped P2 assist control");
   const ev=(r,type)=>r?.kon?.events?.find(x=>x.type===type);
   await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{
     id:11,x:Math.round(button.x+button.width/2),y:Math.round(button.y+button.height/2),

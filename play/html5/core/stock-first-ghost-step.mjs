@@ -17,6 +17,14 @@ export const isGroundGhostActive=a=>isFirstGhostActive(a)&&a.ghostStep.type==="g
 const facing=(a,b)=>a.x<b.x?1:-1;
 const canSpend=(a,cost)=>a.energy>=cost||!a.energyOverLoad;
 const pay=(a,cost)=>({...a,energy:Math.max(0,a.energy-cost),energyOverLoad:!!a.energyOverLoad||a.energy<cost,energyCooldown:24});
+// FighterMain.render/renderAnimate continue for the exclusive caster, so
+// its assist gauge is clamped/recharged even while Training world is frozen.
+function casterAssistGauge(a,animation){
+  if(!Number.isFinite(a.fzqi))return a;
+  const fzqi=Math.min(100,a.fzqi);
+  return {...a,fzqi:fzqi+(animation&&fzqi<100?.2:0)};
+}
+
 const viewCamera=c=>({zoom:c.zoom,autoZoomMin:1,screenRect:c.targetRect});
 const physicalKeys=["x","y","vecX","vecY","vec2X","vec2Y","dampingX","dampingY","damping2X","damping2Y","gravity","inAir","isTouchBottom","isTouchSide","platformContact","isApplyG"];
 const project=p=>({...Object.fromEntries(physicalKeys.map(k=>[k,p[k]])),grounded:!p.inAir});
@@ -26,7 +34,7 @@ function jumpPhysics(a){
 }
 function stepVertical(actor,target,{stage,camera,animation,world}){
   const g=actor.ghostStep,physical=stepStockJumpPhysics(actor.ghostPhysics,{stage,camera:viewCamera(camera)});
-  let a={...actor,...project(physical),ghostPhysics:physical};
+  let a=casterAssistGauge({...actor,...project(physical),ghostPhysics:physical},animation);
   if(!animation)return a;
   a=stepStockGuardEnergyAnimation(a);
   // GameLogic.isTouchBottomFloor tests strict y>playerBottom, NOT isInAir.
@@ -49,7 +57,7 @@ export function stepFirstGhost(actor,target,input,{stage,camera,animation=false,
   if(isFirstGhostActive(actor)){
     if(!isGroundGhostActive(actor))return stepVertical(actor,target,{stage,camera,animation,world});
     const fixed=resolveStagePosition({...actor,isFighter:true},{stage,camera:viewCamera(camera)});
-    let a=advanceStockWalkPosition(fixed);
+    let a=casterAssistGauge(advanceStockWalkPosition(fixed),animation);
     const g=actor.ghostStep,base=STOCK_WALK_PROFILES.ichigo;
     if(animation){
       a=stepStockGuardEnergyAnimation(a);
@@ -78,7 +86,7 @@ export function stepFirstGhost(actor,target,input,{stage,camera,animation=false,
   if(!canSpend(paid,80))return null;
   const dir=facing(actor,target),elapsed=Number(animation),jumps=(paidDash===30?0:j?.jumpTimes??2)-Number(type==="up");
   const cost=pay(paid,80),g=receipt({phase:"active",remaining:12-elapsed,steps:elapsed,type,fromFloor:ground,dashCost:paidDash,jumpTimes:jumps});
-  const base={...cost,ghostStep:g,qi:actor.qi-60,energyCooldown:24-elapsed,facing:dir,active:"ghost-step",isAllowBeHit:false,canBeHit:false,isCross:true,
+  const base={...casterAssistGauge(cost,animation),ghostStep:g,qi:actor.qi-60,energyCooldown:24-elapsed,facing:dir,active:"ghost-step",isAllowBeHit:false,canBeHit:false,isCross:true,
     defenseActive:false,defenseHiting:false,cachedBodyFrame:null,ichigoDashRecovery:true,footstepFrame:null,attackEvent:null,swingFrame:null};
   if(type==="ground"){
     const fixed=resolveStagePosition({...actor,isFighter:true},{stage,camera:viewCamera(camera)}),a=advanceStockWalkPosition(fixed);

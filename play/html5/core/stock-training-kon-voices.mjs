@@ -15,7 +15,7 @@ function isStockKonNormalContact(contact){
 
 /** Mode40's assist audio adapter only. The engine owns simulation admission
  * and receipts; the host owns trusted menu gestures and routes other sounds. */
-export function createStockTrainingKonVoices(resources,{getSfxGain,narutoJ1Fx=null}={}){
+export function createStockTrainingKonVoices(resources,{getSfxGain,narutoJ1Fx=null,sharedAudio=null}={}){
   if(!isVerifiedStockBattleResources(resources)||resources.mode!==40)
     throw new TypeError("Verified Mode40 battle resources required");
   const source=getOriginalKonAudioBuffers(resources.kon?.audio);
@@ -24,7 +24,7 @@ export function createStockTrainingKonVoices(resources,{getSfxGain,narutoJ1Fx=nu
     throw new TypeError("Verified original Kon and optional type-2 audio required");
   const impact=narutoJ1Fx?.audio.hit;
   const ids=impact?[...ORIGINAL_KON_AUDIO_IDS,3]:ORIGINAL_KON_AUDIO_IDS;
-  const output=createLocalRoundAudio(impact?{...source,3:impact}:source,ids,{getSfxGain});
+  const output=createLocalRoundAudio(impact?{...source,3:impact}:source,ids,{getSfxGain,sharedAudio});
   const consumed=new WeakSet(),played=new WeakSet();
   let closed=false;
   return Object.freeze({

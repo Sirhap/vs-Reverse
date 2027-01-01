@@ -1,6 +1,6 @@
 # P0-04a：代表角色完整招式清单
 
-**状态：** 认领中（分片 A/B/C1/C2/C3a-b：三人双队/首击、原证专属招表、普通一护地空鬼步机制和独立F12/F20原画原PCM已验；其余仍在核验）
+**状态：** 认领中（分片 A/B/C1/C2/C3a-b/C4：双队/首击、专属招表、普通一护地空鬼步原画声及活跃对手/魂共存已验；其余仍在核验）
 
 **认领方：** Dot-03a（独立云端协作者，2027-01-01 21:54 UTC+08:00；03b 已完成，当前仅本票）
 
@@ -95,3 +95,14 @@ C3a 提取三件已签原素材按 manifest / PNG / WAV 三重 SHA 验证、真�
 - 复验：静态 play/html5，CHROMIUM_PATH=/tmp/chromium BVN_PREVIEW_URL=http://127.0.0.1:8826/ BVN_DEFAULT_ENTRY=1 BVN_REPRESENTATIVE_GHOST_EFFECT=1 node tests/stock-training-fight.browser.mjs；坏包用 BVN_REPRESENTATIVE_GHOST_EFFECT=missing。node --test tests/stock-ghost-step-fx.test.mjs tests/stock-first-ghost-step.test.mjs tests/stock-ground-dash-fx.test.mjs tests/stock-training-world.test.mjs tests/stock-guard.test.mjs 28/28，通过原缓存尾序、签名所有权路径、完整 PCM 无量化与坏头拒绝等。另真实同一默认入口 BVN_REPRESENTATIVE_GHOST_STEP=vertical 复验鬼上、鬼下、普通空瞬步回落均没有本地面FX spawn；新运行时模块独立注册，离线清单 b0aebdc41b11632f39be6c8d6cc3df4b4033d8ad74387e3db52f5368bf287156 已核。
 
 仍仅同一已签普通一护训练地空机制及此地面独立原效果；活跃对手、援助共存、代表其余角色/其他模式和主动援助等需后续真实验收。缺失主音保留到原资产可用，不修改原279票。
+
+
+### C4：普通一护鬼步与活跃第二席、已召援助及持续 Buff 共存
+
+按原 `EffectCtrl.render/renderAnimate/ghostStep` 的 just-render 列表，世界普通演员暂停不等于只准中立对手，也不等于暂停所有 EffectView；`FighterMain.render` 仍运行独占演员的 buff、钳 FZ，`renderAnimate/renderFzQi` 仍按 .2 回气。因此移除只准 P2 move、没有辅助、没有魂 buff 的人为限制；保留已独占的援助演出拒新鬼步。继续复用签名 actor/Gauge、Kon 交互和独立效果时钟，并保持鬼步期间普通演员及命中步进冻结。
+
+- 红：无参默认 Ichigo/Naruto/Kon/Garra 现世物理 P2 Numpad1 进入真实攻击 F129 后 P1 S+L 被旧特判拒绝，气仍300而非240。绿：实际 P2 F129 冻结（帧、位置、FZ、世界 tick 均不动，无新增接触）、结束后恢复原 F130；实际 P2 攻击结束回待机。另一席真实走近99后，可信触控 O 召魂，P1 W+L 进入独占；魂 F2 帧、位置不变，原独立 portal age1→6，P1 FZ .2→1.2。鬼步释放后魂恢复原 F15 cut-in，实际新 S+L 拒绝、不耗气，原 F30 解演出、F63 扣10、F69 buff。活跃 buff 内真实再 S+L，独占主人 buff 剩余 299→275（24真实外层渲染），其持续效果跟随主人 x/y，魂恢复至 F101 移除。258 次魂原图 Canvas 绘制，源声音 #19/#44 实际各一次，实际原音序列识别 [20,8,19,44,20]；不是只读召唤事件。
+- 同一默认入口单独魂回归先实测原声启动数为0（即使收到源 F37/F62，不能因此冒称播放）。复用既有标题/BGM 可信手势解锁的 AudioContext 给本魂按源ID播放；独立源/音量/停止和借用者释放，不关闭共享 owner。普通瞬步 #18 与独立鬼步效果 #21 同用移动音频 context，ID 与原 PCM 保持独立，不把 #21 冒作缺失主音。独立默认魂回归真实触摸、99距离、F63扣10、F69、F101、23原动画格、六个源声实际 start、120回调复位及退出标题全部通过。补充借用 owner 延迟、取消、retire、仅停自身源不关闭公共 context 的 Node 验证。
+- 复验：`CHROMIUM_PATH=/tmp/chromium BVN_PREVIEW_URL=http://127.0.0.1:8848/ BVN_DEFAULT_ENTRY=1 BVN_REPRESENTATIVE_GHOST_STEP=coexist node tests/stock-training-fight.browser.mjs`；独立 `BVN_DEFAULT_ENTRY=1 node tests/stock-training-kon.browser.mjs`（同服务器设置）；`node --test tests/local-round-audio-sfx-gain.test.mjs tests/stock-mode40-shared-audio.test.mjs tests/stock-first-ghost-step.test.mjs tests/stock-training-kon-world.test.mjs tests/stock-training-garra-world.test.mjs tests/stock-training-world.test.mjs tests/stock-ghost-step-fx.test.mjs` 35/35。同默认入口 `BVN_REPRESENTATIVE_GHOST_EFFECT=1` 再验原 #21 四次实际 running PCM 完整 SHA256 均 6b63eaadc98b3331a3e1cae4b378bd7f1a3695c7650d30efa665dc70d805a4af、242次实际原图绘制、F1..14、38/46入及53/62退、拒绝/暂停/返回标题全部通过。修正旧魂浏览器测试的控制可见断言：默认真双辅助的 P2 Numpad6 应显示，旧查询单辅助入口仍隐藏；爆气键均保持旧未准入隐藏。离线清单 eb1a77e3af1383343882c78b67020b2642a522e0c3d740bd9a6d36d3b8723f26 核验通过。
+
+范围保持签名普通一护现世，以上仅验证 P2 J 与 P1 魂、真实 cut-in 和 buff 共存，不把其他助手、其他攻击/席位、TEAM 或义骸/始解整招冒称验收；此前 C3b 原独立音画正常，主 `snd_ghost_jump` 仍缺授权源静音。下一阶段优先代表露琪亚真实主动援助、跨席与逐项源动作，原279票状态不变。
