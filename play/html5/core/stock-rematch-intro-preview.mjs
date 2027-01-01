@@ -52,6 +52,12 @@ export function createStockRematchMusic({getMusicGain=()=>0.7}={}){
   }});
 }
 
+// The ordinary Mode22 pause menu discards the pending CPU sample without
+// advancing the decision clock. Other CPU adapters retain their own lifecycle.
+export function resetStockRematchCpuPauseInput({initialCpu,cpuController,sasukePlayer,clock}){
+  if(initialCpu&&cpuController&&!sasukePlayer)cpuController.next({enabled:false,round:clock.snapshot().round});
+}
+
 // Native re-entry builds fresh source actors from an exact six-resource
 // handoff. Only explicitly admitted play/result/return slices run afterward.
 export function startStockRematchIntroPreview({resources,loadingReceipts,completedSeriesExit=null,transfer,buildRequest,canvas,priorClock,introActors,initialCpu=false,initialLocal=false,initialArcade=false,onArcadeResult,onArcadeStageBuilt,onArcadeRoundOpen,onArcadeCombatBoundary,postLocalSeries=false,allowLocalKoClockExit=false,allowCpuTimeResult=false,allowCpuGroundJKo=false,cpuBout=1,fightTime=60,roundUi,music,
@@ -155,6 +161,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
   const pauseController=ordinaryPause?.assets.create({canvas,toggleButton:pauseToggle,
     isReady:()=>enabled&&activeFight&&!halted&&(battle.phase==="battle"||sasukeStopped())&&play.result?.read().nextRound?.starting!==true,
     resetCombatInput:()=>input?.reset(),onPaused(open){
+      resetStockRematchCpuPauseInput({initialCpu,cpuController,sasukePlayer,clock:battle.clock});
       pauseOpen=open;touch?.setEnabled(enabled&&activeFight&&!open);controls?.toggleAttribute("data-training-paused",open);
       if(pauseToggle){pauseToggle.textContent=open?"继续":"暂停";pauseToggle.setAttribute("aria-label",open?"继续对战":"暂停对战");}
     },unlockAudio(){pauseAudio.unlock();void pauseTitleAudio?.unlock();},playCue:pauseAudio?.play,
