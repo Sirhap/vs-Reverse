@@ -1,6 +1,6 @@
 # P0-03c：正式战斗致死/超时与回合结果
 
-**状态：** 认领中（核查签名致死、超时、回合与终局既有实证，分片逐项验收）
+**状态：** 认领中（B 任意轮两胜超时重开正式验收并发布；A 正式同帧致死与C训练/终局证据继续）
 
 **认领方：** Dot（云端，2027-01-01；当前仅本票）
 
@@ -15,6 +15,14 @@
 - [ ] 普通/必杀/投技真实致死，格挡chip或破防归零、双方同时命中和时间终点按原生命/胜负语义；两侧都可赢/输。
 - [ ] 回合胜利卡、倒地/死、下一回合初始化、资源和输入清理；年限/原资源缺口需诚实记录，不借测试开关强制KO。
 - [ ] 练习允许原规则恢复；正式终局输出真实结果，供单人、小队/闯关独立消费。
+
+## 已验分片 B：正式超时任意轮两胜、真实回选与重入
+
+原 `GameCtrl.as` timeover 按原HP相等draw或较高者胜，`doGameEnd`仅实败/胜席计入，`runNext`先nextRound且任意席达两胜终局，不规定固定第三轮。现原结果owner已能2:1及draw后两胜，错误发/读重开凭证却固定completedRound2/clock3；复制真实timeout可错发凭证，旧divider也可错读。最小修正 `stock-rematch-time-result-runtime`，仅认证真实 WeakMap timeout、同owner/round与本时钟归零、实际F26终局两胜后签发一次，快照completedRound+1、当前字段匹配后一次claim。保留既有KO第2轮2:0原有支持范围与训练拒绝；不扩大非2:0最后KO特殊分支。源码真实60s、普通实际输入/原接触与公共卡钟六组双方2:0、2:1、平局后两胜和三负例，6红3平绿→9/9；相邻32/32、根整合9/9及更新他方训练模块后训练隔离1/1，独立规格与标准均通过。
+
+正式默认首页无query Mode21两人，正常物理双侧J、每局真实原60秒回调（既有Playwright虚拟scheduler逐RAF/tick，不是人为写入游戏HP/时钟或真人墙钟）；R1/R2/R3原F131/F132实际伤40/20/40，三个真实TIME OVER/F220，赢家P1→P2→P1，比分1:0→1:1→2:1，真下一轮各满HP/60，F10锁动作/F88解锁。终局真实赢家卡与F26归还、旧battle不再tick，回选时held J不继承，物理重选双方/援助/地图并加载六份实际签名资源；handoff.before实际clock4/60/residue0，sameClock=true reset至**新局R1/60/score0:0、满HP**，F58拒旧动作、F88解锁、新P2真伤20。完整正式EXIT0、原赢家/回选/新局实击图已独立视觉核验；本次未新增PCM采样，不把原BGM资源载入冒充实际音频验证。反向2:1及draw+两胜为真实源码验证，不冒称正式浏览器各跑。 
+   
+发布 `b6c8ba7b95dc4cfba79f58ca76eaacf1bcd80043`，父 `904179f8367738f730586b2b50a00d656bafe39c`，tree `ec39edaa73b20d627a4221f2b59139117b56fb46`。保留同期03b训练双援助改动并重算当前库存4324条、3150资产摘要不变（--check/Python1/1）；实际浏览器基线 adc477d7。复验 `node --test play/html5/tests/stock-local-series-lease.test.mjs`，正式 `play/html5/tests/stock-default-local-timed-series-lease.browser.mjs`。完整KO终轮非2:0、其他模式及全部父目标另验，不因B自动勾全票。
 
 ## 执行规则
 
