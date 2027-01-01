@@ -1,5 +1,6 @@
 // BVN 3.3 Level 6 FighterAILogic / FighterAILogicBase callbacks.
-// Narrow evidence oracle: ordinary grounded CPU idle/walk, opposite facings,
+// Narrow evidence oracle: ordinary grounded CPU idle/walk, opposite facings
+// or the opted-in same-floor ordinary same-facing target,
 // no other targets, no hitstop. Qi >=100 is an opt-in Sasuke decision-only
 // cohort which reports not-yet-connected special requests. The original same-floor neutral
 // cohort optionally admits an independently verified ordinary K or held S target.
@@ -32,13 +33,16 @@ export function traceStockLevel6Neutral({cpu,target,moveFrame,fixture,tape,rng}=
     target?.state===20&&target?.inAir===false&&target?.pose==="guard"&&cpu?.y===target.y;
   const highQi=fixture?.ordinarySasukeHighQi===true&&cpu?.id==="sasuke"&&cpu.qi>=100&&cpu.qi<=300&&
     target?.state===0&&target.inAir===false&&["idle","walk"].includes(target.pose)&&cpu.y===target.y;
+  const sameFacing=fixture?.ordinarySameFacingTarget===true&&
+    target?.facing===cpu?.facing&&target?.state===0&&target?.inAir===false&&
+    ["idle","walk"].includes(target?.pose)&&cpu?.y===target.y&&!highQi;
   if(fixture?.level!==6||fixture?.otherTargets!==0||fixture?.defenseWasHeld!==false||
     fixture?.targetCanBeHit!==true||fixture?.exactAuthoredGeometry!==true||
     cpu?.state!==0||cpu?.alive!==true||target?.alive!==true||
     cpu?.inAir!==false||!["idle","walk"].includes(cpu.pose)||
     (!targetJump&&!targetGuard&&!lowerTarget&&!roofTarget&&!hurtTarget&&(target.state!==0||target.inAir!==false||!["idle","walk"].includes(target.pose)||cpu.y!==target.y))||
     !Number.isFinite(cpu.x)||!Number.isFinite(target.x)||!Number.isFinite(cpu.y)||!Number.isFinite(target.y)||
-    (targetJump&&target.y>cpu.y)||![1,-1].includes(cpu.facing)||target.facing!==-cpu.facing||
+    (targetJump&&target.y>cpu.y)||![1,-1].includes(cpu.facing)||(!sameFacing&&target.facing!==-cpu.facing)||
     !Number.isFinite(cpu.energy)||cpu.energy<0||!Number.isFinite(cpu.qi)||cpu.qi<0||(cpu.qi>=100&&!highQi)||
     !Number.isInteger(moveFrame)||moveFrame<0||moveFrame>60)return null;
   const skills=cpu.pose==="walk"?walkingSkills:staticSkills;
@@ -61,7 +65,7 @@ export function traceStockLevel6Neutral({cpu,target,moveFrame,fixture,tape,rng}=
     return passed;
   }
   const dx=Math.abs(cpu.x-target.x);
-  const dash=sample("dash",cpu.energy>=40&&dx>200?9:0);
+  const dash=sample("dash",!sameFacing&&cpu.energy>=40&&dx>200?9:0);
   const attack=sample("attack",stockOrdinaryGroundJThreshold(fixture.level,target.state))&&fixture.inRange.attack;
   const competingSkills=skills.filter(k=>sample(k,targetGuard?(fixture.breaksDefense[k]?2:0):
     (fixture.breaksDefense[k]?0:.2))&&fixture.inRange[k]);
@@ -78,8 +82,11 @@ export function traceStockLevel6Neutral({cpu,target,moveFrame,fixture,tape,rng}=
   const selectedCatch=attack?null:catch1?"catch1":catch2?"catch2":null;
   const pursue=moveFrame<60||sample("move",10);
   const keep=selectedCatch?15:40;
-  const left=pursue&&cpu.x>target.x+keep,right=pursue&&cpu.x<target.x-keep;
+  let left=pursue&&cpu.x>target.x+keep,right=pursue&&cpu.x<target.x-keep;
   const nextMoveFrame=left||right?(moveFrame<60?moveFrame+1:0):60;
+  // Original updateMoveAI: when the keep window stops normal pursuit,
+  // reset the counter to FPS_GAME, then turn/step toward a same-facing target.
+  if(sameFacing&&!left&&!right){left=cpu.x>target.x;right=!left;}
   // Non-conting grounded Naruto, target state 14 uses the default family.
   const jump=sample("jump",(targetJump||roofTarget)&&cpu.y>target.y+50?6:0);
   const jumpDown=sample("jumpDown",lowerTarget&&cpu.y<target.y-50?6:0);

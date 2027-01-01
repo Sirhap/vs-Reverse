@@ -196,9 +196,15 @@ export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,pre
           assist:Object.freeze({boundary:"additional-opposing-target",requested:false})});
         return;
       }
+      // A retreating player can share the CPU's facing. Ordinary same-floor
+      // pursuit remains legal; specialized pressure/vertical/assist lanes
+      // retain their independently verified opposite-facing gates.
+      const sameFacingTarget=state.mode===22&&warm(a)&&a.grounded===true&&b.grounded===true&&
+        a.y===570&&b.y===570&&!a.platformContact&&!b.platformContact&&!a.isTouchSide&&!b.isTouchSide&&
+        groundUUnassisted&&assistContext?.opposingActive!==true&&a.facing===b.facing;
       // Native F10 entry can precede the animator's body-cache update. Carry
       // only the previous source pursuit through that one world, never resample.
-      const coldWalkEntry=((airborneTarget||roofTarget)&&phase==="higher-target"||warmGuardTarget&&phase==="guard-target")&&
+      const coldWalkEntry=((airborneTarget||roofTarget)&&phase==="higher-target"||warmGuardTarget&&phase==="guard-target"||sameFacingTarget&&phase==="neutral")&&
         !state.animation&&
         lastDecision?.tick===previous.outerTick&&commandsUsed===commands&&
         !commands.attack&&!commands.jump&&commands.left!==commands.right&&
@@ -208,7 +214,7 @@ export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,pre
       if(a?.id!=="ichigo"||b?.id!=="naruto"||!(airborneTarget||warmGuardTarget||roofTarget||lowerTarget||hurtTarget||(warm(a)&&a.y===b.y))||
         !warm(b,true,coldWalkEntry?previous.p2.frame:b?.frame)||
         !Number.isFinite(b.energy)||b.energy<0||!Number.isFinite(b.qi??0)||(b.qi??0)<0||(b.qi??0)>=100||
-        a.facing!==-b.facing||b.facing!==Math.sign(a.x-b.x)){
+        (!sameFacingTarget&&a.facing!==-b.facing)||b.facing!==Math.sign(a.x-b.x)){
         reset();return;
       }
       if(!state.animation)return;
@@ -223,7 +229,7 @@ export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,pre
         [key,Boolean(intersectStockBodies(place(range,b),target))]));
       const sampled=traceStockLevel6Neutral({cpu:actor(b),target:actor(a),moveFrame,rng,
         fixture:{level:6,otherTargets:0,defenseWasHeld:false,targetCanBeHit:true,exactAuthoredGeometry:true,
-          inRange,breaksDefense,ordinaryZhao3:narutoZhao3&&state.mode===22&&!airborneTarget&&!warmGuardTarget&&!hurtTarget&&
+          inRange,breaksDefense,ordinarySameFacingTarget:sameFacingTarget,ordinaryZhao3:narutoZhao3&&state.mode===22&&!airborneTarget&&!warmGuardTarget&&!hurtTarget&&
             !a.isTouchSide&&!b.isTouchSide&&(a.hp>90||terminalReady===true&&(a.hp>0||isZeroHpGuardSurvivor(a)))&&b.hp>50&&groundUUnassisted,ordinaryJumpTarget:airborneTarget,ordinaryGuardTarget:warmGuardTarget,ordinaryRoofTarget:roofTarget,ordinaryLowerTarget:lowerTarget,ordinaryHurtTarget:hurtTarget,
           ordinaryAssist:ordinaryAssist&&assistContext?.opposingActive===false&&Number.isFinite(assistContext.fzqi),
           ordinaryGroundDash:ordinaryGroundDash&&state.mode===22&&a.pose==="idle"&&b.pose==="idle"&&a.frame===1&&b.frame===1&&
