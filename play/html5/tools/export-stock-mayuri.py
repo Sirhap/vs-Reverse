@@ -13,8 +13,8 @@ J = T['_SPRITES']
 SHA = '0e2f5ae63604cf1606e1fb5432c956adfe8f56b7bf34ba270c1acf74fc976062'
 OUTER = (65536, 0, 0, 65582, -13, -478)
 GROUPS={'motion':{1,*range(10,27),*range(53,78),*range(1101,1146)},'dash':set(range(33,45)),
-        'j1':set(range(145,162)),'reactions':{*range(992,1062),*range(1078,1089),*range(1158,1177),*range(1188,1203)}}
-CUES={'motion':{55:35,1105:472},'dash':{},'j1':{147:43},'reactions':{1081:467,1161:472}}
+        'j1':set(range(145,162)),'j2':set(range(166,182)),'reactions':{*range(992,1062),*range(1078,1089),*range(1158,1177),*range(1188,1203)}}
+CUES={'motion':{55:35,1105:472},'dash':{},'j1':{147:43},'j2':{169:65},'reactions':{1081:467,1161:472}}
 VOICES={'hurt1':1,'hurt2':2}
 NESTED={14:9,40:3}
 def decode_sound(g,i,path,out44=None,in44=0):
@@ -35,7 +35,8 @@ def decode_sound(g,i,path,out44=None,in44=0):
     with wave.open(str(path),'wb') as file:
         file.setparams((channels,2,hz,0,'NONE','not compressed'));file.writeframes(pcm[(seek+start)*2*channels:(seek+start+count)*2*channels])
     return dict(id=i,path=path.name,bytes=path.stat().st_size,hz=hz,channels=channels,count=count,sourceCount=count0,seek=seek,sha256=W['sha'](path.read_bytes()))
-def export(assets,jar,out):
+def export(assets,jar,out,group=None):
+    groups={group:GROUPS[group]} if group else GROUPS
     source=assets/'fighter/mayuri.swf'; raw=source.read_bytes()
     assert W['sha'](raw)==SHA and W['sha'](jar.read_bytes())==T['FFDEC_SHA']
     cfg=(assets/'config/fighter.xml').read_bytes()
@@ -56,7 +57,7 @@ def export(assets,jar,out):
     assert W['frame_states'](t,2)[1][1]=={1:(474,OUTER,'mc')}
     assert W['frame_states'](W['tags'](g(39,6),4),1)[0][1]=={1:(5,W['IDENTITY'],None)}
     assert W['rect'](g(32,5),2)[0]==(0,1319,0,810)
-    wanted=set.union(*GROUPS.values()); cues={};tags=[];f=1; filtered=set()
+    wanted=set.union(*groups.values()); cues={};tags=[];f=1; filtered=set()
     for k,b in W['tags'](g(39,474),4):
         if k in (26,70):
             flag=b[0];dep=W['u16'](b,1 if k==26 else 2);n=3 if k==26 else 4
@@ -74,7 +75,7 @@ def export(assets,jar,out):
                 k,b=26,bytes([flag])+b[2:n] if k==70 else bytes([flag])+b[1:n]
         elif k==28:filtered.discard(W['u16'](b))
         if k==15 and f in wanted:
-            expected={55:bytes.fromhex('09f41a00000100000000e433bd32'),1081:bytes.fromhex('0ab8240000010000000007535555')}
+            expected={55:bytes.fromhex('09f41a00000100000000e433bd32'),169:bytes.fromhex('080100000000914fb950'),1081:bytes.fromhex('0ab8240000010000000007535555')}
             assert b[2:]==expected.get(f,b'\0')
             cues[f]=W['u16'](b)
         tags.append((k,b))
@@ -82,13 +83,13 @@ def export(assets,jar,out):
             assert f not in wanted or not filtered
             f+=1
     assert f==1218
-    assert cues=={f:i for c in CUES.values() for f,i in c.items()}
+    assert cues=={f:i for group in groups for f,i in CUES[group].items()}
     states=J['tracked_frames'](tags,wanted);symbols={};rows={};children={}; leaves=set()
     for f,(label,slots) in states.items():
         visual=[];markers={}
         for dep,(sym,mat,name,color) in sorted(slots.items()):
             if name:
-                assert name in ('AImain','bdmn','k1atm') and (name=='AImain' or sym==6)
+                assert name in ('AImain','bdmn','k1atm','k2atm') and (name=='AImain' or sym==6)
                 if name!='AImain':markers[name]=mat
                 continue
             assert color[0][:3]==(256,256,256) and color[1]==(0,0,0,0) and 0<=color[0][3]<=256
@@ -104,9 +105,10 @@ def export(assets,jar,out):
                 else:anim=[[sym,W['IDENTITY']]]
                 children[sym]=anim;leaves.update(leaf for leaf,_ in anim)
         assert visual
-        rows[f]=[visual,markers.get('bdmn'),markers.get('k1atm')]
-    assert sorted(f for f in wanted if rows[f][2] is not None)==[146,147]
-    assert rows[146][2]==(32848,0,0,55312,-26,-226)
+        rows[f]=[visual,markers.get('bdmn'),markers.get('k1atm') or markers.get('k2atm')]
+    assert sorted(f for f in wanted if rows[f][2] is not None)==[f for f in (146,147,169,170,171) if f in wanted]
+    if 'j1' in groups:assert rows[146][2]==(32848,0,0,55312,-26,-226)
+    if 'j2' in groups:assert rows[169][2]==(42119,0,0,32042,-308,-466)
     rasters={}
     with TemporaryDirectory() as tmp:
         tmp=Path(tmp); ids=','.join(map(str,sorted(leaves)))
@@ -120,7 +122,7 @@ def export(assets,jar,out):
             im=Image.open(next((tmp/'png').rglob(f'{leaf}.png'))).convert('RGBA')
             assert im.size==(math.ceil((r-l)/20),math.ceil((bot-top)/20))
             rasters[leaf]=(*im.size,im.tobytes(),None,(l,top))
-    for group,frames in GROUPS.items():
+    for group,frames in groups.items():
         dest=out/('stock-mayuri-'+group);dest.mkdir(parents=True,exist_ok=True)
         used={s for f in frames for s,_,_ in rows[f][0]}
         used_leaves={l for s in used for l,_ in children[s]};tiles={l:rasters[l] for l in sorted(used_leaves)}
@@ -135,6 +137,7 @@ def export(assets,jar,out):
         for sf,i in CUES[group].items():
             audio[sf]=decode_sound(g,i,dest/f'sound-{i}.wav',9400 if sf==1081 else None,6900 if sf==55 else 0)
             if sf==55:audio[sf]["levels"]=[0x33e4,0x32bd]
+            if sf==169:audio[sf]["levels"]=[0x4f91,0x50b9]
             if sf==1081:audio[sf]["levels"]=[0x5307,0x5555]
         voices={}
         if group=='reactions':
@@ -147,4 +150,5 @@ def export(assets,jar,out):
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     for arg in ('assets','jar','out'):p.add_argument(arg,type=Path)
-    a=p.parse_args();export(a.assets,a.jar,a.out)
+    p.add_argument("--group",choices=GROUPS)
+    a=p.parse_args();export(a.assets,a.jar,a.out,a.group)

@@ -1,7 +1,8 @@
 // Mayuri F2 #474. Preserve outer vertical scaling, source envelope gains and registered voice identity.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
-const pins=Object.freeze({"motion":"23c246907a1f3f1763f917ef154b721c13ca12aded98e6f85d7a7a03b9156d96","j1":"d8f63086f3cf2c13cad11fc24cc138b9d21be50fc37c9063715e497b1233b82b","reactions":"d55304a54b52d7e005f974e520c65334542cebd650d3001594daf24b1e7570f9","dash":"0bd9bf423e8825188a950e2d0b89f91a892b811b070fc4192c476895906082cb"});
+const pins=Object.freeze({"motion":"23c246907a1f3f1763f917ef154b721c13ca12aded98e6f85d7a7a03b9156d96","j2":"fcf4af3757e8d5a689fe1e9e30e72bc3290d3830265b1a2de61a17e81310a887","j1":"d8f63086f3cf2c13cad11fc24cc138b9d21be50fc37c9063715e497b1233b82b","reactions":"d55304a54b52d7e005f974e520c65334542cebd650d3001594daf24b1e7570f9","dash":"0bd9bf423e8825188a950e2d0b89f91a892b811b070fc4192c476895906082cb"});
 const own=new WeakMap();
+export const loadOriginalMayuriSecondJ=o=>load("j2",o),isOriginalMayuriSecondJ=p=>own.get(p)==="j2";
 export const loadOriginalMayuriDash=o=>load("dash",o),isOriginalMayuriDash=p=>own.get(p)==="dash";
 export const loadOriginalMayuriMotion=o=>load("motion",o),loadOriginalMayuriFirstJ=o=>load("j1",o),loadOriginalMayuriReactions=o=>load("reactions",o);
 export const isOriginalMayuriMotion=p=>own.get(p)==="motion",isOriginalMayuriFirstJ=p=>own.get(p)==="j1",isOriginalMayuriReactions=p=>own.get(p)==="reactions";
