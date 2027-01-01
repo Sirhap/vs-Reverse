@@ -1,4 +1,5 @@
 import {loadOriginalArcadeBleachSecondResource,ownsOriginalArcadeBleachSecondResource} from "./original-arcade-bleach-second-resources.mjs";
+import {loadOriginalArcadeBleachThirdResource,ownsOriginalArcadeBleachThirdResource} from "./original-arcade-bleach-third-resources.mjs";
 import {isOriginalNarutoOneTailAirJ,isOriginalNarutoOneTailAirU} from "./original-naruto-one-tail-air.mjs";
 import {isOriginalStockNarutoReplacement} from "./original-stock-naruto-replacement.mjs";
 import {isOriginalNarutoYwDash} from "./original-stock-naruto-yw.mjs";
@@ -94,7 +95,7 @@ import {isOriginalArcadeTsunate} from "./original-arcade-tsunate-resources.mjs";
 import {isOriginalArcadeItachiAssist} from "./original-arcade-itachi-assist-resources.mjs";
 import {isOriginalArcadeSuigetsu} from "./original-arcade-suigetsu-resources.mjs";
 import {isVerifiedOriginalStockAirJumpFx} from "./original-stock-ground-jump-fx.mjs";
-import {isStockArcadeOppositeWinnerSecondStage,isStockArcadeWinnerNextStage,isStockArcadeWinnerThirdStage,isStockArcadeWinnerFourthStage,isStockArcadeWinnerFifthStage,isStockArcadeWinnerSixthStage,isStockArcadeWinnerSeventhStage,isStockArcadeWinnerEighthStage} from "./stock-arcade-winner-flow.mjs";
+import {isStockArcadeOppositeWinnerSecondStage,isStockArcadeOppositeWinnerThirdStage,isStockArcadeWinnerNextStage,isStockArcadeWinnerThirdStage,isStockArcadeWinnerFourthStage,isStockArcadeWinnerFifthStage,isStockArcadeWinnerSixthStage,isStockArcadeWinnerSeventhStage,isStockArcadeWinnerEighthStage} from "./stock-arcade-winner-flow.mjs";
 import {isTrainingSaiResources} from "./original-training-sai-resources.mjs";
 import {isOriginalRukiaTeamIntro} from "./original-stock-rukia-team-intro.mjs";
 import {isOriginalRukiaTrainingResource} from "./original-rukia-training-resources.mjs";
@@ -151,7 +152,7 @@ const garraGuards=Object.freeze({
   effects:isVerifiedOriginalGarraEffects,common:isVerifiedOriginalKonEffects,
 });
 const ownedRecords=new WeakSet(),ownedKonRecords=new WeakSet(),ownedSaiRecords=new WeakSet(),ownedGarraRecords=new WeakSet(),ownedMapRecords=new WeakSet(),ownedBgmRecords=new WeakSet();
-const ownedArcadeOrihimeRecords=new WeakSet();
+const ownedArcadeOrihimeRecords=new WeakSet(),ownedArcadeUryuuRecords=new WeakSet();
 const ownedArcadeObitoRecords=new WeakSet();
 const ownedArcadeTsunateRecords=new WeakSet();
 const ownedArcadeItachiRecords=new WeakSet();
@@ -298,6 +299,8 @@ export function isVerifiedStockGarraLoadingReceipt(receipt){
   return ownedGarraRecords.has(receipt);
 }
 
+export const isVerifiedStockArcadeUryuuLoadingReceipt=receipt=>ownedArcadeUryuuRecords.has(receipt);
+
 export function isVerifiedStockKonLoadingReceipt(receipt){
   return ownedKonRecords.has(receipt);
 }
@@ -311,7 +314,10 @@ export function isVerifiedStockFighterLoadingReceipt(receipt){
 // results are retained and disposed along with this session; do not pass in
 // pre-existing packs owned by another battle or view.
 export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks,loadSaiPacks,loadTentenPacks,loadShikamaruPacks,loadSuigetsuPacks,loadItachiPacks,loadTsunatePacks,loadObitoPacks,loadOrihimePacks,loadUryuuPacks,loadYachiruPacks,loadKenpachiPacks,loadByakuyaPacks,loadWhite2Packs,loadMinatoPacks,loadShishioPacks,loadMadaraPacks,loadNemuPacks,loadTsuchikagePacks,loadKimimaroPacks,loadJiraiyaPacks,loadSoifonPacks,loadRangikuPacks,loadYamamotoPacks,loadPadipataPacks,loadTemariPacks,loadYoruichiPacks,loadHalibelPacks,loadHinataPacks,loadInoPacks,loadStakePacks,loadYinPacks,loadGrimmjowPacks,loadArcadeShikamaruPacks,loadArcadeSuigetsuPacks,loadArcadeItachiPacks,loadArcadeTsunatePacks,loadArcadeObitoPacks,loadArcadeOrihimePacks,loadGarraPacks,loadMapPack,loadBgmTrack,onCallback,onBoundary,mode=21,mission=null,oppositeCatalog=null}={}){
-  const oppositeStage=mode===20&&isStockArcadeOppositeWinnerSecondStage(mission)&&!!readStockArcadeBleachStage(mission);
+  const oppositeThird=mode===20&&isStockArcadeOppositeWinnerThirdStage(mission)&&!!readStockArcadeBleachStage(mission);
+  const oppositeStage=oppositeThird||mode===20&&isStockArcadeOppositeWinnerSecondStage(mission)&&!!readStockArcadeBleachStage(mission);
+  const loadOpposite=oppositeThird?loadOriginalArcadeBleachThirdResource:loadOriginalArcadeBleachSecondResource;
+  const ownsOpposite=oppositeThird?ownsOriginalArcadeBleachThirdResource:ownsOriginalArcadeBleachSecondResource;
   const oppositeRecords=[];
   const bleachFirst=mode===20&&isStockArcadeBleachFirstStage(mission);
   const secondStage=mode===20&&isStockArcadeWinnerNextStage(mission);
@@ -332,8 +338,8 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
   let active=null,stopped=null,queueTotal=null,fighterDispatched=0,assistDispatched=0,mapDispatched=0;
   let bgmDispatched=0,bgmTracksDispatched=0,claimed=false;
   const admittedFighter=job=>mode===20?job.id===(job.seat===1?mission.p1.fighter:mission.p2.fighter):job.id===fixedSeatIdentity[job.seat]||(mode===22&&job.seat===1&&job.id==="sasuke")||(mode===40&&job.seat===1&&["rukia","rukia_shijie"].includes(job.id))||(mode===40&&job.seat===2&&receipts[0]?.id==="ichigo"&&["sasuke","lee","neji","kakashi","sakura","temari","killerbee","gaara","karin","sasuke_xz","sasuke_zy","juggo","itachi","naruto_xianren","orochimaru","jiraiya","pain","konan","madara","uryuu","chad","ichigo_zero","aizen","didala","grimmjow","ikkaku","toushirou","toushirou_wanjie","yin","orihime","naruto_yw","obito","renji","byakuya","mayuri","ulquiorra","soifon","kakashi_sw","byakuya_wanjie","ichigo_wanjie","ichigo_xuhua_half","ichigo_neixu","kenshin","kenpachi"].includes(job.id));
-  const mapAllowed=id=>oppositeStage?id===mission.map&&id==="xianshi":bleachFirst?id===mission.map&&id==="jianchang":eighthStage?id===mission.map&&id==="senlin":seventhStage?id===mission.map&&id==="wuyingcun":sixthStage?id===mission.map&&id==="wenquan":fifthStage?id===mission.map&&id==="yuzhibocun":fourthStage?id===mission.map&&id==="pubu":thirdStage?id===mission.map&&id==="louding":secondStage?id===mission.map&&id==="senlin":mode===40&&(ownedTentenRecords.has(receipts[2])||ownedShikamaruRecords.has(receipts[2])||ownedSuigetsuRecords.has(receipts[2])||ownedItachiRecords.has(receipts[2])||ownedTsunateRecords.has(receipts[2])||ownedObitoRecords.has(receipts[2])||ownedOrihimeRecords.has(receipts[2])||ownedUryuuRecords.has(receipts[2])||ownedYachiruRecords.has(receipts[2])||ownedKenpachiRecords.has(receipts[2])||ownedByakuyaRecords.has(receipts[2])||ownedWhite2Records.has(receipts[2])||ownedMinatoRecords.has(receipts[2])||ownedShishioRecords.has(receipts[2])||ownedMadaraRecords.has(receipts[2])||ownedNemuRecords.has(receipts[2])||ownedTsuchikageRecords.has(receipts[2])||ownedKimimaroRecords.has(receipts[2])||ownedJiraiyaRecords.has(receipts[2])||ownedSoifonRecords.has(receipts[2])||ownedRangikuRecords.has(receipts[2])||ownedYamamotoRecords.has(receipts[2])||ownedPadipataRecords.has(receipts[2])||ownedTemariRecords.has(receipts[2])||ownedYoruichiRecords.has(receipts[2])||ownedHalibelRecords.has(receipts[2])||ownedHinataRecords.has(receipts[2])||ownedInoRecords.has(receipts[2])||ownedStakeRecords.has(receipts[2])||ownedYinRecords.has(receipts[2])||ownedGrimmjowRecords.has(receipts[2])||["sasuke","lee","neji","kakashi","sakura","temari","killerbee","gaara","karin","sasuke_xz","sasuke_zy","juggo","itachi","naruto_xianren","orochimaru","jiraiya","pain","konan","madara","uryuu","chad","ichigo_zero","aizen","didala","grimmjow","ikkaku","toushirou","toushirou_wanjie","yin","orihime","naruto_yw","obito","renji","byakuya","mayuri","ulquiorra","soifon","kakashi_sw","byakuya_wanjie","ichigo_wanjie","ichigo_xuhua_half","ichigo_neixu","kenshin","kenpachi"].includes(receipts[1]?.id))?id==="xianshi":playableMap(id,mode,receipts[0]?.id);
-  const enemyAssistReceipt=r=>oppositeStage?ownedKonRecords.has(r):bleachFirst?ownedArcadeOrihimeRecords.has(r):(seventhStage||eighthStage)?ownedArcadeObitoRecords.has(r):sixthStage?ownedArcadeTsunateRecords.has(r):fifthStage?ownedArcadeItachiRecords.has(r):fourthStage?ownedArcadeSuigetsuRecords.has(r):thirdStage?ownedArcadeShikamaruRecords.has(r):secondStage?ownedTentenRecords.has(r):mode===20?ownedSaiRecords.has(r):isVerifiedStockGarraLoadingReceipt(r);
+  const mapAllowed=id=>oppositeStage?id===mission.map&&id===(oppositeThird?"liuhunjie":"xianshi"):bleachFirst?id===mission.map&&id==="jianchang":eighthStage?id===mission.map&&id==="senlin":seventhStage?id===mission.map&&id==="wuyingcun":sixthStage?id===mission.map&&id==="wenquan":fifthStage?id===mission.map&&id==="yuzhibocun":fourthStage?id===mission.map&&id==="pubu":thirdStage?id===mission.map&&id==="louding":secondStage?id===mission.map&&id==="senlin":mode===40&&(ownedTentenRecords.has(receipts[2])||ownedShikamaruRecords.has(receipts[2])||ownedSuigetsuRecords.has(receipts[2])||ownedItachiRecords.has(receipts[2])||ownedTsunateRecords.has(receipts[2])||ownedObitoRecords.has(receipts[2])||ownedOrihimeRecords.has(receipts[2])||ownedUryuuRecords.has(receipts[2])||ownedYachiruRecords.has(receipts[2])||ownedKenpachiRecords.has(receipts[2])||ownedByakuyaRecords.has(receipts[2])||ownedWhite2Records.has(receipts[2])||ownedMinatoRecords.has(receipts[2])||ownedShishioRecords.has(receipts[2])||ownedMadaraRecords.has(receipts[2])||ownedNemuRecords.has(receipts[2])||ownedTsuchikageRecords.has(receipts[2])||ownedKimimaroRecords.has(receipts[2])||ownedJiraiyaRecords.has(receipts[2])||ownedSoifonRecords.has(receipts[2])||ownedRangikuRecords.has(receipts[2])||ownedYamamotoRecords.has(receipts[2])||ownedPadipataRecords.has(receipts[2])||ownedTemariRecords.has(receipts[2])||ownedYoruichiRecords.has(receipts[2])||ownedHalibelRecords.has(receipts[2])||ownedHinataRecords.has(receipts[2])||ownedInoRecords.has(receipts[2])||ownedStakeRecords.has(receipts[2])||ownedYinRecords.has(receipts[2])||ownedGrimmjowRecords.has(receipts[2])||["sasuke","lee","neji","kakashi","sakura","temari","killerbee","gaara","karin","sasuke_xz","sasuke_zy","juggo","itachi","naruto_xianren","orochimaru","jiraiya","pain","konan","madara","uryuu","chad","ichigo_zero","aizen","didala","grimmjow","ikkaku","toushirou","toushirou_wanjie","yin","orihime","naruto_yw","obito","renji","byakuya","mayuri","ulquiorra","soifon","kakashi_sw","byakuya_wanjie","ichigo_wanjie","ichigo_xuhua_half","ichigo_neixu","kenshin","kenpachi"].includes(receipts[1]?.id))?id==="xianshi":playableMap(id,mode,receipts[0]?.id);
+  const enemyAssistReceipt=r=>oppositeStage?(oppositeThird?ownedArcadeUryuuRecords:ownedKonRecords).has(r):bleachFirst?ownedArcadeOrihimeRecords.has(r):(seventhStage||eighthStage)?ownedArcadeObitoRecords.has(r):sixthStage?ownedArcadeTsunateRecords.has(r):fifthStage?ownedArcadeItachiRecords.has(r):fourthStage?ownedArcadeSuigetsuRecords.has(r):thirdStage?ownedArcadeShikamaruRecords.has(r):secondStage?ownedTentenRecords.has(r):mode===20?ownedSaiRecords.has(r):isVerifiedStockGarraLoadingReceipt(r);
   const soundLineup=()=>["rukia","rukia_shijie"].includes(receipts[0]?.id)?rukiaBgmLineup(receipts[0].id):mode===40&&receipts[4]?.id==="shihunjietongdao"?shandongLineup:mode===40&&receipts[4]?.id==="wenquan"?waterLineup:mode===40&&receipts[4]?.id==="pubu"?pubuLineup:mode===40&&windStage(receipts[4]?.id)?windLineup:villageStage(receipts[4]?.id)?villageLineup:cityLineup;
   // Leave unrelated mode/map sound selection intact; only a signed first-stage candidate differs.
   const encounterSoundLineup=()=>{
@@ -534,15 +540,16 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
           .then(packs=>settle(job,packs,false),()=>settle(job,null,true));
         return true;
       }
-      void loadOriginalArcadeBleachSecondResource({mission,catalog:oppositeCatalog,job,signal:controller.signal,mapRecord:oppositeRecords[4]})
+      void loadOpposite({mission,catalog:oppositeCatalog,job,signal:controller.signal,mapRecord:oppositeRecords[4]})
         .then(record=>{
           if(controller.signal.aborted||job!==active){record?.dispose();return;}
-          if(!ownsOriginalArcadeBleachSecondResource(record,mission,job)||job.kind==="fight-bgm"&&!canonicalBgmJob(job,record.pack)){
+          if(!ownsOpposite(record,mission,job)||job.kind==="fight-bgm"&&!canonicalBgmJob(job,record.pack)){
             record?.dispose();failResource(job,"opposite-stage-resource-unverified");return;
           }
-          const pack=record.pack,brand=job.kind==="fighter"?ownedRecords:job.kind==="assist"?ownedKonRecords:job.kind==="map"?ownedMapRecords:ownedBgmRecords;
-          const receipt=Object.freeze({id:job.id,seat:job.seat,scope:job.kind==="fight-bgm"?"stock-original-fight-bgm":"stock-opposite-r2-"+job.kind,
-            ...(job.kind==="fight-bgm"?{tracks:job.tracks}:{roles:job.kind==="fighter"?Object.freeze(["idle","walk","first-j","intro","ordinary-reaction","ko","victory"]):job.kind==="assist"?konRoles:mapRoles})});
+          const pack=record.pack,enemyUryuu=oppositeThird&&job.kind==="assist"&&job.seat===2;
+          const brand=job.kind==="fighter"?ownedRecords:job.kind==="assist"?(enemyUryuu?ownedArcadeUryuuRecords:ownedKonRecords):job.kind==="map"?ownedMapRecords:ownedBgmRecords;
+          const receipt=Object.freeze({id:job.id,seat:job.seat,scope:job.kind==="fight-bgm"?"stock-original-fight-bgm":`stock-opposite-r${oppositeThird?3:2}-`+job.kind,
+            ...(job.kind==="fight-bgm"?{tracks:job.tracks}:{roles:job.kind==="fighter"?Object.freeze(["idle","walk","first-j","intro","ordinary-reaction","ko","victory"]):job.kind==="assist"?enemyUryuu?Object.freeze(["actor","faces","portal","aerial-arrow-marker","sound","type5-impact","naruto-hurt-voice"]):konRoles:mapRoles})});
           retained.add(record);oppositeRecords[event.number-1]=record;
           if(job.kind==="fight-bgm"){
             bgmTracksDispatched+=pack.length;
@@ -654,9 +661,9 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
       handledJobs.some((job,i)=>job!==loading.completedJobs[i]||receipts[i]!==loading.completedReceipts[i])))return null;
     const [p1,p2,assist1,assist2,map,bgm]=handled;
     if(oppositeStage){
-      if(!validateFighterPacks("naruto",p1)||!handledJobs.slice(1).every((job,i)=>ownsOriginalArcadeBleachSecondResource(oppositeRecords[i+1],mission,job)&&oppositeRecords[i+1].pack===handled[i+1])||
-        !["actor","audio","effects","buff"].every(key=>assist1[key]!==assist2[key])||p1.walk===p2.walk||p1.jump===p2.jump)return null;
-      const ownership=[...retained],granted=Object.freeze({mode,mission,p1,p2,kon:assist1,enemyKon:assist2,map,bgm,
+      if(!validateFighterPacks("naruto",p1)||!handledJobs.slice(1).every((job,i)=>ownsOpposite(oppositeRecords[i+1],mission,job)&&oppositeRecords[i+1].pack===handled[i+1])||
+        !(oppositeThird?assist1!==assist2&&assist1.actor!==assist2.actor&&ownedArcadeUryuuRecords.has(receipts[3]):["actor","audio","effects","buff"].every(key=>assist1[key]!==assist2[key]))||p1.walk===p2.walk||p1.jump===p2.jump)return null;
+      const ownership=[...retained],granted=Object.freeze({mode,mission,p1,p2,kon:assist1,...(oppositeThird?{enemyUryuu:assist2}:{enemyKon:assist2}),map,bgm,
         dispose(){if(ownedBattleResources.delete(granted))for(const p of ownership)p.dispose?.();}});
       ownedBattleResources.add(granted);bundleReceipts.set(granted,Object.freeze(receipts.slice()));claimed=true;retained.clear();return granted;
     }

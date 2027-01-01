@@ -1,3 +1,4 @@
+import {installArcadeBleachThirdProbe,assertArcadeBleachThirdOpening} from "./helpers/arcade-bleach-third-live.mjs";
 import {installRenjiSecondResultControl,runRenjiSecondResultFixture} from "./helpers/arcade-renji-second-result-live.mjs";
 import {traceOneTailArt} from "./helpers/trace-one-tail-art.mjs";
 import {trialBleachNativeJump} from "./helpers/arcade-bleach-native-jump-live.mjs";
@@ -19,6 +20,8 @@ try{
  assert(["","jump-ordinary","guard","clock-only"].includes(r2Control));assert(!r2Control||winnerNext&&Number(process.env.BVN_BLEACH_SECOND_DRAW)>=2/3,"R2 controlled paths require original Renji draw");
  const thirdDraw=process.env.BVN_BLEACH_THIRD_DRAW===undefined?null:Number(process.env.BVN_BLEACH_THIRD_DRAW);
  assert(thirdDraw===null||r2Result==="player-ko"&&thirdDraw>=0&&thirdDraw<1);
+ const thirdIntro=thirdDraw!==null&&Math.floor(thirdDraw*3)===0;
+ if(thirdIntro)await c.addInitScript(installArcadeBleachThirdProbe);
  const guardLine=r2Control==="guard"?readFileSync(new URL("../core/stock-arcade-candidate-ai.mjs",import.meta.url),"utf8").split("\n").findIndex(l=>l.includes('sample("defense"'))+1:0;
  if(r2Control==="guard")assert(guardLine>0);
  if(trial==="ground-up-u-hit")await c.addInitScript(()=>{
@@ -87,7 +90,10 @@ try{
   // actor or a replay of the whole match. Other controlled rows are legal
   // source draws for the bounded ordinary-hit fixture.
   const jumpRow=[.013625655960451621,.7115836506262456,.8634320294789857,.09802233641416525,.27939825121888706,.22979107040723834,.5455171433677451,.15984630739383954,.0005864731129652245,.04436979618743386,.7519791755635826,.3764459032448333];
-  Math.random=()=>{const stack=Error().stack;if(stack.includes("initSingle")){draws++;window.missionDraws=draws;if(draws===2)return nextPick;if(draws===3&&thirdDraw!==null)return thirdDraw;return draws===1?pick:rand();}
+  Math.random=()=>{const stack=Error().stack;if(stack.includes("initSingle")){draws++;window.missionDraws=draws;if(draws===2)return nextPick;if(draws===3&&thirdDraw!==null){
+    if(window.__bvnR3Fixture){const actual=window.__bvnR3Fixture.controlledRoll({stack,missionDraws:draws});if(actual!==thirdDraw)throw Error("Missing exact R2 winner source for third draw");return actual;}
+    return thirdDraw;
+  }return draws===1?pick:rand();}
   if(draws>=2&&winnerNext){
    if(r2Control&&stack.includes("sampleArcadeBleachSecondNeutral")){
     const g=window.bvnStockBleachSecondIntro?.ground;
@@ -132,7 +138,7 @@ try{
   window.bleachSound=[];window.bleachWinnerAudio=[];const start=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer){window.bleachSound.push([this.buffer.length,this.loop,this.buffer.sampleRate]);if(this.buffer.sampleRate===16000&&[107712,459072].includes(this.buffer.length))window.bleachWinnerAudio.push([this.buffer.length,this.loop,performance.now()]);}return start.apply(this,a);};
  },{kind:trial,pick:{uryuu:.1,chad:.5,ichigo_zero:.9}[rival],nextPick:Number(process.env.BVN_BLEACH_SECOND_DRAW??{uryuu:.1,chad:.5,ichigo_zero:.9}[rival]),rival,thirdDraw,r2Control,guardLine,winnerNext});
  const now=Date.UTC(2026,0,1);await p.clock.install({time:now});await p.clock.pauseAt(now+1000);await p.goto(url.href);
- const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,a:window.bvnStockArcadeEvidence,s:window.bvnCharacterSelectEvidence,g:window.bvnStockBleachFirstIntro,r2:window.bvnStockBleachSecondIntro,notice:document.querySelector("#asset-status").textContent}));
+ const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,a:window.bvnStockArcadeEvidence,s:window.bvnCharacterSelectEvidence,g:window.bvnStockBleachFirstIntro,r2:window.bvnStockBleachSecondIntro,r3:window.bvnStockBleachThirdIntro,notice:document.querySelector("#asset-status").textContent}));
  async function wait(f,why){for(let i=0;i<1100;i++){const r=await read();if(errors.length)throw Error(errors.join(";"));if(f(r))return r;await p.clock.runFor(20);await sleep(4);}throw Error(why+" "+JSON.stringify(await read()));}
  const tap=async(x,y)=>{const r=await p.locator("#duel").boundingBox();await p.touchscreen.tap(r.x+x*r.width/800,r.y+y*r.height/600);};const mid=z=>tap(z.x+z.width/2,z.y+z.height/2);
  // Signed assets load on wall time, while the original logo uses the virtual clock.
@@ -724,11 +730,17 @@ try{
        assert.equal(await p.evaluate(()=>window.missionDraws),2);
        if(process.env.BVN_BLEACH_R2_WINNER_SHOT)await p.screenshot({path:process.env.BVN_BLEACH_R2_WINNER_SHOT});
        await tap(400,552);assert.equal((await read()).a.winner.phase,"transition");assert.equal(await p.evaluate(()=>window.missionDraws),2);
-       const next=await wait(v=>v.a.phase==="next-stage-boundary","actual R3 signed mission loading boundary");
+       const next=await wait(v=>[thirdIntro?"bleach-third-round-boundary":"next-stage-boundary","next-stage-boundary"].includes(v.a.phase),"actual R3 signed destination");
        assert.deepEqual([next.a.mission.index,next.a.mission.p1.fighter,next.a.mission.p1.assister,next.a.mission.p2.fighter,next.a.mission.p2.assister,next.a.mission.map,next.a.mission.score],
          [2,"naruto","kon",["ichigo_wanjie","rukia_shijie","byakuya"][Math.floor(thirdDraw*3)],"uryuu","liuhunjie",proof.score+4000]);
-       assert.equal(next.a.winner.loading.completed,0);assert.equal(next.a.winner.loading.total,6);
+       assert.equal(next.a.winner.loading.completed,6);assert.equal(next.a.winner.loading.total,6);
        assert.equal(await p.evaluate(()=>window.missionDraws),3);assert.match(next.notice,/未接入/);
+       if(thirdIntro){
+        const observed=await p.evaluate(()=>window.__bvnR3Fixture.observe());
+        console.log(JSON.stringify({thirdActualIntro:{arcade:next.a,source,actual:next.r3,observed,draws:3}}));
+        assertArcadeBleachThirdOpening(won.a,next.a,next.r3,observed,3);
+        assert.equal(next.r3.ground,null);assert(next.r3.hud&&next.r3.opening);
+       }
        await p.clock.runFor(1000);assert.equal(await p.evaluate(()=>window.missionDraws),3);
        assert.equal((await read()).a.mission.score,proof.score+4000);
        if(process.env.BVN_BLEACH_R3_SHOT)await p.screenshot({path:process.env.BVN_BLEACH_R3_SHOT});

@@ -1,4 +1,4 @@
-import {isStockArcadeOppositeWinnerSecondStage} from "./stock-arcade-winner-flow.mjs";
+import {isStockArcadeOppositeWinnerSecondStage,isStockArcadeOppositeWinnerThirdStage} from "./stock-arcade-winner-flow.mjs";
 import {loadOriginalStockLightMagicHit} from "./original-stock-light-magic-hit.mjs";
 import {loadOriginalNarutoOneTailAirJ,loadOriginalNarutoOneTailAirU} from "./original-naruto-one-tail-air.mjs";
 import {loadOriginalStockNarutoReplacement} from "./original-stock-naruto-replacement.mjs";
@@ -108,7 +108,7 @@ async function loadOptionalIchigoGuard(signal) {
 
 export async function loadOriginalMode21FighterPacks({id,seat,mode,signal,ichigoGuard=false,ichigoGroundU=false,ichigoGroundUContact=false,ichigoThrow=false,narutoZhao3=false,mission=null,trainingNarutoThrow1=false} = {}) {
   if(mode===22&&id==="sasuke"&&seat===1){const candidate=await loadOriginalMode22SasukePlayerEntry({id,seat,mode,signal});return candidate?Object.freeze({candidate}):null;}
-  const arcadeNaruto=isStockArcadeBleachFirstStage(mission)||isStockArcadeOppositeWinnerSecondStage(mission)&&!!readStockArcadeBleachStage(mission);
+  const arcadeNaruto=isStockArcadeBleachFirstStage(mission)||(isStockArcadeOppositeWinnerSecondStage(mission)||isStockArcadeOppositeWinnerThirdStage(mission))&&!!readStockArcadeBleachStage(mission);
   if (!((id === "ichigo" && seat === 1) || (id === "naruto" && (seat === 2 || seat===1&&arcadeNaruto))) || signal?.aborted) return null;
   // Await all results before disposal so that a late successful neighboring
   // request cannot leak bitmaps after a cancellation or a failed admission.

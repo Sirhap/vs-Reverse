@@ -42,9 +42,13 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
     let selectedAudio=selectionAudio,laneLoading=loading,repeatBattle=null,nextAudio=null;
     function openForest(args,host){
       const {resources}=args,receipts=args.receipts??args.loadingReceipts;
-      // A future real Soul Society loader may hand resources here, but this
-      // current route must never present the unrelated Ichigo rooftop intro.
-      if(isStockArcadeOppositeWinnerThirdStage(resources.mission))return false;
+      if(isStockArcadeOppositeWinnerThirdStage(resources.mission)){
+        if(resources.mission.p2.fighter!=="ichigo_wanjie")return false;
+        return host.open({...args,loadingReceipts:receipts,life:loadStockFighterLife(()=>globalThis.localStorage),audioContext:post.audioContext,
+          onBuilt(){args.onBuilt();phase="bleach-third-intro";loaded=Object.freeze({jobs:receipts.length,spawn:[resources.map.stage.p1pos,resources.map.stage.p2pos],floorCount:resources.map.stage.floors.length,hpRate:resources.mission.hpRate,enemyAttackRate:resources.mission.attackRate});notice("流魂街第三关：鸣人与黑崎一护卍解登场。");},
+          onArcadeStageBuilt(fn){releaseBattle=fn;},onArcadeResult,onArcadeRoundOpen(active){phase=active?"bleach-third-active":"bleach-third-round-boundary";if(active)notice("流魂街第三关：普通移动与攻击有限接入。");else boundary("流魂街第三关已真实登场，实战尚未接入；对手未重抽。");},
+          onArcadeCombatBoundary(reason){phase="bleach-third-combat-boundary";boundary("流魂街第三关：当前源动作尚未接入（"+reason+"），对手未重抽。");}});
+      }
       if(isStockArcadeOppositeWinnerSecondStage(resources.mission)){
         if(resources.mission.p2.fighter!=="renji")return false;
         return host.open({...args,loadingReceipts:receipts,life:loadStockFighterLife(()=>globalThis.localStorage),audioContext:post.audioContext,
