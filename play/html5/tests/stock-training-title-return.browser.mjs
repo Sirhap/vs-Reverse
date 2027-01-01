@@ -22,6 +22,7 @@ const narutoAdmission=process.env.BVN_NARUTO_TRAINING_ADMISSION==="1";
 const narutoTest=narutoAdmission?await import("./helpers/training-naruto-admission.mjs"):null;
 const ichigoAdmission=process.env.BVN_ICHIGO_ADMISSION==="1";
 const ichigoTest=ichigoAdmission?await import("./helpers/training-ichigo-admission.mjs"):null;
+const checkContinue=process.env.BVN_TRAINING_CONTINUE==="1";
 const defaultEntry=process.env.BVN_DEFAULT_ENTRY==="1";
 if(village||konoha||jian||forest||ichigoAdmission||narutoAdmission)assert(defaultEntry);
 if(defaultEntry)assert(!url.search&&!url.hash,"Default route must not have switches");
@@ -238,6 +239,11 @@ try{
     await waitFight(r=>r?.tick>hit.last.tick+4&&r.worldRan&&r.p1.right&&r.p2.hp===960,
       "Did not exit hitstop with actual movement held and recovery pending");
   }
+  if(checkContinue){
+    assert(defaultEntry);
+    const {verifyTrainingContinue}=await import("./helpers/training-continue.mjs");
+    await verifyTrainingContinue({p,waitFight,tap,training});
+  }
   await p.keyboard.down("Escape");
   const pause=await waitFight((r,e)=>e.pause?.open===true,"Trusted Escape did not open Training pause");
   await p.keyboard.up("Escape");
@@ -247,6 +253,7 @@ try{
     await p.keyboard.up("d");
   }
   const frozen=pause.last;
+  if(checkContinue)assert(frozen.kon.visible&&frozen.p1.fzqi<2);
   const sameBattle=r=>assert.deepEqual([r.p1,r.p2,r.clockTime],[frozen.p1,frozen.p2,frozen.clockTime]);
   const option=(e,key)=>{
     const p=e.pause?.titleConfirm?.paint??e.titleConfirm?.paint??e.pause?.paint;
@@ -261,10 +268,16 @@ try{
   const list=await waitFight((r,e)=>e.pause?.paint?.view==="move-list"&&e.pause.paint.moveListReady,"Signed move list never opened");
   assert(list.pause.paint.draws.some(d=>d.kind==="move-list-bitmap"&&d.symbol===2219&&d.width===800&&d.height===600));
   sameBattle(list.last);
+  if(checkContinue){
+    assert.equal(list.last.world,frozen.world);assert.deepEqual(list.last.kon,frozen.kon);
+    const panel=p.locator("#representative-move-list");
+    assert(await panel.isVisible());assert((await panel.innerText()).includes("黑崎·一护"));
+  }
   if(process.env.BVN_MOVELIST_SHOT)await writeFile(process.env.BVN_MOVELIST_SHOT,await p.screenshot(),{flag:"wx"});
   await touchOption(list.pause.paint.rows.find(r=>r.key==="back"),25);
   const back=await waitFight((r,e)=>e.pause?.paint?.view==="pause","Move list BACK did not restore pause");
   sameBattle(back.last);
+  if(checkContinue)assert.equal(await p.locator("#representative-move-list").count(),0);
   const menuTitle=back.pause.paint.rows.find(r=>r.key==="game-title");
   assert(menuTitle);
   await touchOption(menuTitle,31);
@@ -306,6 +319,9 @@ try{
   assert(old.returnedToTitle===true||old.pause?.returnedToTitle===true,"Prior Training lifetime did not record returned state");
   assert.deepEqual(await city(),[["start","city-map","running"],["stop","city-map","running"]]);
 
+  if(checkContinue)await p.waitForFunction(()=>trainingKonMedia.ended===1,null,{polling:25,timeout:5000});
+  const retired=checkContinue?await p.evaluate(()=>trainingKonMedia):null;
+  if(checkContinue)assert(retired.frames>0&&retired.voices===1&&retired.ended===1,JSON.stringify(retired));
   const handedOff=(await read()).audio;
   const stopped=handedOff.findIndex(a=>a[0]==="stop"&&a[1]==="city-map");
   assert.deepEqual(handedOff.slice(stopped,stopped+3),[["stop","city-map","running"],["start","op","running"],["start","confirm","running"]]);
@@ -447,6 +463,11 @@ try{
         await waitFight(r=>r?.world>=live2.last.world+125,"Fresh Training world did not advance");
         const clean=await p.evaluate(()=>window.bvnStockTrainingFightEvidence.rows);
         assert(clean.every(r=>r.p1.hp===1000&&r.p2.hp===1000&&!r.p1.j&&!r.p2.j&&!r.p1.right&&!r.contacts.length));
+        if(checkContinue){
+          assert.deepEqual(await p.evaluate(()=>trainingKonMedia),retired);
+          assert(clean.every(r=>r.p1.fzqi===100&&r.p2.fzqi===100&&!r.kon?.visible&&!r.kon?.buff&&!r.garra?.visible&&!r.groundUShots?.length));
+          console.log(JSON.stringify({retired,from:live2.last.world,to:clean.at(-1).world}));
+        }
         assert(!clean.some(r=>r.restore?.patches?.some(p=>p.key==="hp")),"Old HP restoration fired in the new bout");
       }
       assert.equal(p.url(),here);
