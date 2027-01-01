@@ -53,7 +53,7 @@ export function stockLevel6GroundDefenseThreshold(targetState,dx,held=false){
 // Its held-defense check can short-circuit the fresh start draw. Native
 // guard is admitted early only: the port doesn't implement late unblocked
 // and guard-break interactions in this cohort.
-function samplePressure({target,cpu,moveFrame,held,rng,groundU=false,chainJ=false}){
+function samplePressure({target,cpu,moveFrame,held,rng,groundU=false,chainJ=false,pressureZhao3=false}){
   const defensing=guarded(cpu),pressing=firstJ(target)||chainJ&&target.actionState===10, recovering=chainJ&&target.actionState===40;
   const dx=Math.abs(cpu.x-target.x);
   const local=chainJ?readIchigoSecondJFrame(target.frame).body:readStockFirstJFrame("ichigo",pressing?target.frame:1).body;
@@ -85,6 +85,14 @@ function samplePressure({target,cpu,moveFrame,held,rng,groundU=false,chainJ=fals
   const stays=held&&sample("defense-hold",stockLevel6GroundDefenseThreshold(groundU?11:pressing?10:recovering?40:0,dx,true));
   const down=stays||sample("defense-start",stockLevel6GroundDefenseThreshold(groundU?11:pressing?10:recovering?40:0,dx));
   if(!valid)return null;
+  // Floor dispatch is catch, skill2, skill1, zhao3, zhao2, J, zhao1,
+  // then defense and dash. A surviving early 招3 uses the same signed
+  // Mode22 action/contact consumer as a neutral grant.
+  const earlier=selectedCatch??["skill2","skill1","zhao3","zhao2"].find(key=>competing.includes(key));
+  if(pressureZhao3&&!defensing&&!held&&pressing&&earlier==="zhao3"){
+    return {nextMoveFrame,boundary:null,pressure:Object.freeze({reason:"zhao3-counter",draws:Object.freeze(draws)}),
+      commands:Object.freeze({left:false,right:false,attack:false,zhao3:true})};
+  }
   const boundary=dash?"dash":attack?"attack":competing[0]??selectedCatch;
   const admit=down&&!boundary&&(stays||(!defensing&&(groundU||(chainJ?target.frame<=146:target.frame<=129))));
   const reason=boundary?"competing-action":admit?(stays?"hold":"start"):down?"late-start":pressing?
@@ -132,7 +140,11 @@ export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,pre
         b.x>XIANSHI_STAGE.floors[0].xTo&&b.x<XIANSHI_STAGE.floors[1].xFrom&&
         (b.qi??0)+6.4<100;
       const chainJ=narutoZhao3&&guardTarget&&state.mode===22&&groundUUnassisted&&assistContext?.opposingActive===false&&secondJ(a)&&a.canBeHit!==false;
-      if(groundU||chainJ||pressureGuard&&(firstJ(a)||held||guarded(b))){
+      // Canonical Mode22 has the signed 招3 and target guard resources but
+      // does not enable the older diagnostic-only pressureGuard option.
+      const firstJCounter=narutoZhao3&&guardTarget&&state.mode===22&&groundUUnassisted&&
+        assistContext?.opposingActive===false&&firstJ(a)&&a.frame<=129;
+      if(groundU||chainJ||firstJCounter||pressureGuard&&(firstJ(a)||held||guarded(b))){
         // The command can enter F1015 on the intervening world callback.
         // The genuine body cache still reflects the prior pose until the
         // animator runs; carry only our previous S, never sample that wall.
@@ -164,12 +176,19 @@ export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,pre
         if(!state.animation){if(!held)commands=idle;return;}
         // Source AI sees the fighter pair before body resolution. The clock
         // adapter records those render positions separately from pushed x.
-        const sampled=samplePressure({target:{...a,x:a.renderX},cpu:{...b,x:b.renderX},moveFrame,held,rng,groundU,chainJ});
+        const sampled=samplePressure({target:{...a,x:a.renderX},cpu:{...b,x:b.renderX},moveFrame,held,rng,groundU,chainJ,
+          pressureZhao3:narutoZhao3&&groundUUnassisted&&assistContext?.opposingActive===false&&
+            !groundU&&a.hp>90&&b.hp>50&&!a.isTouchSide&&!b.isTouchSide&&
+            (chainJ?a.frame<=146:a.frame<=129)});
         if(!sampled){reset();return;}
         moveFrame=sampled.nextMoveFrame;
-        commands=sampled.commands;held=commands.down===true;
-        phase=sampled.boundary?"unsupported-decision":"pressure";
-        lastDecision=Object.freeze({tick:state.outerTick,boundary:sampled.boundary??null,
+        // Do not broaden the old first-J defense admission merely because
+        // the pressure candidate was sampled to support 招3.
+        const withheldDefense=firstJCounter&&!pressureGuard&&sampled.commands.down===true;
+        const boundary=withheldDefense?"defense":sampled.boundary??null;
+        commands=withheldDefense?idle:sampled.commands;held=commands.down===true;
+        phase=boundary?"unsupported-decision":"pressure";
+        lastDecision=Object.freeze({tick:state.outerTick,boundary,
           commands,pressure:sampled.pressure});
         return;
       }

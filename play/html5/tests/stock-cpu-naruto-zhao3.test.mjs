@@ -48,3 +48,32 @@ test("a natural neutral #737 decision consumes a qualified 招3 once, never thro
   decision();assert.equal(cpu.next({enabled:false,round:1}).zhao3,undefined);
   decision();assert.equal(cpu.next({enabled:true,round:2}).zhao3,undefined);
 });
+test("early frontal J pressure: surviving source 招3 precedes 招2, 招1 and defense; earlier skill/catch still block",()=>{
+ const make=(id,x,slot,facing)=>({...createLocalStockActor(id,{x,y:570,facing,slot}),renderX:x,qi:0});
+ const p1={...make("ichigo",480,"p1",1),active:"attack",pose:"attack",actionState:10,actionLabel:"砍1",frame:127,cachedBodyFrame:127};
+ const p2=make("naruto",545,"p2",-1);
+ function decide(rolls,override={},context={opposingActive:false}){
+   const s={mode:22,tick:1,outerTick:1,phase:"battle",animation:true,freeze:0,contacts:[],p1,p2,...override};
+   let i=0;const c=createStockCpuLiveNeutral({narutoZhao3:true,guardTarget:true,rng:()=>rolls[i++]??.95});
+   c.afterWorld(s,{...s,tick:0},true,true,false,context);
+   return c.read().lastDecision;
+ }
+ const rolls=[.95,.95,.95,.95,0,0,0,.95,.95,.95,.95,.95,.95,.1];
+ const positive=decide(rolls);
+ assert.equal(positive.commands.zhao3,true);assert.equal(positive.commands.down,undefined);
+ assert.equal(positive.pressure.draws.find(v=>v.id==="zhao3").threshold,2);
+ assert.equal(positive.pressure.draws.find(v=>v.id==="zhao3").passed,true);
+ const defenseOnly=Array(14).fill(.95);defenseOnly[13]=.1;
+ const withheld=decide(defenseOnly);
+ assert.equal(withheld.boundary,"defense");assert.equal(withheld.commands.down,undefined);
+ assert(withheld.pressure.draws.find(v=>v.id==="defense-start").passed);
+ const missed=Array(14).fill(.95);assert.equal(decide(missed).commands.zhao3,undefined);
+ const earlier=rolls.slice();earlier[3]=0;
+ assert.equal(decide(earlier).commands.zhao3,undefined);
+ const edge=rolls.slice();edge[6]=.2;assert.equal(decide(edge).commands.zhao3,undefined);
+ assert.equal(decide(rolls,{}, {opposingActive:true})?.commands.zhao3,undefined);
+ assert.equal(decide(rolls,{p1:{...p1,hp:80}})?.commands.zhao3,undefined);
+ assert.equal(decide(rolls,{p1:{...p1,frame:130,cachedBodyFrame:130}})?.commands.zhao3,undefined);
+ const catchRoll=rolls.slice();catchRoll[7]=0;
+ assert.equal(decide(catchRoll,{p2:{...p2,x:525,renderX:525}}).commands.zhao3,undefined);
+});
