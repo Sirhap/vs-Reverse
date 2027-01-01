@@ -14,7 +14,9 @@ export function enterIchigoUpperBisha(pack,a,i,{enabled=false,animation=false,co
  const neutral=a.active==="move"&&a.actionState===0&&["idle","walk"].includes(a.pose);
  const upJ=a.active==="ichigo-up-j"&&a.actionState===40&&a.actionLabel==="砍技2"&&a.frame>=259&&a.frame<=264&&a.actionGrants?.bishaUP==="上必杀"&&a.actionGrants.bishaUPQi===100;
  const dash=hasIchigoFloorDashBishaGrant(a);
- if(!neutral&&!upJ&&!dash||!upJ&&!dash&&(i.attack||i.dash||i.jump||i.skill))return null;
+ if(!neutral&&!upJ&&!dash)return null;
+ // Horizontal attack/skill retains the earlier throw check in renderFloorAction.
+ if(neutral&&(i.left||i.right)&&(i.attack||i.skill))return null;
  const v2=a.vec2X??0;return seal(pack,{frame:animation?618:617,x:constrainedX+((a.vecX??0)+v2)*.5,y:a.y,vec2X:damp(v2),facing:a.facing,
   qi:a.qi-100,actionState:12,casterOnly:false,bodyWarm:animation,overlayChild:1,sound:null,shine:null,from:upJ?"up-j":dash?"dash":a.pose});
 }

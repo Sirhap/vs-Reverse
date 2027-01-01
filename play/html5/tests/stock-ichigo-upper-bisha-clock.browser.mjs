@@ -7,8 +7,9 @@ try{const p=await b.newPage();await p.route("**/upper-clock",r=>r.fulfill({conte
   const {loadOriginalIchigoGroundBisha}=await import("./core/original-stock-ichigo-ground-bisha.mjs"),{loadOriginalIchigoUpperBisha}=await import("./core/original-stock-ichigo-upper-bisha.mjs"),
   m=await import("./core/stock-ichigo-upper-bisha.mjs"),j=await import("./core/stock-ichigo-up-j.mjs");
   const g=await loadOriginalIchigoGroundBisha(),u=await loadOriginalIchigoUpperBisha(g),a={id:"ichigo",slot:"p1",alive:true,active:"move",pose:"idle",grounded:true,inAir:false,x:450,y:570,qi:100,vecX:0,frame:1,facing:1,actionState:0},
-   input={super:true,up:true},go=(v,keys=input,pack=u)=>m.enterIchigoUpperBisha(pack,v,keys,{enabled:true}),invalid=[go(a,{super:true}),go(a,{...input,attack:true}),go({...a,inAir:true}),go({...a,actorSymbol:1156}),go({...a,qi:99.999}),go(a,input,{...u})].every(x=>!x);
+   input={super:true,up:true},go=(v,keys=input,pack=u)=>m.enterIchigoUpperBisha(pack,v,keys,{enabled:true}),invalid=[go(a,{super:true}),go(a,{...input,attack:true,right:true}),go({...a,inAir:true}),go({...a,actorSymbol:1156}),go({...a,qi:99.999}),go(a,input,{...u})].every(x=>!x);
   let W=j.enterIchigoUpJ(a,{attack:true,up:true},{enabled:true}),accepted=[];while(W.frame!==1){if(go(W))accepted.push(W.frame);W=j.advanceIchigoUpJ(W,{animation:true});}
+  const mixed=["attack","skill","jump","dash"].map(key=>go(a,{...input,[key]:true})?.qi);
   const v={id:"naruto",slot:"p2",alive:true,hp:1000,active:"move",pose:"idle",frame:1,cachedBodyFrame:1,actionState:0,canBeHit:true,hitGap:0,x:451,y:570,facing:-1};let marks=[],airHits=[],hits=[],targetWarm=[],cues=[],cost=[],out=[];
   for(const facing of [1,-1]){let s=go({...a,pose:"walk",vecX:6*facing,vec2X:3*facing,facing});cost.push([s.x,s.qi]);let walls=0,saved=false;
    for(let k=0;k<130&&s.frame!==1;k++){
@@ -27,8 +28,8 @@ try{const p=await b.newPage();await p.route("**/upper-clock",r=>r.fulfill({conte
      const air={...t,active:"move",actionState:14,pose:"jump",move:{jumpState:{}},inAir:true,frame:54,cachedBodyFrame:54};const c=m.probeIchigoUpperBishaHit(u,s,air,{animation:true});
      if(!c||c.hurtVelocity.y!==-11||!m.isIchigoUpperBishaHit(c,air)||m.probeIchigoUpperBishaHit(u,s,{...t,x:10000},{animation:true})||m.probeIchigoUpperBishaHit(u,{...s},t,{animation:true})||m.probeIchigoUpperBishaHit(u,s,{...t,hitGap:1},{animation:true}))throw Error("invalid source probe");saved=true;}}
    }out.push([s.frame,s.actionState,walls]);}
-  u.dispose();g.dispose();return {invalid,accepted,marks,airHits,hits,targetWarm,cues,cost,out};
- });assert(r.invalid);assert.deepEqual(r.accepted,[259,260,261,262,263,264]);assert.deepEqual(r.cost,[[454.5,0],[445.5,0]]);
+  u.dispose();g.dispose();return {mixed,invalid,accepted,marks,airHits,hits,targetWarm,cues,cost,out};
+ });assert(r.invalid);assert.deepEqual(r.mixed,[0,0,0,0]);assert.deepEqual(r.accepted,[259,260,261,262,263,264]);assert.deepEqual(r.cost,[[454.5,0],[445.5,0]]);
  assert.deepEqual(r.out,[[1,0,24],[1,0,24]]);assert.deepEqual(r.cues,[[619,8],[635,329],[636,341],[619,8],[635,329],[636,341]]);
  for(const f of [1,-1]){assert.deepEqual(r.hits.filter(x=>x[0]===f),[[f,637,750,0,20,3*f,-14]]);assert.deepEqual(r.airHits.filter(x=>x[0]===f),Array.from({length:14},(_,i)=>[f,637+i,-11]));}
  assert.equal(r.marks.length,2);console.log(JSON.stringify({accepted:r.accepted,cost:r.cost,clocks:r.out,sound:r.cues,groundHits:r.hits.length,altitudeHits:r.airHits.length,groundY:-14,airY:-11}));

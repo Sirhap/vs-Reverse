@@ -46,11 +46,11 @@ export function wrapIchigoGroundBishaWorld(world,pack,prior,{allowEntry=true,upp
    const s=has?k.advance(p,a.ichigoBisha,opts):k.enter(p,a,input,{...opts,enabled:allowEntry});
    if(s)return sync(a,s,n,!has,c.animation);
    // FighterMcCtrler.doBisha returns on insufficient qi. renderFloorAction
-   // still polls zhao1, with the original skill grants and throw priority.
-   const lowNeutral=!has&&n==="ichigo-ground-bisha"&&a.grounded&&!a.inAir&&
-    (a.actorSymbol==null||a.actorSymbol===642)&&Number.isFinite(a.qi)&&a.qi>=0&&a.qi<100&&
-    input.skill&&!input.left&&!input.right;
-   return world.stepActor(a,opp,lowNeutral?{...input,super:false}:input,c);
+   // still polls zhao3/2/1, with original skill grants and throw priority.
+   const cost=n==="ichigo-super-bisha"?300:100;
+   const lowQi=!has&&a.grounded&&!a.inAir&&(a.actorSymbol==null||a.actorSymbol===642)&&
+    Number.isFinite(a.qi)&&a.qi>=0&&a.qi<cost&&input.skill&&!input.left&&!input.right;
+   return world.stepActor(a,opp,lowQi?{...input,super:false}:input,c);
   },
   resolveContacts(p1,p2,c){
    const pair=world.resolveContacts(p1,p2,c),k=skills[p1.active],p=packFor(p1.active,pack,upper,superArt);

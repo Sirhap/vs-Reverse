@@ -1,6 +1,6 @@
 # P0-03a：地空技能/必杀与公共资源
 
-**状态：** 认领中（分片 A/B 已实测，方向混合键、空中必杀与正式模式资源仍待验）
+**状态：** 认领中（分片 A–C 地面普通/方向/超必及低气回退已实测，空中和公共资源验收中）
 
 **认领方：** Dot-03a（独立云端协作者，2027-01-01 20:06 UTC+08:00；只执行本票，与 P0-02c 协作者区分）
 
@@ -38,3 +38,9 @@
 - 红：无参数首页实际选一护/鸣人、魂/我爱罗、现世，反向 S+I 空挥消耗300气，F727 后回到 F1，在气0按 I+U，U=true 却仍 F1。
 - 绿：`BVN_DEFAULT_ENTRY=1 BVN_ICHIGO_SUPER_BISHA=1 node tests/stock-training-fight.browser.mjs`，气0同帧 U 进入 F274/275，F281 实弹、气5、无命中。按 `TrainingCtrler.as:70–86` 首次缺气后第120个世界回调回满300，独立切入不计。随后触屏 S+I 实击 HP1000→550，击飞、落地、恢复，原声及 Canvas 通过。
 - 回归：云 Chromium 156，签名 `stock-ichigo-ground-bisha-clock.browser.mjs`；Node 练习U、J3优先级、练习恢复、体力、爆气、闯关U共30项通过。离线清单 `f677e892d21ef4759a16b3cc58c895ddb920a9f9f4ebb875340579494df1b989`。未改 02c 或素材，后续仍需核对方向混合键、空中与正式资源。
+
+### 分片 C：方向必杀、超必与普通键同帧的优先级
+
+- 原版 `FighterKeyCtrl.as:144–151` 用上/下+必杀判断方向，`FighterMcCtrler.as:778–824` 先投技、再超必/上必、再普通招。签名时钟红测：站立恰好100/300气时同时 J、U、跳或冲刺均错误拒绝。修复后四种均扣至0，保留水平 J/U 投技路径、未授权动作、错形态、99.999/299.999 气拒绝。低气交还原有方向技能授权，不推进另一套时钟。
+- 云 Chromium 156，无参数首页选一护/鸣人，`BVN_DEFAULT_ENTRY=1` 配合 `BVN_ICHIGO_UPPER_BISHA=1` 或 `BVN_ICHIGO_SUPER_BISHA=1` 跑 `node tests/stock-training-fight.browser.mjs`。键盘 W+U+I、S+U+I 同帧空挥正确进入 F617/F671，气300→200/0，独立冻结24/32回调。触屏 W+I 近距 F637 命中 HP1000→750，S+I F701 命中 HP1000→550，实际击飞落地、原声、切入和 Canvas 通过。上必空挥剩200气立即按 S+I+U，拒绝超必且不降级为普通必杀，F306 下U、F308 气210，反向无命中并恢复。
+- `stock-ichigo-{upper,super}-bisha-clock.browser.mjs` 两向签名回归，保留 F259–264、F152–159、F328–340 授权窗。相关 Node 37 项通过。离线清单 `4cb163c8237058a4e106187c0519a16ecd4ce49137d2c464f26737ab10bc203d`。范围仅一护原形态，未修改任何 02c 投技调度。

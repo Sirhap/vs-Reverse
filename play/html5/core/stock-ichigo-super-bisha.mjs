@@ -17,7 +17,8 @@ export function enterIchigoSuperBisha(pack,a,input,{enabled=false,animation=fals
  const j2=grant&&a.active==="attack"&&a.actionLabel==="砍2"&&a.actionState===10&&a.frame>=152&&a.frame<=159;
  const downU=grant&&a.active==="ichigo-down-u"&&a.actionLabel==="招21"&&a.frame>=328&&a.frame<=340;
  const dash=hasIchigoFloorDashBishaGrant(a);
- if(!stand&&!j2&&!downU&&!dash&&!guard||!j2&&!downU&&!dash&&!guard&&(input.jump||input.attack||input.skill||input.dash))return null;
+ if(!stand&&!j2&&!downU&&!dash&&!guard)return null;
+ if(stand&&(input.left||input.right)&&(input.attack||input.skill))return null;
  const v=a.vec2X??0;return seal(pack,{frame:animation?672:671,x:constrainedX+((a.vecX??0)+v)*.5,y:a.y,facing:a.facing,vec2X:damp(v),qi:0,actionState:13,
   casterOnly:false,focusOne:false,bodyWarm:animation,overlayChild:1,sound:null,shines:null,from:stand?"stand":j2?"j2":dash?"dash":guard?"guard":"down-u"});
 }

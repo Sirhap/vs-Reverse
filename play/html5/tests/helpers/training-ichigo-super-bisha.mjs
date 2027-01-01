@@ -10,7 +10,11 @@ export async function verifyIchigoSuper({p,cdp,waitFight,born,missing=false}){
  const release=async()=>{await p.keyboard.up("s");await p.keyboard.up("i");};
  if(missing){await p.keyboard.down("s");await p.keyboard.down("i");await p.clock.runFor(350);await release();assert(!(await rows()).some(r=>r.p1.admitted===671));await p.keyboard.down("i");await waitFight(r=>r.p1.admitted===486,"ground I retained");await p.keyboard.up("i");console.log("missing super face only disables S+I");return;}
  await p.keyboard.down("a");await waitFight(r=>r.p1.x<born.p1.x-25&&r.p1.facing===-1,"turn away");await p.keyboard.up("a");await idle();
- await p.keyboard.down("s");await p.keyboard.down("i");const start=await waitFight(r=>r.p1.admitted===671,"real S+I start");await release();assert.equal(start.last.p1.qi,0);
+ const prior=(await rows()).at(-1);
+ await p.keyboard.down("s");await p.keyboard.down("u");await p.keyboard.down("i");
+ const start=await waitFight(r=>r.tick>prior.tick&&r.worldRan,"S+U+I");
+ await release();await p.keyboard.up("u");
+ assert.equal(start.last.p1.admitted,671);assert.equal(start.last.p1.qi,0);
  await waitFight(r=>r.p1.frame===727,"source end");const spent=await waitFight(r=>r.p1.frame===1,"super recovery");
  assert.equal(spent.last.p1.qi,0);
  await p.keyboard.down("i");await p.keyboard.down("u");
