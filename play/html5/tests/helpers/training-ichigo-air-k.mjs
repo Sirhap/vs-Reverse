@@ -57,17 +57,20 @@ export async function verifyIchigoAirK({p,cdp,waitFight}){
   await w(r=>r.p1.y===570&&r.p1.frame===1,"Single original landing");
   const single=await proof(base,before,["launch","land"],{apex:116.24});
   assert(Math.abs(570-Math.min(...single.map(r=>r.p1.y))-116.25)<.01);
-  // Held touch K gets exactly two original launches and cannot invent a third
-  // or replay a ground jump when held through landing.
+  // Held touch K spends both original jumps and cannot invent a third in air.
+  // Classic input is level-triggered: F79 returns the ground jump grant.
   base=await w(r=>r.p1.frame===1&&r.p1.y===570,"Single neutral end");before=await media();
   await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[point]});
   await w(r=>r.ichigoJump?.event==="air-launch"&&r.ichigoJump.jumpTimes===0&&r.p1.frame===59,"Second F59 exact grant");
   await w(r=>r.p1.y<350,"Second source apex");
-  await w(r=>r.p1.y===570&&r.p1.frame===1,"Double original landing");
-  await p.clock.runFor(200);await w(r=>r.p1.frame===1&&r.p1.k,"Held K incorrectly restarted");
+  const landed=await w(r=>r.p1.y===570&&r.p1.frame===1,"Double original landing");
+  const repeated=await w(r=>r.world>landed.world&&r.ichigoJump?.event==="launch"&&r.p1.k,"Held touch K restarts on ground");
+  assert.equal(repeated.ichigoJump.jumpTimes,1);
+  const admit=(await read()).find(r=>r.world===landed.world+1&&r.ichigoJump?.event==="admit");
+  assert(admit?.p1.k&&admit.p1.frame===54,"Held touch K must be accepted in the first eligible ground world");
   await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
-  await w(r=>r.p1.frame===1&&!r.p1.k,"Touch release");
-  await proof(base,before,["launch","air-launch","land"],{apex:220,air:true});
+  await w(r=>r.p1.y===570&&r.p1.frame===1&&!r.p1.k,"Touch release and final landing");
+  await proof(base,before,["launch","air-launch","land","launch","land"],{apex:220,air:true});
   // Neutral J in air vetoes the second ordinary K grant; no unsupported
   // aerial slash is substituted.
   base=await w(r=>r.p1.frame===1&&r.p1.y===570,"Double neutral end");before=await media();

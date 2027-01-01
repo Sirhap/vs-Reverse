@@ -250,8 +250,9 @@ export function stepJumpPreview(state, sample = {}, {
     }
     if (active && stepped.phase === "idle" && stepped.frame === STOCK_JUMP_PROFILES[old.id].frames.idle) {
       actor = returnToWalk(old, stepped, animation);
-      // Don't turn held-through K into an unsupported buffer or auto-repeat.
-      releaseRequired = input.jump;
+      // Classic signed air-jump lanes re-read held K after idle restores its
+      // ground grant. Only the bounded preview retains its release latch.
+      releaseRequired = input.jump && !(airJumpEnabled && jumpEnabled);
       event = "idle";
     } else {
       jumpState = stepped;
