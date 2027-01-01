@@ -1,3 +1,4 @@
+import {isStockArcadeBankaiThirdStage,STOCK_ARCADE_BANKAI_ORDINARY} from "./stock-arcade-bleach-third-ordinary.mjs";
 import {isRenjiGuardLive,stepRenjiGuard} from "./stock-renji-guard.mjs";
 import {stockGuardRearHit,stockLightGuardLoss,applyStockGuardContact,STOCK_NARUTO_LIGHT_GUARD_FX} from "./stock-guard.mjs";
 import {readOneTailNativeAirJ,readOneTailNativeAirU} from "./stock-arcade-naruto-one-tail-native-air.mjs";
@@ -50,9 +51,9 @@ export function claimBleachNarutoLockedHit(hit,death,attacker,victim){
 }
 const toRect=b=>b?{left:b.x,top:b.y,right:b.x+b.width,bottom:b.y+b.height}:null;
 export function createArcadeBleachNarutoStrike({resources,receipts}={}){
- const mission=resources?.mission,entry=resources?.p2?.stageTwo,stage=resources?.map?.stage,profile=actors[entry?.id];
- const second=isStockArcadeOppositeWinnerSecondStage(mission)&&mission.p2.fighter==="renji";
- if(!profile||!(isStockArcadeBleachFirstStage(mission)||second)||!isOriginalArcadeSecondFighter(entry,mission.p2.fighter)||!ownsStockBattleLoadingReceipts(resources,receipts)||resources.map.scene!==(second?"xianshi":"jianchang"))return null;
+ const mission=resources?.mission,entry=resources?.p2?.stageTwo,stage=resources?.map?.stage,profile=entry?.id==="ichigo_wanjie"?STOCK_ARCADE_BANKAI_ORDINARY:actors[entry?.id];
+ const second=isStockArcadeOppositeWinnerSecondStage(mission)&&mission.p2.fighter==="renji",third=isStockArcadeBankaiThirdStage(mission);
+ if(!profile||!(isStockArcadeBleachFirstStage(mission)||second||third)||!isOriginalArcadeSecondFighter(entry,mission.p2.fighter)||!ownsStockBattleLoadingReceipts(resources,receipts)||resources.map.scene!==(third?"liuhunjie":second?"xianshi":"jianchang"))return null;
  const targets=new WeakSet(),hits=new WeakMap(),spent=new WeakSet();
  const live=()=>ownsStockBattleLoadingReceipts(resources,receipts)&&isOriginalArcadeSecondFighter(entry);
  const own=a=>{const v=f(a);targets.add(v);targetOwners.set(v,{mission,entry,resources,receipts,body:()=>body(v)});if(v.active==="j4-fall")fallOwners.set(v,mission);if(v.active==="native-jump")nativeJumpOwners.set(v,mission);return v;};

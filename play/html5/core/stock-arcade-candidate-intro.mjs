@@ -110,7 +110,7 @@ export function mountStockArcadeCandidateIntro({resources,loadingReceipts,transf
     if(flow.readStockFirstRoundIntro(openingState).opened)finished=true;
   },onPaint(){if(disposed)return;paint();if(parked){loop.pause();return;}
     if(finished&&!active){
-      ground=oppositeThird?null:(opposite?createArcadeBleachSecondGround:bleach?createArcadeBleachGround:createArcadeCandidateGround)({resources,receipts:loadingReceipts,cast,camera:camera.camera,clock,controls,context:audioContext,getSfxGain,playBuffer:audio,playCandidateBuffer:candidateBuffer,isCandidateVoiceBusy:()=>!!activeVoice,koPack,resultPack,winnerArt,effect1,effect2,createFx});
+      ground=(opposite||oppositeThird?createArcadeBleachSecondGround:bleach?createArcadeBleachGround:createArcadeCandidateGround)({resources,receipts:loadingReceipts,cast,camera:camera.camera,clock,controls,context:audioContext,getSfxGain,playBuffer:audio,playCandidateBuffer:candidateBuffer,isCandidateVoiceBusy:()=>!!activeVoice,koPack,resultPack,winnerArt,effect1,effect2,createFx});
       if(!ground){parked=true;loop.pause();onArcadeRoundOpen(false);return;}
       // This route temporarily exposes/hides buttons on a shared, same-document
       // controls tree. Preserve their inherited visibility for the next real mode.
@@ -124,7 +124,7 @@ export function mountStockArcadeCandidateIntro({resources,loadingReceipts,transf
       for(const b of controls.querySelectorAll('[data-key^="Arrow"],[data-key^="Numpad"]'))b.hidden=true;
       for(const b of controls.querySelectorAll('.p1 [data-key]'))b.hidden=false;
       if(opposite||bleach||rooftop||waterfall||uchiha||hotSprings||fiveKage||madara){window.addEventListener("keydown",ground.unlock,{signal:owner.signal});controls.addEventListener("pointerdown",ground.unlock,{signal:owner.signal});}
-      touch.setEnabled(true);canvas.dataset.matchStage=opposite?"arcade-bleach-second-active":bleach?"arcade-bleach-first-active":madara?"arcade-madara-active":fiveKage?"arcade-five-kage-active":hotSprings?"arcade-hot-springs-active":uchiha?"arcade-uchiha-active":waterfall?"arcade-waterfall-active":rooftop?"arcade-rooftop-active":second?"arcade-forest-active":"arcade-candidate-active";onArcadeRoundOpen(true);
+      touch.setEnabled(true);canvas.dataset.matchStage=oppositeThird?"arcade-bleach-third-active":opposite?"arcade-bleach-second-active":bleach?"arcade-bleach-first-active":madara?"arcade-madara-active":fiveKage?"arcade-five-kage-active":hotSprings?"arcade-hot-springs-active":uchiha?"arcade-uchiha-active":waterfall?"arcade-waterfall-active":rooftop?"arcade-rooftop-active":second?"arcade-forest-active":"arcade-candidate-active";onArcadeRoundOpen(true);
     }
   },onResetInput:()=>input?.reset()});
   function dispose(){if(disposed)return;disposed=true;loop.pause();owner.abort();ground?.dispose();input?.teardown();touch?.teardown();superButton?.remove();for(const [button,hidden] of priorTouchVisibility??[])button.hidden=hidden;if(controls)controls.hidden=true;for(const v of voices){try{v.stop();}catch{}}resources.dispose();}

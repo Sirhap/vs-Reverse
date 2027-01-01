@@ -1,4 +1,4 @@
-import {installArcadeBleachThirdProbe,assertArcadeBleachThirdOpening} from "./helpers/arcade-bleach-third-live.mjs";
+import {installArcadeBleachThirdProbe,trialArcadeBleachThirdOrdinary} from "./helpers/arcade-bleach-third-live.mjs";
 import {installRenjiSecondContinueObserver,runRenjiSecondContinueFixture} from "./helpers/arcade-renji-second-continue-live.mjs";
 import {installRenjiSecondResultControl,runRenjiSecondResultFixture} from "./helpers/arcade-renji-second-result-live.mjs";
 import {traceOneTailArt} from "./helpers/trace-one-tail-art.mjs";
@@ -24,7 +24,10 @@ try{
  const thirdDraw=process.env.BVN_BLEACH_THIRD_DRAW===undefined?null:Number(process.env.BVN_BLEACH_THIRD_DRAW);
  assert(thirdDraw===null||r2Result==="player-ko"&&thirdDraw>=0&&thirdDraw<1);
  const thirdIntro=thirdDraw!==null&&Math.floor(thirdDraw*3)===0;
- if(thirdIntro)await c.addInitScript(installArcadeBleachThirdProbe);
+ if(thirdIntro){
+  const attackLine=readFileSync(new URL("../core/stock-arcade-candidate-ai.mjs",import.meta.url),"utf8").split("\n").findIndex(l=>l.includes('sample("attack"'))+1;
+  assert(attackLine>0);await c.addInitScript(installArcadeBleachThirdProbe,{attackLine});
+ }
  const guardLine=r2Control==="guard"?readFileSync(new URL("../core/stock-arcade-candidate-ai.mjs",import.meta.url),"utf8").split("\n").findIndex(l=>l.includes('sample("defense"'))+1:0;
  if(r2Control==="guard")assert(guardLine>0);
  if(trial==="ground-up-u-hit")await c.addInitScript(()=>{
@@ -97,6 +100,9 @@ try{
     if(window.__bvnR3Fixture){const actual=window.__bvnR3Fixture.controlledRoll({stack,missionDraws:draws});if(actual!==thirdDraw)throw Error("Missing exact R2 winner source for third draw");return actual;}
     return thirdDraw;
   }return draws===1?pick:rand();}
+  if(draws===3&&window.__bvnR3Fixture){
+   const value=window.__bvnR3Fixture.controlledRoll({stack,missionDraws:draws});if(value!==null)return value;
+  }
   if(draws>=2&&winnerNext){
    if(r2Control&&stack.includes("sampleArcadeBleachSecondNeutral")){
     const g=window.bvnStockBleachSecondIntro?.ground;
@@ -735,24 +741,29 @@ try{
        assert.equal(await p.evaluate(()=>window.missionDraws),2);
        if(process.env.BVN_BLEACH_R2_WINNER_SHOT)await p.screenshot({path:process.env.BVN_BLEACH_R2_WINNER_SHOT});
        await tap(400,552);assert.equal((await read()).a.winner.phase,"transition");assert.equal(await p.evaluate(()=>window.missionDraws),2);
-       const next=await wait(v=>[thirdIntro?"bleach-third-round-boundary":"next-stage-boundary","next-stage-boundary"].includes(v.a.phase),"actual R3 signed destination");
+       const next=await wait(v=>["bleach-third-active","bleach-third-round-boundary","next-stage-boundary"].includes(v.a.phase),"actual R3 signed destination");
        assert.deepEqual([next.a.mission.index,next.a.mission.p1.fighter,next.a.mission.p1.assister,next.a.mission.p2.fighter,next.a.mission.p2.assister,next.a.mission.map,next.a.mission.score],
          [2,"naruto","kon",["ichigo_wanjie","rukia_shijie","byakuya"][Math.floor(thirdDraw*3)],"uryuu","liuhunjie",proof.score+4000]);
        assert.equal(next.a.winner.loading.completed,6);assert.equal(next.a.winner.loading.total,6);
-       assert.equal(await p.evaluate(()=>window.missionDraws),3);assert.match(next.notice,/未接入/);
+       assert.equal(await p.evaluate(()=>window.missionDraws),3);
        if(thirdIntro){
         const observed=await p.evaluate(()=>window.__bvnR3Fixture.observe());
         console.log(JSON.stringify({thirdActualIntro:{arcade:next.a,source,actual:next.r3,observed,draws:3}}));
-        assertArcadeBleachThirdOpening(won.a,next.a,next.r3,observed,3);
-        assert.equal(next.r3.ground,null);assert(next.r3.hud&&next.r3.opening);
+        assert(next.r3.hud&&next.r3.opening);
+        await trialArcadeBleachThirdOrdinary({page:p,previous:won.a,
+          read:async()=>{const r=await read();return {arcade:r.a,intro:r.r3,missionDraws:await p.evaluate(()=>window.missionDraws)};},
+          step:ms=>p.clock.runFor(ms),errors});
+        if(process.env.BVN_BLEACH_R3_SHOT)await p.screenshot({path:process.env.BVN_BLEACH_R3_SHOT});
+       }else{
+        assert.match(next.notice,/未接入/);
+        await p.clock.runFor(1000);assert.equal(await p.evaluate(()=>window.missionDraws),3);
+        assert.equal((await read()).a.mission.score,proof.score+4000);
+        if(process.env.BVN_BLEACH_R3_SHOT)await p.screenshot({path:process.env.BVN_BLEACH_R3_SHOT});
+        const generation=next.t.generation;await p.getByRole("button",{name:"返回标题"}).tap();
+        await wait(v=>v.t?.generation>generation&&v.t.phase==="title","actual R3 unavailable exit to original title");
+        assert.equal(await p.evaluate(()=>window.missionDraws),3);assert.deepEqual(errors,[]);
+        console.log(JSON.stringify({renjiSecondWinnerNext:{source,winner:won.a.winner,mission:next.a.mission,loading:next.a.winner.loading,draws:3,titleNo:true,more:1,titleReturn:generation+1}}));
        }
-       await p.clock.runFor(1000);assert.equal(await p.evaluate(()=>window.missionDraws),3);
-       assert.equal((await read()).a.mission.score,proof.score+4000);
-       if(process.env.BVN_BLEACH_R3_SHOT)await p.screenshot({path:process.env.BVN_BLEACH_R3_SHOT});
-       const generation=next.t.generation;await p.getByRole("button",{name:"返回标题"}).tap();
-       await wait(v=>v.t?.generation>generation&&v.t.phase==="title","actual R3 unavailable exit to original title");
-       assert.equal(await p.evaluate(()=>window.missionDraws),3);assert.deepEqual(errors,[]);
-       console.log(JSON.stringify({renjiSecondWinnerNext:{source,winner:won.a.winner,mission:next.a.mission,loading:next.a.winner.loading,draws:3,titleNo:true,more:1,titleReturn:generation+1}}));
       }
     }
     else if(r2Control==="clock-only"){

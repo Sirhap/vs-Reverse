@@ -1,13 +1,14 @@
 // Test-only R3 extension. Install the read-only media probe before navigation.
-// The existing single RNG wrapper calls controlledRoll only for the third
-// actual mission draw. This helper observes the original opening media; no
-// actor, clock, HP, mission or result is changed.
+// The existing single RNG wrapper calls its controlledRoll in source order;
+// this helper never mutates actor/clock/HP/mission/result or installs a second
+// RNG wrapper (WinnerFlow captures its random function at construction).
 import assert from 'node:assert/strict';
 
-export function installArcadeBleachThirdProbe(){
- const w=window,rows=[],draw={narutoIntro:0,bankaiIntro:0},audio=[];
- const evidence=()=>w.bvnStockBleachThirdIntro;
- const observe=()=>JSON.parse(JSON.stringify({rows,draw,audio}));
+export function installArcadeBleachThirdProbe({attackLine,sourceSampler='sampleArcadeBleachThirdNeutral',evidenceKey='bvnStockBleachThirdIntro'}={}){
+ if(!Number.isInteger(attackLine)||attackLine<=0)throw Error('Exact source attackRoll call site required');
+ const w=window,rows=[],draw={narutoIntro:0,bankaiIntro:0,narutoJ:0,narutoHurt:0,bankaiJ:0,bankaiHurt:0},audio=[],keys=[];
+ const evidence=()=>w[evidenceKey];
+ const observe=()=>JSON.parse(JSON.stringify({rows,draw,audio,keys}));
  const a=CanvasRenderingContext2D.prototype.drawImage;
  CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
   const result=Reflect.apply(a,this,[image,...args]),e=evidence();
@@ -16,11 +17,17 @@ export function installArcadeBleachThirdProbe(){
   if(!g){
    if(x===172&&y===2737&&e.cast?.[0]?.actionState===60)draw.narutoIntro++;
    if(x===306&&y===3641&&e.cast?.[1]?.actionState===60)draw.bankaiIntro++;
+  }else{
+   if(x===54&&y===223&&g.p1.active==='attack')draw.narutoJ++;
+   if(x===52&&y===160&&g.p1.active==='hurt')draw.narutoHurt++;
+   if(x===102&&y===325&&g.p2.candidateJ)draw.bankaiJ++;
+   if(x===137&&y===5024&&g.p2.pose==='hurt')draw.bankaiHurt++;
   }
   return result;
  };
  const start=AudioBufferSourceNode.prototype.start;
  AudioBufferSourceNode.prototype.start=function(...args){if(evidence()&&this.buffer&&!this.loop)audio.push([this.buffer.length,this.buffer.sampleRate,this.buffer.numberOfChannels]);return Reflect.apply(start,this,args);};
+ for(const type of ['keydown','keyup'])addEventListener(type,e=>{if(e.isTrusted&&evidence()?.playable&&['KeyA','KeyD','KeyJ'].includes(e.code))keys.push([type,e.code]);});
  function controlledRoll({stack,missionDraws}){
   if(typeof stack!=='string'||!Number.isInteger(missionDraws))return null;
   if(stack.includes('initSingle')){
@@ -32,28 +39,38 @@ export function installArcadeBleachThirdProbe(){
    if(a?.mission?.index!==1||a.mission.p1.fighter!=='naruto'||a.series?.winner!==1||a.series.p1Wins!==2||!['ko','time-over'].includes(a.series.cause)||a.seriesClock?.sourceIndex!==1)return null;
    rows.push({kind:'mission',index:2,draw:missionDraws,roll:0});return 0;
   }
-  return null;
+  const e=evidence(),g=e?.ground;
+  if(missionDraws!==3||!stack.includes(sourceSampler)||!g||!e.playable||e.id!=='ichigo_wanjie')return null;
+  // Exact `sample("attack",...)` call line, not the whole sampleNeutral row.
+  // All other source draws remain legal .95; source code still decides range,
+  // eligibility, priority and movement. Ordinary P2 attack only after the
+  // actual physical P1 first k1 has connected and P1 is unoccupied.
+  const caller=Number(stack.match(/at sampleNeutral[^\n]*stock-arcade-candidate-ai\.mjs:(\d+):\d+/)?.[1]);
+  const hit=g.contacts.some(c=>c.kind==='hit'&&c.attacker==='p1'&&c.hitVO?.id==='k1'),free=["idle","walk"].includes(g.p2.pose)&&g.p2.actionState===0;
+  const ordinary=caller===attackLine&&hit&&free&&g.p1.actionState===0&&Math.abs(g.p1.x-g.p2.x)<=100;
+  const roll=ordinary?.0499:.95;
+  rows.push({kind:'cpu',tick:g.tick,caller,roll,attack:ordinary});return roll;
  }
  Object.defineProperty(w,'__bvnR3Fixture',{value:Object.freeze({controlledRoll,observe}),configurable:false});
 }
 
 // These are assertions on the live browser's public witness, not a resource
-// authority. The actual R3 intro reports its exact-resource ownership without
-// leaking raw owner objects.
-export function assertArcadeBleachThirdOpening(previous,arcade,intro,observed,missionDraws){
+// authority. Future R3 intro must expose its exact-resource ownership witness
+// just as R2 exposes independent Kon, without leaking raw owner objects.
+export function assertArcadeBleachThirdOpening(previous,arcade,intro,observed,missionDraws,{playable=true}={}){
  assert.equal(previous.mission.index,1);assert.equal(previous.mission.p1.fighter,'naruto');
  assert.equal(previous.mission.p2.fighter,'renji');assert.equal(previous.series.winner,1);assert.equal(previous.series.p1Wins,2);
  assert(['ko','time-over'].includes(previous.series.cause));assert.equal(previous.seriesClock.sourceIndex,1);
  assert.deepEqual(previous.seriesClock.receipt,previous.series);
- assert.equal(arcade.phase,'bleach-third-round-boundary');assert.equal(arcade.mission.index,2);
+ assert.equal(arcade.phase,playable?'bleach-third-active':'bleach-third-round-boundary');assert.equal(arcade.mission.index,2);
  assert.deepEqual(arcade.mission.p2,{fighter:'ichigo_wanjie',assister:'uryuu'});assert.equal(arcade.mission.map,'liuhunjie');
  assert.deepEqual(arcade.mission.enemyPool,['ichigo_wanjie','rukia_shijie','byakuya']);
  assert.equal(arcade.mission.score,previous.mission.score+4000);assert.equal(missionDraws,3);
  assert.deepEqual(observed.rows.filter(x=>x.kind==='mission'),[{kind:'mission',index:2,draw:3,roll:0}]);
  assert.equal(arcade.loaded.jobs,6);assert.equal(arcade.loaded.floorCount,6);assert.deepEqual([arcade.loaded.hpRate,arcade.loaded.enemyAttackRate],[1,1]);
- assert.equal(intro.index,2);assert.equal(intro.id,'ichigo_wanjie');assert.equal(intro.map,'liuhunjie');assert.equal(intro.playable,false);assert.equal(intro.finished,true);
+ assert.equal(intro.index,2);assert.equal(intro.id,'ichigo_wanjie');assert.equal(intro.map,'liuhunjie');assert.equal(intro.playable,playable);assert.equal(intro.finished,true);
  assert.deepEqual(intro.loading.map(r=>[r.id,r.seat]),[['naruto',1],['ichigo_wanjie',2],['kon',1],['uryuu',2],['liuhunjie',null],[null,null]]);
- // The production witness must be derived from exact signed resources,
+ // The future production witness must be derived from exact signed resources,
  // not simply compare string labels or expose mutable media objects.
  assert.deepEqual(intro.assistOwners,{p1:'kon',p2:'uryuu',independent:true});
  assert.equal(intro.clockOrigin,'winner');assert.equal(intro.clockHandoff.sameClock,true);
@@ -69,4 +86,42 @@ export function assertArcadeBleachThirdOpening(previous,arcade,intro,observed,mi
  assert(intro.events.some(x=>x.type==='intro-sound'&&x.id==='ichigo_wanjie'&&x.frame===938&&x.samples===34919));
  assert(observed.draw.narutoIntro>0&&observed.draw.bankaiIntro>0);
  assert(observed.audio.some(x=>x[0]===34919&&x[1]===22050&&x[2]===1));
+}
+
+export async function trialArcadeBleachThirdOrdinary({page,previous,read,step,errors=[],limit=900}){
+ // `read` returns the actual arcade/intro projections; `step` advances the
+ // existing normal browser clock only. No shadow game or injected entities.
+ let first=await read(),observed=await page.evaluate(()=>window.__bvnR3Fixture.observe());
+ assertArcadeBleachThirdOpening(previous,first.arcade,first.intro,observed,first.missionDraws);
+ let held=null,pressed=false,latest=first;
+ try{
+  for(let i=0;i<limit;i++){
+   latest=await read();const g=latest.intro.ground;
+   if(errors.length||!g||g.reason||latest.arcade.phase!=='bleach-third-active')throw Error('R3 real source boundary '+JSON.stringify({errors,phase:latest.arcade.phase,reason:g?.reason,actors:[g?.p1,g?.p2],contacts:g?.contacts,decisions:g?.decisions?.slice(-5)}));
+   const p1Hit=g.contacts.some(c=>c.kind==='hit'&&c.attacker==='p1'&&c.hitVO?.id==='k1'),p2Hit=g.contacts.some(c=>c.kind==='hit'&&c.attacker==='p2'&&c.hitVO?.id==='k1');
+   if(p1Hit&&p2Hit)break;
+   if(pressed){await page.keyboard.up('j');pressed=false;}
+   const gap=Math.abs(g.p1.x-g.p2.x),free=['idle','walk'].includes(g.p1.pose)&&g.p1.actionState===0;
+   const moving=free&&gap>(p1Hit?40:36)?(g.p1.x<g.p2.x?'d':'a'):null;
+   if(held!==moving){if(held)await page.keyboard.up(held);if(moving)await page.keyboard.down(moving);held=moving;}
+   if(!p1Hit&&!held&&free&&gap<=36&&['idle','walk'].includes(g.p2.pose)){await page.keyboard.down('j');pressed=true;}
+   await step(17);
+  }
+ }finally{if(held)await page.keyboard.up(held);if(pressed)await page.keyboard.up('j');}
+ latest=await read();const g=latest.intro.ground;
+ observed=await page.evaluate(()=>window.__bvnR3Fixture.observe());
+ const p1=g.contacts.find(c=>c.kind==='hit'&&c.attacker==='p1'&&c.hitVO?.id==='k1'),p2=g.contacts.find(c=>c.kind==='hit'&&c.attacker==='p2'&&c.hitVO?.id==='k1');
+ const result={source:'controlled legal original draw and CPU attack-only sample; physical P1',mission:latest.arcade.mission,contacts:g.contacts,actors:[g.p1,g.p2],score:g.score,missionDraws:latest.missionDraws,decisions:g.decisions.slice(-10),observed};
+ console.log(JSON.stringify({thirdOrdinary:result}));
+ assert(p1&&p2,'actual bilateral k1 required');assert([132,133].includes(p1.frame)&&[148,149].includes(p2.frame));
+ assert.deepEqual([p1.hitType,p1.hpBefore-p1.hpAfter,p2.hitType,p2.hpBefore-p2.hpAfter],[2,20,1,30]);
+ assert.equal(g.p1.actorSymbol,737);assert.equal(g.p2.actorSymbol,1168);
+ assert.equal(g.score,latest.arcade.mission.score+g.contacts.filter(c=>c.attacker==='p1'&&c.kind==='hit').length*16);
+ assert.equal(latest.missionDraws,3);assert(observed.rows.some(x=>x.kind==='cpu'&&x.attack&&x.roll===.0499));
+ assert(g.decisions.some(d=>d.action==='attack'&&d.draws.some(x=>x.key==='attack'&&x.pass&&x.roll===.0499)),'actual original selected CPU grant');
+ assert(observed.draw.narutoJ>0&&observed.draw.narutoHurt>0&&observed.draw.bankaiJ>0&&observed.draw.bankaiHurt>0);
+ assert(observed.audio.some(x=>x[0]===8064&&x[1]===44100&&x[2]===1));
+ for(const key of ['KeyA','KeyD','KeyJ'])assert.equal(observed.keys.filter(([kind,k])=>kind==='keydown'&&k===key).length,observed.keys.filter(([kind,k])=>kind==='keyup'&&k===key).length);
+ assert(observed.keys.some(([kind,key])=>kind==='keydown'&&key==='KeyJ'));assert.deepEqual(errors,[]);
+ return result;
 }
