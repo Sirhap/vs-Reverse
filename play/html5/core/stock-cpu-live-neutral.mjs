@@ -196,11 +196,11 @@ export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,pre
           assist:Object.freeze({boundary:"additional-opposing-target",requested:false})});
         return;
       }
-      // A retreating player can share the CPU's facing. Ordinary same-floor
-      // pursuit remains legal; specialized pressure/vertical/assist lanes
-      // retain their independently verified opposite-facing gates.
+      // A retreating player can share the CPU's facing, including at the
+      // authored wall clamp. Source updateMoveAI has no side-contact veto;
+      // specialized pressure/vertical/assist lanes retain their own gates.
       const sameFacingTarget=state.mode===22&&warm(a)&&a.grounded===true&&b.grounded===true&&
-        a.y===570&&b.y===570&&!a.platformContact&&!b.platformContact&&!a.isTouchSide&&!b.isTouchSide&&
+        a.y===570&&b.y===570&&!a.platformContact&&!b.platformContact&&
         groundUUnassisted&&assistContext?.opposingActive!==true&&a.facing===b.facing;
       // Native F10 entry can precede the animator's body-cache update. Carry
       // only the previous source pursuit through that one world, never resample.
