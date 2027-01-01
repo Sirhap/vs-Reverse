@@ -1641,7 +1641,8 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   let j=a.candidateJ,dirStart=null;
   if(id==="didala"&&entry.didalaDirectionJ&&c.mode===40&&a.slot==="p2")dirStart=(input.skill?enterDidalaGroundU:enterDidalaDirectionJ)(input.skill?entry.didalaGroundU:entry.didalaDirectionJ,{...a,actorSymbol:symbol},input,{alive:a.alive,grounded:a.grounded,enabled:c.actionEnabled!==false,x:advanceStockWalkPosition(fixed).x});
   if(dirStart)j=dirStart;
-  const fromLanding=(ground?.landingAttack?.(entry,a)||id==="karin"&&entry.karinAir&&a.slot==="p2"||id==="didala"&&entry.didalaAirJ||id==="ikkaku"&&entry.ikkakuAir||id==="yin"&&entry.yinAir||id==="renji"&&entry.renjiAir||id==="chad"&&entry.chadAir||id==="ichigo_zero"&&entry.zeroAirJ)&&c.mode===40&&a.move?.jumpState?.landingAttackGranted===true;
+  const fromLanding=(id==="mayuri"&&a.slot==="p2"&&a.grounded||
+   ground?.landingAttack?.(entry,a)||id==="karin"&&entry.karinAir&&a.slot==="p2"||id==="didala"&&entry.didalaAirJ||id==="ikkaku"&&entry.ikkakuAir||id==="yin"&&entry.yinAir||id==="renji"&&entry.renjiAir||id==="chad"&&entry.chadAir||id==="ichigo_zero"&&entry.zeroAirJ)&&c.mode===40&&a.move?.jumpState?.landingAttackGranted===true;
   const jumpMove=(id==="sasuke"&&entry.airJ||id==="kenpachi"&&entry.kenpachiAirJ)&&c.mode===40&&a.slot==="p2"&&a.grounded&&a.move?.jumpState?.phase==="landing"?a.move:null;
   if(!j&&a.active==="move"&&(!a.move.jumpState||jumpMove||fromLanding)&&c.actionEnabled!==false){
    const start=advanceStockWalkPosition(fixed);

@@ -1,4 +1,5 @@
 // Mayuri F145 砍1, F146 movePercent(1.5), dampingPercent(.15); Type 2 impact.
+import {hasJumpLandingAttack} from "./jump-preview-state.mjs";
 import {STOCK_WALK_SPEED_PLUS} from "./stock-walk.mjs";
 import {isOriginalMayuriFirstJ} from "./original-stock-mayuri.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
@@ -6,10 +7,16 @@ import {stockSecondJIntersection,stockSecondJWorldRect} from "./stock-second-j.m
 const live=new WeakSet(),own=s=>{live.add(s);return Object.freeze(s);};
 const hit=Object.freeze({id:"k1",power:20,hitType:2,hitx:3,hity:0,hurtTime:300,hurtType:0,isBreakDef:false});
 const attack=i=>i?.attack===true&&!["left","right","up","down","guard","catch","jump","dash","skill","super","assist"].some(k=>i[k]);
-export function enterMayuriFirstJ(a,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false}={}){
- if(!enabled||preempted||alive!==true||grounded!==true||!attack(input)||a?.id!=="mayuri"||
+export function enterMayuriFirstJ(a,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false,fromLanding=false,actorSnapshot}={}){
+ // Ordinary touchFloor clears other grants. Only the delayed setAttack
+ // uses FighterKeyCtrl.attack directly (horizontal movement is allowed).
+ const move=actorSnapshot?.move;
+ const landing=fromLanding&&hasJumpLandingAttack(move)&&move.actor.id==="mayuri"&&a?.pose==="jump"&&
+   !a.inAir&&a.vecX===0&&a.frame===move.actor.frame&&a.facing===move.actor.facing&&a.x===move.actor.x&&a.y===move.actor.y;
+ const pressed=landing?input?.attack===true&&!input.up&&!input.down&&!input.jump:attack(input);
+ if(!enabled||preempted||alive!==true||grounded!==true||!pressed||a?.id!=="mayuri"||
    a.actorSymbol!=null&&a.actorSymbol!==474||![1,-1].includes(a.facing)||a.vecY!==0||![a.x,a.y].every(Number.isFinite)||
-   !(a.pose==="idle"&&a.frame===1&&a.vecX===0||fromWalk&&a.pose==="walk"&&Number.isInteger(a.frame)&&a.frame>=10&&a.frame<27&&a.vecX===6*a.facing))return null;
+   !(landing||a.pose==="idle"&&a.frame===1&&a.vecX===0||fromWalk&&a.pose==="walk"&&Number.isInteger(a.frame)&&a.frame>=10&&a.frame<27&&a.vecX===6*a.facing))return null;
  return own({id:"mayuri",actorSymbol:474,pose:"attack",actionLabel:"砍1",actionState:10,frame:145,
   x:a.x,y:a.y,facing:a.facing,vecX:0,dampingX:0,vecY:0,soundFrame:null});
 }

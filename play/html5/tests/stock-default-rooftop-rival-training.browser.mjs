@@ -2,6 +2,7 @@ import assert from "node:assert/strict";import {createRequire} from "node:module
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["127.0.0.1","localhost"].includes(url.hostname)&&!url.search&&!url.hash);
 const fighter=process.env.BVN_ROOFTOP_FIGHTER;
+const mayuriLanding=fighter==="mayuri"&&process.env.BVN_MAYURI_LANDING_J==="1";
 const renjiUGroundTest=fighter==="renji"&&process.env.BVN_RENJI_GROUND_U==="1";
 const renjiDirectionTest=fighter==="renji"&&process.env.BVN_RENJI_DIRECTION==="1";
 const renjiChainTest=fighter==="renji"&&process.env.BVN_RENJI_CHAIN==="1";
@@ -62,7 +63,7 @@ try{
  const tap=async(x,y)=>{const r=await p.locator("#duel").boundingBox();await p.touchscreen.tap(r.x+x*r.width/800,r.y+y*r.height/600);};
  const mid=z=>tap(z.x+z.width/2,z.y+z.height/2);
  const now=Date.UTC(2026,0,1);await p.clock.install({time:now});await p.clock.pauseAt(now+1000);await p.goto(url.href);
- let w=await wait(w=>w.t?.boot?.button&&Math.abs(w.t.boot.panelY-100)<.001,"UPDATE");await mid(w.t.boot.button);
+ let w=await wait(w=>w.t?.boot?.button&&Math.abs(w.t.boot.panelY-100)<.001,"UPDATE",mayuriLanding?5:22);await mid(w.t.boot.button);
  const titleGeneration=(await wait(w=>w.t.titleInput,"title")).t.generation;await tap(396,300);w=await wait(w=>w.t.menuInput,"menu");
  let row=w.t.rows.find(r=>r.key==="training");await mid(row);await p.clock.runFor(260);row=(await read()).t.rows.find(r=>r.key==="training");await mid(row);
  if(xzAirDashMissing){
@@ -1319,6 +1320,10 @@ try{
  }
  if(fighter==="renji"&&process.env.BVN_RENJI_AIR==="1"){const {verifyRenjiAirTraining}=await import("./verify-renji-air-training.mjs");await verifyRenjiAirTraining({p,cdp,wait,read});}
  if(fighter==="renji"&&process.env.BVN_RENJI_DOWN_U==="1"){const {verifyRenjiDownUTraining}=await import("./verify-renji-down-u-training.mjs");await verifyRenjiDownUTraining({p,cdp,wait,read});}
+ if(mayuriLanding){
+  const {verifyMayuriLandingJ}=await import("./verify-mayuri-landing-j.mjs");
+  await verifyMayuriLandingJ({p,wait,read,cdp});
+ }
  if(fighter==="renji"&&process.env.BVN_RENJI_LANDING_J==="1"){const {verifyRenjiLandingJ}=await import("./verify-renji-landing-j.mjs");await verifyRenjiLandingJ({p,wait,read});}
  if(fighter==="renji"&&process.env.BVN_RENJI_AIR_COUNTER==="1"){const {verifyRenjiAirCounter}=await import("./verify-renji-air-counter.mjs");await verifyRenjiAirCounter({p,wait,read});}
  if(fighter==="renji"&&process.env.BVN_RENJI_SECOND_JUMP==="1"){const {verifyRenjiSecondJump}=await import("./verify-renji-second-jump.mjs");await verifyRenjiSecondJump({p,cdp,wait,read});}
