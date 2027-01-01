@@ -8,8 +8,8 @@ import {createStockArcadeFinalResult,mountStockArcadeFinalResult} from "./stock-
 import {createStockCharacterSelectAudio} from "./stock-character-select-audio.mjs";
 import {loadOriginalArcadeTutorial} from "./original-stock-arcade-tutorial.mjs";
 import {createStockArcadeTutorial} from "./stock-arcade-tutorial-preview.mjs";
-import {loadOriginalArcadeMission,createStockSingleArcade,isStockArcadeNarutoFirstStage,isStockArcadeCandidateFirstStage,isStockArcadeBleachFirstStage,noteStockArcadeResult,resumeStockArcadeSelection} from "./stock-arcade-mission.mjs";
-import {isStockArcadeSeriesExit} from "./stock-rematch-time-result-runtime.mjs";
+import {loadOriginalArcadeMission,createStockSingleArcade,isStockArcadeNarutoFirstStage,isStockArcadeCandidateFirstStage,isStockArcadeBleachFirstStage,noteStockArcadeResult} from "./stock-arcade-mission.mjs";
+import {isStockArcadeSeriesExit,readCompletedArcadeSeriesClock} from "./stock-rematch-time-result-runtime.mjs";
 import {createNativeLoop} from "./native-loop.mjs";
 import {loadStockFighterLife} from "./stock-fighter-life.mjs";
 import {loadStockCpuLevel} from "./stock-cpu-level-pref.mjs";
@@ -32,7 +32,7 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
   function open({titleAudio,selectionAudio,selector,chrome,contents,assist,maps,onBuiltBeforeAudio}){
     if(!prepared||closed||!selectionAudio||!assist)return null;
     const {pack,catalog}=prepared;prepared=null;
-    const owner=new AbortController(),{signal}=owner,held=new Set();let releaseBattle=null,board=null,mission=null,loaded=null,series=null,button=null,finalScreen=null,phase="tutorial",skipPointer=null;
+    const owner=new AbortController(),{signal}=owner,held=new Set();let releaseBattle=null,board=null,mission=null,loaded=null,series=null,seriesClock=null,button=null,finalScreen=null,phase="tutorial",skipPointer=null;
     const tutorial=createStockArcadeTutorial(pack,{audio:titleAudio}),post=createHomeArcadeContinue({canvas,getMusicGain,getSfxGain});
     const winner=createHomeArcadeWinner({canvas,ctx,chrome,contents,assist,loading,getContext:()=>post.audioContext,getMusicGain,getSfxGain,notice,boundary,returnTitle,
       onSecondStage(args){
@@ -75,7 +75,9 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
     }
     function onArcadeResult(receipt,score){
             if(!isStockArcadeSeriesExit(receipt,mission))return;
-            const activeMission=mission;
+            const activeMission=mission,clock=readCompletedArcadeSeriesClock(receipt,activeMission);
+            if(!clock){phase="clock-unavailable";boundary("闯关原时钟凭据失效，未进入下一关。");return;}
+            seriesClock=Object.freeze({sourceIndex:activeMission.index,receipt:Object.freeze({...receipt}),clock:Object.freeze(clock.snapshot())});
             // GameCtrl.fightFinish dispatches CongratulateState, not WinnerState,
             // on the final stage. A project-owned page preserves the real score.
             const finalResult=receipt.winner===1&&activeMission.index===activeMission.stageCount-1
@@ -162,7 +164,7 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
           boundary("木叶村首关已载入：黑崎·一护与魂对阵漩涡·鸣人与佐井。该关实战尚未接入。");
         },onArcadeChoice(choice){
           const pick={...choice,aiLevel:loadStockCpuLevel(()=>globalThis.localStorage),keyMode:1};
-          mission=reselect?(reselect.index>=1&&reselect.index<=7?resumeConfirmedForestChoice(reselect,pick):resumeStockArcadeSelection(reselect,pick)):createStockSingleArcade(catalog,pick);phase="mission-boundary";
+          mission=reselect?resumeConfirmedForestChoice(reselect,pick):createStockSingleArcade(catalog,pick);phase="mission-boundary";
           if(!mission){phase="loading-failed";boundary("续关选人无效，未重新抽取。");return;}
           if(isContinuedStockForest(mission)||isContinuedStockRooftop(mission)||isContinuedStockWaterfall(mission)||isContinuedStockUchiha(mission)||isContinuedStockHotSprings(mission)||isContinuedStockFiveKage(mission)||isContinuedStockMadara(mission)||isStockArcadeNarutoFirstStage(mission)||isStockArcadeCandidateFirstStage(mission)||isStockArcadeBleachFirstStage(mission)){
             if(laneLoading){post.prepare();winner.prepare(mission);phase="loading";return mission;}
@@ -188,7 +190,7 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
     window.addEventListener("blur",()=>{held.clear();skipPointer=null;},{signal});
     document.addEventListener("visibilitychange",()=>{if(phase==="tutorial"){if(document.hidden)loop.pause();else loop.resume();}},{signal});
     tutorial.draw(ctx);onBuiltBeforeAudio();canvas.setAttribute("aria-label","BVN 3.3 闯关操作教程");
-    publishStockEvidenceGeneration(window,"bvnStockArcadeEvidence",()=>Object.freeze({mode:20,phase,frame:tutorial.state.frame,skipping:tutorial.state.skipping,loaded,series,continue:post.read(),winner:winner.read(),
+    publishStockEvidenceGeneration(window,"bvnStockArcadeEvidence",()=>Object.freeze({mode:20,phase,frame:tutorial.state.frame,skipping:tutorial.state.skipping,loaded,series,seriesClock,continue:post.read(),winner:winner.read(),
       finalResult:finalScreen?.read()??null,mission:mission?Object.freeze({p1:mission.p1,p2:mission.p2,map:mission.map,enemyPool:mission.enemyPool,index:mission.index,aiLevel:mission.aiLevel,score:mission.score}):null}));
     if(!document.hidden)loop.resume();
     return Object.freeze({dispose(){owner.abort();finalScreen?.dispose();winner.dispose();post.dispose();nextAudio?.destroy();button?.remove();releaseBattle?.();repeatBattle?.dispose();loop.pause();tutorial.dispose();board?.dispose();titleAudio.destroy();}});

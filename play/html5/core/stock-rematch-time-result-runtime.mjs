@@ -29,9 +29,23 @@ const completedSeries=new WeakMap(),arcadeResults=new WeakMap();
 // Only emitted after two actual wins and a completed original F26 transition.
 export const isStockArcadeSeriesExit=(receipt,mission)=>arcadeResults.has(receipt)&&
   (mission===undefined||arcadeResults.get(receipt)===mission);
+const completedArcadeSeries=new WeakMap();
 const completedLocalKoSeries=new WeakMap(),completedCpuSeries=new WeakMap();
 const clockFields=["round","gameTime","gameTimeMax","displayTime","isTimerOver","renderTimeFrame","renderAnimateFrame","renderAnimateGap"];
 const sameClockSnapshot=(actual,expected)=>clockFields.every(key=>actual[key]===expected[key]);
+// The live F26 Arcade series keeps GameCtrl's private dividers independently
+// of the mission/score and winner UI. Only the exact source receipt + source
+// mission can read it, and the actual next stage may claim it once.
+export function readCompletedArcadeSeriesClock(receipt,sourceMission){
+  const record=completedArcadeSeries.get(receipt);
+  return record&&arcadeResults.get(receipt)===sourceMission&&sameClockSnapshot(record.clock.snapshot(),record.issued)?record.clock:null;
+}
+export function claimCompletedArcadeSeriesClock(receipt,sourceMission){
+  const clock=readCompletedArcadeSeriesClock(receipt,sourceMission);
+  if(clock)completedArcadeSeries.delete(receipt);
+  return clock;
+}
+
 export function readCompletedLocalKoSeriesClock(receipt){
   const record=completedLocalKoSeries.get(receipt);
   return record&&sameClockSnapshot(record.clock.snapshot(),record.issued)?record.clock:null;
@@ -91,7 +105,7 @@ export function createStockRematchTimeResult({mode=21,mission=null,resources=nul
   let transfer=transition.core.createStockResultTransition(),complete=false;
   let marks=createStockWinMarks();
   let winner=null,camera=null,round=null,parked=false,finalClock=null,finalKo=null,exitIssued=false;
-  let cpuSeriesExit=null,cpuClock=null,arcadeExit=null;
+  let cpuSeriesExit=null,cpuClock=null,arcadeExit=null,arcadeClock=null;
   const candidateSettlements=new WeakSet();let activeCandidateKo=null;
   const shown=a=>({x:a.renderX??a.x,y:a.renderY??a.y});
   function beforeWorld(world,battle){
@@ -117,6 +131,9 @@ export function createStockRematchTimeResult({mode=21,mission=null,resources=nul
     (allowCpuGetsugaChipKo&&ownsStockGetsugaChipKo(death,22));
   function afterWorld(battle,world,worldRan,previous){
     if((mode===20||mode===22)&&battle.mode!==mode)return battle;
+    // Ordinary first-stage (no candidateEntry) must enforce the same source
+    // mission and actual timeout ownership as the signed candidate lane.
+    if(mode===20&&(battle.arcadeMission!==mission||battle.phase==="time-over"&&!ownsBattleTimeout(battle.clock,battle.result)))return battle;
     if(mode22Sasuke&&(!mode22Sasuke.ownsPair(battle.p1,battle.p2)||battle.stage!==resources.map.stage||battle.phase==="time-over"&&!ownsBattleTimeout(battle.clock,battle.result)))return battle;
     if(forest&&battle.stage!==resources.map.stage)return battle;
     if(candidateEntry&&(!isRoundCandidate(candidateEntry,battle.p2?.id)||battle.arcadeMission!==mission||
@@ -179,7 +196,10 @@ export function createStockRematchTimeResult({mode=21,mission=null,resources=nul
           outcome?.cause==="time-over"&&battle.phase==="time-over"&&clock.isTimerOver&&clock.displayTime===0&&battle.result?.outcome?.winner===e.winner;
         if(mode===20&&genuine&&outcome.winner===e.winner&&e.round===clock.round&&
             (e.winner===1?card.core.p1Wins:card.core.p2Wins)===2&&transfer.direction==="in"&&transfer.frame===26&&!transfer.callbackPending){
-          battle.clock.nextRound();arcadeExit=Object.freeze({winner:e.winner,completedRound:e.round,cause:outcome.cause,p1Wins:card.core.p1Wins,p2Wins:card.core.p2Wins});arcadeResults.set(arcadeExit,mission);
+          battle.clock.nextRound();
+          arcadeExit=Object.freeze({winner:e.winner,completedRound:e.round,cause:outcome.cause,p1Wins:card.core.p1Wins,p2Wins:card.core.p2Wins});
+          arcadeResults.set(arcadeExit,mission);
+          arcadeClock={clock:battle.clock,issued:Object.freeze(battle.clock.snapshot())};
         }
         parked=true;
       }
@@ -262,7 +282,10 @@ export function createStockRematchTimeResult({mode=21,mission=null,resources=nul
       exitIssued=true;
       return exit;
     },
-    claimArcadeSeries(){if(!arcadeExit||exitIssued)return null;exitIssued=true;return arcadeExit;},
+    claimArcadeSeries(){
+      if(!arcadeExit||!arcadeClock||exitIssued||!sameClockSnapshot(arcadeClock.clock.snapshot(),arcadeClock.issued))return null;
+      exitIssued=true;completedArcadeSeries.set(arcadeExit,arcadeClock);return arcadeExit;
+    },
     claimCpuSeriesReselect(){
       if(!selectorReady()||!cpuSeriesExit||!cpuClock||exitIssued||!sameClockSnapshot(cpuClock.clock.snapshot(),cpuClock.issued))return null;
       exitIssued=true;completedCpuSeries.set(cpuSeriesExit,cpuClock);

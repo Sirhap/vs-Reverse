@@ -4,7 +4,7 @@ import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 export const STOCK_ARCADE_MISSION_SOURCE="43a662f67066b7d1cd34716a00146e9b7f20633130c07e94d5bf7ff0a81b72e7";
 export const STOCK_ARCADE_MISSION_PIN="518211ede3762ba4149eaaf82c0725c728c7d91a061948a89e2aa25f82be50a9";
 const url=new URL("../assets/stock-arcade/mission.json",import.meta.url);
-const catalogs=new WeakSet(),runs=new WeakSet(),settledReady=new WeakSet();
+const catalogs=new WeakSet(),runs=new WeakSet(),settledReady=new WeakSet(),freshMissions=new WeakSet();
 // MessionModel.I.AI_LEVEL (separate from persistent ConfigVO.AI_level).
 // Only a successful initMession updates it; title/reset do not.
 let missionCpuLevel=6;
@@ -69,8 +69,11 @@ function initSingle(catalog,{comicType,p1,assist,aiLevel,keyMode,index,score},ra
 }
 /** MessionModel.reset then initMession, after successful tutorial/selection. */
 export function createStockSingleArcade(catalog,{comicType,p1,assist,aiLevel=1,keyMode=1},random=Math.random){
-  return initSingle(catalog,{comicType,p1,assist,aiLevel,keyMode,index:0,score:0},random);
+  const initial=initSingle(catalog,{comicType,p1,assist,aiLevel,keyMode,index:0,score:0},random);
+  freshMissions.add(initial);return initial;
 }
+// A generic resumed index0 has the same source shape, but is not a new GameCtrl.
+export const isFreshStockArcadeMission=m=>freshMissions.has(m)&&!settledReady.has(m);
 /** Only the actual game result adapter may call this. Source receipt is not yet wired to Mode20. */
 export function noteStockArcadeResult(state,{winner,score=state?.score}={}){
   if(!runs.has(state)||state.phase!=="ready"||![1,2].includes(winner)||!validScore(score))throw new TypeError("Expected settled Single Arcade stage");

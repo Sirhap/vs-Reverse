@@ -105,6 +105,13 @@ export function createBattleClock({
     // clock for a fresh controller, whose private counters both start at zero.
   }
 
+  // Mode20 GameState.initlize followed by GameRunData.reset on the SAME
+  // GameCtrl sets only the nominal FPS gap, not either private phase counter.
+  function resetArcadeStage({fightTime=configuredTime}={}) {
+    reset({fightTime,training:false});
+    renderAnimateGap=Math.ceil(gameFps/30)-1;
+  }
+
   function setAnimateFps(value) {
     renderAnimateGap = Math.ceil(gameFps / validateFps(value, "animateFps")) - 1;
     renderAnimateFrame = 0;
@@ -124,6 +131,6 @@ export function createBattleClock({
     };
   }
 
-  const clock=Object.freeze({ tick, nextRound, reset, setAnimateFps, snapshot });
+  const clock=Object.freeze({ tick, nextRound, reset, resetArcadeStage, setAnimateFps, snapshot });
   return clock;
 }

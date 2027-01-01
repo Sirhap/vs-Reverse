@@ -13,6 +13,7 @@ import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.m
 import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
 import {createNativeLoop} from "./native-loop.mjs";
 import {createBattleClock} from "./battle-clock.mjs";
+import {readStockArcadeStageClockOrigin,completeStockArcadeStageBuild} from "./stock-arcade-stage-clock.mjs";
 import {createBattleCamera,stepBattleCamera} from "./game-camera.mjs";
 import {createStockSettlementCamera,stepStockSettlementCamera,applyStockSettlementCameraCue} from "./stock-settlement-stage.mjs";
 import {resolveStagePosition} from "./xianshi-stage.mjs";
@@ -30,13 +31,14 @@ export function mountStockArcadeCandidateIntro({resources,loadingReceipts,transf
     !ownsStockBattleLoadingReceipts(resources,loadingReceipts)||transfer?.buildRequest!==buildRequest||transfer.enemyId!==c.id||
     !isVerifiedOriginalIntroActors(poses)||!isVerifiedOriginalIntroActorAudio(takes)||!audioContext?.createBufferSource||
     !opening||!roundBuffers||!map?.stage||bgm?.[1]?.id!==c.id||bgm?.[2]?.id!=="map")return false;
+  if(!readStockArcadeStageClockOrigin(mission))return false;
   const stage=map.stage,cast=[{id:narutoRoute?"naruto":"ichigo",...stage.p1pos,facing:1,limit:12},{id:c.id,...stage.p2pos,facing:-1,limit:c.idleFrames}]
     .map((a,i)=>({...a,hp:1000*life*(i?mission.hpRate:1),hpMax:1000*life*(i?mission.hpRate:1),attackRate:i?mission.attackRate:1,frame:1,child:2,actionState:0,isFighter:true,vecX:0,vecY:0}));
   const start=stepBattleCamera({...createBattleCamera({stageWidth:stage.stageWidth,stageHeight:stage.stageHeight,
     mapBottom:stage.bottom,playerBottom:stage.playerBottom}),tweenDivisor:1},...cast);
   let camera=createStockSettlementCamera({...start,tweenDivisor:5}),openingState=flow.createStockFirstRoundIntroController({candidate:c,mission});
   let transition=transfer,tick=0,showHud=false,finished=false,disposed=false,nowSeat=null,chosen=null,hudProof=null,openingPaint=null;
-  const clock=createBattleClock({fightTime}),drawHud=createLocalDuelHud(hud,{candidate:c,playerId:cast[0].id}),events=[],voices=new Set(),owner=new AbortController();
+  let clock=createBattleClock({fightTime});const drawHud=createLocalDuelHud(hud,{candidate:c,playerId:cast[0].id}),events=[],voices=new Set(),owner=new AbortController();
   let ground=null,input=null,touch=null,superButton=null,active=false,parked=false,priorTouchVisibility=null;
   const firstAreas=createStockFighterOpticalAreas();let enemyArea=null;
   const layers=map.layers.map(l=>({...l,image:map.images[l.assetId]}));
@@ -124,11 +126,14 @@ export function mountStockArcadeCandidateIntro({resources,loadingReceipts,transf
     }
   },onResetInput:()=>input?.reset()});
   function dispose(){if(disposed)return;disposed=true;loop.pause();owner.abort();ground?.dispose();input?.teardown();touch?.teardown();superButton?.remove();for(const [button,hidden] of priorTouchVisibility??[])button.hidden=hidden;if(controls)controls.hidden=true;for(const v of voices){try{v.stop();}catch{}}resources.dispose();}
-  paint();const t=flow.completeStockLoadingToBattleBuild(transfer,buildRequest,{gameBuilt:true});if(t.state===transfer)return false;
-  transition=t.state;onBuilt();
+  paint();const build=completeStockArcadeStageBuild({resources,loadingReceipts,transfer,buildRequest,gameBuilt:true,fightTime});
+  if(!build)return false;
+  clock=build.clock;transition=build.transfer;onBuilt();
   chosen=Math.random()>bgm[1].rate?bgm[2]:bgm[1];audio(getOriginalFightBgmBuffer(chosen),true);
-  const read=()=>Object.freeze({loading:loadingReceipts.map(r=>({id:r.id,seat:r.seat,scope:r.scope})),sameIdKonIndependent:opposite&&["actor","audio","effects","buff"].every(k=>resources.kon[k]!==resources.enemyKon[k]),id:c.id,map:map.scene,index:mission.index,attackRate:mission.attackRate,hpRate:mission.hpRate,cast:cast.map(a=>({hp:a.hp,hpMax:a.hpMax,id:a.id,x:a.x,y:a.y,frame:a.frame,child:a.child,actionState:a.actionState})),events:events.map(e=>({...e})),
-    seat:nowSeat,clock:clock.snapshot().displayTime,music:chosen.id,focus:openingState.focusSeat,hud:!!hudProof,opening:!!openingPaint,finished,playable:active,ground:ground?.read()??null});
+  const read=()=>{const live=ground?.state();return Object.freeze({
+    clockOrigin:build.clockOrigin,clockHandoff:build.clockHandoff,clockSnapshot:Object.freeze(clock.snapshot()),
+    clockWorld:live?Object.freeze({tick:live.outerTick,animation:live.animation===true}):null,loading:loadingReceipts.map(r=>({id:r.id,seat:r.seat,scope:r.scope})),sameIdKonIndependent:opposite&&["actor","audio","effects","buff"].every(k=>resources.kon[k]!==resources.enemyKon[k]),id:c.id,map:map.scene,index:mission.index,attackRate:mission.attackRate,hpRate:mission.hpRate,cast:cast.map(a=>({hp:a.hp,hpMax:a.hpMax,id:a.id,x:a.x,y:a.y,frame:a.frame,child:a.child,actionState:a.actionState})),events:events.map(e=>({...e})),
+    seat:nowSeat,clock:clock.snapshot().displayTime,music:chosen.id,focus:openingState.focusSeat,hud:!!hudProof,opening:!!openingPaint,finished,playable:active,ground:ground?.read()??null});};
   publishStockEvidenceGeneration(window,opposite?"bvnStockBleachSecondIntro":bleach?"bvnStockBleachFirstIntro":madara?"bvnStockMadaraIntro":fiveKage?"bvnStockFiveKageIntro":hotSprings?"bvnStockHotSpringsIntro":uchiha?"bvnStockUchihaIntro":waterfall?"bvnStockWaterfallIntro":rooftop?"bvnStockRooftopIntro":second?"bvnStockForestIntro":"bvnStockCandidateIntro",read);onArcadeStageBuilt(dispose);paint();loop.resume();
   document.addEventListener("visibilitychange",()=>{if(!disposed&&!parked){if(document.hidden)loop.pause();else loop.resume();}},{signal:owner.signal});
   return true;

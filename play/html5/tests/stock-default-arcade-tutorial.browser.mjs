@@ -4,13 +4,14 @@ import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["localhost","127.0.0.1"].includes(url.hostname)&&!url.search&&!url.hash);
 const sample=process.env.BVN_ARCADE_TEST_DRAW;
+const stageClockTrial=process.env.BVN_ARCADE_STAGE_CLOCK==="1";
 const seriesTrial=process.env.BVN_CANDIDATE_SERIES;
 const combat=process.env.BVN_ARCADE_COMBAT??"live";
 const natural=process.env.BVN_ARCADE_NATURAL==="1";
 const badForest=process.env.BVN_STAGE2_DEFAULT_BAD==="forest";
 const bad=process.env.BVN_ARCADE_BAD??"",ninja=process.env.BVN_ARCADE_NINJA==="1",browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
 try{
- let homeReturned=false,postResult=false,forestTrialCompleted=false;
+ let homeReturned=false,postResult=false,forestTrialCompleted=false,priorStageClock=null;
  const c=await browser.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,serviceWorkers:"block"}),p=await c.newPage(),errors=[];
  p.on("pageerror",e=>errors.push(e.message));if(badForest)await c.route("**/assets/senlin/stage.json",r=>r.abort());if(bad)await c.route("**/assets/"+({chunk:"stock-arcade-tutorial/frames-068.json",manifest:"stock-arcade-tutorial/manifest.json",mission:"stock-arcade/mission.json",village:"muyecun/stage.json",sai:"stock-sai-speed/manifest.json",continue:"stock-arcade-continue/gameover.wav",winner:"stock-arcade-winner/win.mp3",candidate:"*sakura-arcade-actor/manifest.json",candidatebgm:"fight-bgm/sasuke.mp3",candidatefoot:"footsteps/step3.mp3",candidatedash:"candidate-dash/sasuke/shadow.png"}[bad]),r=>r.abort());
  await c.addInitScript(()=>{Error.stackTraceLimit=50;window.arcSound=[];window.winCues=[];const start=AudioBufferSourceNode.prototype.start,stop=AudioBufferSourceNode.prototype.stop;
@@ -26,13 +27,14 @@ try{
  });
  if(process.env.BVN_ARCADE_NEXT_DRAW!=null)await c.addInitScript(draws=>{const random=Math.random;let i=0;Math.random=()=>Error().stack.includes("advanceStockArcadeStage")&&Error().stack.includes("initSingle")?draws[Math.min(i++,draws.length-1)]:random();},
    [Number(process.env.BVN_ARCADE_NEXT_DRAW),Number(process.env.BVN_ARCADE_THIRD_DRAW??process.env.BVN_ARCADE_NEXT_DRAW),Number(process.env.BVN_ARCADE_FOURTH_DRAW??process.env.BVN_ARCADE_THIRD_DRAW??process.env.BVN_ARCADE_NEXT_DRAW),.5,Number(process.env.BVN_ARCADE_SIXTH_DRAW??process.env.BVN_ARCADE_FOURTH_DRAW??process.env.BVN_ARCADE_THIRD_DRAW??process.env.BVN_ARCADE_NEXT_DRAW),Number(process.env.BVN_ARCADE_SEVENTH_DRAW??.5)]);
- if(["p1","cpu","dash","direction-j","walk-time","j-chain","ground-u","ground-u-ko","j-u","walk-u","guard","guard-break","cpu-guard"].includes(process.env.BVN_FOREST_TRIAL))await c.addInitScript(kind=>{const prev=Math.random;let force=kind==="dash",gtick=-1,roll=0;Math.random=()=>{if(!Error().stack.includes("sampleArcadeForestNeutral"))return prev();if(force){force=false;return 0;}
+ if(["p1","cpu","dash","direction-j","walk-time","j-chain","ground-u","ground-u-ko","j-u","walk-u","guard","guard-break","cpu-guard"].includes(process.env.BVN_FOREST_TRIAL))await c.addInitScript(({kind,clockTrial})=>{const prev=Math.random;let force=kind==="dash",gtick=-1,roll=0;Math.random=()=>{if(!Error().stack.includes("sampleArcadeForestNeutral"))return prev();if(force){force=false;return 0;}
    const g=window.bvnStockForestIntro?.ground;
    if(kind==="cpu-guard"&&g?.p1.pose==="attack"&&g.p2.pose==="idle"&&!g.contacts.length){
      if(gtick!==g.tick){gtick=g.tick;roll=0;}return ++roll>=14?.04:.95;
    }
    if((kind==="guard"||kind==="guard-break")&&g?.p1.defenseActive&&(kind==="guard-break"||!g.contacts.length)&&["idle","walk"].includes(g.p2.pose)&&Math.abs(g.p1.x-g.p2.x)<92){if(gtick!==g.tick){gtick=g.tick;roll=0;}return ++roll===2?.04:.95;}
-   return kind==="cpu"&&g&&["idle","walk"].includes(g.p2.pose)&&Math.abs(g.p1.x-g.p2.x)<92?.04:.95;};},process.env.BVN_FOREST_TRIAL);
+   const finalCpu=clockTrial&&g?.round===2&&g.p1.hp<=30,divider=window.bvnStockForestIntro?.clockSnapshot?.renderTimeFrame;
+   return kind==="cpu"&&g&&["idle","walk"].includes(g.p2.pose)&&Math.abs(g.p1.x-g.p2.x)<92&&(!finalCpu||divider>=5&&divider<=18)?.04:.95;};},{kind:process.env.BVN_FOREST_TRIAL,clockTrial:stageClockTrial});
  if(process.env.BVN_ROOFTOP_TRIAL)await c.addInitScript(kind=>{const prev=Math.random;let forced=false,tick=-1,roll=0;Math.random=()=>{
    if(!Error().stack.includes("sampleArcadeRooftopNeutral"))return prev();
    const g=window.bvnStockRooftopIntro?.ground;
@@ -350,7 +352,35 @@ try{
   }
   if(process.env.BVN_ARCADE_BOUNDARY_SHOT)await p.screenshot({path:process.env.BVN_ARCADE_BOUNDARY_SHOT});
  }
+ // The clock probe observes the actual source snapshots only; 8ms polls
+ // while the combat uses the same legal physical keyboard strategy.
+ async function beginForestClock(source,enemy,kind){
+   const {createArcadeStageClockProbe}=await import("./helpers/arcade-stage-clock.mjs");
+   assert(source&&source.clock.renderTimeFrame>0,"previous physical KO must leave nonzero original residue");
+   let probe=null;
+   for(let i=0;i<5000;i++){
+     const r=await read(),v=await p.evaluate(()=>window.bvnStockForestIntro??null);
+     if(errors.length)throw Error(errors.join(";"));
+     if(r.a?.phase==="forest-combat-boundary"||r.a?.phase==="next-stage-boundary"||r.a?.phase==="loading-failed")throw Error("clock stage failed "+JSON.stringify(r.a));
+     if(v?.id===enemy&&v?.clockHandoff&&v.clockOrigin===kind){
+       if(!probe)probe=createArcadeStageClockProbe({sourceIndex:source.sourceIndex,destinationIndex:v.index,receipt:source.receipt,exitClock:source.clock,
+         handoff:v.clockHandoff,fightTime:30});
+       const active=v.playable&&!!v.ground;
+       const done=probe.observe(v.clockSnapshot,{active,worldTick:v.clockWorld?.tick,animation:v.clockWorld?.animation});
+       if(active){console.log(JSON.stringify({arcadeClockBuild:kind,enemy,source,handoff:v.clockHandoff,initial:v.clockSnapshot,jobs:r.a.loaded?.jobs}));return {probe,done};}
+     }
+     await p.clock.runFor(8);if(i%8===0)await sleep(3);
+   }
+   throw Error("missing signed clock stage intro "+kind+" "+enemy);
+ }
+ async function observeForestClock(track){
+   if(!track||track.done)return;
+   const v=await p.evaluate(()=>window.bvnStockForestIntro);
+   track.done=track.probe.observe(v.clockSnapshot,{active:v.playable&&!!v.ground,worldTick:v.clockWorld?.tick,animation:v.clockWorld?.animation});
+   if(track.done)console.log(JSON.stringify({arcadeClockFirstCountdown:track.probe.result()}));
+ }
  async function forest(){
+  const track=stageClockTrial?await beginForestClock(priorStageClock,"kakashi","winner"):null;
   const result=await wait(w=>["forest-active","forest-combat-boundary","second-round-open-boundary","next-stage-boundary"].includes(w.a.phase),"real second-stage forest intro and Round 1");
   const arc=result.a;if(badForest){assert.equal(arc.phase,"next-stage-boundary");assert.equal(arc.winner.loading.completed,4);assert.equal(arc.winner.loading.total,6);assert(result.notice.includes("校验失败"));assert(!(await p.evaluate(()=>window.bvnStockForestIntro)));console.log(JSON.stringify({corruptForest:true,fighter:arc.mission.p2.fighter,finished:arc.winner.loading.completed}));return result;}
   assert.equal(arc.phase,"forest-active",JSON.stringify(arc.winner?.loading));const s=await p.evaluate(()=>window.bvnStockForestIntro),m=arc.mission,id=m.p2.fighter;
@@ -416,6 +446,7 @@ try{
    let hold=false,dir=false;let g;for(let t=0;t<(series?3100:480);t++){
     const w=await read();if(series&&["winner","continue","winner-unavailable","continue-unavailable","forest-combat-boundary"].includes(w.a.phase)){postPhase=w.a.phase;break;}
     g=await p.evaluate(()=>window.bvnStockForestIntro.ground);rounds.add(g.round);for(const h of g.contacts)if(h.kind==="ko")kills.add(h.round);
+    await observeForestClock(track);
     if(g.reason||forestTrial==="dash"&&g.dash?.events.some(e=>e.type==="dash-idle")||!series&&g.contacts.length>=2)break;
     if(forestTrial==="p1"){
      const dx=g.p2.x-g.p1.x,w=g.phase==="battle"&&dx>45,press=g.phase==="battle"&&!w&&g.p1.pose==="idle"&&dx>=0;
@@ -427,9 +458,10 @@ try{
      const w=g.phase==="battle"&&!g.contacts.some(h=>h.round===g.round)&&g.p2.x>g.p1.x;
      if(w&&!dir){await p.keyboard.down("d");dir=true;}else if(!w&&dir){await p.keyboard.up("d");dir=false;}
     }
-    await p.clock.runFor(!series||forestTrial==="p1"&&g.phase==="battle"?34:166);
+    await p.clock.runFor(track&&!track.done?8:!series||forestTrial==="p1"&&g.phase==="battle"?34:166);
    }
    if(hold)await p.keyboard.up("j");if(dir)await p.keyboard.up("d");
+   if(track)assert(track.done,"first actual forest countdown must be measured");
    if(series){let w=await read();const won=forestTrial==="p1";console.log(JSON.stringify({forestActualReceipt:w.a.series,forestScore:w.a.mission.score,rounds:[...rounds],kills:[...kills],contacts:g.contacts,positions:[g.p1,g.p2]}));assert.equal(postPhase,won?"winner":"continue",JSON.stringify({a:w.a,g}));assert.deepEqual([...rounds],[1,2]);assert.deepEqual([...kills],[1,2]);assert.equal(w.a.series.winner,won?1:2);assert.equal(w.a.series.cause,"ko");assert.equal(w.a.mission.index,1);const score=w.a.mission.score;
     if(won){
       await wait(r=>r.a.winner?.frame===92,"forest victory F92");await tap(398,550);
@@ -457,12 +489,15 @@ try{
       assert.equal(await p.evaluate(()=>window.forestNoMissionDraws),0);homeReturned=true;w=gameOver;
       console.log(JSON.stringify({forestNoExit:"logo->title",score,index:1,missionDraws:0}));
     }
-    else{await wait(r=>r.a.continue?.frame===50,"forest Continue F50");await p.keyboard.press("j");w=await wait(r=>r.a.phase==="reselect"&&r.s.stage==="fighter"&&r.s.inputReady,"same-stage F124 selection");assert.equal(w.a.mission.index,1);assert.equal(w.a.mission.score,Math.max(0,score-10000));if(process.env.BVN_FOREST_RESELECT==="1"){
+    else{if(stageClockTrial)priorStageClock=w.a.seriesClock;await wait(r=>r.a.continue?.frame===50,"forest Continue F50");await p.keyboard.press("j");w=await wait(r=>r.a.phase==="reselect"&&r.s.stage==="fighter"&&r.s.inputReady,"same-stage F124 selection");assert.equal(w.a.mission.index,1);assert.equal(w.a.mission.score,Math.max(0,score-10000));if(process.env.BVN_FOREST_RESELECT==="1"){
       await tap(40,125);await wait(r=>r.s.stage==="assist"&&r.s.inputReady,"forest retry assist");
       await p.evaluate(()=>{const previous=Math.random;Math.random=()=>{if(!Error().stack.includes("resumeStockArcadeSelection")||!Error().stack.includes("initSingle"))return previous();Math.random=previous;return .95;};});
-      await tap(40,125);w=await wait(r=>r.a.phase==="forest-active"||r.a.phase==="loading-failed"||r.a.phase==="mission-boundary","reselect loads a genuine same-stage opponent and opens the forest");
+      await tap(40,125);const retryClock=stageClockTrial?await beginForestClock(priorStageClock,"neji","continue"):null;
+      w=await wait(r=>r.a.phase==="forest-active"||r.a.phase==="loading-failed"||r.a.phase==="mission-boundary","reselect loads a genuine same-stage opponent and opens the forest");
       assert.equal(w.a.phase,"forest-active",JSON.stringify(w.a));assert.equal(w.a.mission.index,1);assert.equal(w.a.mission.p2.fighter,"neji");assert.equal(w.a.loaded.jobs,6);
       const g=await p.evaluate(()=>window.bvnStockForestIntro.ground);assert.equal(g.id,"neji");assert.equal(g.round,1);assert.equal(g.p1.hp,500);assert.equal(g.p2.hp,500);
+      if(retryClock){for(let n=0;n<500&&!retryClock.done;n++){await p.clock.runFor(8);await observeForestClock(retryClock);}
+        assert(retryClock.done,"continued actual first countdown");}
     }}
     forestTrialCompleted=true;console.log(JSON.stringify({forestSeries:true,enemy:id,score,won,receipt:{rounds:[...rounds],kills:[...kills]},next:w.a.mission,notice:w.notice}));}
    else if(forestTrial==="dash"){const [launch,brake,idle]=({kakashi:[29,36,39],lee:[28,35,38],neji:[29,33,40]})[id];assert.equal(g.reason,null);assert.equal(g.dash.launches,1);
@@ -554,7 +589,7 @@ try{
         for(let n=0;n<1300;n++){
           if(errors.length)throw Error(errors.join(";"));
           const probe=await p.evaluate(()=>{const b=window.bvnLocalDuelEvidence,r=b.rows.at(-1),hist=b.rows.filter(x=>x.stage==="active").slice(-36);return {
-            phase:window.bvnStockArcadeEvidence.phase,r,score:b.score,
+            phase:window.bvnStockArcadeEvidence.phase,r,score:b.score,clock:b.clockSnapshot,
             hits:hist.filter(x=>x.contacts?.length).map(x=>[x.tick,x.contacts[0].kind,x.contacts[0].attacker,x.contacts[0].sourceFrame,x.contacts[0].hpAfter]),
             ko:hist.filter(x=>x.result?.ko?.cardFrame).map(x=>x.result.ko.cardFrame),
             clocks:hist.map(x=>x.clockTime),human:hist.some(x=>x.p2HumanInput)};});
@@ -566,7 +601,8 @@ try{
             const dx=r.p2.x-r.p1.x,needHit=combat==="player"||r.p2.hp===r.p1.hp;
             const walk=r.sourceActionOpen&&needHit&&Math.abs(dx)>44?(dx>0?"d":"a"):"";
             if(walk!==held){if(held)await p.keyboard.up(held);if(walk)await p.keyboard.down(walk);held=walk;}
-            const press=r.sourceActionOpen&&needHit&&Math.abs(dx)<=50&&r.p1.actionState===0;
+            const lastJ=stageClockTrial&&r.round===2&&r.p2.hp<=40,divider=probe.clock?.renderTimeFrame;
+            const press=r.sourceActionOpen&&needHit&&Math.abs(dx)<=50&&r.p1.actionState===0&&(!lastJ||divider>=5&&divider<=18);
             if(press!==j){j=press;await p.keyboard[j?"down":"up"]("j");}
           }
           await p.clock.runFor(180);
@@ -598,6 +634,7 @@ try{
               }else{
               const sample=process.env.BVN_ARCADE_NEXT_DRAW;
 
+              if(stageClockTrial)priorStageClock=w.a.seriesClock;
               await tap(398,550);w=await forest();
               const next=w.a.mission;assert.deepEqual(next.enemyPool,["kakashi","lee","neji"]);assert(next.enemyPool.includes(next.p2.fighter));if(sample!=null)assert.equal(next.p2.fighter,next.enemyPool[Math.floor(sample*3)]);
               assert.equal(next.map,"senlin");assert.equal(next.p2.assister,"tenten");assert.equal(next.index,1);assert.equal(next.score,before+4000);

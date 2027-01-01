@@ -5,8 +5,10 @@ import {isStockArcadeSeriesExit} from "./stock-rematch-time-result-runtime.mjs";
 import {isStockArcadeVillageFirstStage,isStockArcadeBleachFirstStage,noteStockArcadeResult,advanceStockArcadeStage} from "./stock-arcade-mission.mjs";
 import {createStockResultTransition,applyStockResultTransitionCue,advanceStockResultTransition} from "./stock-settlement-stage.mjs";
 import {isContinuedStockForest,isContinuedStockRooftop,isContinuedStockWaterfall,isContinuedStockUchiha,isContinuedStockHotSprings,isContinuedStockFiveKage,isContinuedStockMadara} from "./stock-arcade-continue-host.mjs";
-const spent=new WeakSet(),advanced=new WeakSet(),oppositeAdvanced=new WeakSet(),freeze=Object.freeze;
+const spent=new WeakSet(),advanced=new WeakMap(),oppositeAdvanced=new WeakMap(),freeze=Object.freeze;
 // Opposite-faction second-stage selection is not a signed forest loader admission.
+// Read-only origin for the clock lease; never publish this raw receipt to UI evidence.
+export const readStockArcadeWinnerOrigin=m=>advanced.get(m)??oppositeAdvanced.get(m)??null;
 export const isStockArcadeOppositeWinnerSecondStage=m=>oppositeAdvanced.has(m)&&m.index===1;
 export const isStockArcadeWinnerNextStage=m=>(advanced.has(m)&&m.index===1)||isContinuedStockForest(m);
 export const isStockArcadeWinnerThirdStage=m=>advanced.has(m)&&m.index===2||isContinuedStockRooftop(m);
@@ -41,7 +43,7 @@ export function createArcadeWinnerFlow({mission,receipt,score,quotes,random=Math
         const t=advanceStockResultTransition(overlay);overlay=t.state;
         if(t.events.some(e=>e.type==="transition-complete")){
           // Read the session settings at transition time. No post-pick substitution.
-          next=advanceStockArcadeStage(settled,readConfig(),random);(opposite?oppositeAdvanced:advanced).add(next);phase="loading";
+          next=advanceStockArcadeStage(settled,readConfig(),random);(opposite?oppositeAdvanced:advanced).set(next,freeze({receipt,sourceMission:mission}));phase="loading";
         }
       }else if(phase==="choices"&&menuSelect===true)goNext();
       return read();

@@ -19,9 +19,13 @@ import {isStockArcadeVillageFirstStage,isStockArcadeBleachFirstStage} from "./st
 import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
 const frozen=Object.freeze, mk=(type,fields={})=>frozen({type,...fields});
 const record=(s,events=[])=>frozen({state:s,events:frozen(events)});
-const transferOwners=new WeakSet(),introOwners=new WeakSet();
+const transferOwners=new WeakSet(),introOwners=new WeakSet(),arcadeTransferSources=new WeakMap();
 const own=(owners,s)=>{const x=frozen(s);owners.add(x);return x;};
-const put=(owners,s,patch,events)=>record(own(owners,{...s,...patch}),events);
+const put=(owners,s,patch,events)=>{
+  const next=own(owners,{...s,...patch}),origin=arcadeTransferSources.get(s);
+  if(origin)arcadeTransferSources.set(next,origin);
+  return record(next,events);
+};
 const pair=(a,x,y)=>Array.isArray(a)&&a.length===2&&a[0]===x&&a[1]===y;
 const seatIntro=frozen({
   1:frozen({seat:1,id:"ichigo",label:"开场",startFrame:861,idleFrame:922,actionState:60}),
@@ -55,7 +59,19 @@ export function createStockLoadingToBattle({loadingState,receipts,mode=21,resour
   const sasukeMode22=mode===22&&isStockReceiptedLoadingReady(loadingState)&&validateReady(loadingState,receipts,mode,"sasuke")&&receipts.every((r,i)=>r===loadingState.completedReceipts[i]);
   if(!arcade&&!sasukeMode22&&!validateReady(loadingState,receipts,mode))throw new TypeError("The canonical native Mode21 loading sequence is not complete");
   const result=applyStockResultTransitionCue(createStockResultTransition({fps:so.transitionLatchedFps}),{type:"transition-in"});
-  return record(own(transferOwners,{phase:"incoming",mode,enemyId:loadingState.fighters[1],mapId:loadingState.mapId,overlay:result.state,stageFps:so.loadingFps,buildRequest:null}),result.events);
+  const transfer=own(transferOwners,{phase:"incoming",mode,enemyId:loadingState.fighters[1],mapId:loadingState.mapId,overlay:result.state,stageFps:so.loadingFps,buildRequest:null});
+  if(arcade)arcadeTransferSources.set(transfer,frozen({resources,receipts:frozen([...receipts])}));
+  return record(transfer,result.events);
+}
+
+// Mode20 clock consumption may only follow the exact transfer originating
+// from these six source receipt objects and this exact GameState request.
+export function ownsStockArcadeLoadingBuild(transfer,{resources,receipts,request}={}){
+  const origin=arcadeTransferSources.get(transfer);
+  return !!origin&&origin.resources===resources&&ownsStockBattleLoadingReceipts(resources,receipts)&&
+    origin.receipts.every((r,i)=>r===receipts[i])&&transfer.phase==="awaiting-game-build"&&
+    transfer.mode===20&&transfer.buildRequest===request&&request?.type==="build-game"&&
+    request.mode===20&&request.mapId===resources.map.scene;
 }
 
 export function advanceStockLoadingToBattleTransition(state,{stageCallback=false,stageFps}={}){

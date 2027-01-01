@@ -4,7 +4,7 @@ import {isOriginalArcadeContinue} from "./original-arcade-continue.mjs";
 import {isOriginalContinueNaruto} from "./original-continue-naruto.mjs";
 import {isOriginalContinueIchigo} from "./original-continue-ichigo.mjs";
 import {createArcadeContinuePresentation} from "./stock-arcade-continue-presentation.mjs";
-const spent=new WeakSet(),forestChoices=new WeakSet(),resumed=new WeakSet(),rooftopResumed=new WeakSet(),waterfallResumed=new WeakSet(),uchihaResumed=new WeakSet(),hotSpringsResumed=new WeakSet(),fiveKageResumed=new WeakSet(),madaraResumed=new WeakSet();
+const spent=new WeakSet(),continueChoices=new WeakMap(),continuedOrigins=new WeakMap(),resumed=new WeakSet(),rooftopResumed=new WeakSet(),waterfallResumed=new WeakSet(),uchihaResumed=new WeakSet(),hotSpringsResumed=new WeakSet(),fiveKageResumed=new WeakSet(),madaraResumed=new WeakSet();
 export const isContinuedStockForest=m=>resumed.has(m);
 export const isContinuedStockRooftop=m=>rooftopResumed.has(m);
 export const isContinuedStockWaterfall=m=>waterfallResumed.has(m);
@@ -12,11 +12,17 @@ export const isContinuedStockUchiha=m=>uchihaResumed.has(m);
 export const isContinuedStockHotSprings=m=>hotSpringsResumed.has(m);
 export const isContinuedStockFiveKage=m=>fiveKageResumed.has(m);
 export const isContinuedStockMadara=m=>madaraResumed.has(m);
+// A stage-origin record is never exposed to the browser evidence snapshot:
+// only the actual YES callback and its one-shot native selection can issue it.
+export const readStockArcadeContinuedOrigin=m=>continuedOrigins.get(m)??null;
 // Only the original YES F124 callback below issues a transferable reselect state.
-// A different faction/player still draws its authentic design once, but is not signed as a supported forest bout.
+// Includes index0 as a real re-entry, not a fresh GameCtrl. A different
+// faction/player still draws its authentic design once, but is not signed as
+// a supported forest bout.
 export function resumeConfirmedForestChoice(state,pick,random=Math.random){
- if(!forestChoices.delete(state))return null;
- const m=resumeStockArcadeSelection(state,pick,random);
+ const origin=continueChoices.get(state);if(!origin)return null;
+ continueChoices.delete(state);
+ const m=resumeStockArcadeSelection(state,pick,random);continuedOrigins.set(m,origin);
  if(m.index===1&&m.comicType===0&&m.p1.fighter==="ichigo"&&m.p1.assister==="kon"&&m.map==="senlin"&&m.p2.assister==="tenten"&&
    ["kakashi","lee","neji"].includes(m.p2.fighter))resumed.add(m);
  if(m.index===6&&m.comicType===0&&m.p1.fighter==="ichigo"&&m.p1.assister==="kon"&&m.map==="wuyingcun"&&m.p2.assister==="obito"&&["pain","konan"].includes(m.p2.fighter))fiveKageResumed.add(m);
@@ -41,7 +47,7 @@ export function mountStockArcadeContinue({canvas,pack,actor,receipt,mission,scor
   let no=null,raf=null,last=null,carry=0,stopped=false;
   const halt=()=>{stopped=true;if(raf!==null)win.cancelAnimationFrame(raf);raf=null;};
   const ui=createArcadeContinuePresentation({canvas,pack,score,audioContext,getMusicGain,getSfxGain,drawLoser:actor.draw,
-    onYes(){halt();const next=chooseStockArcadeContinue(lost,true);if([1,2,3,4,5,6,7].includes(mission.index))forestChoices.add(next);onSelect(next);},
+    onYes(){halt();const next=chooseStockArcadeContinue(lost,true);continueChoices.set(next,Object.freeze({receipt,sourceMission:mission}));onSelect(next);},
     onNo(){no=chooseStockArcadeContinue(lost,false);onGameOver?.(no);},onBack(){halt();if(no)onLogo(no);},windowTarget:win});
   if(!ui)return null;spent.add(receipt);
   function loop(time){
