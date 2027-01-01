@@ -1,3 +1,4 @@
+import {isEndedStockGhost} from "./stock-first-ghost-step.mjs";
 import {isStockGarraStandingContact} from "./stock-garra-assist-contact.mjs";
 import {ownsStockEnergyBurst} from "./stock-energy-burst.mjs";
 import {isVerifiedOriginalStockRukiaHudPortrait} from "./original-stock-rukia-hud-portrait.mjs";
@@ -62,6 +63,14 @@ export function acceptStockRukiaShikaiHandoff(old){
    bodyWarm:false,bodyCache:0,idleChildFrame:null,idleFacingTicks:0},[event("shikai-start",1035,{actorSymbol:952,fromFrame:1097})]);
 }
 // F78 from the SAME #952 FighterMC; no new spawn, form grant, or #499 idle.
+// Ghost externally advances the same owned #952 body while the duel is
+// frozen. The source idle callback restores its normal in-match controller.
+export function acceptStockRukiaShikaiGhostEnd(a){
+ if(a.actorSymbol!==952||!isEndedStockGhost(a.ghostStep,952)||a.inAir)return null;
+ return emit({...a,phase:"idle",pose:"idle",frame:1,actionState:0,actionLabel:"站立",
+  vecX:0,vecY:0,casterOnly:false,allowBeHit:true,bodyWarm:true,bodyCache:(a.bodyCache??0)|1,
+  idleChildFrame:3,idleFacingTicks:1,guardGrace:6},[]);
+}
 export function acceptStockRukiaShikaiJumpLanding(j){
  if(!isStockRukiaShikaiJumpLanding(j))return null;
  const {x,y,facing,vec2X,bodyCache,jumpBodyCache,platformContact}=j;

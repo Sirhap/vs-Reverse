@@ -65,11 +65,12 @@ export function createStockGhostStepFx(pack,playSound){
   const emit=(type,data)=>{events.push(freeze({type,fxTick,...data}));if(events.length>16)events.shift();};
   return freeze({
     observe(previous,current){
-      // FighterMC reaches source F12/F20 on a real ghost-owned animation
+      // FighterMC reaches own source walk callbacks (#499 F14/F22;
+      // #642/#952 F12/F20) on a real ghost-owned animation
       // callback. Ordinary walk, copied receipts, retry and stalled poses
       // cannot generate the distinct original ghost-step sound.
-      if(!owned.has(pack)||!isGroundGhostActive(current)||![12,20].includes(current.frame)||previous.frame===current.frame||
-         !isGroundGhostActive(previous)||current.ghostStep.steps!==previous.ghostStep.steps+1||
+      if(!owned.has(pack)||!isGroundGhostActive(current)||!(current.actorSymbol===499?[14,22]:[12,20]).includes(current.frame)||previous.frame===current.frame||
+         !isGroundGhostActive(previous)||current.ghostStep.sourceSymbol!==previous.ghostStep.sourceSymbol||current.ghostStep.steps!==previous.ghostStep.steps+1||
          consumed.has(current.ghostStep)||![current.x,current.y].every(Number.isFinite)||![1,-1].includes(current.facing))return false;
       consumed.add(current.ghostStep);
       const e={id:++nextId,age:0,x:current.x,y:current.y,facing:current.facing,walkFrame:current.frame};

@@ -1,3 +1,4 @@
+import {stepRukiaGhost} from "./stock-rukia-ghost.mjs";
 import {createTrainingGarraLane,beginTrainingGarraWall} from "./stock-training-garra-lane.mjs";
 import {isVerifiedStockBattleResources,verifyStockTeamAssistMedia} from "./stock-loading-fighter-executor.mjs";
 import {createTrainingKonLane,beginTrainingKonWall} from "./stock-training-kon-lane.mjs";
@@ -234,10 +235,16 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
   const konLane=konResources?beginTrainingKonWall(old.kon,{input:rawKeys,independent:true,representativeRukia:true,paused:!worldRan,effectAnimation}):null;
   const garraLane=konResources?beginTrainingGarraWall(old.garra,{input:in2,independent:true,representativeRukia:true,paused:!worldRan,effectAnimation}):null;
   const assistPaused=konLane?.pauseWorld===true||garraLane?.pauseWorld===true;
-  const running=worldRan&&freezeCount===0&&!cinematic&&!burstHold&&!assistPaused, events=[];
+  const ghost=konResources&&old.allowDash&&worldRan&&freezeCount===0&&!cinematic&&!burstHold&&!assistPaused?
+    stepRukiaGhost(p1,p2,p1Mode,rawKeys,{qi:p1Qi,energy:p1Energy,energyCooldown:p1EnergyCooldown,overload:p1Overload,fzqi:old.p1Fz,camera,
+      animation:effectAnimation,canStart:enabled&&!transform?.consumed&&!old.kon?.actor?.cinematic&&!old.garra?.actor?.cinematic}):null;
+  const running=worldRan&&freezeCount===0&&!cinematic&&!burstHold&&!assistPaused&&!ghost, events=[];
   let p1Fz=old.p1Fz??100,p2Fz=old.p2Fz??100;
   if(konLane){
-    if(running){
+    if(ghost){
+      konLane.renderExclusiveOwner(ghost.ghost);
+      p1Fz=ghost.ghost.fzqi;
+    }else if(running){
       let owner=konOwner(p1,p1Mode,p1Hp,p1Qi,p1Fz);
       owner=konLane.beforeActor(owner,p2,rawKeys,{allowSummon:enabled&&!transform?.consumed});
       p1Fz=konLane.afterActor(owner,animation).fzqi;
@@ -277,7 +284,12 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
     if(isStockRukiaShikaiJ1Return(p1))applyFormMotion(acceptStockRukiaShikaiJ1Return(p1),"shikai");
     if(isStockRukiaWanKaiHandoff(p1))applyFormMotion(acceptStockRukiaShikaiHandoff(p1),"shikai");
   }
-  if(running){
+  if(ghost){
+    p1=ghost.state;p1Mode=ghost.mode;p1Warm=false;p1JustResumed=false;p1GuardGrace=0;
+    p1Qi=ghost.ghost.qi;p1Energy=ghost.ghost.energy;p1EnergyCooldown=ghost.ghost.energyCooldown;p1Overload=ghost.ghost.energyOverLoad;
+    if(old.p1Mode!=="ghost-step")events.push(event("ghost-start",1,{frame:p1.frame}));
+    if(ghost.ghost.ghostStep.phase==="ended")events.push(event("ghost-end",1,{frame:p1.frame}));
+  }else if(running){
     if(transform?.reason)events.push(event("wankai-rejected",1,{chain:"wankai",reason:transform.reason,qi:p1Qi}));
     const p1Wall=(old.allowDash||old.allowSuperBisha||old.allowAirBisha||old.allowGroundBisha||old.allowJ1Guard||old.allowUpJ||old.allowUpU||old.allowDownU)&&constrainStagePosition(stage,{...p1,isFighter:true},camera).isTouchSide;
     const p2Wall=constrainStagePosition(stage,{...p2,isFighter:true},camera).isTouchSide;
@@ -1134,7 +1146,7 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
     shikaiBullets:freeze(shikaiBullets),shikaiBulletSerial,freeze:freezeCount,tick:old.tick+1});
   if(konResources){konOwners.set(s,konResources);konReceipts.set(kon.evidence,konResources);garraReceipts.set(garra.evidence,konResources);}
   const receipt=own(receipts,{...(kon?{kon:kon.evidence,garra:garra.evidence}:{}),type:"stock-rukia-naruto-practice",tick:s.tick,worldRan:running,freeze:s.freeze,
-    p1:freeze({...(old.allowWanKai?{fighterId:p1.fighterId??"rukia",actorSymbol:p1.actorSymbol??499,outerFrame:p1.actorSymbol===952?3:2,actionState:p1.actionState??0,casterOnly:!!p1.casterOnly}:{}),x:p1.x,y:p1.y,facing:p1.facing,mode:p1Mode,frame:p1.frame,pose:p1.pose??p1.phase,hp:p1Hp,
+    p1:freeze({...(ghost?{ghostStep:ghost.ghost.ghostStep,ghostCross:ghost.ghost.isCross===true,ghostCanBeHit:ghost.ghost.isAllowBeHit!==false,ghostOverload:ghost.ghost.energyOverLoad}:{}),...(old.allowWanKai?{fighterId:p1.fighterId??"rukia",actorSymbol:p1.actorSymbol??499,outerFrame:p1.actorSymbol===952?3:2,actionState:p1.actionState??0,casterOnly:!!p1.casterOnly}:{}),x:p1.x,y:p1.y,facing:p1.facing,mode:p1Mode,frame:p1.frame,pose:p1.pose??p1.phase,hp:p1Hp,
       idleChildFrame:p1.idleChildFrame??null,...((p1Mode==="shikai-jump"||p1Mode==="shikai-air-dash")?{jumpTimes:p1.jumpTimes,bodyWarm:p1.bodyWarm,isApplyG:p1.isApplyG}:{}),...(p1Mode==="shikai-jump"||p1Mode==="shikai-air-dash"||p1Mode==="up-j"||p1Mode==="platform-fall"?{childFrame:p1.childFrame,inAir:p1.inAir}:{}),vecX:p1.vecX,vecY:p1.vecY??0,hitGap:p1.hitGap??0,
       energy:p1Energy,energyCooldown:p1EnergyCooldown,defenseActive:p1.defenseActive===true}),
     p2:freeze({...((old.allowMode40J1Hp||old.allowMode40DownUHp)&&typeof p2.alive==="boolean"?{alive:p2.alive}:{}),...(old.allowDownU||old.allowJ1Guard?{energy:p2Energy,defenseActive:p2.defenseActive===true,hitGap:p2.hitGap??0}:{}),x:p2.x,y:p2.y,facing:p2.facing,mode:p2Mode,frame:p2.frame,pose:p2.pose,hp:p2Hp,vecX:p2.vecX,

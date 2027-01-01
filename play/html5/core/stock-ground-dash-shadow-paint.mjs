@@ -23,7 +23,7 @@ export function tintStockGroundDashShadowPixels(rgba,offset){
   return tinted;
 }
 
-export function makeStockShadowAtlas(image,offset){
+export function makeStockShadowAtlas(image,offset,{allowPartialAlpha=false}={}){
   const {width,height}=image;
   const canvas=typeof globalThis.OffscreenCanvas==="function"?new OffscreenCanvas(width,height):
     globalThis.document?.createElement("canvas");
@@ -37,8 +37,10 @@ export function makeStockShadowAtlas(image,offset){
   // Both pinned first-form dash atlases are binary alpha. An unexpected
   // partial pixel would require an unpremultiplied media path, not guesswork
   // from a browser's lossy premultiply/unpremultiply round trip.
+  // Explicitly admitted Rukia source art has authored partial alpha; its
+  // runtime shadow reuses the displayed bitmap (not an exact PNG-byte claim).
   for(let a=3;a<data.data.length;a+=4){
-    if(data.data[a]!==0&&data.data[a]!==255)throw new Error("Unexpected original dash alpha");
+    if(!allowPartialAlpha&&data.data[a]!==0&&data.data[a]!==255)throw new Error("Unexpected original dash alpha");
   }
   data.data.set(tintStockGroundDashShadowPixels(data.data,offset));
   ctx.putImageData(data,0,0);

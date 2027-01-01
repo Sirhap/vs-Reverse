@@ -51,7 +51,7 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,kanFx,pause,
        !ownsStockBattleLoadingReceipts(resources,loadingReceipts)||transfer.overlay.frame!==26)return false;
     const selected=buildRequest.fighters[0],direct=selected==="rukia_shijie";
     if(!isOriginalRukiaTrainingResource(resources.p1.rukia,selected))return false;
-    const {burstPack,gigaiAirJ,gigaiAirU,walk,guard,attack,secondJ,finisher,groundU,downJ,upJ,upU,downU,dash,airDash,throwsMedia,wankai,shikai,shikaiWalk,shikaiJump,shikaiHurt,shikaiJ1,stepSounds,bisha,airBisha,superArt,superAudio,superEffects,heavyFloor,heavyAudio,steelAudio,cutIn,jump,hurt,cue,jumpFx,portrait}=resources.p1.rukia;
+    const {burstPack,gigaiAirJ,gigaiAirU,walk,guard,attack,secondJ,finisher,groundU,downJ,upJ,upU,downU,dash,airDash,throwsMedia,wankai,shikai,shikaiWalk,shikaiJump,shikaiHurt,shikaiJ1,stepSounds,bisha,airBisha,superArt,superAudio,superEffects,heavyFloor,heavyAudio,steelAudio,cutIn,jump,hurt,cue,jumpFx,ghostStepFx,portrait}=resources.p1.rukia;
     const fzPainter=assistHud?.painter;
     const hudPainter=createStockPracticeHudPainter(hudPack,portrait,fzPainter);
     if(!hudPainter)return false;
@@ -147,7 +147,7 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,kanFx,pause,
       if(toggle)toggle.hidden=true;if(oldLabel)canvas.setAttribute("aria-label",oldLabel);
     }
     const session=startRukiaNarutoPracticePreview({canvas,controls,camera,initialPortrait:direct?portrait:undefined,burstPack,konResources:resources,sharedAudio:pause.confirm.audio,stand:walk,gigaiAirJ,gigaiAirU,guard,guardMedia:resources.p2.guard,attack,secondJ,finisher,groundU,downJ,upJ,upU,downU,dash,airDash,throwsMedia,wankai,shikai,shikaiWalk,shikaiJump,shikaiHurt,shikaiJ1,stepSounds,bisha,airBisha,superArt,superAudio,superEffects,heavyFloor,heavyAudio,steelAudio,cutIn,commonEffects:resources.garra.common,jump,rukiaHurt:hurt,cue,
-      effect:narutoFx,kanFx,jumpFx,dispose:teardown,draw,training,getSfxGain});
+      effect:narutoFx,kanFx,jumpFx,ghostStepFx,dispose:teardown,draw,training,getSfxGain});
     active=session;
     for(const [button] of buttons)button.hidden=!usable.has(button.dataset.key)&&!(burstPack&&button.dataset.key==="KeyO");
     if(burstPack&&burstButton){burstButton.textContent="援助";burstButton.setAttribute("aria-label","一号召唤援助或受击爆气 O");}

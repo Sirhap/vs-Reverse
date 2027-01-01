@@ -34,6 +34,7 @@ const verifyUpU=process.env.BVN_RUKIA_UP_U==="1";
 const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
 async function run(){
   const c=await b.newContext({hasTouch:true,isMobile:true,viewport:{width:844,height:390},serviceWorkers:"block"});
+  if(process.env.BVN_RUKIA_GHOST==="ground"){const {observeRukiaGhost}=await import("./helpers/representative-rukia-ghost.mjs");await c.addInitScript(observeRukiaGhost);}
   if(process.env.BVN_RUKIA_GARRA_ASSIST){const {recordRukiaGarraAssist}=await import("./helpers/verify-rukia-garra-assist.mjs");await c.addInitScript(recordRukiaGarraAssist);}
   if(process.env.BVN_RUKIA_ACTIVE_ASSIST){const {recordRukiaActiveAssist}=await import("./helpers/verify-rukia-active-assist.mjs");await c.addInitScript(recordRukiaActiveAssist);}
   if(process.env.BVN_RUKIA_NEUTRAL_AIR_HURT){const {recordRukiaNeutralAirHurt}=await import("./helpers/verify-rukia-neutral-air-hurt.mjs");await c.addInitScript(recordRukiaNeutralAirHurt);}
@@ -188,6 +189,7 @@ async function run(){
     assert.equal(ready.g.hud.portraitManifest,directShikai?"6779eb854ec4c7fc4f374d3ca464a6a24b8b9a577239cc639416340af04e96ad":"b28021eadbfc70a5e92363d1b21f59db0d2c23c47bb2aaa73a5971a06ab8b47d");
     assert.deepEqual(ready.g.hud.portraits,[["p1","portrait-"+selectedId],["p2","portrait-naruto"]]);
     if(directShikai)assert.deepEqual([ready.g.r.p1.fighterId,ready.g.r.p1.actorSymbol,ready.g.r.p1.outerFrame,ready.g.r.p1.frame,ready.g.r.p1Mode],["rukia_shijie",952,3,1,"shikai"]);
+    if(process.env.BVN_RUKIA_GHOST==="ground"){const {verifyRukiaGhostGround}=await import("./helpers/representative-rukia-ghost.mjs");await verifyRukiaGhostGround({p,c,until,directShikai});assert.deepEqual(errors,[]);return;}
     if(process.env.BVN_REPRESENTATIVE_MOVE_LIST==="1"){
       const {verifyRepresentativeMoveList}=await import("./helpers/representative-move-list.mjs");
       await verifyRepresentativeMoveList({p,id:selectedId,readPause:async()=>(await state()).g?.pause});

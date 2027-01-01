@@ -16,7 +16,7 @@ test("first ground ghost pays one real source cost, mirrors toward target and re
     let a=stepFirstGhost(initial,target,held,opts);
     assert(isGroundGhostActive(a));assert.deepEqual([a.qi,a.energy,a.vecX,a.frame],[240,20,d*8,10]);
     const copy={...a,ghostStep:{...a.ghostStep}};
-    assert(!isGroundGhostActive(copy));
+    assert(!isGroundGhostActive(copy));assert(!isGroundGhostActive({...a,actorSymbol:952}));
     for(let i=0;i<26;i++){
       a=stepFirstGhost(a,target,{}, {...opts,animation:i%2===1});
       if(i<25)assert(isGroundGhostActive(a));

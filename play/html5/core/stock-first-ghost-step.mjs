@@ -12,7 +12,7 @@ const owned=new WeakSet(),freeze=Object.freeze;
 function receipt(fields){
   const r=freeze({...fields,sound:"missing-source"});owned.add(r);return r;
 }
-export const isFirstGhostActive=a=>a?.ghostStep?.phase==="active"&&owned.has(a.ghostStep)&&a.active==="ghost-step";
+export const isFirstGhostActive=a=>a?.ghostStep?.phase==="active"&&owned.has(a.ghostStep)&&a.ghostStep.sourceSymbol===(a.actorSymbol??642)&&a.active==="ghost-step";
 export const isGroundGhostActive=a=>isFirstGhostActive(a)&&a.ghostStep.type==="ground";
 const facing=(a,b)=>a.x<b.x?1:-1;
 const canSpend=(a,cost)=>a.energy>=cost||!a.energyOverLoad;
@@ -25,7 +25,7 @@ function casterAssistGauge(a,animation){
   return {...a,fzqi:fzqi+(animation&&fzqi<100?.2:0)};
 }
 
-const viewCamera=c=>({zoom:c.zoom,autoZoomMin:1,screenRect:c.targetRect});
+const viewCamera=c=>({zoom:c.zoom,autoZoomMin:1,screenRect:c.targetRect??c.screenRect});
 const physicalKeys=["x","y","vecX","vecY","vec2X","vec2Y","dampingX","dampingY","damping2X","damping2Y","gravity","inAir","isTouchBottom","isTouchSide","platformContact","isApplyG"];
 const project=p=>({...Object.fromEntries(physicalKeys.map(k=>[k,p[k]])),grounded:!p.inAir});
 function jumpPhysics(a){
@@ -52,16 +52,25 @@ function stepVertical(actor,target,{stage,camera,animation,world}){
   return {...a,ghostChildFrame:a.ghostChildFrame===4?1:a.ghostChildFrame+1,
     ghostStep:receipt({...g,remaining:g.remaining-1,steps:g.steps+1})};
 }
-export function stepFirstGhost(actor,target,input,{stage,camera,animation=false,canStart=false,world=0}={}){
-  if(actor.id!=="ichigo"||actor.slot!=="p1"||actor.bankai||actor.fullTransform||!actor.alive||stage!==XIANSHI_STAGE)return null;
+export function stepFirstGhost(actor,target,input,opts={}){
+  if(actor.id!=="ichigo"||actor.slot!=="p1"||actor.bankai||actor.fullTransform)return null;
+  return stepStockGhost(actor,target,input,opts);
+}
+// The original common resource debit, exclusive clock and walk velocity are
+// shared by every signed role. Hosts supply only their source-specific poses
+// and the owned neutral/air handoff adapters.
+export const isEndedStockGhost=(g,sourceSymbol)=>owned.has(g)&&g.phase==="ended"&&(sourceSymbol===undefined||g.sourceSymbol===sourceSymbol);
+export function stepStockGhost(actor,target,input,{stage,camera,animation=false,canStart=false,world=0,
+  walk=STOCK_WALK_PROFILES.ichigo,neutral=neutralActor,groundOnly=false}={}){
+  if(!actor.alive||stage!==XIANSHI_STAGE)return null;
   if(isFirstGhostActive(actor)){
     if(!isGroundGhostActive(actor))return stepVertical(actor,target,{stage,camera,animation,world});
     const fixed=resolveStagePosition({...actor,isFighter:true},{stage,camera:viewCamera(camera)});
     let a=casterAssistGauge(advanceStockWalkPosition(fixed),animation);
-    const g=actor.ghostStep,base=STOCK_WALK_PROFILES.ichigo;
+    const g=actor.ghostStep,base=walk;
     if(animation){
       a=stepStockGuardEnergyAnimation(a);
-      if(g.remaining===0)return {...neutralActor({...a,facing:facing(a,target),isCross:false,isAllowBeHit:true,canBeHit:true,isApplyG:true},true),
+      if(g.remaining===0)return {...neutral({...a,facing:facing(a,target),isCross:false,isAllowBeHit:true,canBeHit:true,isApplyG:true},true),
         ghostStep:receipt({...g,phase:"ended",remaining:0,steps:g.steps+1}),ichigoDashRecovery:true};
       a={...a,frame:a.frame+1===base.loopFrame?base.walkStart:a.frame+1,
         ghostStep:receipt({...g,remaining:g.remaining-1,steps:g.steps+1})};
@@ -72,25 +81,25 @@ export function stepFirstGhost(actor,target,input,{stage,camera,animation=false,
      actor.hitGap||actor.qi<60||!Number.isFinite(actor.energy))return null;
   const air=actor.inAir&&!actor.grounded,move=actor.active==="move",
     ground=actor.grounded&&!actor.inAir&&actor.y===stage.playerBottom,
-    neutral=move&&["idle","walk"].includes(actor.pose)&&!actor.move?.jumpState,
+    neutralMove=move&&["idle","walk"].includes(actor.pose)&&!actor.move?.jumpState,
     guard=actor.active==="guard"&&actor.actionState===20&&actor.defenseActive!==false,
     airborne=air&&move&&actor.pose==="jump"&&!!actor.move?.jumpState;
-  if(!(ground&&(neutral||guard)||airborne))return null;
+  if(!(ground&&(neutralMove||guard)||airborne)||groundOnly&&(!ground||input.up))return null;
   const type=input.up?"up":air?"down":"ground",j=actor.move?.jumpState,
     // W+L calls ordinary doDash / doDashAir earlier. The latter checks
     // remaining jumps before it spends 30 and clears them. If the ghost
     // cannot start, return to the ORIGINAL dash path (no duplicate payment).
-    dashCost=type==="up"&&(ground&&neutral&&!actor.dashUsed?20:airborne&&j.horizontalAirGrant&&j.jumpTimes>0?30:0)||0,
+    dashCost=type==="up"&&(ground&&neutralMove&&!actor.dashUsed?20:airborne&&j.horizontalAirGrant&&j.jumpTimes>0?30:0)||0,
     paidDash=dashCost>0&&canSpend(actor,dashCost)?dashCost:0;
   const paid=paidDash?pay(actor,paidDash):actor;
   if(!canSpend(paid,80))return null;
   const dir=facing(actor,target),elapsed=Number(animation),jumps=(paidDash===30?0:j?.jumpTimes??2)-Number(type==="up");
-  const cost=pay(paid,80),g=receipt({phase:"active",remaining:12-elapsed,steps:elapsed,type,fromFloor:ground,dashCost:paidDash,jumpTimes:jumps});
+  const cost=pay(paid,80),g=receipt({sourceSymbol:actor.actorSymbol??642,phase:"active",remaining:12-elapsed,steps:elapsed,type,fromFloor:ground,dashCost:paidDash,jumpTimes:jumps});
   const base={...casterAssistGauge(cost,animation),ghostStep:g,qi:actor.qi-60,energyCooldown:24-elapsed,facing:dir,active:"ghost-step",isAllowBeHit:false,canBeHit:false,isCross:true,
     defenseActive:false,defenseHiting:false,cachedBodyFrame:null,ichigoDashRecovery:true,footstepFrame:null,attackEvent:null,swingFrame:null};
   if(type==="ground"){
     const fixed=resolveStagePosition({...actor,isFighter:true},{stage,camera:viewCamera(camera)}),a=advanceStockWalkPosition(fixed);
-    return {...base,x:a.x,y:a.y,pose:"walk",actionState:20,actionLabel:"走",frame:10+elapsed,vecX:8*dir,vecY:0};
+    return {...base,x:a.x,y:a.y,pose:"walk",actionState:20,actionLabel:"走",frame:walk.walkStart+elapsed,vecX:8*dir,vecY:0};
   }
   const physical=stepStockJumpPhysics(jumpPhysics(actor),{stage,camera:viewCamera(camera)});
   if(airborne&&!paidDash&&j.horizontalAirGrant)physical.x+=(Number(!!input.right)-Number(!!input.left))*STOCK_WALK_PROFILES.ichigo.speed*.5;
