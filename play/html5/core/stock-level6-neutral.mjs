@@ -137,6 +137,15 @@ export function traceStockLevel6Neutral({cpu,target,moveFrame,fixture,tape,rng}=
     beforeGroundJ.find(key=>competingSkills.includes(key))==="zhao3";
   if(useZhao3)return Object.freeze({draws:Object.freeze(draws),nextMoveFrame,downJump,boundary:null,
     commands:Object.freeze({left,right,attack:false,zhao3:true})});
+  // 招1 is an independent projectile and comes AFTER ordinary J and
+  // BEFORE defense/dash. Only the signed normal Mode22 host opts in.
+  if(fixture.ordinaryZhao1===true&&!targetGuard&&!targetJump&&(target.state===0||hurtTarget)&&!selectedCatch&&!attack){
+    const higher=beforeGroundJ.find(key=>competingSkills.includes(key));
+    if(higher)return Object.freeze({draws:Object.freeze(draws),nextMoveFrame,downJump,boundary:higher,commands:null});
+    if(competingSkills.includes("zhao1"))
+      return Object.freeze({draws:Object.freeze(draws),nextMoveFrame,downJump,boundary:null,
+        commands:Object.freeze({left:false,right:false,attack:false,zhao1:true})});
+  }
   // Unsupported competing decisions are detected and reported, never silently
   // interpreted as a legal stock walk/J command.
   return Object.freeze({draws:Object.freeze(draws),nextMoveFrame,downJump,boundary:boundary??null,

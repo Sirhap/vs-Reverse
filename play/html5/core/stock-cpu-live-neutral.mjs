@@ -101,7 +101,7 @@ function samplePressure({target,cpu,moveFrame,held,rng,groundU=false,chainJ=fals
     commands:admit?Object.freeze({left,right,attack:false,down:true}):idle};
 }
 
-export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,pressureGuard=false,groundedJump=false,meleeEvidence=false,guardTarget=false,groundUGuard=false,groundUGuardBreak=false,groundUGuardZeroHpBreak=false,groundUGuardLethal=false,ordinaryAssist=false,ordinaryGroundDash=false}={}){
+export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,narutoGroundU=false,pressureGuard=false,groundedJump=false,meleeEvidence=false,guardTarget=false,groundUGuard=false,groundUGuardBreak=false,groundUGuardZeroHpBreak=false,groundUGuardLethal=false,ordinaryAssist=false,ordinaryGroundDash=false}={}){
   let moveFrame=0,commands=idle,commandsUsed=idle,lastDecision=null,contacts=0,phase="waiting";
   let held=false,roundSeen=null;
   // Both proofs can share this controller. The pressure branch below owns
@@ -256,7 +256,11 @@ export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,pre
         [key,Boolean(intersectStockBodies(place(range,b),target))]));
       const sampled=traceStockLevel6Neutral({cpu:actor(b),target:actor(a),moveFrame,rng,
         fixture:{level:6,otherTargets:0,defenseWasHeld:false,targetCanBeHit:true,exactAuthoredGeometry:true,
-          inRange,breaksDefense,ordinaryNarutoHighQi:highQi,ordinaryNarutoHighQiGuard:highQiGuard,ordinarySameFacingTarget:sameFacingTarget,ordinaryZhao3:narutoZhao3&&state.mode===22&&!airborneTarget&&!warmGuardTarget&&!hurtTarget&&
+          inRange,breaksDefense,ordinaryNarutoHighQi:highQi,ordinaryNarutoHighQiGuard:highQiGuard,ordinarySameFacingTarget:sameFacingTarget,
+          ordinaryZhao1:narutoGroundU&&state.mode===22&&!sameFacingTarget&&(warm(a)||hurtTarget)&&a.slot==="p1"&&b.slot==="p2"&&
+            a.y===570&&b.y===570&&!a.platformContact&&!b.platformContact&&!a.isTouchSide&&!b.isTouchSide&&
+            a.hp>60&&b.hp>40&&groundUUnassisted&&assistContext?.opposingActive===false&&assistContext.ownGroundShot!==true,
+          ordinaryZhao3:narutoZhao3&&state.mode===22&&!airborneTarget&&!warmGuardTarget&&!hurtTarget&&
             !a.isTouchSide&&!b.isTouchSide&&(a.hp>90||terminalReady===true&&(a.hp>0||isZeroHpGuardSurvivor(a)))&&b.hp>50&&groundUUnassisted,ordinaryJumpTarget:airborneTarget,ordinaryGuardTarget:warmGuardTarget,ordinaryRoofTarget:roofTarget,ordinaryLowerTarget:lowerTarget,ordinaryHurtTarget:hurtTarget,
           ordinaryAssist:ordinaryAssist&&assistContext?.opposingActive===false&&Number.isFinite(assistContext.fzqi),
           ordinaryGroundDash:ordinaryGroundDash&&state.mode===22&&a.pose==="idle"&&b.pose==="idle"&&a.frame===1&&b.frame===1&&
@@ -281,9 +285,11 @@ export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,pre
         requested:commands.dash===true,distance:Math.abs(a.x-b.x),energy:b.energy}):null;
       const targetFilter=ordinaryAssist&&assistContext?.konExcluded===true?Object.freeze({
         target:"ichigo",konVisibleButNotAlive:true,otherTargets:assistContext.opposingActive===false?0:null}):null;
+      const uDraw=narutoGroundU?sampled?.draws.find(d=>d.id==="zhao1"):null;
+      const remoteU=uDraw?Object.freeze({...uDraw,inRange:inRange.zhao1}):null;
       const supers=highQi&&sampled?Object.freeze(sampled.draws.filter(d=>d.id.startsWith("bisha")).map(d=>
         Object.freeze({...d,inRange:inRange[d.id]}))):null;
-      lastDecision=sampled?Object.freeze({tick:state.outerTick,boundary:sampled.boundary,commands,...(supers?{supers}:{}),
+      lastDecision=sampled?Object.freeze({tick:state.outerTick,boundary:sampled.boundary,commands,...(supers?{supers}:{}),...(remoteU?{remoteU}:{}),
         ...(jump?{jump}:{}),...(attack?{attack}:{}),...(assist?{assist}:{}),...(targetFilter?{targetFilter}:{}),...(dash?{dash}:{})}):null;
       if(sampled)moveFrame=sampled.nextMoveFrame;
     },

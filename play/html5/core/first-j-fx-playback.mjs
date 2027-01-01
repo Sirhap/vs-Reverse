@@ -55,6 +55,7 @@ export function createFirstJFx({ frames, atlas, play, guardFrames, guardAtlas, g
       if (broken?.row?.cell) paint(context, broken, broken.row.image, broken.row.cell, smooth);
     },
 
+    clear() { current=null;broken=null; },
     shiftX() { return BREAK_SHAKE_X[broken?.beat] ?? 0; },
     breakWitness() {
       return broken?.row?.cell ? Object.freeze({source:679,frame:broken.row.frame,rotation:0,

@@ -80,6 +80,8 @@ export function stepLocalDuel(state, inputs = [], world = {}) {
   let pair = inputLocked&&!contactAtZero ? pushed : resolveContacts(pushed.p1,pushed.p2,contactContext);
   const detached=!inputLocked&&world.stepGroundProjectiles?.(state.ichigoGroundShots,{p1,p2},pushed,pair,contactContext);
   if(detached)pair={...pair,...detached};
+  const narutoDetached=!inputLocked&&world.stepNarutoGroundProjectiles?.(state.narutoGroundShots,{p1,p2},pushed,pair,contactContext);
+  if(narutoDetached)pair={...pair,...narutoDetached};
   const upDetached=!inputLocked&&world.stepUpProjectiles?.(state.ichigoUpShots,{p1,p2},pushed,pair,contactContext);
   if(upDetached)pair={...pair,...upDetached};
   const airDetached=!inputLocked&&world.stepAirProjectiles?.(state.ichigoAirShots,{p1,p2},pushed,pair,contactContext);
@@ -88,6 +90,7 @@ export function stepLocalDuel(state, inputs = [], world = {}) {
   if(bisha)pair={...pair,...bisha};
   if(pair.freeze>0)onHitstopRestart?.(pair.freeze);
   return { ...state, tick, outerTick, camera, animation: result.animation, p1: pair.p1, p2: pair.p2,
+    ...(narutoDetached?{narutoGroundShots:narutoDetached.narutoGroundShots,narutoGroundUBoundary:narutoDetached.narutoGroundUBoundary}:{}),
     ...(bisha?{ichigoBishaShots:bisha.ichigoBishaShots}:state.ichigoBishaShots?.length?{ichigoBishaShots:[]}:{}),...(detached?{ichigoGroundShots:detached.ichigoGroundShots}:{}),...(upDetached?{ichigoUpShots:upDetached.ichigoUpShots}:{}),...(airDetached?{ichigoAirShots:airDetached.ichigoAirShots}:{}),
     ...(world.followGuardBreakCamera ? { guardBreakHitstop: pair.contacts?.some(
       hit => hit.kind === "break" && (isIchigoGroundUGuardHit(hit) ||
