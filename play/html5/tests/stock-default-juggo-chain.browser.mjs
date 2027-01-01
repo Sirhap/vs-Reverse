@@ -1,3 +1,4 @@
+import {verifyJuggoAirDash} from "./juggo-air-dash-evidence.mjs";
 import {verifyJuggoAirHurt} from "./juggo-air-hurt-evidence.mjs";
 import {verifyJuggoAirU} from "./juggo-air-u-evidence.mjs";
 import {verifyJuggoAirJ} from "./juggo-air-j-evidence.mjs";
@@ -5,7 +6,7 @@ import {verifyJuggoLandingJ} from "./juggo-landing-j-evidence.mjs";
 import assert from "node:assert/strict";import {createRequire} from "node:module";import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["127.0.0.1","localhost"].includes(url.hostname)&&!url.search&&!url.hash);
-const missing=process.env.BVN_JUGGO_CHAIN_MISSING,parts={manifest:"stock-juggo-chain/manifest.json",atlas:"stock-juggo-chain/actor.png",voice:"stock-juggo-chain/sound-66.wav",air:"stock-juggo-air/manifest.json"};
+const missing=process.env.BVN_JUGGO_CHAIN_MISSING,parts={manifest:"stock-juggo-chain/manifest.json",atlas:"stock-juggo-chain/actor.png",voice:"stock-juggo-chain/sound-66.wav",air:"stock-juggo-air/manifest.json","dash-fx":"stock-air-dash-fx/air.png","dash-art":"candidate-dash/juggo/dash.png"};
 if(missing)assert(Object.hasOwn(parts,missing));
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 try{
@@ -30,6 +31,12 @@ try{
  let w=await wait(w=>w.t?.boot?.button&&Math.abs(w.t.boot.panelY-100)<.001,"UPDATE");await mid(w.t.boot.button);
  const titleGeneration=(await wait(w=>w.t.titleInput,"title")).t.generation;await tap(396,300);w=await wait(w=>w.t.menuInput,"menu");
  let row=w.t.rows.find(r=>r.key==="training");await mid(row);await p.clock.runFor(260);row=(await read()).t.rows.find(r=>r.key==="training");await mid(row);
+ if(missing==="dash-fx"){
+  const fail=await wait(w=>w.notice?.includes("暂时无法进入练习"),"common air-dash cold refusal");
+  assert(blocked>0&&!fail.s&&!fail.admitted&&!fail.f);assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+  assert((await p.evaluate(()=>juggoObserved.actor))===0);
+  console.log(JSON.stringify({missing,blocked,admitted:false,phase:"practice-package",notice:fail.notice}));
+ }else{
  w=await wait(w=>w.s?.stage==="fighter"||w.t?.menuInput&&w.notice?.startsWith("练习素材已准备好"),"stock practice package");
  if(!w.s)await mid(w.t.rows.find(r=>r.key==="training"));
  await wait(w=>w.s?.stage==="fighter"&&w.s.inputReady,"fighters");
@@ -64,7 +71,8 @@ try{
   await p.keyboard.down("KeyA");await wait(w=>w.f.p1.facing===-1&&w.f.p1.pose==="walk","P1 face back",4);await p.keyboard.up("KeyA");await wait(ready,"mirrored stand");
   const now=(await read()).f;assert(now.p1.x>now.p2.x&&now.p1.facing===-1&&now.p1.y===now.p2.y);
  }
- if(process.env.BVN_JUGGO_AIR_HURT)await verifyJuggoAirHurt({p,read,wait,ready,rows,route:process.env.BVN_JUGGO_AIR_HURT,touch});
+ if(process.env.BVN_JUGGO_AIR_DASH)await verifyJuggoAirDash({p,wait,read,rows,ready,mirror,route:process.env.BVN_JUGGO_AIR_DASH,touch});
+ else if(process.env.BVN_JUGGO_AIR_HURT)await verifyJuggoAirHurt({p,read,wait,ready,rows,route:process.env.BVN_JUGGO_AIR_HURT,touch});
  else if(process.env.BVN_JUGGO_AIR_U)await verifyJuggoAirU({p,read,wait,ready,rows,mirror,touch});
  else if(process.env.BVN_JUGGO_AIR_J)await verifyJuggoAirJ({p,read,wait,ready,rows,mirror,touch});
  else if(process.env.BVN_JUGGO_LANDING_J)await verifyJuggoLandingJ({p,read,wait,ready,rows,mirror});
@@ -101,5 +109,6 @@ try{
  const yr=w=>w.pause.titleConfirm.paint.rows.find(r=>r.key==="yes");w=await wait(w=>w.pause.titleConfirm?.tweenProgress===1,"confirm");await mid(yr(w));w=await wait(w=>w.pause.titleConfirm.paint?.focus==="yes","yes focus");await mid(yr(w));
  await wait(w=>w.t?.generation===titleGeneration+1&&w.returned&&!w.admitted,"return title");assert(await p.locator("#local-duel-controls").isHidden());
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log(JSON.stringify({juggoChain:!missing,retired:true}));
+ }
  }
 }finally{await b.close();}

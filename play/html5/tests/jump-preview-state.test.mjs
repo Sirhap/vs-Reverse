@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createJumpPreviewState as make, jumpPreviewDrawable as draw, stepJumpPreview as step } from "../core/jump-preview-state.mjs";
+import { createJumpPreviewState as make, jumpPreviewDrawable as draw, stepJumpPreview as step, hasJuggoAirDashGrant, resumeJumpAfterDash } from "../core/jump-preview-state.mjs";
 import { createStockWalk, advanceStockWalkPosition, stepStockWalk } from "../core/stock-walk.mjs";
 import { resolveXianshiStage, XIANSHI_STAGE } from "../core/xianshi-stage.mjs";
 
@@ -194,4 +194,17 @@ test("authorized Naruto stationary roof S+K goes through original F69 and only l
  assert.equal(events[0].event,"drop");assert.equal(events[0].frame,69);assert.equal(events[0].jumpTimes,0);assert(events.some(r=>r.childFrame===4));
  assert.deepEqual(events.filter(r=>["air-launch","launch","land"].includes(r.event)).map(r=>r.event),["land"]);
  assert.equal(s.actor.y,570);
+});
+
+
+test("normal Juggo air L uses a live spare jump, never a copied or exhausted move",()=>{
+  const rows=trace("juggo",t=>t===1?{jump:true}:{},50);
+  const a=rows.find(x=>hasJuggoAirDashGrant(x));
+  assert(a&&a.jumpState.inAir&&a.jumpState.jumpTimes===1&&a.jumpState.horizontalAirGrant);
+  assert.equal(hasJuggoAirDashGrant(rows[0]),false);
+  assert.equal(hasJuggoAirDashGrant({...a}),false);
+  const exhausted=resumeJumpAfterDash(a,a.jumpState,90,40,true);
+  assert.equal(exhausted.jumpState.jumpTimes,0);
+  assert.equal(exhausted.jumpState.airHitTimes,1);
+  assert.equal(hasJuggoAirDashGrant(exhausted),false);
 });

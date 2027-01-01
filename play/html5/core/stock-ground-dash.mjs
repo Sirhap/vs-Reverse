@@ -7,7 +7,7 @@ import {hasIkkakuChainGrant} from "./stock-ikkaku-first-j.mjs";
 import {createStockWalk,advanceStockWalkPosition,STOCK_WALK_PROFILES} from "./stock-walk.mjs";
 import {readRenjiGroundDashEntry} from "./stock-renji-ground-dash-entry.mjs";
 import {stepStockJumpPhysics} from "./stock-jump.mjs";
-import {createJumpPreviewState,resumeJumpAfterDash,hasKarinAirDashGrant,hasIkkakuAirDashGrant,hasYinAirDashGrant,hasKenpachiAirDashGrant,hasZeroAirDashGrant,hasSasukeAirDashGrant,hasSasukeXzAirDashGrant,hasChadAirDashGrant,hasToushirouAirDashGrant,hasItachiAirDashGrant,hasByakuyaAirDashGrant} from "./jump-preview-state.mjs";
+import {createJumpPreviewState,resumeJumpAfterDash,hasKarinAirDashGrant,hasIkkakuAirDashGrant,hasYinAirDashGrant,hasKenpachiAirDashGrant,hasZeroAirDashGrant,hasSasukeAirDashGrant,hasSasukeXzAirDashGrant,hasChadAirDashGrant,hasToushirouAirDashGrant,hasItachiAirDashGrant,hasByakuyaAirDashGrant,hasJuggoAirDashGrant} from "./jump-preview-state.mjs";
 import {resolveXianshiStage,XIANSHI_STAGE} from "./xianshi-stage.mjs";
 import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 
@@ -86,6 +86,26 @@ export function stepByakuyaAirDash(e,a,b,input,c){
    (a.active!=="move"||!hasByakuyaAirDashGrant(a.move)||input.up||input.skill||input.super))return null;
  const n=stepDash(a,b,input,c,{seat:2,cross:true,airOnly:true},{seat:2,entry:p.first,launch:p.launch,stop:p.brake,idle:p.idle,fallFrom:p.idle,speed:10,multiplier:3});
  if(!n)return null;byakuyaDashReceipts.set(n.dash,p);return {...n.actor,byakuyaDash:n.dash};
+}
+// Ordinary #505 F26/27/36/40. Same signed generic aerial dash rule;
+// F36 dashStop alone applies half of the raw 17.5, not stopMove().
+const juggoDashReceipts=new WeakMap();
+export const isJuggoAirDashReceipt=(pack,r)=>!!pack&&juggoDashReceipts.get(r)===pack;
+export const hasJuggoAirDashReceipt=r=>juggoDashReceipts.has(r);
+export const isJuggoAirDashBrake=(pack,a)=>a?.id==="juggo"&&a.slot==="p2"&&a.active==="dash"&&a.airDash===true&&
+ isJuggoAirDashReceipt(pack,a.juggoDash)&&a.juggoDash.frame===a.frame&&a.juggoDash.phase==="brake";
+export function interruptJuggoAirDash(pack,a){
+ if(!isJuggoAirDashBrake(pack,a))return null;
+ const r=freeze({...a.juggoDash,phase:"hurt",events:freeze([event("dash-hurt",a.frame,a,2)])});juggoDashReceipts.set(r,pack);return r;
+}
+export function stepJuggoAirDash(e,a,b,input,c){
+ const p=e?.dash;
+ if(!isOriginalArcadeCandidateDash(p,"juggo")||!isOriginalAirDashClip(e.juggoAirDashClip)||c.mode!==40||c.stage!==XIANSHI_STAGE||
+   a.id!=="juggo"||a.actorSymbol!==505||a.slot!=="p2"||!a.alive||!Number.isFinite(a.energy))return null;
+ if(a.active==="dash"?(!a.airDash||!isJuggoAirDashReceipt(p,a.juggoDash)||a.juggoDash.frame!==a.frame):
+   (a.active!=="move"||!hasJuggoAirDashGrant(a.move)||input.skill))return null;
+ const n=stepDash(a,b,input,c,{seat:2,cross:true,airOnly:true},{seat:2,entry:p.first,launch:p.launch,stop:p.brake,idle:p.idle,fallFrom:p.idle,speed:7,multiplier:2.5});
+ if(!n)return null;juggoDashReceipts.set(n.dash,p);return {...n.actor,juggoDash:n.dash};
 }
 // #566 F27 dash(3) + dash_air only (no shadow), F34 dashStop() THEN
 // stopMove() -> setVelocity(0,0) resets even the newly computed damping.

@@ -129,7 +129,8 @@ export const hasSasukeXzAirDashGrant=move=>sasukeXzAirDashGrants.has(move);
 export const hasChadAirDashGrant=move=>chadAirDashGrants.has(move);
 // Stock jump retains the source air-hit budget; only moves issued by this
 // original jump adapter may spend it. A cloned actor/frame is not a grant.
-const stockAirStrikeGrants=new WeakSet(),itachiAirDashGrants=new WeakSet(),byakuyaAirDashGrants=new WeakSet();
+const stockAirStrikeGrants=new WeakSet(),itachiAirDashGrants=new WeakSet(),byakuyaAirDashGrants=new WeakSet(),juggoAirDashGrants=new WeakSet();
+export const hasJuggoAirDashGrant=move=>juggoAirDashGrants.has(move);
 export const hasByakuyaAirDashGrant=move=>byakuyaAirDashGrants.has(move);
 export const hasItachiAirDashGrant=move=>itachiAirDashGrants.has(move);
 export const hasStockAirStrikeGrant=(move,fighter)=>stockAirStrikeGrants.has(move)&&move.actor.id===fighter;
@@ -159,6 +160,7 @@ function seal(actor, jumpState, releaseRequired, row) {
   if(actor.id==="chad"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)chadAirDashGrants.add(sealed);
   if(STOCK_JUMP_PROFILES[actor.id]?.airHitCapacity&&jumpState?.airHitTimes>0&&["rise","midair","descent","fall"].includes(jumpState.phase))stockAirStrikeGrants.add(sealed);
   if(actor.id==="byakuya"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)byakuyaAirDashGrants.add(sealed);
+  if(actor.id==="juggo"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)juggoAirDashGrants.add(sealed);
   if(actor.id==="itachi"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)itachiAirDashGrants.add(sealed);
   if(actor.id==="toushirou"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)toushirouAirDashGrants.add(sealed);
   if(actor.id==="ichigo_wanjie"&&jumpState?.inAir&&["rise","midair","descent","fall"].includes(jumpState.phase)){bankaiNeutralAir.add(sealed);if(jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)bankaiAirDashGrants.add(sealed);}
