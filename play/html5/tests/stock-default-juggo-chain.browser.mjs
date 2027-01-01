@@ -1,3 +1,4 @@
+import {verifyJuggoThrowBuffer} from "./juggo-throw-buffer-evidence.mjs";
 import {verifyJuggoThrows} from "./juggo-throws-evidence.mjs";
 import {verifyJuggoAirDash} from "./juggo-air-dash-evidence.mjs";
 import {verifyJuggoAirHurt} from "./juggo-air-hurt-evidence.mjs";
@@ -73,7 +74,8 @@ try{
   await p.keyboard.down("KeyA");await wait(w=>w.f.p1.facing===-1&&w.f.p1.pose==="walk","P1 face back",4);await p.keyboard.up("KeyA");await wait(ready,"mirrored stand");
   const now=(await read()).f;assert(now.p1.x>now.p2.x&&now.p1.facing===-1&&now.p1.y===now.p2.y);
  }
- if(process.env.BVN_JUGGO_THROWS)await verifyJuggoThrows({p,wait,read,rows,ready,mirror,touch});
+ if(process.env.BVN_JUGGO_THROW_BUFFER){assert(!mirror&&!missing);await verifyJuggoThrowBuffer({p,wait,read,rows,ready,age:Number(process.env.BVN_JUGGO_THROW_BUFFER)});}
+ else if(process.env.BVN_JUGGO_THROWS)await verifyJuggoThrows({p,wait,read,rows,ready,mirror,touch});
  else if(process.env.BVN_JUGGO_AIR_DASH)await verifyJuggoAirDash({p,wait,read,rows,ready,mirror,route:process.env.BVN_JUGGO_AIR_DASH,touch});
  else if(process.env.BVN_JUGGO_AIR_HURT)await verifyJuggoAirHurt({p,read,wait,ready,rows,route:process.env.BVN_JUGGO_AIR_HURT,touch});
  else if(process.env.BVN_JUGGO_AIR_U)await verifyJuggoAirU({p,read,wait,ready,rows,mirror,touch});
