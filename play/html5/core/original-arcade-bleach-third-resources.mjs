@@ -1,5 +1,7 @@
-// R3 original resource proof only. No loading/clock/actor or result authority.
+// Original R3 resource components and exact post-Winner late-stage resources.
+// The existing owner certifies media only; never a loading/clock/actor/result.
 import {readStockArcadeBleachStage} from './stock-arcade-mission.mjs';
+import {readStockArcadeOppositeWinnerSource,isStockArcadeOppositeWinnerJob} from './stock-arcade-opposite-stage-source.mjs';
 import {isOriginalIchigoWanjieMotion,isOriginalIchigoWanjieFirstJ,isOriginalIchigoWanjieEncounter} from './original-stock-ichigo-wanjie.mjs';
 import {isOriginalByakuyaMotion,isOriginalByakuyaFirstJ,isOriginalByakuyaReactions} from './original-stock-byakuya.mjs';
 import {loadOriginalArcadeSecondFighter,isOriginalArcadeSecondFighter} from './original-arcade-second-stage.mjs';
@@ -23,6 +25,7 @@ import {loadOriginalFightBgmTrack,isVerifiedOriginalFightBgmTrack,getOriginalFig
 const f=Object.freeze,owners=new WeakMap();
 export function readArcadeBleachThirdStage(m){return m?.index===2?readStockArcadeBleachStage(m):null;}
 function permitted(m,job){
+ if(m?.index===3)return isStockArcadeOppositeWinnerJob(m,job)&&!(job.kind==='fighter'&&job.seat===1);
  if(!readArcadeBleachThirdStage(m))return false;
  const {kind,id,seat}=job??{};
  if(kind==='fighter')return seat===2&&id===m.p2.fighter;
@@ -41,8 +44,14 @@ function trackPlan(m,catalog){
  return state.bgmTracks.length===2&&state.mapBgm?f([...state.bgmTracks,f({id:'map',url:state.mapBgm,rate:1})]):null;
 }
 const matchesTrack=(p,t)=>isVerifiedOriginalFightBgmTrack(p)&&p.id===t.id&&p.url===t.url&&p.rate===t.rate&&getOriginalFightBgmBuffer(p)?.length===p.frames;
-function verified(kind,id,p,tracks){
+function verified(kind,id,p,tracks,mission){
  if(!p)return false;
+ const source=mission?.index===3?readStockArcadeOppositeWinnerSource(mission):null;
+ if(source){
+   if(kind==='fighter')return id===source.p2.fighter&&source.enemyFactory?.owns(p.stageTwo,id)===true;
+   if(kind==='assist')return id==='kon'?verifyStockTeamAssistMedia(id,p):id===source.p2.assister&&source.enemyAssist.owns(p);
+   if(kind==='map')return id===source.stage.map&&p.scene===id&&source.map.owns(p);
+ }
  if(kind==='fighter'){
    const entry=p.stageTwo;
    if(id==='ichigo_wanjie')return isOriginalArcadeSecondFighter(entry,id)&&isOriginalArcadeCandidateDash(entry.dash,id)&&isOriginalIchigoWanjieMotion(entry.movement)&&isOriginalIchigoWanjieFirstJ(entry.firstJ)&&isOriginalIchigoWanjieEncounter(entry.reactions);
@@ -58,7 +67,7 @@ function verified(kind,id,p,tracks){
 export function ownsOriginalArcadeBleachThirdResource(record,mission,job){
  const p=owners.get(record);
  return !!p&&p.mission===mission&&permitted(mission,job)&&record.kind===job.kind&&record.id===job.id&&record.seat===job.seat&&
-   verified(record.kind,record.id,record.pack,p.tracks)&&(!p.mapRecord||ownsOriginalArcadeBleachThirdResource(p.mapRecord,mission,{kind:'map',id:mission.map,seat:null}));
+   verified(record.kind,record.id,record.pack,p.tracks,mission)&&(!p.mapRecord||ownsOriginalArcadeBleachThirdResource(p.mapRecord,mission,{kind:'map',id:mission.map,seat:null}));
 }
 async function enemy(id,signal){
  const options={signal};
@@ -72,19 +81,20 @@ export async function loadOriginalArcadeBleachThirdResource({mission,catalog,job
  if(signal?.aborted||!permitted(mission,job))return null;
  const {kind,id,seat}=job;let pack=null,tracks=null;
  try{
-   if(kind==='fighter')pack=await enemy(id,signal);
+   const source=mission.index===3?readStockArcadeOppositeWinnerSource(mission):null;
+   if(kind==='fighter')pack=source?f({stageTwo:await source.enemyFactory.load({id,seat:source.enemyFactory.sourceSeat,signal})}):await enemy(id,signal);
    // The existing factory seat is its canonical training source, not the
    // actual P2 identity. The fresh pack is owned only by the stage/seat below.
-   else if(kind==='assist')pack=id==='kon'?await loadOriginalMode21KonPacks({id,seat:1,signal}):await loadTrainingUryuuAssistResources({id,seat:1,signal});
-   else if(kind==='map')pack=await loadOriginalMode40LiuhunjiePack({id,signal});
+   else if(kind==='assist')pack=id==='kon'?await loadOriginalMode21KonPacks({id,seat:1,signal}):source?await source.enemyAssist.load({id,seat:source.enemyAssist.sourceSeat,signal}):await loadTrainingUryuuAssistResources({id,seat:1,signal});
+   else if(kind==='map')pack=source?await source.map.load({id,signal}):await loadOriginalMode40LiuhunjiePack({id,signal});
    else{
      tracks=trackPlan(mission,catalog);
      if(!tracks||!ownsOriginalArcadeBleachThirdResource(mapRecord,mission,{kind:'map',id:mission.map,seat:null}))return null;
      pack=[];
-     for(const track of tracks){if(signal?.aborted||!readArcadeBleachThirdStage(mission))break;const p=await loadOriginalFightBgmTrack({...track,mapPack:mapRecord.pack,signal});pack.push(p);if(!matchesTrack(p,track))break;}
+     for(const track of tracks){if(signal?.aborted||!permitted(mission,job))break;const p=await loadOriginalFightBgmTrack({...track,mapPack:mapRecord.pack,signal});pack.push(p);if(!matchesTrack(p,track))break;}
      pack=f(pack);
    }
-   if(signal?.aborted||!permitted(mission,job)||!verified(kind,id,pack,tracks)){dispose(kind,pack);return null;}
+   if(signal?.aborted||!permitted(mission,job)||!verified(kind,id,pack,tracks,mission)){dispose(kind,pack);return null;}
    const result=f({kind,id,seat,pack,dispose(){if(owners.delete(result))dispose(kind,pack);}});
    owners.set(result,{mission,tracks,mapRecord:kind==='fight-bgm'?mapRecord:null});
    if(!ownsOriginalArcadeBleachThirdResource(result,mission,job)){result.dispose();return null;}

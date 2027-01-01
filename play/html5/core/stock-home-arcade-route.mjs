@@ -1,7 +1,7 @@
 import {isContinuedStockOppositeSecondStage,isContinuedStockForest,isContinuedStockRooftop,isContinuedStockWaterfall,isContinuedStockUchiha,isContinuedStockHotSprings,isContinuedStockFiveKage,isContinuedStockMadara,resumeConfirmedForestChoice} from "./stock-arcade-continue-host.mjs";
 // SINGLE ACRADE resets the mission, shows #450, and only then constructs P1's selector.
 // The mission itself is initialized by P1's assist-F13 callback, never by a menu tap.
-import {isStockArcadeOppositeWinnerSecondStage,isStockArcadeOppositeWinnerThirdStage} from "./stock-arcade-winner-flow.mjs";
+import {isStockArcadeOppositeWinnerSecondStage,isStockArcadeOppositeWinnerThirdStage,isStockArcadeOppositeWinnerFourthStage} from "./stock-arcade-winner-flow.mjs";
 import {createHomeArcadeWinner} from "./stock-home-arcade-winner.mjs";
 import {createHomeArcadeContinue} from "./stock-home-arcade-continue.mjs";
 import {createStockArcadeFinalResult,mountStockArcadeFinalResult} from "./stock-arcade-final-result.mjs";
@@ -42,6 +42,12 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
     let selectedAudio=selectionAudio,laneLoading=loading,repeatBattle=null,nextAudio=null;
     function openForest(args,host){
       const {resources}=args,receipts=args.receipts??args.loadingReceipts;
+      if(isStockArcadeOppositeWinnerFourthStage(resources.mission)){
+        return host.open({...args,loadingReceipts:receipts,life:loadStockFighterLife(()=>globalThis.localStorage),audioContext:post.audioContext,
+          onBuilt(){args.onBuilt();phase="bleach-fourth-intro";loaded=Object.freeze({jobs:receipts.length,spawn:[resources.map.stage.p1pos,resources.map.stage.p2pos],floorCount:resources.map.stage.floors.length,hpRate:resources.mission.hpRate,enemyAttackRate:resources.mission.attackRate});notice("走廊第四关：鸣人与"+loading.catalog.fighterModel[resources.mission.p2.fighter].name+"登场。");},
+          onArcadeStageBuilt(fn){releaseBattle=fn;},onArcadeResult,onArcadeRoundOpen(){phase="bleach-fourth-round-boundary";boundary("走廊第四关已真实登场，实战尚未接入；对手未重抽。");},
+          onArcadeCombatBoundary(reason){phase="bleach-fourth-combat-boundary";boundary("走廊第四关：当前源动作尚未接入（"+reason+"），对手未重抽。");}});
+      }
       if(isStockArcadeOppositeWinnerThirdStage(resources.mission)){
         if(resources.mission.p2.fighter!=="ichigo_wanjie")return false;
         return host.open({...args,loadingReceipts:receipts,life:loadStockFighterLife(()=>globalThis.localStorage),audioContext:post.audioContext,
@@ -107,7 +113,7 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
                 const stopPreviousBgm=()=>{releaseBattle?.();releaseBattle=null;};
                 const shown=await winner.enter({receipt,mission:activeMission,score,stopPreviousBgm});
                 if(signal.aborted)return;
-                if(shown){phase="winner";notice(activeMission.index===6?"水影村第七关胜利。":activeMission.index===5?"温泉第六关胜利。":activeMission.index===4?"宇智波村第五关胜利。":activeMission.index===3?"瀑布第四关胜利。":activeMission.index===2?"楼顶第三关胜利。":activeMission.index===1?(isStockArcadeOppositeWinnerSecondStage(activeMission)?"现世第二关胜利。":"森林第二关胜利。"):"首关胜利。");}else{stopPreviousBgm();phase="winner-unavailable";boundary("胜利画面未通过校验，未进入下一关。");}
+                if(shown){phase="winner";notice(activeMission.index===6?"水影村第七关胜利。":activeMission.index===5?"温泉第六关胜利。":activeMission.index===4?"宇智波村第五关胜利。":activeMission.index===3?"瀑布第四关胜利。":activeMission.index===2?(isStockArcadeOppositeWinnerThirdStage(activeMission)?"流魂街第三关胜利。":"楼顶第三关胜利。"):activeMission.index===1?(isStockArcadeOppositeWinnerSecondStage(activeMission)?"现世第二关胜利。":"森林第二关胜利。"):"首关胜利。");}else{stopPreviousBgm();phase="winner-unavailable";boundary("胜利画面未通过校验，未进入下一关。");}
               });return;
             }
             nextAudio=createStockCharacterSelectAudio(contents.audio);

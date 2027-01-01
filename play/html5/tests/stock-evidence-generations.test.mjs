@@ -31,11 +31,13 @@ test("Evidence channels and pages are isolated; history retains only the last tw
   assert.throws(()=>publishStockEvidenceGeneration(page,"unexpectedGlobal",()=>null),TypeError);
 });
 
-test("Exact R3 and R2 native witness channels remain distinct read-only providers",()=>{
-  const page={},r3="bvnStockBleachThirdIntro",r2="bvnStockBleachSecondIntro";
+test("Exact R4, R3 and R2 native witness channels remain distinct read-only providers",()=>{
+  const page={},r3="bvnStockBleachThirdIntro",r2="bvnStockBleachSecondIntro",r4="bvnStockBleachFourthIntro";
   publishStockEvidenceGeneration(page,r2,()=>Object.freeze({index:1}));
   assert.equal(publishStockEvidenceGeneration(page,r3,()=>Object.freeze({index:2})),1);
-  assert.equal(page[r2].index,1);assert.equal(page[r3].index,2);
+  assert.equal(publishStockEvidenceGeneration(page,r4,()=>Object.freeze({index:3})),1);
+  assert.equal(page[r2].index,1);assert.equal(page[r3].index,2);assert.equal(page[r4].index,3);
   assert.equal(Object.getOwnPropertyDescriptor(page,r3).set,undefined);
-  assert.throws(()=>publishStockEvidenceGeneration(page,"bvnStockBleachFourthIntro",()=>null),TypeError);
+  assert.equal(Object.getOwnPropertyDescriptor(page,r4).set,undefined);
+  assert.throws(()=>publishStockEvidenceGeneration(page,"bvnStockBleachFifthIntro",()=>null),TypeError);
 });

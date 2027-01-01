@@ -1,7 +1,7 @@
 // Presentation owner; the menu route supplies its authenticated receipt, old BGM
 // stop, MORE callback and real back-title prompt. Nothing here opens external URLs.
 import {createStockLoadingToBattle,advanceStockLoadingToBattleTransition} from "./stock-first-round-intro.mjs";
-import {createArcadeWinnerFlow,isWinnerMenuSelect,isStockArcadeNarutoResultStage,isStockArcadeOppositeWinnerThirdStage} from "./stock-arcade-winner-flow.mjs";
+import {createArcadeWinnerFlow,isWinnerMenuSelect,isStockArcadeNarutoResultStage,isStockArcadeOppositeWinnerThirdStage,isStockArcadeOppositeWinnerFourthStage} from "./stock-arcade-winner-flow.mjs";
 import {createArcadeWinnerLoading} from "./stock-arcade-winner-loading.mjs";
 import {isStockArcadeNarutoWinnerMedia} from "./stock-arcade-naruto-winner-media.mjs";
 import {createStockInitialLoading} from "./stock-initial-loading-state.mjs";
@@ -47,10 +47,10 @@ export function mountStockArcadeWinner({canvas,pack,transition,catalog,cues,rece
       if(!closed)onLoading(s);
     }});
     if(lane){onLoading(lane.read());return;}
-    // The exact R2 Winner F26 already drew the original Soul Society R3.
-    // Until its real six-job loader is attached, show only the original
-    // initial loading state (zero completed), never a fabricated ready flag.
-    if(!isStockArcadeOppositeWinnerThirdStage(mission))throw Error("Missing signed arcade next-stage loader");
+    // A true Winner F26 has already drawn the next source stage.
+    // If its loader cannot be built, show only the original initial loading
+    // state (zero completed), never a fabricated ready flag.
+    if(!isStockArcadeOppositeWinnerThirdStage(mission)&&!isStockArcadeOppositeWinnerFourthStage(mission))throw Error("Missing signed arcade next-stage loader");
     const state=createStockInitialLoading({fighters:[mission.p1.fighter,mission.p2.fighter],assists:[mission.p1.assister,mission.p2.assister],
       mapId:mission.map,fighterModel:catalog.fighterModel,mapModel:catalog.mapModel},{now:win.performance.now(),mode:20,panelY:0,barScale:1});
     onLoading({mission,state,boundary:freeze({reason:"opposite-stage-resource-unavailable",id:mission.p2.fighter})});

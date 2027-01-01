@@ -14,9 +14,10 @@ export const readStockArcadeWinnerOrigin=m=>advanced.get(m)??oppositeAdvanced.ge
 // origin remains exclusively in continue-host, never in the Winner map.
 export const isStockArcadeOppositeWinnerSecondStage=m=>oppositeAdvanced.has(m)&&m.index===1||isContinuedStockOppositeSecondStage(m);
 export const isStockArcadeOppositeWinnerThirdStage=m=>oppositeAdvanced.has(m)&&m.index===2;
-// Only the existing signed Naruto first stage and playable Renji R2 may
-// consume a Naruto middle-result receipt. The other R2 rivals are data-only.
-export const isStockArcadeNarutoResultStage=m=>isStockArcadeBleachFirstStage(m)||isStockArcadeOppositeWinnerSecondStage(m)&&m.p2.fighter==="renji";
+export const isStockArcadeOppositeWinnerFourthStage=m=>oppositeAdvanced.has(m)&&m.index===3;
+// Only the existing signed Naruto first, Renji R2, and Bankai R3 stages
+// may consume a real Naruto middle-result receipt.
+export const isStockArcadeNarutoResultStage=m=>isStockArcadeBleachFirstStage(m)||isStockArcadeOppositeWinnerSecondStage(m)&&m.p2.fighter==="renji"||isStockArcadeOppositeWinnerThirdStage(m)&&m.p2.fighter==="ichigo_wanjie";
 export const isStockArcadeWinnerNextStage=m=>(advanced.has(m)&&m.index===1)||isContinuedStockForest(m);
 export const isStockArcadeWinnerThirdStage=m=>advanced.has(m)&&m.index===2||isContinuedStockRooftop(m);
 export const isStockArcadeWinnerFourthStage=m=>advanced.has(m)&&m.index===3||isContinuedStockWaterfall(m);
