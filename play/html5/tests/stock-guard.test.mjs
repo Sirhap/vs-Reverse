@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   applyStockGuardContact, createStockGuard, pollStockGuard, readStockGuardBody,
-  resolveStockGuardContact, stepStockGuardAnimation, stockGuardRearHit,
+  resolveStockGuardContact, stepStockGuardAnimation, stepStockGuardEnergyAnimation, stockGuardRearHit,
   ICHIGO_GUARD_ATTACKS, STOCK_NARUTO_LIGHT_GUARD_FX, NARUTO_GUARD_POSES, ICHIGO_GUARD_PROFILE,
 } from "../core/stock-guard.mjs";
 
@@ -195,4 +195,24 @@ test("attacker secondary wall recoil is distinct from victim primary block push"
   assert.equal(mirrored.vectorX, -3);
   assert.equal(mirrored.effectFacing, -1);
   assert.equal(mirrored.wallRecoil.x, 3 * 1.4);
+});
+
+test("FighterMain.renderEnergy waits 24 animation callbacks and uses the active state on the next", () => {
+  let actor = {energy: 15, energyMax: 100, energyCooldown: 24, energyOverLoad: false};
+  for (let left = 23; left >= 0; left--) {
+    actor = stepStockGuardEnergyAnimation(actor);
+    assert.deepEqual([actor.energy, actor.energyCooldown], [15, left]);
+  }
+  for (const [actionState, gain] of [[0, 2], [10, 1.1], [11, 1.1], [12, 1.1], [13, 1.1], [20, .8], [40, 2]]) {
+    const next = stepStockGuardEnergyAnimation({...actor, actionState});
+    assert.equal(next.energy, 15 + gain);
+  }
+  const overloaded = stepStockGuardEnergyAnimation({...actor, energy: 29.4, actionState: 13, energyOverLoad: true});
+  assert.deepEqual([overloaded.energy, overloaded.energyOverLoad], [30, true]);
+  const clear = stepStockGuardEnergyAnimation(overloaded);
+  assert.deepEqual([clear.energy, clear.energyOverLoad], [30.6, false]);
+  // AS3 checks energy < energyMax before adding, without clamping the result.
+  const over = stepStockGuardEnergyAnimation({...actor, energy: 99.5, actionState: 0});
+  assert.equal(over.energy, 101.5);
+  assert.equal(stepStockGuardEnergyAnimation(over).energy, 101.5);
 });
