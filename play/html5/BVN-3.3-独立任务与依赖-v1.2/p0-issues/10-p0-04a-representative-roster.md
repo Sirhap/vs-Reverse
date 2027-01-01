@@ -1,6 +1,6 @@
 # P0-04a：代表角色完整招式清单
 
-**状态：** 认领中（分片 A/B/C1/C2：三人双队/首击、原证专属出招表、普通一护现世地空鬼步四分支机制已验；其余仍在核验）
+**状态：** 认领中（分片 A/B/C1/C2/C3a：三人双队/首击、原证专属招表、普通一护地空鬼步机制及独立鬼步原画声提取已核；实际特效接入与其余仍在核验）
 
 **认领方：** Dot-03a（独立云端协作者，2027-01-01 21:54 UTC+08:00；03b 已完成，当前仅本票）
 
@@ -75,3 +75,13 @@
 **复验：** `CHROMIUM_PATH=/tmp/chromium BVN_PREVIEW_URL=http://127.0.0.1:8823/ BVN_DEFAULT_ENTRY=1 BVN_REPRESENTATIVE_GHOST_STEP=vertical node tests/stock-training-fight.browser.mjs`；同命令改 `BVN_REPRESENTATIVE_GHOST_STEP=1` 重测 C1。相关源单测/共享跳跃、守备、影子、世界41/41：`node --test tests/stock-first-ghost-step.test.mjs tests/stock-training-world.test.mjs tests/stock-guard.test.mjs tests/stock-ground-dash-shadow.test.mjs tests/jump-preview-state.test.mjs`。新旧运行时离线清单 `39de4ce668201c94b6eb8aa1301f58807b5c30063805890fbcd950655f15c303` --check通过。玩家招表同步已验功能。
 
 **仍有限制：** C1/C2 同一正式入口范围，仅签名普通一护对中立鸣人、无进行援助、现世平地/自然空中。源对手可有真实活动，且地面/空中还有其他授技边界，后续需补共存，不能把限制视为原规则。源走 F12/F20 的 `FighterEffectCtrl.walk()` 在鬼步中调用独立 `ghost_step`（用户原 effect.swf 内 symbol313 / `snd_ghost_step`），未提取登记本效画音；不同于缺失的主SWF `snd_ghost_jump`。后者静音缺件保持明示，不能用前者冒名替换；前者已授权原素材，后续补真正对应原台词/画面，不勾原票。
+
+### C3a：授权原件独立鬼步效果的可复现提取（仅素材阶段，未冒称接入）
+
+核对原 #642「走」F12/F20 调用 `FighterEffectCtrl.walk()`；`_inGhostStep` 时不是普通随机步声，而是独立 `EffectCtrl.doEffectById("ghost_step",x,y,direct)`。原 `EffectModel` 为 `XG_ghost_step`、混合模式 add、声音 `snd_ghost_step`；和缺失主 `snd_ghost_jump` 不同。使用用户授权原 ZIP 内唯一 `assets/effect.swf`（5,195,297 bytes，SHA256 `4aadb18ae015df5907876504f6b61c108ea8c401c1c4fb48b3ebe813ba05a2cc`），不外取游戏媒体；复用项目固定开源 [FFDec 26.6.0](https://github.com/jindrapetrik/jpexs-decompiler/releases/tag/version26.6.0)（jar SHA256 `3f1b1993a8ab34d4910192931236074d2c69db23e23d69cd16848c851b1995c3`）与现有静态投影，逐原形状独立 SVG 注册与 PNG 几何，取 Flash BitmapData 整数裁切。两次云电脑独立提取（中间环境完整重置、重新拉取与物化）对应四类哈希完全相同。
+
+- 真 #313 原 Sprite SHA256 `42d35ab5884a6ff74d762558d36d0bd2339ba6728453b9867cb69af5e351580d`，16原帧、原缓存15（EffectVO 不缓存最后一帧）；Shape 282–312 偶数序列，原仿射 (13977,0,0,13977,-880,-810)，全部缓存单元49×43、偏移(-44,-40.5)，atlas 255×135/14,797 bytes。逐原图实际查看蓝色独立效果，合并 RGBA SHA256 `0981aef609e0e069e103103a6ca3384728a651a6f71c2510a3b1ce2eddd8462b`，PNG `0e9dbc7c07fe0859e95baa34364a6080d10bdf1967e7a013e88d32a90ee4c95e`。
+- 真 #21 `snd_ghost_step`，原 MP3 payload SHA256 `c906409e4d6b4f3957bcab254adf5271fdf1bd781d8c7083eddd0f8b4ca162ef`；原 DefineSound seek1671、22050 Hz、1声道15968样本（约0.724秒），按原字段解码剪取而非合成；ffprobe 确认 pcm_s16le/原样本与声道。WAV 31,980 bytes SHA256 `f3d2101ecb5001ff8ae8da886a2502b88d546291c0063c045f8b8c46142d0df7`。manifest 3,259 bytes SHA256 `95c6860e08016c99ac7b1d6fd545c3e8ca83ceb42b38188e2c01039c2fbffc46`。
+- 可复验：在 play/html5 下 `python3 tools/export-stock-ghost-step.py <已授权effect.swf> <项目签名FFDec.jar> <新私有输出目录>`；脚本对源、类、形状、矩阵、原样本、成品 SHA 和每块 RGBA 一致性均 fail closed。仅登记三件派生原素材及脚本，不提交整个ZIP/SWF/工具。离线清单额外登记三个签名文件，未改实际战斗路径。
+
+**下一阶段 C3b：** 保留源“鬼步独立表现”与“缺件主音”区分，真实接入F12/F20的源触发、独立EffectView时序/多个实例、Canvas add 和真实PCM、坏包/非鬼步/静止/拒绝负例、释放与返回标题实验。C3a 是独立提取验收，不能代替实际战斗验收，本票仍认领中。
