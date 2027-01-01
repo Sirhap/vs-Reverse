@@ -219,7 +219,22 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
     camera=applyStockSettlementCameraCue(createStockSettlementCamera(state.battle.camera),{type:"camera-focus-winner",seat});
     settlementPhase="winner";hold=180;record("team-winner-pose",{seat,id:a.id,heal:sourceOutcome.projection.healing});
   }
+  function recordKon(kon,b,worldTick=b.tick){
+    if(kon)for(const event of kon.events)record("team-kon-source",{...event,type:"team-kon-source",sourceType:event.type,round:b.clock.snapshot().round,clock:b.clock.snapshot().displayTime,
+      worldTick,ownerKey:b.p1.teamActorKey,fzqi:kon.fzqi});
+  }
   function settle(w){
+    const tail=sourceOutcome.cause==="ko"?world.kon.beginKoTail(sourceOutcome,koVisual,w.animation):null;
+    const finishTail=(ran,anim)=>{
+      const k=tail?.finish(koVisual,ran,anim);
+      if(!k)return;
+      if(koVisual.p1.fzqi!==k.fzqi)koVisual={...koVisual,p1:{...koVisual.p1,fzqi:k.fzqi}};
+      recordKon(k,koVisual);
+    };
+    if(settlementPhase!=="ko"){
+      finishTail(true,w.animation);
+      if(tail?.paused)return;
+    }
     if(settlementPhase==="time-card"&&w.animation){
       card={...card,frame:card.frame+1};if(card.frame===222)audio.play(assets.resultSound.audio[190]);
       if(card.frame===263){
@@ -231,7 +246,8 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
       if(card.frame===309){settlementPhase="draw-complete";record("team-draw-card-complete",{frame:309});}
     }else if(settlementPhase==="draw-complete"){completeRound(false);}
     else if(settlementPhase==="ko"){
-      koVisual={...koVisual,outerTick:koVisual.outerTick+1};const step=koRuntime.advance(koVisual,w);koVisual=step.state;
+      koVisual={...koVisual,outerTick:koVisual.outerTick+1};const step=koRuntime.advance(koVisual,tail?.paused?{...w,pauseKoActors:true}:w);koVisual=step.state;
+      finishTail(step.worldRan,step.actorAnimation===true);
       const loser=sourceOutcome.winner===1?koVisual.p2:koVisual.p1;
       const winner=sourceOutcome.winner===1?koVisual.p1:koVisual.p2,round=sourceOutcome.round;
       if(step.worldRan&&(koVisual.ko?.teamWinnerEntry||koVisual.ko?.teamBaseWinner)&&winner.active==="move"&&!events.some(e=>e.type==="team-ko-player-idle"&&e.round===round)){
@@ -299,7 +315,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
     if(dualDraw)record("team-draw-next-intro",{seats:f([1,2]),incomingTransition:hadIncoming});
   }
   function onStep(w){
-    if(phase!=="loading-transition"){activeGauges.step(state.battle,state.roster);if(world.kon.available())assistHud.update(state.battle,{animation:w.animation});}
+    if(phase!=="loading-transition"){activeGauges.step(state.battle,state.roster);if(world.kon.available())assistHud.update(stageActors(),{animation:w.animation});}
     if(phase==="loading-transition"||phase==="battle-transition"){
       if(overlay.fps===30&&!w.animation)return;
       const t=advanceStockResultTransition(overlay);overlay=t.state;
@@ -316,8 +332,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
       const sampled=input.sample()[0],keys=renjiDownUMedia?sampled:{...sampled,skill:false},before=state.battle;state=world.sample(keys,{animation:w.animation});
       const next=state.battle,kon=world.kon.read();
       sasukeBishaMedia?.step(w.animation,next,before);sasukeSuperMedia?.step(w.animation,next,before);renjiDownUMedia?.step(w.animation,next,before);
-      if(kon)for(const event of kon.events)record("team-kon-source",{...event,type:"team-kon-source",sourceType:event.type,round:next.clock.snapshot().round,clock:next.clock.snapshot().displayTime,
-        worldTick:next.tick,ownerKey:next.p1.teamActorKey,fzqi:kon.fzqi});
+      recordKon(kon,next);
       const evidence=world.cpuEvidence(),decision=evidence.lastDecision;
       if(decision?.type==="source-level6-candidate-neutral"&&
          !cpuSamples.some(s=>s.id===decision.id&&s.boundary===decision.boundary&&
@@ -426,7 +441,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
   controls.hidden=false;unlock();world.kon.unlock();uryuuMedia?.unlock();sasukeBishaMedia?.unlock();sasukeSuperMedia?.unlock();session=f({dispose:disposeSession,unlock:()=>{uryuuMedia?.unlock();sasukeBishaMedia?.unlock();sasukeSuperMedia?.unlock();}});
   publishStockEvidenceGeneration(window,"bvnStockTeamBattleEvidence",()=>f({mode:12,phase,round:state.battle.clock.snapshot().round,worldTick:state.battle.tick,outerTick:state.battle.outerTick,clock:state.battle.clock.snapshot(),
     combatAdmission:phase==="active",actualBattleStarted:hadBattle,p1:state.battle.p1,p2:state.battle.p2,roster:state.roster,swap:state.swap,seriesExit:state.seriesExit,
-    events:f([...events]),rows:f([...rows]),cpuSamples:f([...cpuSamples]),painted,konPainted,kon:world.kon.read(),mirrorHitFx:mirrorFx.witness(),uryuuArrow:uryuuMedia?f({...uryuuMedia.witness(),arrows:state.battle.p2.uryuuArrows??[]}):null,mapVisible:world.kon.mapVisible()&&!sasukeBishaMedia?.hidden()&&!sasukeSuperMedia?.hidden(),sasukeBisha:sasukeBishaMedia?.read()??null,sasukeSuper:sasukeSuperMedia?.read()??null,renjiDownU:renjiDownUMedia?f({...renjiDownUMedia.read(),shots:state.battle.p1.renjiDownUShots??[]}):null,hud,bgm:audio.read(),cpu:world.cpuEvidence(),battleReady:roundActive,
+    events:f([...events]),rows:f([...rows]),cpuSamples:f([...cpuSamples]),painted,konPainted,kon:world.kon.read(),retainedKonBuff:world.kon.retainedBuff(),mirrorHitFx:mirrorFx.witness(),uryuuArrow:uryuuMedia?f({...uryuuMedia.witness(),arrows:state.battle.p2.uryuuArrows??[]}):null,mapVisible:world.kon.mapVisible()&&!sasukeBishaMedia?.hidden()&&!sasukeSuperMedia?.hidden(),sasukeBisha:sasukeBishaMedia?.read()??null,sasukeSuper:sasukeSuperMedia?.read()??null,renjiDownU:renjiDownUMedia?f({...renjiDownUMedia.read(),shots:state.battle.p1.renjiDownUShots??[]}):null,hud,bgm:audio.read(),cpu:world.cpuEvidence(),battleReady:roundActive,
     sourceOutcome:sourceOutcome?{cause:sourceOutcome.cause,winner:sourceOutcome.winner,raw:sourceOutcome.raw}:null}));
   onBuilt?.();loop.resume();return session;
  }

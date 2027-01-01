@@ -112,12 +112,20 @@ export function createLocalStockKonRuntime(actorPack,audioPack,effectPack=null,{
       freeze:hit.freeze,contacts:Object.freeze([...state.contacts,hit])};
   }
   return Object.freeze({beforeWorld,afterWorld,unlock:audio.unlock,
+    // ROUND_END locks input and HP, not the existing Assister or its owner buff.
+    // The KO controller decides when the old pair actually renders again.
+    advanceKoActor(state,animation){driveWorld({...state,animation},{},false);},
     beforeContacts:power?(pair,world,keys,ownerBefore)=>{
       // An already-running owner renders first; then appended Kon callbacks
       // (including F69) execute before the team's contact pass, as in AS3.
       const projectileOwnerBuff=driveWorld({...pair,animation:world.animation},keys,true,ownerBefore);
       return {projectileOwnerBuff,konOwnerBuff:buff,suppressContacts:!!kon?.cinematic};
     }:null,
+    advanceRetainedBuff(state,effectAnimation,ownerRendered){
+      beforeWorld({animation:effectAnimation},state);
+      buff=stepStockKonPowerBuff(buff,{ownerId:"p1",ownerRendered});
+      return !!buff&&!buff.finished||ownerEffects.length>0;
+    },
     draw(world){
       if(kon?.visible){
         const c=findOriginalKonActorCell(actorPack,kon.frame);
@@ -160,7 +168,10 @@ export function createLocalStockKonRuntime(actorPack,audioPack,effectPack=null,{
       visualEffects:Object.freeze(effects.map(e=>Object.freeze({kind:e.kind,frame:Math.max(1,e.age),x:e.x,y:e.y}))),
       powerEffects:Object.freeze(ownerEffects.map(e=>Object.freeze({kind:e.kind,age:e.age,x:e.x,y:e.y}))),
       events:Object.freeze([...events])}),
-    clearActor(){kon=null;roofHurt=null;events=[];lastHit=null;effects=[];},
+    clearActor({releaseOwner=false,retireAudio=false}={}){
+      kon=null;roofHurt=null;events=[];lastHit=null;effects=[];
+      if(releaseOwner){buff=null;ownerEffects=[];}if(retireAudio)audio.destroy();
+    },
     destroy(){audio.destroy();if(disposePacks){actorPack.dispose();effectPack?.dispose?.();buffPack?.dispose?.();}},
   });
 }

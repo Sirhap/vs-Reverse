@@ -168,7 +168,7 @@ export function createLocalKoRuntime({fx,cardArt,audio,mode22Resources=null,play
       const next=advanceStockNormalKoUi(ui,{animation:world.animation});
       ui=next.state;
       const cardCompleted=next.events.some(e=>e.type==="ko-card-complete");
-      if(ui.wallsLocked||!death)return {state,cardCompleted,worldRan:false};
+      if(ui.wallsLocked||!death||world.pauseKoActors===true)return {state,cardCompleted,worldRan:false};
       if(postFreeze>0&&--postFreeze>0)return {state:{...state,freeze:postFreeze},cardCompleted,worldRan:false};
 
       const seat=death.result.loser, slot=seat===1?"p1":"p2";
@@ -270,7 +270,7 @@ export function createLocalKoRuntime({fx,cardArt,audio,mode22Resources=null,play
         }
         renderedVictims.delete(victim);
       }
-      return {state:{...state,...(winner?{[winnerSlot]:winner}:{}),[slot]:actor,...(afterCandidateGroundKoRender?{freeze:postFreeze}:{} )},cardCompleted,worldRan:true};
+      return {state:{...state,...(winner?{[winnerSlot]:winner}:{}),[slot]:actor,...(afterCandidateGroundKoRender?{freeze:postFreeze}:{} )},cardCompleted,worldRan:true,actorAnimation:ownAnimation};
     },
     shiftX:()=>zhao?zhaoFx.shiftX():arcadeFly?fatalTrack.shiftX():0,
     shiftY:()=>zhao?zhaoFx.shiftY():type5?fatalTrack.shiftY():airUFatal?airUFloorFx.shiftY():narutoFly()?j4FloorFx.shiftY():shiftY,
