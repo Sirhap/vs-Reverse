@@ -1,6 +1,6 @@
 # P0-03b：援助并存、召唤及原版变身
 
-**状态：** 认领中（A/B 双援助与卍解已验，继续 KO 和重开清场）
+**状态：** 认领中（A/B 双援助、卍解与 C1 同页重开已验；C2 正式 KO 换人待验）
 
 **认领方：** Dot-03a（独立云端协作者，2027-01-01 21:10 UTC+08:00，03a 已完成，现仅本票）
 
@@ -38,3 +38,9 @@
 - 无参首页 `BVN_DEFAULT_ENTRY=1 BVN_ICHIGO_BANKAI=assist node tests/stock-training-fight.browser.mjs`，真实 J+K 消耗 300，#642→外 F3/#1168 F912 后归站，触控 J 命中 30，P2 反击 20 至 F826。Canvas 原形态、新形态和特效，原声 4/601/1134/703。再触控 O 后魂命中 10，FZ 独立恢复，F69 后新形态 J 保持 HitVO 30、实际 39。复用原命中框首个有效 F37–64，限定普通站立与签名形态。
 - 同命令 `gates` 实测超必后 0 气、空中 F59、受击 F777 均拒绝，恢复后真 J+K 交接时 HP 980、耐 100、FZ 100；`missing` 断开原图集拒绝变身且原 I 仍能出招。`node tests/stock-ichigo-neutral-bankai.browser.mjs` 通过签名、伪造/撤销、299.999 气边界。A 的 Node 命令追加 `tests/stock-kon-owner-power.test.mjs tests/stock-ichigo-bankai-burst.test.mjs`，29/29。离线清单复核通过。
 - `BVN_DIDALA_GROUND_ROUTE=absent-special-labels node tests/stock-default-didala-ground.browser.mjs`，无原万解标签的迪达拉 #524 中性/上下 J+K 均不变身，仍 300 气。未外推到全部形态、全招或死亡交接。正式 KO 和切换、同页重开待验。
+
+### C1 · 同页重开清场
+
+- 已发布 B：`3ff4e206`。本片是既有清理行为的验收，不改引擎。无参首页 → 练习 → 现世，键盘 J+K 后，#1168 实际绘制 201 次，O 召出的魂尚在 F2 时按 Esc，从原暂停菜单两次确认返回标题。同页重新选择原一护、鸣人、魂、我爱罗；战斗代次 1→2。
+- 重开后连续 125 个实际世界步：一护和鸣人均 F1，双方 HP 1000 / 气 300 / 援助 100；无变身绘制、旧援助/子体、buff、碰撞或后续已识别援助原声；再次按 O 能正常召唤、仅扣新主人援助槽。`BVN_DEFAULT_ENTRY=1 BVN_ICHIGO_BANKAI=reopen node tests/stock-training-fight.browser.mjs`，本机 Chromium 无参根地址通过。
+- 此例是 **卍解+魂** 清场，不声称我爱罗能对卍解一护造成命中：对变身后的目标同时按双援助时，P2 的槽保持 100，原有我爱罗命中凭证只支持默认一护站立。双方基础形态并存见 A；正式小队 KO/换人尚不据此勾验。

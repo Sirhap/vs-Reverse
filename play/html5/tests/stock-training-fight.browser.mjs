@@ -229,7 +229,7 @@ try{
   const cdp=await c.newCDPSession(p);
   const read=()=>p.evaluate(()=>({title:window.bvnStockTitleEvidence,select:window.bvnCharacterSelectEvidence,
     battle:window.bvnStockTrainingFightEvidence?.combatAdmission===true,ready:document.querySelector("#duel")?.dataset.renderer,
-    audio:window.__bvnTitleAudioProof}));
+    notice:document.querySelector("#asset-status")?.textContent,audio:window.__bvnTitleAudioProof}));
   const until=async(fn,label)=>{
     for(let i=0;i<(defaultEntry?800:400);i++){
       const w=await read();if(fn(w))return w;
@@ -456,6 +456,11 @@ try{
     assert(defaultEntry);
     if(uBoundary==="low")await uBoundaryProof.verifyTrainingIchigoULow({p,waitFight});
     else await uBoundaryProof.verifyTrainingIchigoUReverse({p,cdp,waitFight,born});
+    assert.deepEqual(errors,[]);
+  }else if(formMode==="reopen"){
+    assert(defaultEntry);
+    const {verifyFormReopen}=await import("./helpers/training-form-reopen.mjs");
+    await verifyFormReopen({p,waitFight,until,tap,tapRow,tapZone});
     assert.deepEqual(errors,[]);
   }else if(formMode==="gates"){
     assert(defaultEntry);
