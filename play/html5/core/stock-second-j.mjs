@@ -86,7 +86,7 @@ function groundActor(actor, fighterId, actorSymbol) {
  * Does not handle guard, steel, hitstop, wall recoil, or recovery/KO side effects.
  */
 export function resolveStockSecondJContact(input) {
-  const { animationTick, attacker, victim, allowLivingZeroHp = false } = input ?? {};
+  const { animationTick, attacker, victim, allowLivingZeroHp = false, allowReciprocalFirstJ = false } = input ?? {};
   if (animationTick !== true || !groundActor(attacker, "ichigo", 642) ||
       !groundActor(victim, "naruto", 737) || attacker.actionLabel !== "砍2" ||
       attacker.actionState !== 10 || attacker.powerRate !== 1 ||
@@ -96,11 +96,15 @@ export function resolveStockSecondJContact(input) {
       victim.defenseRate !== 1 || victim.flatDefense !== 0 ||
       victim.hpMax !== stockFighterHpLimit(victim) || !Number.isFinite(victim.hp) || victim.hp < 0 || (victim.hp === 0 && allowLivingZeroHp !== true) || victim.hp > victim.hpMax) return null;
 
-  if (victim.frame === 1
+  // The living Mode40 reciprocal lane owns both samples. Use the signed
+  // current J1 body, including its change at F133, not the standing body.
+  const reciprocal = allowReciprocalFirstJ === true && victim.actionState === 10 &&
+    victim.actionLabel === "砍1" && (victim.frame === 132 || victim.frame === 133);
+  if (!reciprocal && (victim.frame === 1
     ? victim.actionState !== 0 || victim.actionLabel !== "站立"
-    : victim.actionState !== 21 || victim.actionLabel !== "被打") return null;
+    : victim.actionState !== 21 || victim.actionLabel !== "被打")) return null;
   const attack = readIchigoSecondJFrame(attacker.frame)?.attack;
-  const body = readNarutoSecondJTargetBody(victim.frame);
+  const body = reciprocal ? readStockFirstJFrame("naruto",victim.frame)?.body : readNarutoSecondJTargetBody(victim.frame);
   const hitRect = stockSecondJIntersection(stockSecondJWorldRect(attack, attacker), stockSecondJWorldRect(body, victim));
   if (!hitRect) return null;
 

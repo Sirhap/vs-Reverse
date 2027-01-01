@@ -260,12 +260,14 @@ export function resolveLocalStockContacts(p1, p2, { animation, mode = 21, allowO
     (a.actionLabel === "砍2" && a.frame >= 148 && a.frame <= 149);
   const narutoActive = b.actionLabel === "砍1" && b.frame >= 132 && b.frame <= 133;
   if (ichigoActive && narutoActive) {
-    // Only the two grounded first J's in the living Mode40 lane. Never
-    // decide a trade from button timing alone, or promote it to a KO/buff.
-    if(mode!==40||a.actionLabel!=="砍1"||konOwnerBuff||timeoutHpLocked||
+    // Only the signed grounded J1/J1 and J2/J1 combinations in the living
+    // Mode40 lane; never infer a trade from button timing or promote it to KO/buff.
+    if(mode!==40||konOwnerBuff||timeoutHpLocked||
        a.isTouchSide||b.isTouchSide||a.cachedBodyFrame!==a.frame||b.cachedBodyFrame!==b.frame)return result;
     const sample=(attacker,victim)=>resolveStockFirstJContact({animationTick:true,attacker,victim,allowLivingZeroHp:true});
-    const forward=sample(a,b), reverse=sample(b,a);
+    const mixed=a.actionLabel==="砍2";
+    const forward=mixed?resolveStockSecondJContact({animationTick:true,attacker:a,victim:b,allowLivingZeroHp:true,allowReciprocalFirstJ:true}):sample(a,b);
+    const reverse=mixed?resolveNarutoJ1Contact({animationTick:true,opposingPair:true,counterContact:false,attacker:b,victim:a,allowLivingZeroHp:true}):sample(b,a);
     // Training checkFighterDie() is false even at zero. Both already
     // sampled strict overlaps remain ordinary hits; neither erases the other.
     if(forward)applySurvivingStrike(result,forward,a,trackQi);
