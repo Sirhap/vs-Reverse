@@ -13,10 +13,12 @@ async function run(){
  const c=await browser.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,serviceWorkers:"block"}),p=await c.newPage();
  const battleMode=process.env.BVN_TEAM_BATTLE,fullSeries=["series","series-ko","kon-ko-swap"].includes(battleMode),playerCombat=battleMode==="p1-combat",playerLastKo=battleMode==="p1-series-ko-last",playerSecondKo=battleMode==="p1-series-ko-second",playerSeries=playerLastKo||playerSecondKo||battleMode==="p1-series",playerLoss=playerCombat||playerSeries||battleMode==="p1-loss",dualCombat=battleMode==="draw-combat",drawMode=dualCombat||battleMode==="draw",konMode=battleMode==="kon",konMissingCompanion=battleMode==="kon-missing-companion",openChad=["open-chad","open-dual"].includes(battleMode),leeSeries=battleMode==="player-lee-series",leeRelay=leeSeries||battleMode==="player-lee-ko-relay",leeKo=leeRelay||battleMode==="player-lee-ko-victory",leeWin=leeKo||battleMode==="player-lee-timewin",leeChad=battleMode==="open-lee-chad",leeIchigo=battleMode==="open-lee-ichigo",leafDual=battleMode==="open-lee-sasuke",renjiRemoteDirect=battleMode==="open-renji-sasuke-remote",openSasuke=renjiRemoteDirect||["open-sasuke","open-dual","open-lee-sasuke"].includes(battleMode),openRenji=renjiRemoteDirect||battleMode==="open-renji",playerRukia=["open-player-rukia","open-player-rukia-shijie"].includes(battleMode),shikaiPlayer=battleMode==="open-player-rukia-shijie",mirrorBody=battleMode==="open-naruto-mirror-body",narutoMirror=mirrorBody||battleMode==="open-naruto-mirror",narutoWin=battleMode==="player-naruto-ko",leeComeback=battleMode==="player-lee-full-comeback",leeHighQi=battleMode==="player-naruto-loss-lee-fourth-bisha",leeSafeThird=leeComeback||leeHighQi,leeLateKo=leeSafeThird||battleMode==="player-naruto-loss-lee-third-ko",leeReversal=leeLateKo||battleMode==="player-naruto-loss-lee-reversal",nativeLoss=leeReversal||battleMode==="player-naruto-loss",reverseBase=nativeLoss||narutoMirror||narutoWin||battleMode==="open-player-naruto",openPlayerSasuke=battleMode==="open-player-sasuke",openZeroLethal=battleMode==="open-cpu-ichigo-zero-lethal",cpuFixture=narutoMirror?null:readTeamCpuFirstFixture(reverseBase||leeIchigo?"open-cpu-ichigo":battleMode),openIchigoChad=leeChad||battleMode==="open-ichigo-chad",fieldDefeat=["lee","neji","kakashi"].find(id=>battleMode==="player-"+id+"-defeat"),fieldPlayer=(leeChad||leafDual||leeWin||leeIchigo?"lee":fieldDefeat)??["lee","neji","kakashi","gaara","temari","killerbee","ichigo_zero"].find(id=>"open-player-"+id.replaceAll("_","-")===battleMode),playerFixture=fieldPlayer?readTeamCpuFirstFixture("open-cpu-"+fieldPlayer.replaceAll("_","-")):null,openPair=Boolean(fieldPlayer)||playerRukia||narutoMirror||openChad||openSasuke||openRenji||openIchigoChad||openPlayerSasuke||Boolean(cpuFixture),firstPlayer=fieldPlayer?fieldPlayer:playerRukia?(shikaiPlayer?"rukia_shijie":"rukia"):reverseBase?"naruto":openPlayerSasuke?"sasuke":openRenji?"renji":openChad?"chad":"ichigo",firstOpponent=cpuFixture?.id??(openIchigoChad?"chad":openSasuke?"sasuke":"naruto"),playerChad=fieldPlayer||shikaiPlayer||playerLoss||drawMode||openChad||openPlayerSasuke||["rukia","rukia_shijie"].includes(cpuFixture?.id);
  const renjiCharge=["1","300"].includes(process.env.BVN_TEAM_RENJI_CHARGE);
+ const cpuRebuild=process.env.BVN_TEAM_CPU_REBUILD==="1";
+ if(cpuRebuild)assert(narutoWin&&!renjiCharge,"Use the genuine player-naruto-ko branch for CPU replacement");
  // A reproducible replay seed drives the unmodified original CPU, never HP,
  // decisions, hit results, timing or movement. Other browser scenarios are untouched.
  if(battleMode==="kon-ko-swap")await c.addInitScript(()=>{let n=17;window.resetTeamReplaySeed=()=>{n=17;};Math.random=()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296);});
- if(battleMode)await c.addInitScript(charge=>{localStorage.setItem("bvn33-native-fight-time",charge?"-1":"30");localStorage.setItem("bvn33-native-fighter-life",charge?"5":"0.5");},renjiCharge);
+ if(battleMode&&!cpuRebuild)await c.addInitScript(charge=>{localStorage.setItem("bvn33-native-fight-time",charge?"-1":"30");localStorage.setItem("bvn33-native-fighter-life",charge?"5":"0.5");},renjiCharge);
  const errors=[],external=[];let blocked=0;const missing=process.env.BVN_TEAM_MISSING;p.on("pageerror",e=>errors.push(e.message));p.on("console",m=>{if(m.text().startsWith("Mode12"))console.error(m.text());});
  await c.route("**/*",r=>{if(new URL(r.request().url()).origin===url.origin)return r.continue();external.push(r.request().url());return r.abort();});
  if(missing)await c.route("**/assets/"+missing,async r=>{
@@ -24,8 +26,12 @@ async function run(){
    if(seat&&await p.evaluate(()=>window.bvnCharacterSelectEvidence?.teamLoading?.activeJob?.seat)!==seat)return r.continue();
    blocked++;return r.abort();
  });
- await c.addInitScript(()=>{
-   const metric=window.teamSelectionMedia={konDraws:0,stacks:0,sfx:0,samples:[],rukiaDraw:0,rukiaVoices:[],type1Fx:0,type2Fx:0,arrowPaint:0,arrowImpact:0};
+ await c.addInitScript(rebuild=>{
+   const metric=window.teamSelectionMedia={konDraws:0,stacks:0,sfx:0,samples:[],rukiaDraw:0,rukiaVoices:[],type1Fx:0,type2Fx:0,arrowPaint:0,arrowImpact:0,rebuildAudio:[],rebuildP2Inputs:[]};
+   if(rebuild)for(const type of ["keydown","keyup"])window.addEventListener(type,e=>{
+     if(e.isTrusted&&/^(Arrow|Numpad)/.test(e.code)&&window.bvnStockTeamBattleEvidence?.phase==="active")
+       metric.rebuildP2Inputs.push([type,e.code]);
+   },true);
    const draw=CanvasRenderingContext2D.prototype.drawImage;
    CanvasRenderingContext2D.prototype.drawImage=function(...args){
      if(this.canvas.id==="duel"&&args[0]?.width===187&&args[0]?.height===1989&&args.length===9)metric.konDraws++;
@@ -38,16 +44,43 @@ async function run(){
      return draw.apply(this,args);
    };
    const start=AudioBufferSourceNode.prototype.start;
-   AudioBufferSourceNode.prototype.start=function(...args){if(this.buffer&&!this.loop){if(this.buffer.sampleRate===22050&&this.buffer.length===35210)window.teamKonVoiceContext=this.context;metric.sfx++;metric.samples.push(this.buffer.length);if([107893,13205].includes(this.buffer.length))metric.rukiaVoices.push([this.buffer.length,args[1]??0,args[2]??null]);}return start.apply(this,args);};
- });
+   AudioBufferSourceNode.prototype.start=function(...args){if(this.buffer&&!this.loop){if(this.buffer.sampleRate===22050&&this.buffer.length===35210)window.teamKonVoiceContext=this.context;metric.sfx++;metric.samples.push(this.buffer.length);if([107893,13205].includes(this.buffer.length))metric.rukiaVoices.push([this.buffer.length,args[1]??0,args[2]??null]);
+     if(rebuild&&[8064,16128].includes(this.buffer.length)){
+       const b=window.bvnStockTeamBattleEvidence;
+       if(b?.phase==="active")metric.rebuildAudio.push({round:b.round,tick:b.worldTick,samples:this.buffer.length,p2:b.p2.id,p2Frame:b.p2.frame});
+     }
+   }return start.apply(this,args);};
+ },cpuRebuild);
  const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,s:window.bvnCharacterSelectEvidence,notice:document.querySelector("#asset-status")?.textContent,media:window.teamSelectionMedia,battle:!!window.bvnStockTrainingFightEvidence}));
  async function wait(fn,label,max=600){for(let i=0;i<max;i++){const w=await read();if(errors.length)throw Error(errors.join(";"));if(fn(w))return w;await p.clock.runFor(22);await sleep(4);}throw Error(label+" "+JSON.stringify(await read()));}
  const tap=async(x,y)=>{const r=await p.locator("#duel").boundingBox();await p.touchscreen.tap(r.x+x*r.width/800,r.y+y*r.height/600);};
  const mid=z=>tap(z.x+z.width/2,z.y+z.height/2);
  const now=Date.UTC(2026,0,1);await p.clock.install({time:now});await p.clock.pauseAt(now+1000);await p.goto(url.href);
  let w=await wait(w=>w.t?.boot?.button&&Math.abs(w.t.boot.panelY-100)<.001,"UPDATE",1200);await mid(w.t.boot.button);
- const generation=(await wait(w=>w.t.titleInput,"title")).t.generation;
+ let generation=(await wait(w=>w.t.titleInput,"title")).t.generation;
  await tap(396,300);w=await wait(w=>w.t.menuInput,"menu");
+ let rebuildSettings=null;
+ if(cpuRebuild){
+   // The real stock OPTION UI: LIFE 100% -> 50%, TIME 60s -> 30s.
+   // Do not write storage, seed AI, reload or change the mission singleton.
+   const prefs=()=>p.evaluate(()=>[localStorage.getItem("bvn33-native-fighter-life"),
+     localStorage.getItem("bvn33-native-fight-time"),localStorage.getItem("bvn33-native-com-level")]);
+   const prior=await prefs();assert.deepEqual(prior,[null,null,null]);
+   await mid(w.t.rows.find(r=>r.key==="option"));await p.clock.runFor(220);
+   w=await read();await mid(w.t.rows.find(r=>r.key==="option"));await p.clock.runFor(1150);
+   w=await read();assert.equal(w.t.settings?.values.fightTime,60);assert.equal(w.t.settings.values.AI_level,1);
+   assert.deepEqual(w.t.settings.rows.slice(4,6).map(r=>r.key),["fighterHP","fightTime"]);
+   for(let i=0;i<4;i++)await p.keyboard.press("s");
+   await p.keyboard.press("a");await p.keyboard.press("s");await p.keyboard.press("a");
+   await p.clock.runFor(32);w=await read();assert.equal(w.t.settings.focus,5);assert.equal(w.t.settings.values.fightTime,30);
+   assert.deepEqual(await prefs(),prior,"Options must remain pending until APPLY");
+   for(let i=0;i<4;i++)await p.keyboard.press("s");
+   await p.keyboard.press("j");await p.clock.runFor(32);
+   const applied=await prefs();assert.deepEqual(applied,["0.5","30","1"]);
+   generation=(await wait(w=>w.t.titleInput,"genuine OPTION APPLY returns to title")).t.generation;
+   await tap(396,300);w=await wait(w=>w.t.menuInput,"menu after APPLY");
+   rebuildSettings={prior,applied,mode12SourceLevel:6};
+ }
  await mid(w.t.rows.find(r=>r.key==="team"));w=await wait(w=>w.t.rows.some(r=>r.key==="team-cpu"),"team submenu");
  await p.clock.runFor(360);w=await read();await mid(w.t.rows.find(r=>r.key==="team-cpu"));w=await read();await mid(w.t.rows.find(r=>r.key==="team-cpu"));
  w=await wait(w=>w.s?.mode===12&&w.s.inputReady||w.t?.menuInput&&w.notice?.includes("尚未准备"),"Mode12");
@@ -81,9 +114,9 @@ async function run(){
    await p.getByRole("button",{name:"返回标题"}).click();await wait(w=>w.t?.generation>generation&&w.t.titleInput,"return title");
    console.log(JSON.stringify({blocked,missing,phase:load.phase,completed:load.completed,job:load.error.job,returned:true}));
  }else if(battleMode){
-   const readFight=()=>p.evaluate(()=>{const b=window.bvnStockTeamBattleEvidence;if(!b)return null;
+   const readFight=()=>p.evaluate(rebuild=>{const b=window.bvnStockTeamBattleEvidence;if(!b)return null;
      return {phase:b.phase,mode:b.mode,clock:b.clock,worldTick:b.worldTick,outerTick:b.outerTick,round:b.round,p1:{x:b.p1.x,y:b.p1.y,pose:b.p1.pose,vecX:b.p1.vecX,hp:b.p1.hp,frame:b.p1.frame,active:b.p1.active,id:b.p1.id,qi:b.p1.qi,fzqi:b.p1.fzqi,facing:b.p1.facing,teamActorKey:b.p1.teamActorKey},p2:{x:b.p2.x,y:b.p2.y,pose:b.p2.pose,hp:b.p2.hp,frame:b.p2.frame,hurtAge:b.p2.hurtAge,hurtHold:b.p2.hurtHold,active:b.p2.active,id:b.p2.id,qi:b.p2.qi,facing:b.p2.facing,teamActorKey:b.p2.teamActorKey},
-       events:b.events,rows:b.rows.filter(r=>r.contact),cpuSamples:b.cpuSamples,painted:b.painted,kon:b.kon,retainedKonBuff:b.retainedKonBuff,konPainted:b.konPainted,renjiDownU:b.renjiDownU,sasukeSuper:b.sasukeSuper,uryuuArrow:b.uryuuArrow,mirrorHitFx:b.mirrorHitFx,mapVisible:b.mapVisible,swap:b.swap,seriesExit:b.seriesExit,roster:b.roster,hud:b.hud,bgm:b.bgm,cpu:b.cpu,actual:b.actualBattleStarted};});
+       events:b.events,rows:b.rows.filter(r=>r.contact),cpuSamples:b.cpuSamples,cpuTrace:rebuild?b.rows.filter(r=>r.cpu).slice(-30):null,painted:b.painted,kon:b.kon,retainedKonBuff:b.retainedKonBuff,konPainted:b.konPainted,renjiDownU:b.renjiDownU,sasukeSuper:b.sasukeSuper,uryuuArrow:b.uryuuArrow,mirrorHitFx:b.mirrorHitFx,mapVisible:b.mapVisible,swap:b.swap,seriesExit:b.seriesExit,roster:b.roster,hud:b.hud,bgm:b.bgm,cpu:b.cpu,actual:b.actualBattleStarted};},cpuRebuild);
    const panel=async(id,seat)=>{const current=await read(),row=current.s.paint.panels.find(r=>r.role==="fighter"&&r.seat===seat&&r.id===id);assert(row);await tap(row.x+125,row.y+35);await p.clock.runFor(250);};
    await wait(w=>w.s?.teamOrder?.activeSeat===1&&w.s.inputReady,"P1 ordinary team first slot");
    await panel(firstPlayer,1);await panel(nativeLoss?"lee":fieldPlayer||shikaiPlayer?"chad":reverseBase?"rukia":openPlayerSasuke?"chad":firstPlayer!=="ichigo"?"ichigo":playerChad?"chad":"rukia",1);
@@ -267,6 +300,7 @@ async function run(){
      if(!leeComeback&&!reversal?.highSeries&&!reversal?.lastSeries){await p.keyboard.press("Escape");await wait(w=>w.t?.generation>generation&&w.t.titleInput,"return title");assert((await readFight()).events.some(e=>e.type==="team-resource-release"&&e.hadOwnership&&e.mediaReleased));}
      assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log(JSON.stringify({...out,returned:true}));
    }else if(narutoWin){
+     const startCpu=cpuRebuild?b.cpu:null;
      const {battle,first}=await playNarutoGroundKo(p,readFight,b);b=battle;
      assert.equal(b.phase,"settlement");const result=b.events.find(v=>v.type==="team-round-outcome");
      assert(result.sourceOwned&&result.winner===1&&result.cause==="ko"&&result.raw.gameTime>0);
@@ -275,7 +309,13 @@ async function run(){
      assert(dealt.every(h=>h.hitType===2&&[132,133].includes(h.sourceFrame))&&dealt.at(-1).kind==="ko");
      assert(Math.abs(result.raw.frames[0].qi-(25*3.4+received.length*3.2))<1e-6);
      assert(Math.abs(result.raw.frames[1].qi-(24*1.6+received.length*6.8))<1e-6);
-     b=await fightWait(v=>v?.round===2&&v.phase==="active","defeated Ichigo replaced with the genuine P2 Naruto");
+     const oldCpu=cpuRebuild?b.cpu:null,oldSamples=cpuRebuild?b.cpuSamples:null;
+     let retiredAtIntro=null;
+     b=await fightWait(v=>{
+       if(cpuRebuild&&v?.round===2&&v.phase!=="active"&&v.p2.id==="naruto"&&!retiredAtIntro)
+         retiredAtIntro={phase:v.phase,outerTick:v.outerTick,worldTick:v.worldTick,cpu:v.cpu,p1:v.p1,p2:v.p2};
+       return v?.round===2&&v.phase==="active";
+     },"defeated Ichigo replaced with the genuine P2 Naruto");
      const death=b.events.filter(v=>v.type==="team-death-source"&&v.id==="ichigo");
      assert([777,784,805,814].every(f=>death.some(v=>v.actorFrame===f))&&death.some(v=>v.actionState===30));
      assert(b.events.some(v=>v.type==="team-winner-pose"&&v.id==="naruto"&&v.seat===1));
@@ -287,17 +327,73 @@ async function run(){
      assert.equal(b.p1.hp,b.swap.healing.nextClampedHP);assert.equal(b.p1.qi,result.raw.frames[0].qi);
      const start={p1:b.p1,p2:b.p2,healing:b.swap.healing};
      const sounds=await p.evaluate(()=>window.teamSelectionMedia.samples);assert([57152,19264,15296,70905,55532].every(n=>sounds.includes(n)));
-     const mirror=new Map();let fx=false;
+     const mirror=new Map(),cpuTrace=new Map();let fx=false,firstNewDecision=null;
+     const originalDraws=(decision)=>{
+       assert(decision.draws?.length>=12);
+       assert.equal(decision.draws.find(d=>d.id==="attack")?.threshold,10);
+       assert(decision.draws.every(d=>d.value>=0&&d.value<1&&d.passed===(d.value*10<d.threshold)));
+     };
+     function collectRebuild(){
+       if(!cpuRebuild)return;
+       assert.equal(b.cpu.id,"naruto");assert.equal(b.cpu.sourceLevel,6);assert.equal(b.cpu.controlledTape,false);
+       assert(!b.cpu.lastDecision||b.cpu.lastDecision.id==="naruto");
+       for(const r of b.cpuTrace)if(r.p2.id==="naruto")cpuTrace.set(r.tick,r);
+       const d=b.cpuSamples.find(s=>s.id==="naruto");
+       if(!firstNewDecision&&d){assert.equal(d.sourceLevel,6);originalDraws(d);firstNewDecision={...d,lastDecision:b.cpu.lastDecision};}
+     }
+     if(cpuRebuild){
+       assert.equal(startCpu.id,"ichigo");assert.equal(startCpu.sourceLevel,6);
+       assert.equal(oldCpu.id,"ichigo");assert.equal(oldCpu.controlledTape,false);
+       const lastOld=oldSamples.filter(s=>s.id==="ichigo").at(-1);assert(lastOld);
+       originalDraws(lastOld);
+       assert(retiredAtIntro,"Must observe an actual round-two transition, not post-hoc actor replacement");
+       assert.equal(retiredAtIntro.cpu.id,"naruto");assert.equal(retiredAtIntro.cpu.sourceLevel,6);
+       assert.equal(retiredAtIntro.cpu.lastDecision,null);assert.equal(retiredAtIntro.cpu.contacts,0);
+       assert.equal(retiredAtIntro.cpu.phase,"waiting");
+       assert(!Object.values(retiredAtIntro.cpu.commandsUsed).some(Boolean));
+       assert.equal(retiredAtIntro.p2.teamActorKey,"p2_naruto");
+       collectRebuild();
+     }
      for(let i=0;i<180&&b.phase==="active"&&!(fx&&[...mirror.values()].some(h=>h.attacker==="p1")&&[...mirror.values()].some(h=>h.attacker==="p2"));i++){
        const d=b.p2.x-b.p1.x,got=[...mirror.values()].some(h=>h.attacker==="p1");
        if(b.p1.active!=="move")await p.clock.runFor(33);
        else if(Math.abs(d)>44)await pulse(d>0?"KeyD":"KeyA",Math.min(95,Math.max(32,(Math.abs(d)-31)*2)));
        else if(!got)await pulse("KeyJ",105);else await p.clock.runFor(36);
        b=await readFight();for(const r of b.rows)if(r.round===2)mirror.set(r.tick+":"+r.contact.attacker,r.contact);fx||=b.mirrorHitFx?.source===662;
+       collectRebuild();
      }
      assert(b.phase==="active"&&fx&&new Set([...mirror.values()].map(h=>h.attacker)).size===2);
      assert([...mirror.values()].every(h=>h.hitType===2&&h.rawDamage===20&&[132,133].includes(h.sourceFrame)));
-     const out={result,firstHits:dealt.length,firstCounters:received.length,start,death:[...new Set(death.map(v=>v.actorFrame))],p1:b.p1,p2:b.p2,mirror:[...mirror.values()].map(h=>[h.attacker,h.sourceFrame,h.hpAfter]),painted:b.painted,fx};
+     let rebuild=null;
+     if(cpuRebuild){
+       assert(firstNewDecision&&firstNewDecision.tick>retiredAtIntro.outerTick,
+         "First new source sample must be generated after the real transition");
+       const entries=[...cpuTrace.values()].filter(r=>r.cpu.attack===true&&r.p2.frame>=128&&r.p2.frame<=133);
+       const incoming=[...mirror.entries()].find(([key,h])=>h.attacker==="p2"&&h.rawDamage===20);
+       assert(incoming,"Require true new P2 Naruto contact, not just a portrait or CPU intention");
+       const tick=Number(incoming[0].split(":")[0]),contact=incoming[1];
+       const consumed=entries.find(r=>r.tick<=tick&&tick-r.tick<=24);
+       assert(consumed,"A consumed autonomous new-P2 J must lead to the signed F132/133 hit");
+       assert.equal(contact.hpBefore-contact.hpAfter,20);
+       // A simultaneous real P1 J also awards the incoming CPU 1.6; keep
+       // the source attacker +3.4 and victim +1.6 components separate.
+       const before=cpuTrace.get(tick-1),after=cpuTrace.get(tick);
+       assert(before&&after,"Capture real immediately adjacent world callbacks for Qi");
+       const sameTickDamage=[...mirror.entries()].filter(([k,h])=>Number(k.split(":")[0])===tick&&h.attacker==="p1")
+         .reduce((sum,[,h])=>sum+h.rawDamage,0);
+       assert(Math.abs(after.p2.qi-before.p2.qi-3.4-sameTickDamage*.08)<1e-6);
+       const qi={before:before.p2.qi,after:after.p2.qi,attackerGain:3.4,simultaneousVictimGain:sameTickDamage*.08};
+       const metric=await p.evaluate(()=>window.teamSelectionMedia);
+       assert.deepEqual(metric.rebuildP2Inputs,[],"No trusted P2 keyboard input in this real CPU match");
+       assert(metric.rebuildAudio.some(a=>a.round===2&&a.p2==="naruto"&&a.tick===tick&&a.samples===16128),
+         "Original Naruto #3 hit PCM16128 must actually play on the new P2 hit callback");
+       assert(metric.type2Fx>0&&fx&&b.painted>0);
+       rebuild={settings:rebuildSettings,oldCpu,oldSample:oldSamples.filter(s=>s.id==="ichigo").at(-1),
+         retiredAtIntro,firstNewDecision,consumed,contact:{tick,...contact},qi,newCpu:b.cpu,
+         roundTwoAudio:metric.rebuildAudio.filter(a=>a.round===2),p2Inputs:metric.rebuildP2Inputs,paintedFx:metric.type2Fx};
+       if(process.env.BVN_TEAM_SCREEN)await p.screenshot({path:process.env.BVN_TEAM_SCREEN});
+     }
+     const out={...(rebuild?{cpuRebuild:rebuild}:{}),result,firstHits:dealt.length,firstCounters:received.length,start,death:[...new Set(death.map(v=>v.actorFrame))],p1:b.p1,p2:b.p2,mirror:[...mirror.values()].map(h=>[h.attacker,h.sourceFrame,h.hpAfter]),painted:b.painted,fx};
      await p.keyboard.press("Escape");await wait(w=>w.t?.generation>generation&&w.t.titleInput,"return title");assert((await readFight()).events.some(e=>e.type==="team-resource-release"&&e.hadOwnership&&e.mediaReleased));
      assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log(JSON.stringify({...out,returned:true}));
    }else if(openZeroLethal){
@@ -1222,3 +1318,4 @@ assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  }
 }
 try{await run();}finally{await browser.close();}
+

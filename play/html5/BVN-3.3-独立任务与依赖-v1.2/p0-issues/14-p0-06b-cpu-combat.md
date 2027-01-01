@@ -1,6 +1,6 @@
 # P0-06b：电脑招式/技能/援助与难度
 
-**状态：** 认领中（A/B/C/D：默认Mode22资源/高气援助、原签木叶村高档候选首决策与鸣人真实冲刺已验；E 茶渡真实空J/普通鸣人原受击回落；协作者压力、远程及鸣人CPU空J已记录，F0/F 同页返回及普通对战继承真实难度；余验继续）
+**状态：** 认领中（A/B/C/D：默认Mode22资源/高气援助、原签木叶村高档候选首决策与鸣人真实冲刺已验；E 茶渡真实空J/普通鸣人原受击回落；协作者压力、远程及鸣人CPU空J已记录，F0/F 同页返回及普通对战继承真实难度；G真实CPU换人重建；余验继续）
 
 **认领方：** 原 Dot（独立云端协作者，2027-01-02 00:47 UTC+08:00；目前仅本票）
 
@@ -142,3 +142,11 @@
 - 真红：F0 控件修复后同文档真实 OPTION2、原木叶村小樱首关有效任务、实际返回标题、OPTION6、Mode22，CPU首决策 tick522 仍错误6/J10/dash9/招1 .2。真绿：独立同样真实流程，原随机佐助首关实际开战，实体K触发当前未接动作边界，真实点击返回、第二次 APPLY6 后仍同一Document（导航1），新 Mode22 正确 sourceLevel2：tick522 长距dash阈1/10 roll .7449709拒绝、J阈1/10 roll .9953063拒绝、招1阈 .5/10 roll .8399518拒绝，实际左走并于tick524 x633.1，靠近真实对手后 tick877 普通J阈1/10 roll .08980446 自然通过并产生真实攻击指令，非固定tape/非P2人控；未把该采样描述为已观察到最终命中。真实 EXIT0，原受身控件仍正常。新回放 SHA256 `67b8aef0be66b88eac21a0d9c112af6b069a7c136da4559eb1e9fb739b4284ba`。
 - 源级红3项、合并专项12/12、邻接67/67（含既有原6和协作者新必杀），根合并回归34/34；独立规范/源审查修正低档双技能分发顺序。源净补丁基线 `31ce0178` SHA256 `b41b99167a537ef6392ea65f1a08d9fa23ca95a5ce93651b41d713f6fe9e3f4d`。闯关真机为原已签代表入口，Mode22真实Lv2首决策/实际走位/近J命令，不冒称低档其它技能、空二跳预算、完整低档佐助/TEAM或跨场胜负全部通过。
 - 复验 `node --test tests/stock-cpu-mission-difficulty.test.mjs tests/stock-arcade-difficulty-thresholds.test.mjs tests/stock-cpu-naruto-high-qi.test.mjs`，无参本地静态根 `CHROMIUM_PATH=<Chromium> NODE_PATH=<Playwright> BVN_PREVIEW_URL=http://127.0.0.1:<port>/ node tests/stock-default-arcade-vs-level-inheritance.browser.mjs`（默认2），F0旧6只作为阶段红证。06b保持认领中，保留真实回合接管、跨P1两完整Mode22、真实地空招式/援助/必杀及剩余跨真实场景、换人/未接低档范围，不闭旧票。
+
+
+### G：真正 Mode12 P2 败者换人后新签 CPU 控制器接管
+
+- 原 `GameCtrl.as:666–731,312–341` P2败者 remove→新实际成员 add，建立新 FighterAICtrl 并复制原难度；原旧 action controller 销毁 `FighterMcCtrler.as:82–88` / `FighterAICtrl.as:29–43`。现 `stock-team-battle-world` baseRelay 的不同 cache identity 及真正新 context CPU 闭包正确；仅增强现有 `stock-team-selection.browser.mjs` 的真 `player-naruto-ko` 分支，不修改生产。
+- 实际无参正式首页 OPTION UI 合法50% HP/30秒（先 APPLY、无随机/状态/HP写入），原 P1 鸣人/义骸露琪亚/Renji 对 P2 一护/佐助/鸣人，Kon/Garra、现世。实体操作25次真20伤由500到0，CPU一护真一次40伤，R1 time18真KO，P1留460/88.2气，P2一护0/45.2气；旧CPU id=ichigo contacts1。真实 R2 battle-transition outer1350/world1300，旧 `p2_ichigo` 已退、独立 `p2_naruto` 500HP/0Qi，新原级CPU id=naruto、level6、contacts0、lastDecision=null、commands全false；P1相同签名角色保留、下一回合回血。
+- R2实际首个新source sample outer1684，attack阈10、dash9真实抽中未接候选明确记录，后续原真实CPU command.attack，于world1711 P2 F128，world1718 #737 F132 原普通 `k1`实际20伤 HP500→480，气1.6→5（+3.4正常攻击增气）；P1也F132真20伤P2。新CPU计数1、原#662特效实际572次相关绘制、共4846画布，R2原8064/16128样本真实启动，未造P2输入/固定随机，ESC原退出后资源注销。回放 SHA256 `b15ba28f8987804e1883c8345cc79ac9b198f176d0124a43d994b4217e18c1f5`，EXIT0。
+- 复验 `BVN_TEAM_BATTLE=player-naruto-ko BVN_TEAM_CPU_REBUILD=1 CHROMIUM_PATH=<Chromium> NODE_PATH=<Playwright> BVN_PREVIEW_URL=http://127.0.0.1:<port>/ node tests/stock-team-selection.browser.mjs`。原其它历史测试配置保留。这只是正常P2替换与真实新CPU接管，不关闭07a、不冒充带活弹/活援助、全队3/5轮或所有组合。另核原 P1 换人时 P2 的旧 AIController 实际保留，现 target adapter 重建会重置 `_moveFrame`，原 intro 中可继续按新目标采样；该差异未修，不能把此分片冒称 retained P2 完整原随机节奏。06b保持认领，后续跨场景完整对局与此范围继续。
