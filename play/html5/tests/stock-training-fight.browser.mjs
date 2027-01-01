@@ -96,6 +96,7 @@ async function run(){
   const missingThrow=process.env.BVN_ICHIGO_THROW_MISSING==="1";
   await c.route("**/*",r=>{
     const u=new URL(r.request().url());
+    if(process.env.BVN_REPRESENTATIVE_GHOST_EFFECT==="missing"&&u.pathname.endsWith("/stock-ghost-step-fx/ghost-step.wav"))return r.fulfill({status:200,contentType:"audio/wav",body:"bad"});
     if(missingThrow2&&u.pathname.endsWith("/stock-ichigo-throw2/ichigo.png")){rejectedThrow++;return r.abort();}
     if(missingThrow&&u.pathname.endsWith("/stock-ichigo-throw/ichigo.png")){rejectedThrow++;return r.abort();}
     if(badIchigoDash&&u.pathname.endsWith("/stock-ground-dash/ichigo.png")){rejectedAir++;return r.abort();}
@@ -110,6 +111,7 @@ async function run(){
     return u.origin===url.origin?r.continue():r.abort();
   });
   const p=await c.newPage(), errors=[];
+  if(process.env.BVN_REPRESENTATIVE_GHOST_EFFECT){const {observeRepresentativeGhostEffect}=await import("./helpers/representative-ghost-effect.mjs");await p.addInitScript(observeRepresentativeGhostEffect);}
   if(quality)await qualityProof.observeQuality(p);
   if(cityRoute)await p.addInitScript(cityProof.observeCityPaint);
   if(upUProof)await p.addInitScript(upUProof.observeIchigoUpU);
@@ -389,6 +391,12 @@ async function run(){
   const init=await waitFight((r,f)=>f.mode===40&&r&&r.p1?.qi===300&&r.p2?.qi===300,
     "Source Training battle did not actually build from original loading");
   const born=init.last;
+  if(process.env.BVN_REPRESENTATIVE_GHOST_EFFECT){
+    assert(defaultEntry);const {verifyRepresentativeGhostEffect}=await import("./helpers/representative-ghost-effect.mjs");
+    await verifyRepresentativeGhostEffect({p,waitFight,missing:process.env.BVN_REPRESENTATIVE_GHOST_EFFECT==="missing"});
+    assert.deepEqual(errors,[]);return;
+  }
+
   if(process.env.BVN_REPRESENTATIVE_GHOST_STEP==="vertical"){
     assert(defaultEntry);
     const {verifyRepresentativeGhostVertical}=await import("./helpers/representative-ghost-vertical.mjs");

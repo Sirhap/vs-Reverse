@@ -1150,18 +1150,19 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
             import("./core/stock-ground-dash-art.mjs"),import("./core/stock-ground-dash-fx.mjs"),
             import("./core/stock-training-dash-controls.mjs"),
           ]);
-          const [art,effects]=await Promise.all([actor.loadOriginalStockGroundDashArt(),fx.loadOriginalStockGroundDashFx()]);
+          const ghostMedia=homeGuard?await import("./core/stock-ghost-step-fx.mjs"):null;
+          const [art,effects,ghostStepFx]=await Promise.all([actor.loadOriginalStockGroundDashArt(),fx.loadOriginalStockGroundDashFx(),ghostMedia?.loadOriginalStockGhostStepFx()]);
           if(!actor.isVerifiedOriginalStockGroundDashArt(art)||!fx.isVerifiedStockGroundDashFx(effects)){
-            for(const p of [hudPack,ichigoFx,narutoFx,pause,assistHud,art,effects])p?.dispose?.();return false;
+            for(const p of [hudPack,ichigoFx,narutoFx,pause,assistHud,art,effects,ghostStepFx])p?.dispose?.();return false;
           }
           const [shadowClock,shadowPaint]=dashShadow?await Promise.all([
             import("./core/stock-ground-dash-shadow.mjs"),import("./core/stock-ground-dash-shadow-paint.mjs"),
           ]):[null,null];
-          groundDash={seat:dashSeat,cross:dashCross,airOnly:homeGuard,art,effects,find:actor.findOriginalStockGroundDashCell,
+          groundDash={seat:dashSeat,cross:dashCross,airOnly:homeGuard,art,effects,ghostStepFx,find:actor.findOriginalStockGroundDashCell,
             createShadow:shadowClock?.createStockGroundDashShadow,
             createShadowPainter:shadowPaint?.createStockGroundDashShadowPainter,
             createFx:fx.createStockGroundDashFx,install:input.installStockTrainingDashControls,
-            dispose(){art.dispose?.();effects.dispose?.();}};
+            dispose(){art.dispose?.();effects.dispose?.();ghostStepFx?.dispose();}};
         }
         const jumpMedia=homeGuard?await import("./core/original-stock-ground-jump-fx.mjs"):null;
         const narutoJumpPack=jumpMedia?await jumpMedia.loadOriginalStockGroundJumpFx({air:true}):null;

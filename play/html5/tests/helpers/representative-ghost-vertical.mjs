@@ -86,6 +86,10 @@ export async function verifyRepresentativeGhostVertical({p,cdp,waitFight}){
   assert(!(await rows()).some(r=>r.tick>spent.end.tick&&r.ichigoJump?.event==="air-launch"),"exhausted jump count must not mint another K before floor");
   await wait(r=>r.p1.y===floor&&r.p1.frame===1,"real return from exhausted ghost-up");
 
+  // Vertical ghost roots and the ordinary dash fallback may never borrow
+  // the ground walk-only effect #313/#21.
+  const final=await read();assert(final.ghostStepFx.available);
+  assert(!final.ghostStepFx.events.some(e=>e.type==="spawn"));
   const summarise=({entry,end,pixels})=>({type:entry.p1.ghostStep.type,dashCost:entry.p1.ghostStep.dashCost,jumps:entry.p1.ghostStep.jumpTimes,
     endJumps:end.p1.ghostStep.endJumps,fromY:entry.p1.y,toY:end.p1.y,qi:entry.p1.qi,energy:entry.p1.ghostEnergy,
     steps:end.p1.ghostStep.steps,endReason:end.p1.ghostStep.endReason,pixels});

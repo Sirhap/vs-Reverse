@@ -1,6 +1,6 @@
 # P0-04a：代表角色完整招式清单
 
-**状态：** 认领中（分片 A/B/C1/C2/C3a：三人双队/首击、原证专属招表、普通一护地空鬼步机制及独立鬼步原画声提取已核；实际特效接入与其余仍在核验）
+**状态：** 认领中（分片 A/B/C1/C2/C3a-b：三人双队/首击、原证专属招表、普通一护地空鬼步机制和独立F12/F20原画原PCM已验；其余仍在核验）
 
 **认领方：** Dot-03a（独立云端协作者，2027-01-01 21:54 UTC+08:00；03b 已完成，当前仅本票）
 
@@ -85,3 +85,13 @@
 - 可复验：在 play/html5 下 `python3 tools/export-stock-ghost-step.py <已授权effect.swf> <项目签名FFDec.jar> <新私有输出目录>`；脚本对源、类、形状、矩阵、原样本、成品 SHA 和每块 RGBA 一致性均 fail closed。仅登记三件派生原素材及脚本，不提交整个ZIP/SWF/工具。离线清单额外登记三个签名文件，未改实际战斗路径。
 
 **下一阶段 C3b：** 保留源“鬼步独立表现”与“缺件主音”区分，真实接入F12/F20的源触发、独立EffectView时序/多个实例、Canvas add 和真实PCM、坏包/非鬼步/静止/拒绝负例、释放与返回标题实验。C3a 是独立提取验收，不能代替实际战斗验收，本票仍认领中。
+
+### C3b：独立原鬼步效果实际接入、源钟与清理
+
+C3a 提取三件已签原素材按 manifest / PNG / WAV 三重 SHA 验证、真源几何校对，坏包只停止该纯表现效果，真实鬼步机制仍执行，不借普通瞬步/脚步音替代。普通一护独立源 ghost_step 仅对真正原鬼步走 F12/F20 的已拥有动画回执触发；一次一个固定起点、实际朝向和 #313 add 混合，原 EffectVO 缓存15帧但 EffectView.start/renderAnimate 初始 F1 两次，末索引自动移除前不画，实际可见F1..14，独立效果钟早于鬼步演员自己的动画回调。原 EffectCtrl 前向遍历删除后仍增索引，保留后继跳过一次；尾部独立存在于鬼步结束之后。原 snd_ghost_step #21 为这一效起始播放，直接复制已签 WAV 中 PCM16 样本至 WebAudio 浮缓冲以保持逐样本一致；主 SWF snd_ghost_jump 仍无授权源、仍静音，不冒用#21。
+
+- **红→绿：** 旧版本真实默认现世鬼步 F12/F20 实际 WebAudio #21 次数0（应2），回归失败。接入后真实物理正常走无该音/画，走到对手附近后 S+L 穿身向右，再次 S+L 真实向左；各 F12/F20 各一次#21。四次源节点均 running，均1声道22050 Hz / 15968帧；实际回读浮缓冲转回原16位样本的 SHA256 全为 6b63eaadc98b3331a3e1cae4b378bd7f1a3695c7650d30efa665dc70d805a4af，等于用户授权源PCM raw。实际 canvas drawImage 观察246次 add 原 atlas、方向正反、49×43单元与F1..14；不凭状态回执代替音画实证。
+- 首次两实例实际独立钟38/46入、53/62退（原15/16间隔，前向删除跳过后继一次），退出鬼步后仍真实尾效。实际Esc暂停，特效实例和钟保持，恢复不重播；已透支第三次拒绝、不新增音画；带仍活尾效真实进原标题确认，返回后无旧绘制或声音启动。坏包冷入口拦截/损坏原WAV，确认真实鬼步继续、available=false、PCM和画次数0，未伪造主音或独立效果。
+- 复验：静态 play/html5，CHROMIUM_PATH=/tmp/chromium BVN_PREVIEW_URL=http://127.0.0.1:8826/ BVN_DEFAULT_ENTRY=1 BVN_REPRESENTATIVE_GHOST_EFFECT=1 node tests/stock-training-fight.browser.mjs；坏包用 BVN_REPRESENTATIVE_GHOST_EFFECT=missing。node --test tests/stock-ghost-step-fx.test.mjs tests/stock-first-ghost-step.test.mjs tests/stock-ground-dash-fx.test.mjs tests/stock-training-world.test.mjs tests/stock-guard.test.mjs 28/28，通过原缓存尾序、签名所有权路径、完整 PCM 无量化与坏头拒绝等。另真实同一默认入口 BVN_REPRESENTATIVE_GHOST_STEP=vertical 复验鬼上、鬼下、普通空瞬步回落均没有本地面FX spawn；新运行时模块独立注册，离线清单 b0aebdc41b11632f39be6c8d6cc3df4b4033d8ad74387e3db52f5368bf287156 已核。
+
+仍仅同一已签普通一护训练地空机制及此地面独立原效果；活跃对手、援助共存、代表其余角色/其他模式和主动援助等需后续真实验收。缺失主音保留到原资产可用，不修改原279票。
