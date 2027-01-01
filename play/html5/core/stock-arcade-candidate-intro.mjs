@@ -36,7 +36,7 @@ export function mountStockArcadeCandidateIntro({resources,loadingReceipts,transf
   let camera=createStockSettlementCamera({...start,tweenDivisor:5}),openingState=flow.createStockFirstRoundIntroController({candidate:c,mission});
   let transition=transfer,tick=0,showHud=false,finished=false,disposed=false,nowSeat=null,chosen=null,hudProof=null,openingPaint=null;
   const clock=createBattleClock({fightTime}),drawHud=createLocalDuelHud(hud,{candidate:c,playerId:cast[0].id}),events=[],voices=new Set(),owner=new AbortController();
-  let ground=null,input=null,touch=null,superButton=null,active=false,parked=false;
+  let ground=null,input=null,touch=null,superButton=null,active=false,parked=false,priorTouchVisibility=null;
   const firstAreas=createStockFighterOpticalAreas();let enemyArea=null;
   const layers=map.layers.map(l=>({...l,image:map.images[l.assetId]}));
   let activeVoice=null;
@@ -107,6 +107,9 @@ export function mountStockArcadeCandidateIntro({resources,loadingReceipts,transf
     if(finished&&!active){
       ground=(bleach?createArcadeBleachGround:createArcadeCandidateGround)({resources,receipts:loadingReceipts,cast,camera:camera.camera,clock,controls,context:audioContext,getSfxGain,playBuffer:audio,playCandidateBuffer:candidateBuffer,isCandidateVoiceBusy:()=>!!activeVoice,koPack,resultPack,winnerArt,effect1,effect2,createFx});
       if(!ground){parked=true;loop.pause();onArcadeRoundOpen(false);return;}
+      // This route temporarily exposes/hides buttons on a shared, same-document
+      // controls tree. Preserve their inherited visibility for the next real mode.
+      priorTouchVisibility=[...controls.querySelectorAll("[data-key]")].map(b=>[b,b.hidden]);
       if(bleach){
         superButton=controls.ownerDocument.createElement("button");superButton.type="button";superButton.dataset.key="KeyI";
         superButton.textContent="必";superButton.setAttribute("aria-label","一号必杀 I");controls.querySelector('.p1 [data-key="KeyU"]').after(superButton);
@@ -119,7 +122,7 @@ export function mountStockArcadeCandidateIntro({resources,loadingReceipts,transf
       touch.setEnabled(true);canvas.dataset.matchStage=bleach?"arcade-bleach-first-active":madara?"arcade-madara-active":fiveKage?"arcade-five-kage-active":hotSprings?"arcade-hot-springs-active":uchiha?"arcade-uchiha-active":waterfall?"arcade-waterfall-active":rooftop?"arcade-rooftop-active":second?"arcade-forest-active":"arcade-candidate-active";onArcadeRoundOpen(true);
     }
   },onResetInput:()=>input?.reset()});
-  function dispose(){if(disposed)return;disposed=true;loop.pause();owner.abort();ground?.dispose();input?.teardown();touch?.teardown();superButton?.remove();if(controls)controls.hidden=true;for(const v of voices){try{v.stop();}catch{}}resources.dispose();}
+  function dispose(){if(disposed)return;disposed=true;loop.pause();owner.abort();ground?.dispose();input?.teardown();touch?.teardown();superButton?.remove();for(const [button,hidden] of priorTouchVisibility??[])button.hidden=hidden;if(controls)controls.hidden=true;for(const v of voices){try{v.stop();}catch{}}resources.dispose();}
   paint();const t=flow.completeStockLoadingToBattleBuild(transfer,buildRequest,{gameBuilt:true});if(t.state===transfer)return false;
   transition=t.state;onBuilt();
   chosen=Math.random()>bgm[1].rate?bgm[2]:bgm[1];audio(getOriginalFightBgmBuffer(chosen),true);
