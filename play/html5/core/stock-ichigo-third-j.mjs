@@ -15,7 +15,7 @@ export const readIchigoThirdJBody=frame=>Number.isInteger(frame)&&frame>=164&&fr
 export const readIchigoThirdJAttack=frame=>Number.isInteger(frame)?attacks[frame]??null:null;
 export function enterIchigoThirdJ(a,input,{enabled}={}){
  if(enabled!==true||a?.id!=="ichigo"||a.actionLabel!=="砍2"||a.actionState!==10||!Number.isInteger(a.frame)||a.frame<152||a.frame>=160||a.actionGrants?.attack!=="砍3"||!a.grounded||![1,-1].includes(a.facing)||
-   input?.attack!==true||["up","down","jump","skill","super"].some(k=>input[k]))return null;
+   input?.attack!==true||["up","down","jump"].some(k=>input[k]))return null;
  return {...a,[thirdJTag]:true,frame:164,actionLabel:"砍3",actionState:10,vecX:0,vecY:0,dampingX:0,dampingY:0,actionGrants:none,swingFrame:null,j2Active:false,j3Active:false,j3Sound:null};
 }
 export function stepIchigoThirdJ(a,{animation}={}){
