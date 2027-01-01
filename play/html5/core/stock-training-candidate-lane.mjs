@@ -165,7 +165,7 @@ import {enterSasukeThrow1,stepSasukeThrow1,sampleSasukeThrow1Hit,enterSasukeThro
 import {beginSasukeXzJ4Hurt,stepSasukeXzJ4Hurt,ownsStockSasukeRenjiHurt} from "./stock-sasuke-xz-j4-hurt.mjs";
 import {enterNarutoXianrenFirstJ,stepNarutoXianrenFirstJ,readNarutoXianrenFirstJHitVO} from "./stock-naruto-xianren-first-j.mjs";
 import * as juggoTrainingProfile from "./stock-training-juggo.mjs";
-import {stockHitEffectFreezeFrames} from "./stock-hit-effect-freeze.mjs";
+import {stockContactEffectFreezeFrames} from "./stock-hit-effect-freeze.mjs";
 import {enterSasukeXzFirstJ,stepSasukeXzFirstJ,readSasukeXzFirstJHitVO,readSasukeXzChainHitVO,readSasukeXzJ4HitVO} from "./stock-sasuke-xz-first-j.mjs";
 import {stepKenpachiDash,isKenpachiDashReceipt,stepSasukeXzAirDash,isSasukeXzAirDashReceipt,stepSasukeAirDash,isSasukeAirDashReceipt,hasSasukeGroundDashBishaGrant,stopSasukeGroundDashForBisha} from "./stock-ground-dash.mjs";
 import {getOriginalStockFootstepBuffers} from "./original-stock-footsteps.mjs";
@@ -2713,10 +2713,10 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    const h=sampleRenjiDownUAttacker(entry.renjiDownU,shot,p1,body(p1),world);if(!h)continue;
    p1=apply(h,{...p2,facing:shot.facing},p1);p2={...p2,qi:Math.min(300,p2.qi+h.hitVO.power*.13)};
   }
-  // Ordinary hitstop is selected by the original EffectModel HitType, not the fighter.
-  // FighterMcCtrler.doBreakDefense always emits break_def (500ms), regardless of role.
-  // Keep distinct legacy steel/skill-specific branches until their own source audit.
-  const pair={p1,p2,contacts:F(contacts),freeze:contacts.some(c=>c.kind==="break")?30:contacts.some(c=>c.kind==="hit"&&stockHitEffectFreezeFrames(c.hitType)===24||ground?.heavyContactFreeze?.(c,entry)||c.energyBurst||c.kind==="steel"||c.detachedSymbol===883&&c.hitType===5||id==="toushirou"&&c.attacker==="p2"&&[3,5,8,11].includes(c.hitType)||id==="didala"&&entry.didalaChain&&c.attacker==="p2"&&[3,5,11].includes(c.hitType)||id==="sasuke_zy"&&entry.zyThrows&&["sh1","sh12","sh2"].includes(c.id)&&c.attacker==="p2"||id==="sasuke_zy"&&entry.zyChain&&((c.id==="k3"&&c.hitType===3)||(entry.zyDownJ&&c.id==="kj1"&&c.hitType===5))&&c.attacker==="p2"||id==="yin"&&c.attacker==="p2"&&[3,5,11].includes(c.hitType)||id==="kenpachi"&&(c.hitType===5||entry.kenpachiThrow1&&[3,11].includes(c.hitType)&&["sh1","sh2","sh12"].includes(c.id))&&c.attacker==="p2"||id==="uryuu"&&((["zh3","kj1","sh23","bs","sbs","cbs1","cbs"].includes(c.id)&&c.hitType===5)||(["kj2","sh12"].includes(c.id)&&c.hitType===3)||(entry.uryuuThrow1&&["sh1","sh2"].includes(c.id)&&c.hitType===11))&&c.attacker==="p2"||id==="sasuke_xz"&&c.detachedSymbol===289&&c.hitType===3||id==="sasuke_xz"&&(entry.xzDownU||entry.xzSuperBisha)&&c.hitType===5&&c.attacker==="p2"||id==="ulquiorra"&&([3,5].includes(c.hitType)||[11].includes(c.hitType)&&["sh1","sh2"].includes(c.id))&&c.attacker==="p2"||id==="chad"&&([3,5].includes(c.hitType)||entry.chadThrow1&&c.hitType===11&&["sh1","sh2"].includes(c.id))&&c.attacker==="p2"||(entry.throw1||entry.xzThrow1||entry.xzThrow2)&&["sh1","sh2"].includes(c.id)&&c.hitType===11||id==="renji"&&(["sh2","sh12"].includes(c.id)||c.hitType===5)||id==="ichigo_zero"&&([108,129].includes(c.detachedSymbol)||c.id==="zh2"||c.id==="sbs")&&c.hitType===5||(id==="ichigo_zero"||id==="ichigo_neixu"&&strike?.neixuThrow)&&["sh1","sh2","sh12","sh22"].includes(c.id)&&c.attacker==="p2"||[496,518].includes(c.detachedSymbol)||c.id==="cbs"&&["ichigo_neixu","ichigo_zero"].includes(id)&&c.attacker==="p2"||[6,7,9].includes(c.hitType)||id==="sasuke"&&["zh12","zh3","zh31"].includes(c.id)&&c.hitType===3)?24:contacts.some(c=>c.kind!=="counter"&&!ground?.noContactFreeze?.(c,entry)&&!(c.hitType===0&&(id==="chad"&&entry.chadThrow2&&c.id==="sh22"||id==="ulquiorra"&&entry.ulquiorraThrow1&&c.id==="sh12")))?3:0};
+  // Keep the existing pair-level arbitration; this only changes the clock
+  // selected for each contact. Skill/caster-only stops are scheduled separately.
+  const freeze=contacts.reduce((ticks,c)=>Math.max(ticks,stockContactEffectFreezeFrames(c)),0);
+  const pair={p1,p2,contacts:F(contacts),freeze};
   return id==="uryuu"?advanceArrowPair(pair,world,b):pair;
  }
  if(playerRole)return F({stepActor,symbol,hurtFrame,activeHit:readHitVO?s=>readHitVO(entry.firstJ,s):null,body:a=>a?.id===id&&a.slot==="p1"&&a.teamActorKey===teamMember.cacheKey?body(a):null});
