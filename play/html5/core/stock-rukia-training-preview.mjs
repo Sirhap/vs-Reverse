@@ -20,7 +20,7 @@ import {createBattleCamera} from "./game-camera.mjs";
 import {paintStagePlanes} from "./stage-paint.mjs";
 import {publishStockEvidenceGeneration} from "./stock-evidence-generations.mjs";
 
-const usable=new Set(["KeyA","KeyD","KeyJ","KeyK","KeyW","KeyS","KeyU","KeyI","KeyL","Numpad1","ArrowDown"]);
+const usable=new Set(["KeyA","KeyD","KeyJ","KeyK","KeyW","KeyS","KeyU","KeyI","KeyL","Numpad1","Numpad6","ArrowDown"]);
 const seat=(hp,qi,actionState)=>({hp,hpMax:1000,qi,actionState:actionState??0});
 const tintCache=new WeakMap();
 function tintCell(image,cell,kind){
@@ -53,10 +53,7 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,kanFx,pause,
     if(!isOriginalRukiaTrainingResource(resources.p1.rukia,selected))return false;
     const {burstPack,gigaiAirJ,gigaiAirU,walk,guard,attack,secondJ,finisher,groundU,downJ,upJ,upU,downU,dash,airDash,throwsMedia,wankai,shikai,shikaiWalk,shikaiJump,shikaiHurt,shikaiJ1,stepSounds,bisha,airBisha,superArt,superAudio,superEffects,heavyFloor,heavyAudio,steelAudio,cutIn,jump,hurt,cue,jumpFx,portrait}=resources.p1.rukia;
     const fzPainter=assistHud?.painter;
-    // P1 Kon is admitted here; the separate P2 assist is not advertised
-    // until its real defender route has been verified.
-    const ownerGauge=fzPainter?{drawSeat(ctx,i){if(i===0)fzPainter.drawSeat(ctx,i);},read:()=>fzPainter.read()?.slice(0,1)}:null;
-    const hudPainter=createStockPracticeHudPainter(hudPack,portrait,ownerGauge);
+    const hudPainter=createStockPracticeHudPainter(hudPack,portrait,fzPainter);
     if(!hudPainter)return false;
     let cover=transferApi.completeStockTrainingBattleBuild(transfer,buildRequest).state;
     if(!cover.actionEnabled)return false;
@@ -93,16 +90,16 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,kanFx,pause,
         if(returned){pause.confirm.returnToTitle();return false;}
         if(menu.receipt.blockWorld)return false;
         hudState=stepStockPracticeHudState(hudState,{p1:seat(s.p1Hp,s.p1Qi,s.p1.actionState),p2:seat(s.p2Hp,300,s.p2.actionState)});
-        fzPainter?.update({p1:{fzqi:s.p1Fz??100},p2:{fzqi:100}},{animation});
+        fzPainter?.update({p1:{fzqi:s.p1Fz??100},p2:{fzqi:s.p2Fz??100}},{animation});
         return true;
       },
     };
     const moveReference=createRepresentativeMoveListPanel(canvas);
     const opticalAreas=createStockFighterOpticalAreas();
-    function draw(camera,a,b,cell,image,drawFx,heavy,victimCell,drawBehind,cinematic,assistHidden=false){
+    function draw(camera,a,b,cell,image,drawFx,heavy,victimCell,drawBehind,cinematic,assistHidden=false,garraPresentation=null){
       ctx.clearRect(0,0,canvas.width,canvas.height);
       ctx.save();
-      try{ctx.translate(heavy?.shakeX??0,heavy?.shakeY??0);
+      try{ctx.translate(heavy?.shakeX??0,(heavy?.shakeY??0)+(garraPresentation?.stageShiftY??0));
       cinematic?.drawBack(ctx);
       if(assistHidden){ctx.fillStyle="#000";ctx.fillRect(0,0,canvas.width,canvas.height);}
       paintStagePlanes(ctx,{mapVisible:!cinematic&&!assistHidden,layers,camera,mapBottom:stage.bottom,actorAreas:opticalAreas([a,b]),drawActors(world){
@@ -127,6 +124,7 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,kanFx,pause,
       }});
       }finally{ctx.restore();}
       hud=hudPainter(ctx,hudState);
+      garraPresentation?.drawShines(ctx);
       if(heavy?.skillShine){ctx.save();ctx.globalCompositeOperation="darken";ctx.globalAlpha=heavy.skillShine;
         ctx.fillStyle=heavy.skillColor??"#2ab3fb";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.restore();}
       for(const flash of heavy?.catchShines??[]){ctx.save();ctx.globalCompositeOperation="lighter";ctx.globalAlpha=flash.alpha;

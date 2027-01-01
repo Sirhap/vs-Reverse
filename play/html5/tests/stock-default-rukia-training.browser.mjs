@@ -34,6 +34,7 @@ const verifyUpU=process.env.BVN_RUKIA_UP_U==="1";
 const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
 async function run(){
   const c=await b.newContext({hasTouch:true,isMobile:true,viewport:{width:844,height:390},serviceWorkers:"block"});
+  if(process.env.BVN_RUKIA_GARRA_ASSIST){const {recordRukiaGarraAssist}=await import("./helpers/verify-rukia-garra-assist.mjs");await c.addInitScript(recordRukiaGarraAssist);}
   if(process.env.BVN_RUKIA_ACTIVE_ASSIST){const {recordRukiaActiveAssist}=await import("./helpers/verify-rukia-active-assist.mjs");await c.addInitScript(recordRukiaActiveAssist);}
   if(process.env.BVN_RUKIA_NEUTRAL_AIR_HURT){const {recordRukiaNeutralAirHurt}=await import("./helpers/verify-rukia-neutral-air-hurt.mjs");await c.addInitScript(recordRukiaNeutralAirHurt);}
   if(directShikai||process.env.BVN_SHIKAI_J1==="1"){const {recordShikaiJ1}=await import("./helpers/verify-shikai-j1.mjs");await c.addInitScript(recordShikaiJ1);}
@@ -196,6 +197,23 @@ async function run(){
         await p.keyboard.up("KeyJ");await p.keyboard.up("KeyK");
         await until(w=>w.g.r.p1.actorSymbol===952&&w.g.r.p1Mode==="shikai"&&w.g.r.p1.phase==="idle","transformed source actor");
         await verifyRepresentativeMoveList({p,id:"rukia_shijie",readPause:async()=>(await state()).g?.pause});
+      }
+      assert.deepEqual(errors,[]);return;
+    }
+    if(process.env.BVN_RUKIA_GARRA_ASSIST){
+      const {verifyRukiaGarraAssist}=await import("./helpers/verify-rukia-garra-assist.mjs");
+      await verifyRukiaGarraAssist({p,c,until,directShikai,touchCombat});
+      if(directShikai){
+        await p.keyboard.down("Escape");const pause=await until(w=>w.g.pause?.open,"actual dual assist pause");await p.keyboard.up("Escape");
+        assert(pause.g.r.garra.visible&&pause.g.r.kon.visible,"cleanup must actually leave two living assists");
+        const titleButton=pause.g.pause.paint.rows.find(r=>r.key==="game-title");
+        await middle(titleButton);await p.clock.runFor(80);await middle(titleButton);
+        const confirm=await until(w=>w.g.pause?.titleConfirm?.tweenProgress===1,"real original dual exit");
+        const yes=confirm.g.pause.titleConfirm.paint.rows.find(r=>r.key==="yes"||r.action==="yes");
+        await middle(yes);await p.clock.runFor(80);await middle(yes);await until(w=>w.t.phase==="title"&&w.t.gen>menu.t.gen,"title after real dual exit");
+        const before=await p.evaluate(()=>structuredClone(window.__rukiaGarra));await p.clock.runFor(900);
+        const after=await p.evaluate(()=>structuredClone(window.__rukiaGarra));assert.deepEqual(after,before,"both destroyed assists leave no stale real Canvas or PCM");
+        console.log(JSON.stringify({activeDualReturn:true,noStaleCanvasOrPcm:true}));
       }
       assert.deepEqual(errors,[]);return;
     }

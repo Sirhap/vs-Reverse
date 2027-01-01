@@ -32,7 +32,7 @@ const ownerReady=(a,k,renji,entry)=>renji&&(nativeReplacementOwner(a,entry)||["y
   !k.left&&!k.right&&!k.up&&!k.down&&!k.attack&&!k.jump;
 
 export function beginTrainingGarraWall(old,{
-  input={},independent=false,paused=false,effectAnimation=false,effectRandom=Math.random,renji=false,entry=null,
+  input={},independent=false,representativeRukia=false,paused=false,effectAnimation=false,effectRandom=Math.random,renji=false,entry=null,
 }={}){
   let {actor,child,shake,stageShiftY,contactEligible}=old;
   let visualEffects=[...old.visualEffects],shines=[...old.shines];
@@ -65,7 +65,23 @@ export function beginTrainingGarraWall(old,{
       if(actor?.cinematic)consume(advanceStockGarraAssist(actor,{source:"effect",animation:true}));
     }
   }
+  // Shared original F7 detached contact. Rukia's host owns a separate
+  // signed standing/hurt timeline, so it supplies its actual actor body.
+  function standingContact(victim,world,otherContact=false,rukiaActor=null){
+    if(!world.animation||actor?.cinematic||!child?.hitActive||!contactEligible)return null;
+    contactEligible=false;
+    if(child.frame!==7||otherContact)return null;
+    const hit=resolveStockGarraStandingContact(child,victim,{animation:true,rukiaActor:representativeRukia?rukiaActor:null});
+    if(!hit)return null;
+    contact=hit;
+    const draw=effectRandom();
+    if(!Number.isFinite(draw)||draw<0||draw>=1)throw new RangeError("Expected native Garra effect rotation sample");
+    addEffect("hit",hit.hitCenter,Math.floor(draw*360));addShine("#ffffff",20,"lighter");
+    shake=freeze({power:6,dir:1,age:0});
+    return hit;
+  }
   return {
+    standingContact,
     pauseWorld:actor?.cinematic===true,
     get spawned(){return spawned;},
     beforeActor(owner,opponent,keys,{allowSummon=true}={}){
@@ -73,7 +89,7 @@ export function beginTrainingGarraWall(old,{
       const ready=independent?owner.id==="naruto"&&owner.alive===true&&owner.grounded===true&&!owner.inAir&&
         (owner.actionState===0||owner.actionState===20&&!owner.defenseHiting):ownerReady(owner,keys,renji,entry);
       if(!allowSummon||owner.slot!=="p2"||!held||(!independent&&old.held&&!nativeReplacementOwner(owner,entry)&&!["yin","ikkaku","uryuu","kenpachi"].includes(owner.id))||actor?.active||child?.active||owner.fzqi<100||
-        !ready||opponent.id!=="ichigo")return owner;
+        !ready||!(opponent.id==="ichigo"||representativeRukia&&(opponent.id==="rukia"&&opponent.actorSymbol===499||opponent.id==="rukia_shijie"&&opponent.actorSymbol===952)))return owner;
       spawned=true;
       contactEligible=true;
       events.push(event("garra-summon",{frame:2,owner:"p2",fzqiBefore:owner.fzqi,fzqiAfter:0}));
@@ -99,19 +115,8 @@ export function beginTrainingGarraWall(old,{
       return {suppressContacts:actor?.cinematic===true};
     },
     afterContacts(pair,world){
-      if(!world.animation||actor?.cinematic||!child?.hitActive||!contactEligible)return pair;
-      // First signed native F7 only. A dodged F7 does not silently route into
-      // a later window or a conflicting fighter strike in this tranche.
-      contactEligible=false;
-      if(child.frame!==7||pair.contacts?.length)return pair;
-      const hit=resolveStockGarraStandingContact(child,pair.p1,{animation:true});
+      const hit=standingContact(pair.p1,world,!!pair.contacts?.length);
       if(!hit)return pair;
-      contact=hit;
-      const draw=effectRandom();
-      if(!Number.isFinite(draw)||draw<0||draw>=1)throw new RangeError("Expected native Garra effect rotation sample");
-      addEffect("hit",hit.hitCenter,Math.floor(draw*360));
-      addShine("#ffffff",20,"lighter");
-      shake=freeze({power:6,dir:1,age:0});
       return {...pair,p1:award(applyLocalStockHurt(pair.p1,hit),hit.targetQiDelta),
         p2:award(pair.p2,hit.ownerQiDelta),freeze:hit.freeze,contacts:freeze([hit])};
     },

@@ -328,7 +328,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     const fx2Magic=a2Magic?createFirstJFx({frames:narutoFx.frames,atlas:narutoFx.atlas,play:a2Magic.play,hitType:2}):null;
     const fx2=fx2Magic?{advance(o){fx2Base.advance(o);fx2Magic.advance(o);},draw(g){fx2Base.draw(g);fx2Magic.draw(g);}}:fx2Base;
     const konVoice=konPainter?kon.voices(resources,{getSfxGain,narutoJ1Fx:narutoFx,sharedAudio:pause?.confirm?.audio}):null;
-    const garraVoice=garraPainter?garraRuntime.voices(resources,{getSfxGain}):null;
+    const garraVoice=garraPainter?garraRuntime.voices(resources,{getSfxGain,sharedAudio:pause?.confirm?.audio}):null;
     const konHit=konPainter?createFirstJFx({frames:narutoFx.frames,atlas:narutoFx.atlas,play:()=>{},hitType:2}):null;
     const visible=()=>!disposed&&!document.hidden;
     const enabled=()=>visible()&&sceneTransfer.actionEnabled&&!menu?.state.visible;

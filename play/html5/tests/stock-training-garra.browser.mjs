@@ -8,11 +8,15 @@ import {writeFile} from "node:fs/promises";
 const {chromium}=createRequire(import.meta.url)("playwright");
 const url=new URL(process.env.BVN_PREVIEW_URL);
 assert(/^(localhost|127\.0\.0\.1|\[::1\])$/.test(url.hostname));
-url.searchParams.set("mode","training-fight");
-url.searchParams.set("training-garra","original");
-const assistHud=process.env.BVN_TRAINING_FZ==="1";
-if(assistHud)url.searchParams.set("training-fz","original");
-url.searchParams.set("touch-menu","original");
+const defaultEntry=process.env.BVN_DEFAULT_ENTRY==="1";
+const assistHud=defaultEntry||process.env.BVN_TRAINING_FZ==="1";
+if(defaultEntry)assert(!url.search&&!url.hash,"CAT-A must use the real default entry");
+else{
+  url.searchParams.set("mode","training-fight");
+  url.searchParams.set("training-garra","original");
+  if(assistHud)url.searchParams.set("training-fz","original");
+  url.searchParams.set("touch-menu","original");
+}
 const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
 try{
   const c=await b.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,deviceScaleFactor:1,serviceWorkers:"block"});
@@ -50,8 +54,8 @@ try{
   const read=()=>p.evaluate(()=>({title:window.bvnStockTitleEvidence,select:window.bvnCharacterSelectEvidence,
     battle:window.bvnStockTrainingFightEvidence?.combatAdmission===true,ready:document.querySelector("#duel")?.dataset.renderer,
     audio:window.__bvnTitleAudioProof}));
-  const until=async(fn,label)=>{
-    for(let i=0;i<400;i++){
+  const until=async(fn,label,attempts=400)=>{
+    for(let i=0;i<attempts;i++){
       const w=await read();if(fn(w))return w;
       if(errors.length)throw new Error(errors.join("; "));
       await p.clock.runFor(12);await sleep(8);
@@ -65,15 +69,24 @@ try{
     }]});
     await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
   };
-  const start=await until(w=>w.title,"Original title did not build");
-  assert.equal(start.ready,"native-html5");
-  assert(!start.title.titleInput&&!start.select&&!start.battle);
-  assert.deepEqual(start.audio,[]);
+  let idle;
+  if(defaultEntry){
+    const settled=await until(w=>w.title?.boot?.button&&Math.abs(w.title.boot.panelY-100)<.01&&w.title.rootFrame===50,"Default Logo/UPDATE did not settle",900);
+    const button=settled.title.boot.button;
+    await tap(button.x+(button.width??button.w)/2,button.y+(button.height??button.h)/2,22);
+    idle=await until(w=>w.title?.titleInput&&w.title.rootFrame===50&&w.title.boot?.phase!==settled.title.boot.phase,"Default UPDATE did not dismiss");
+    assert.equal(idle.ready,"native-html5");
+    assert(!idle.select&&!idle.battle);
+    assert(idle.audio.some(a=>a[0]==="start"&&a[1]==="op"),"Cold entry starts title BGM");
+  }else{
+    const start=await until(w=>w.title,"Original title did not build");
+    assert.equal(start.ready,"native-html5");assert(!start.title.titleInput&&!start.select&&!start.battle);
+    assert.deepEqual(start.audio,[]);
+    await tap(390,300,1);assert.equal((await read()).title.phase,"title","Early title gesture skipped standby");
+    assert(!(await read()).audio.some(a=>a[1]==="opener"));
+    idle=await until(w=>w.title.titleInput&&w.title.rootFrame===50&&w.title.drawn?.stage==="title-hold","F50 authored title hold missing");
+  }
   assert(await p.locator("[data-round-start]").isHidden(),"Artificial second entry button exists");
-  await tap(390,300,1);
-  assert.equal((await read()).title.phase,"title","Early title gesture skipped standby");
-  assert(!(await read()).audio.some(a=>a[1]==="opener"));
-  const idle=await until(w=>w.title.titleInput&&w.title.rootFrame===50&&w.title.drawn?.stage==="title-hold","F50 authored title hold missing");
   assert(idle.title.rows.length===0&&!idle.select);
   const titleShot=process.env.BVN_TITLE_WAIT_SCREENSHOT?await p.screenshot():null;
   await tap(390,300,2);
@@ -81,7 +94,8 @@ try{
   assert.equal(opening.phase,"menu-opening");
   assert.equal(opening.rootFrame,65);
   const open=await until(w=>w.title.menuInput&&w.title.rootFrame===75&&w.title.drawn?.stage==="menu-hold","Original menu never became active");
-  assert.deepEqual(open.audio.slice(0,2),[["start","op","running"],["start","opener","running"]]);
+  if(defaultEntry)assert(open.audio.some(a=>a[0]==="start"&&a[1]==="opener"));
+  else assert.deepEqual(open.audio.slice(0,2),[["start","op","running"],["start","opener","running"]]);
   assert.equal(open.title.focus,null);
   const tapRow=async(key,id)=>{
     const w=await read(),row=w.title.rows.find(row=>row.key===key);
@@ -191,7 +205,9 @@ try{
   assert.deepEqual([before.p1.x,before.p1.y,before.p2.x,before.p2.y],[374.1,570,637.1,570]);
   const button=await p.locator('#local-duel-controls [data-key="Numpad6"]').boundingBox();
   assert(button?.height>0,"Actual P2 assist fingertip control missing");
-  assert(await p.locator('#local-duel-controls [data-key="KeyO"]').isHidden());
+  const konControl=p.locator('#local-duel-controls [data-key="KeyO"]');
+  if(defaultEntry)assert(await konControl.isVisible(),"default dual assistant Kon must remain visible");
+  else assert(await konControl.isHidden());
   const ev=(r,type)=>r?.garra?.events?.find(e=>e.type===type);
   const child=r=>r.garra?.child??r.garra?.attacker??r.garra?.detached;
   await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{
@@ -251,6 +267,6 @@ try{
   assert.deepEqual(cues,[10,8,27,53,6,10].map(id=>["start","garra-"+id,"running"]));
   assert.deepEqual(errors,[]);
   if(shot)await writeFile(process.env.BVN_TRAINING_GARRA_SHOT,shot,{flag:"wx"});
-  console.log(JSON.stringify({scope:init.scope,mode:40,physicalP2Touch:true,cinematic:[16,38],
+  console.log(JSON.stringify({scope:init.scope,mode:40,defaultEntry,physicalP2Touch:true,cinematic:[16,38],
     detach:[44,detach.x,detach.y],childHit:7,targetHp:950,childRemoval:30,rootRemoval:84,assistRestoreCallbacks:120,assistHud}));
 }finally{await b.close();}

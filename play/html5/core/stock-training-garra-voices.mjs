@@ -3,6 +3,7 @@ import {getOriginalGarraHitAudioBuffer,isVerifiedOriginalGarraHitAudio} from "./
 import {isStockGarraStandingContact} from "./stock-garra-assist-contact.mjs";
 import {isVerifiedStockBattleResources} from "./stock-loading-fighter-executor.mjs";
 import {isStockTrainingGarraReceipt} from "./stock-training-world.mjs";
+import {isStockRukiaTrainingGarraReceipt} from "./stock-rukia-naruto-practice.mjs";
 import {garraAuthoredAudioId} from "./stock-garra-audio.mjs";
 import {createLocalRoundAudio} from "./local-round-audio.mjs";
 
@@ -19,14 +20,14 @@ function isTrainingType5Contact(contact){
 
 /** P2-only Mode40 source audio. Receipt branding is owned by the training
  * engine, and all PCM is owned by the same admitted loading resource bundle. */
-export function createStockTrainingGarraVoices(resources,{getSfxGain}={}){
+export function createStockTrainingGarraVoices(resources,{getSfxGain,sharedAudio=null}={}){
   if(!isVerifiedStockBattleResources(resources)||resources.mode!==40)
     throw new TypeError("Verified Mode40 battle resources required");
   const source=getOriginalGarraAudioBuffers(resources.garra?.audio);
   const hitPack=resources.garra?.hitAudio,hit=getOriginalGarraHitAudioBuffer(hitPack);
   if(!source||!hit||(getSfxGain!==undefined&&typeof getSfxGain!=="function"))
     throw new TypeError("Verified original Gaara actor and type-5 contact audio required");
-  const audio=createLocalRoundAudio({...source,6:hit},cueIds,{getSfxGain});
+  const audio=createLocalRoundAudio({...source,6:hit},cueIds,{getSfxGain,sharedAudio});
   const consumed=new WeakSet(),played=new WeakSet();
   let closed=false;
   return Object.freeze({
@@ -38,7 +39,7 @@ export function createStockTrainingGarraVoices(resources,{getSfxGain}={}){
     },
     consume(receipt){
       if(closed||!isVerifiedStockBattleResources(resources)||
-         !isStockTrainingGarraReceipt(receipt,resources)||consumed.has(receipt))return null;
+         !(isStockTrainingGarraReceipt(receipt,resources)||isStockRukiaTrainingGarraReceipt(receipt,resources))||consumed.has(receipt))return null;
       consumed.add(receipt);
       const cues=[];
       for(const event of receipt.events){

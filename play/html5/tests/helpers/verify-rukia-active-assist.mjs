@@ -45,7 +45,7 @@ export async function verifyRukiaActiveAssist({p,c,until,directShikai,touchComba
   assert.equal(ev(summoned,"kon-summon").owner,"p1");
   assert.equal(ev(summoned,"kon-summon").fzqiBefore,100);assert(summoned.p1.fzqi<1);
   assert.equal(summoned.p1.energy,standing.p1.energy);
-  const gauges=await p.evaluate(()=>bvnStockTrainingFightEvidence.hud.assists);assert.equal(gauges.length,1);assert.equal(gauges[0].id,"kon");assert(gauges[0].fzqi<10);
+  const gauges=await p.evaluate(()=>bvnStockTrainingFightEvidence.hud.assists);assert.equal(gauges.length,2);assert.equal(gauges[0].id,"kon");assert(gauges[0].fzqi<10);assert.deepEqual([gauges[1].id,gauges[1].fzqi],["garra",100]);
   const cut=await wait(r=>r.kon?.frame===15,"actual Kon exclusive source cut");
   await p.keyboard.down("KeyJ");await p.keyboard.down("Numpad1");await p.clock.runFor(100);
   await p.keyboard.up("KeyJ");await p.keyboard.up("Numpad1");

@@ -1,6 +1,6 @@
 # P0-04a：代表角色完整招式清单
 
-**状态：** 认领中（分片 A/B/C1/C2/C3a-b/C4/D1/D2a：双队/首击、专属招表、一护地空鬼步/共存、两露琪亚主动魂及跨变身归属/新招倍率已验；其余仍在核验）
+**状态：** 认领中（分片 A/B/C1/C2/C3a-b/C4/D1/D2a-b：双队/首击、专属招表、一护鬼步/共存、两露琪亚桥接双援助与跨变身归属已验；其余仍在核验）
 
 **认领方：** Dot-03a（独立云端协作者，2027-01-01 21:54 UTC+08:00；03b 已完成，当前仅本票）
 
@@ -129,3 +129,16 @@ C3a 提取三件已签原素材按 manifest / PNG / WAV 三重 SHA 验证、真�
 - 复验：静态服务目录 play，`CHROMIUM_PATH=/tmp/chromium BVN_PREVIEW_URL=http://127.0.0.1:8858/html5/ BVN_RUKIA_ACTIVE_ASSIST=transform node tests/stock-default-rukia-training.browser.mjs`。真实默认 P1 O→J+K→双席 J→O→实际倍率→原菜单返回；相关 Node `node --test tests/stock-rukia-naruto-practice.test.mjs tests/stock-training-kon-world.test.mjs tests/stock-kon-assist-state.test.mjs tests/stock-kon-owner-power.test.mjs` 23/23。另 `BVN_RUKIA_ACTIVE_ASSIST=1` 同默认入口分别真实义骸键盘、`BVN_RUKIA_SHIKAI_DIRECT=1 BVN_RUKIA_TOUCH=1` 直接始解触控，均 F63扣10、实际各205原图、源声5次及 Type2 hit PCM1次、普通J39、FZ100恢复并退出0。离线清单 dbe693c0652bca398a1a77d7e1c93c64bec1eb7cc01a68bc6dc10a08a6882411 已验。
 
 本片补足真实变身跨形态主人资源与新招、P2真实普通反击和活动魂清场，尚未验证对称主动 P2 Garra、其他援助组合/防御特殊倍率及代表角色全部 G/A/X 正式入口。下片优先 P2 Garra 共享原签引擎、真实双席召唤及两形态被实际攻击。仍不关闭本票或原279票。
+
+
+### D2b：两露琪亚真实 P2 我爱罗与双席独立援助
+
+红：同一无参默认义骸/鸣人实际选择并交接魂、我爱罗签名资源后，P2 实际物理 Numpad6 没有 source summon。接入既有独立 Garra lane、同一 P1/P2 原 FZ 时钟、原签名画/PCM，不复制一套角色或辅助系统。原角色站立身盒分别取已拥有的 #499 walk 与 #952 shikai host，虽源几何相同也不改用一护矩形；复制未授权 actor 或不暖/位置不一致拒绝签名 receipt。原 Garra F16/F38 独占、F44 #50 目标水平取点、同回调独立 child F2、子F7原 Type5 contact、F30子清理、F84根清理。原 `FighterMcCtrler.doHurt` 对 hurtType0/hurtTime2000：round(2000/1000×30)+HURT_FRAME_OFFSET3=63 hold，renderHurtAnimate 后置减一，真实第64个动画回调恢复；不是其它普通第一拳13回调。原同签 Type5 #679/#6 效画与独立 PCM，不以魂或普通拳声替代。
+
+- 无参义骸#499，真实 P2 键盘 Numpad6；无参独立始解#952，真实 P2 可信触控可见按钮。双方 P1 FZ保持100、P2从0开始；实测F16–38期间真实双方 J 和 P1 O 被锁，P1未误召；F38后同席原 cooldown/活跃演员拒第二次。F44子确实取P1 x，F7真源身盒 x362.75/y525.5/宽21.663995361328126/高44.714630126953125；P1实扣50至950，P2仍1000，原 freeze24；分别F854→861/#499或F950→957/#952，实际受击年龄0..63共64、真实恢复及训练HP回1000；F30子/F84根清理。两场最终真演员/独立子 Canvas draw各190/81，原PCM source 10/8/27/53/6/10每场6次running；P2 120真实world回调补满FZ，两原 HUD 槽位实际都显示100，P1从未被误扣。
+- 独立始解同场进一步真两席 O/Numpad6（物理P1+可信P2），各自 source 召唤 owner p1/p2、各自FZ支出；原魂独占30、我爱罗独占44实际外回调，另一普通助手帧保持且两角色FZ冻结，实际魂Canvas104格/独特portal PCM1；两独立原演出结束后仍活跃时真正从原菜单暂停及确认返回标题，后续900ms无旧Canvas绘制或声音启动。不是说双源所有同帧trade、任意站位防御钢体或所有低血碰撞已验，只承诺本已签两形态原站立非墙/非钢体/非爆气及上列确证。
+- Node 40/40：`node --test tests/stock-rukia-naruto-practice.test.mjs tests/stock-training-garra-world.test.mjs tests/stock-garra-assist-contact.test.mjs tests/stock-training-kon-world.test.mjs tests/stock-garra-audio.test.mjs tests/stock-kon-audio.test.mjs tests/stock-mode40-shared-audio.test.mjs`（含复制假体拒绝）。真实 canonical play/html5 入口：`CHROMIUM_PATH=/tmp/chromium BVN_PREVIEW_URL=http://127.0.0.1:8863/html5/ BVN_RUKIA_GARRA_ASSIST=1 node tests/stock-default-rukia-training.browser.mjs`；直选始解加 `BVN_RUKIA_SHIKAI_DIRECT=1 BVN_RUKIA_TOUCH=1`。离线清单 f827725d020ee3bdb7ac16fbece8de09dd1e4d9fe35b7027547d5dc9640d1cb8 已验。
+
+原旧诊断 query Garra 标题不构建：对 32fbddf 的精确 HEAD 原文件同样实际复现（非本片引入）；测试另加真正默认 Logo/UPDATE 无参入口，原旧单助手 query 的 P1 O 隐藏断言保持，默认真正双助手 P1 O 可见。实际默认一护 Garra 共用引擎回归先发现六声源启动0（并非因为有源事件就算播放），因此原一护 Garra 同样借用既有可信标题音频 owner，避免额外孤立实时音频上下文，原音资料/播放ID不改。真实 `BVN_DEFAULT_ENTRY=1 node tests/stock-training-garra.browser.mjs`（canonical http://127.0.0.1:8867/html5/ 同Chromium设置）已退出0：实际触控、源16/38→44/F7扣50、子F30根F84、FZ120、两原HUD及六个实际源音running全部复验。D2a 真变身/重新登记原伤 30→39→30、原 P2反击/真实退出也在 D2b 新双辅助代码下实际回归退出0。
+
+现代表双方辅助实际功能与普通站立、跨形态 Buff 已有真实证据；P0-04a 仍需据既有原角色 G/A/X 单票逐项核对正式入口合法招式并汇总、补必要跨角色/左右席位，不把本片扩称全部组合/所有模式、未提供主音原资源或原279票状态更新。
