@@ -1,0 +1,110 @@
+// Source-only Node callback exercise; renderer/decoder methods mocked for map
+// admission, but the map manifest and local media bytes use actual pinned SHA.
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+import {decodeOriginalArcadeMission,createStockSingleArcade} from "../core/stock-arcade-mission.mjs";
+import {loadOriginalMode40MuyecunPack} from "../core/original-mode40-muyecun-resources.mjs";
+import * as level from "../core/stock-arcade-level1-neutral.mjs";
+import * as chain from "../core/stock-arcade-naruto-j-chain.mjs";
+import {loadOriginalNarutoJChain} from "../core/original-naruto-j-chain.mjs";
+import {resolveLocalStockContacts,localStockWorldBody} from "../core/local-duel-contact.mjs";
+import {enterNarutoJ1Action,advanceNarutoJ1Action} from "../core/stock-naruto-j.mjs";
+import * as dash from "../core/stock-ground-dash.mjs";
+import {createLocalStockActor,makeLocalStockStep} from "../core/local-duel-actors.mjs";
+import {markStockStaminaRecovery,stepSteelStamina} from "../core/stock-naruto-zhao3-counter.mjs";
+import {ownsStockArcadeCpuGroundDash} from "../core/stock-cpu-ground-dash.mjs";
+
+const assets=new URL("../assets/",import.meta.url);
+const catalog=await decodeOriginalArcadeMission(new Uint8Array(await readFile(new URL("stock-arcade/mission.json",assets))));
+assert(catalog);
+async function signedStage(){
+ const allow=new Set(["muyecun/stage.json","muyecun/bg.png","muyecun/map.png","liuhunjie/village.mp3"].map(p=>new URL(p,assets).href));
+ const before=new Map(["fetch","location","createImageBitmap","OfflineAudioContext"].map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
+ try{
+  globalThis.location={origin:assets.origin};
+  globalThis.fetch=async url=>{assert(allow.has(url.href));const data=await readFile(url),mime=url.pathname.endsWith(".json")?"application/json":url.pathname.endsWith(".png")?"image/png":"audio/mpeg";const r=new Response(data,{headers:{"content-type":mime}});Object.defineProperty(r,"url",{value:url.href});return r;};
+  globalThis.createImageBitmap=async blob=>{const p=Buffer.from(await blob.arrayBuffer());return {width:p.readUInt32BE(16),height:p.readUInt32BE(20),close(){}};};
+  globalThis.OfflineAudioContext=class {async decodeAudioData(){return {sampleRate:22050,numberOfChannels:2,length:661248};}};
+  const map=await loadOriginalMode40MuyecunPack({id:"muyecun"});assert(map);return map;
+ }finally{for(const [k,d] of before)d?Object.defineProperty(globalThis,k,d):delete globalThis[k];}
+}
+const map=await signedStage();
+const mission=(aiLevel=6,roll=0)=>createStockSingleArcade(catalog,{comicType:0,p1:"ichigo",assist:"kon",aiLevel,keyMode:1},()=>roll);
+const m=mission(),camera={zoom:1,targetRect:{x:0,y:0,width:800,height:600}};
+function world(run=m,{distance=263,energy=100,frame=2}={}){
+ const actor=(id,slot,x,facing)=>({...createLocalStockActor(id,{slot,x,y:570,facing}),renderX:x,renderY:570,qi:0,energy,energyMax:100,energyCooldown:0,energyOverLoad:false,isTouchBottom:true});
+ return {mode:20,arcadeMission:run,stage:map.stage,phase:"battle",animation:true,freeze:0,contacts:[],tick:frame,outerTick:frame,p1:actor("ichigo","p1",374.1,1),p2:actor("naruto","p2",374.1+distance,-1),camera};
+}
+const make=opts=>(level.createArcadeFirstStageContact??level.createArcadeLevelOneFirstContact)(opts);
+function create(run=m,rolls={},worldOpts={}){
+ let i=0;const cpu=make({mission:run,map,rng:()=>rolls[i++]??.95}),w=world(run,worldOpts);
+ cpu.afterWorld(w,{tick:1},true);return {cpu,w};
+}
+const threshold=(cpu,id)=>cpu.read().decision?.draws.find(d=>d.id===id)?.threshold;
+
+async function signedChain(){
+ const allow=new Set(["naruto-j-chain/manifest.json","naruto-j-chain/move.png","effects/naruto-j-swing.wav","naruto-zhao3/sound-84.wav","naruto-zhao3/sound-115.wav"].map(p=>new URL(p,assets).href));
+ const before=new Map(["fetch","location","createImageBitmap","OfflineAudioContext"].map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
+ try{
+  globalThis.location={origin:assets.origin};
+  globalThis.fetch=async url=>{assert(allow.has(url.href));const data=await readFile(url),mime=url.pathname.endsWith(".json")?"application/json":url.pathname.endsWith(".png")?"image/png":"audio/wav";const r=new Response(data,{headers:{"content-type":mime}});Object.defineProperty(r,"url",{value:url.href});return r;};
+  globalThis.createImageBitmap=async blob=>{const p=Buffer.from(await blob.arrayBuffer());return {width:p.readUInt32BE(16),height:p.readUInt32BE(20),close(){}};};
+  globalThis.OfflineAudioContext=class {
+   async decodeAudioData(buffer){const b=Buffer.from(buffer),numberOfChannels=b.readUInt16LE(22),sampleRate=b.readUInt32LE(24),length=(b.length-44)/2/numberOfChannels;return {numberOfChannels,sampleRate,length,getChannelData:()=>new Float32Array(length)};}
+   createBuffer(numberOfChannels,length,sampleRate){return {numberOfChannels,length,sampleRate,copyToChannel(){},getChannelData:()=>new Float32Array(length)};}
+  };
+  const p=await loadOriginalNarutoJChain();assert(p);return p;
+ }finally{for(const [k,d] of before)d?Object.defineProperty(globalThis,k,d):delete globalThis[k];}
+}
+const pack=await signedChain();
+const run=mission(1);
+function worldFollow(frame=137){
+ const w=world(run,{distance:30});let n=enterNarutoJ1Action(w.p2);
+ while(n.frame<frame)n=advanceNarutoJ1Action(n,{animation:true});
+ return {...w,p2:{...n,active:"attack",cachedBodyFrame:n.frame},p1:{...w.p1,frame:782,cachedBodyFrame:782,pose:"hurt",active:"hurt",actionState:21,actionLabel:"被打",hitGap:0}};
+}
+function decide(w,roll=.0048,options={}){
+ let i=0;const cpu=make({mission:run,map,chain:pack,rng:()=>i++===1?roll:.95,...options});
+ cpu.afterWorld(w,{tick:1},true);return cpu;
+}
+test("real signed Level1 J1 recovery admits J2 and does not substitute unsupported J3",()=>{
+ const w=worldFollow(),cpu=decide(w);
+ assert.equal(cpu.read().reason,null);assert.equal(cpu.next({enabled:true}).attack,true);
+ assert.equal(cpu.read().decision.action,"naruto-j2");
+ assert.equal(threshold(cpu,"attack"),1);
+ const unsupported=decide(w,.0048,{chain:null});assert.equal(unsupported.read().reason,"naruto-j2");
+ assert.equal(decide(w,.1).next({enabled:true}).attack,false);
+ const cold={...w,p1:{...w.p1,hitGap:1}};assert.equal(decide(cold).next({enabled:true}).attack,false);
+ const early=worldFollow(133);assert.equal(decide(early).next({enabled:true}).attack,false);
+});
+test("J2 uses exact F145/F148/F149/F151–152/F154/F163, signed shape and single hit; bad stage and forged body yield no action",()=>{
+ const w=worldFollow(),ctx={mode:20,arcadeMission:run,stage:map.stage,camera,tick:3,animation:false,actionEnabled:true};
+ const step=(a,k,animation=false,extra={})=>chain.stepStockArcadeCpuNarutoJ2?.(a,w.p1,k,{...ctx,animation,...extra},{mission:run,map,pack});
+ const cpu=decide(w),input=cpu.next({enabled:true});
+ let n=step(w.p2,input);
+ assert(n);assert.equal(n.frame,145);assert.equal(n.actionLabel,"砍2");assert.equal(n.vecX,0);
+ assert.equal(step(w.p2,input,false,{stage:{...map.stage}}),null);
+ assert.equal(step(w.p2,input,false,{mode:22}),null);
+ assert.equal(step(worldFollow(133).p2,input),null);
+ const states=new Map([[145,n]]);
+ for(let f=146;f<=163;f++){n=step(n,{},true);assert(n);states.set(f,n);}
+ assert.equal(states.get(148).vecX,-4);assert.equal(states.get(149).chainCue,149);
+ assert.equal(pack.sounds(149)[0].length,8064);assert.equal(states.get(154).actionGrants.attack,"砍3");
+ assert.equal(states.get(155).vecX,0);assert.equal(states.get(163).frame,1);
+ const active=states.get(151);assert.equal(active.cachedBodyFrame,151);
+ assert(localStockWorldBody(active));assert.equal(localStockWorldBody({...w.p2,active:"naruto-j-chain",actionLabel:"砍2",frame:151,cachedBodyFrame:151}),null);
+ const target={...w.p1,x:active.x-20,renderX:active.x-20,hp:500,hpMax:1000};
+ const opts={...ctx,animation:true,trackQi:true},r=resolveLocalStockContacts(target,active,opts);
+ assert.equal(r.p1.hp,480);assert.equal(r.p1.hitGap,4);assert.equal(r.p1.hurtHold,12);
+ assert.equal(r.contacts[0].sourceAction,"naruto-ground-j2");assert.equal(r.contacts[0].sourceFrame,151);
+ assert.equal(r.p2.qi,3.4);assert.equal(r.p1.qi,1.6);assert.equal(r.freeze,3);
+ assert.equal(resolveLocalStockContacts(r.p1,states.get(152),opts).contacts.length,0);
+ assert.equal(resolveLocalStockContacts({...target,x:active.x-200},active,opts).contacts.length,0);
+ assert.equal(resolveLocalStockContacts(target,active,{...opts,arcadeMission:{...run}}).contacts.length,0);
+ const fatal=resolveLocalStockContacts({...target,hp:20},active,opts);
+ assert.equal(fatal.p1.hp,20);assert.equal(fatal.contacts[0].kind,"boundary");
+ assert.equal(fatal.contacts[0].sourceAction,"naruto-j2-fatal");
+ const late=states.get(154),after=decide({...w,p2:{...late,renderX:late.x,renderY:late.y}});
+ assert.equal(after.read().reason,"naruto-j3");
+});
