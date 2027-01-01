@@ -171,7 +171,7 @@ export function createArcadeBleachGround({resources,receipts,cast,camera,clock,e
    if(!next){reason="bleach-first-ai";return a;}
    command=next;moveFrame=next.nextMoveFrame;defense=next.defense;
    const assistRoll=next.draws.find(d=>d.key==="assist");if(assistRoll)assist.sample(b,assistRoll.roll);
-   retain(decisions,{tick:ctx.tick,action:next.action,rolls:next.draws.length,...(next.action==="jump"?{jumpDraw:next.draws.find(d=>d.key==="jump"),deltaY:a.y-b.y}:{}),...(next.action==="attackAIR"?{attackDraw:next.draws.find(d=>d.key==="attack"),inRange:next.inRange.attackAIR,cpuY:a.y,targetY:b.y}:{}),...(next.action==="dash"||next.action==="dashing"?{dashDraw:next.draws.find(d=>d.key==="dash"),energy:a.energy,gap:Math.abs(a.x-b.x)}:{})});
+   retain(decisions,{tick:ctx.tick,action:next.action,rolls:next.draws.length,...(next.action==="jump"?{jumpDraw:next.draws.find(d=>d.key==="jump"),deltaY:a.y-b.y}:{}),...(next.action==="attackAIR"?{attackDraw:next.draws.find(d=>d.key==="attack"),inRange:next.inRange.attackAIR,cpuY:a.y,targetY:b.y}:{}),...(next.draws.some(d=>d.key==="dash")?{dashDraw:next.draws.find(d=>d.key==="dash"),energy:a.energy,gap:Math.abs(a.x-b.x)}:{})});
    if(!["walk","idle","attack","j1","hurt","dash","dashing",...(a.active==="j4-fall"?["jump-motion"]:a.active==="native-jump"?["jump","jump-motion",...(entry.id==="chad"&&entry.arcadeChadAir?["attackAIR"]:[])]:["idle","walk"].includes(a.pose)?["jump"]:[])].includes(next.action)){reason="bleach-first-"+next.action;return a;}
   }
   if(a.pose==="dash"||a.active!=="native-jump"&&ctx.actionEnabled!==false&&command.action==="dash"){

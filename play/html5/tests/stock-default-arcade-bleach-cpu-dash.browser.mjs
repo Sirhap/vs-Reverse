@@ -42,6 +42,17 @@ try{
  w=await wait(r=>r.a?.mission,"true opposite faction");assert.deepEqual([w.a.mission.p1.fighter,w.a.mission.p2.fighter,w.a.mission.map,w.a.mission.aiLevel],["naruto",rival,"jianchang",level]);
  w=await wait(r=>["bleach-first-active","bleach-first-combat-boundary","bleach-first-loaded","loading-failed"].includes(r.a.phase),"actual source intro+round");
  assert.equal(w.a.phase,"bleach-first-active",JSON.stringify(w.a));assert.equal(w.a.loaded.jobs,6);
+ if(process.env.BVN_BLEACH_DIFFICULTY_ONLY==="1"){
+  // Observe the first natural eligible sample even if the roll fails. No
+  // forced dash, no script steering or waiting for a lucky successful draw.
+  await wait(r=>r.g?.ground?.decisions?.length,"first natural source decision");
+  const d=(await read()).g.ground.decisions[0];
+  assert(d.gap>200&&d.energy>=40&&d.dashDraw,"eligible source dash draw must be retained even on rejection");
+  assert.equal(d.dashDraw.threshold,level===6?9:.5);
+  assert.equal(d.dashDraw.pass,d.dashDraw.roll*10<d.dashDraw.threshold);
+  assert.equal((await read()).a.mission.aiLevel,level);
+  assert.deepEqual(errors,[]);console.log(JSON.stringify({rival,level,sample:d}));
+ }else{
  const rows=[],decisions=new Map();let initial=null,recovered=null;
  // Neutral natural AI from the real stage spawn; no tape. P1 retreats only
  // if necessary after the original initial gap narrows before a dash request.
@@ -85,4 +96,5 @@ try{
   console.log("high-level-follow-J",JSON.stringify(hit));
  }
  assert.deepEqual(errors,[]);
+ }
 }finally{await b.close();}

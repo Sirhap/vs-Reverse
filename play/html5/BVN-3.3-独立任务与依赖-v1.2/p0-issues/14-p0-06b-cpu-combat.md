@@ -35,3 +35,9 @@
 - 复验：`node --test tests/stock-cpu-earned-qi-neutral.test.mjs tests/stock-cpu-naruto-high-qi.test.mjs tests/stock-level6-neutral.test.mjs tests/stock-sasuke-level6-high-qi.test.mjs tests/stock-cpu-same-facing-pursuit.test.mjs tests/stock-cpu-opening-trial.test.mjs`；本地 Chromium 与 `BVN_PREVIEW_URL` 指向无参根站，分别运行 `tests/stock-default-cpu-contact-qi.browser.mjs`、`tests/stock-default-cpu-earned-qi-neutral.browser.mjs`、`tests/stock-default-cpu-series.browser.mjs`。独立规格/规范审查通过、资源库存3153条签名未改，离线校验与 Python 1/1。原默认低气接触红与源高气红均已实复现。
 
 范围仅已签普通 #737/#642 默认 Mode22 同主地面中立相向且无其他对手，走/J合法普通行为、实际选中未接入必杀仍边界，非已实现必杀、其他高气防守/地空组合或代表阵容正式跨模式整票。下片优先核实际 CPU 多类型技能/援助消费者、原难度/接管以及完整跨角色战斗；整票保持认领，旧279票不动。
+
+### 难度分片：真实冷 Mode22 负例与 Mode20 首关门限对照
+
+- 原 `MessionModel.as` 的 `AI_LEVEL` 初始6，`initMession` 读取 ConfigVO；`GameCtrl.addFighter` 读取任务实例而非直接设置。原 `reset` 不清难度。因此仅证**冷** Mode22：真实 OPTIONS 分别保存1、6后，物理/触控进入默认一护对鸣人，两场均在 tick522、距离263、真实 Level6 下 J 门限10/招3门限0.2，tick552 实际近战距离22/22.25。`stock-default-cpu-settings-level.browser.mjs` EXIT0；源规则/难度/任务回归 Node30/30。开始过 ARC 后转 VS 的任务实例残留不在冷负例范围。
+- 真实无参 Mode20 同一原鸣人/茶渡/剑冢、六签载入，真实设置1与6。原 AI 产生的**拒绝**抽样以前在运行时证据仅当瞬步动作获选时保存，因此无法可靠验证低难度真实拒绝。红：新增首个合格样本检查实机失败；绿：仅从已有 `next.draws` 同样记录未获选的 dash draw，不改变原 RNG、动作优先级或世界。两场同 tick2、距离263、耐100，1档原门限0.5，roll=.5574406196（×10后不小于阈值）→walk；6档门限9，roll=.6711902071→dash。两场自然 AI，无脚本强制命令/气量/位置；仅选定同一原任务敌方池成员。`BVN_BLEACH_DIFFICULTY_ONLY=1 BVN_BLEACH_CPU_LEVEL=1|6 BVN_BLEACH_RIVAL=chad node play/html5/tests/stock-default-arcade-bleach-cpu-dash.browser.mjs` 真实双绿，相关17/17 Node及签名库存校验通过。
+- 独立原正常入口6档实瞬步 @2，roll=.2375572481<.9，原F32→33→44→47，耐100→80，211.5位移，真实原残影/音17952@22050及实际普通J F165 @36伤20（1000→980）。低档等待必定成功瞬步的两次自然实机未通过：一次真实选择尚未接入的 `bleach-first-zhao3` @384，一次1000采样内无瞬步；不将其冒充真实低档瞬步成功或整场胜负。此片证实真实难度阈值差异及6档已获选瞬步/J消费；尚待完整 AI 技能和援助、实回合/换人与代表场战斗闭环，整票不关闭。
