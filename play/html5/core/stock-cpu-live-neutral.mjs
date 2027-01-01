@@ -102,7 +102,7 @@ function samplePressure({target,cpu,moveFrame,held,rng,groundU=false,chainJ=fals
     commands:admit?Object.freeze({left,right,attack:false,down:true}):idle};
 }
 
-export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,narutoGroundU=false,narutoAirJ=false,pressureGuard=false,groundedJump=false,meleeEvidence=false,guardTarget=false,groundUGuard=false,groundUGuardBreak=false,groundUGuardZeroHpBreak=false,groundUGuardLethal=false,ordinaryAssist=false,ordinaryGroundDash=false}={}){
+export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,narutoGroundU=false,narutoAirJ=false,narutoGroundBisha=false,pressureGuard=false,groundedJump=false,meleeEvidence=false,guardTarget=false,groundUGuard=false,groundUGuardBreak=false,groundUGuardZeroHpBreak=false,groundUGuardLethal=false,ordinaryAssist=false,ordinaryGroundDash=false}={}){
   let moveFrame=0,commands=idle,commandsUsed=idle,lastDecision=null,contacts=0,phase="waiting";
   let held=false,roundSeen=null;
   // Both proofs can share this controller. The pressure branch below owns
@@ -280,7 +280,7 @@ export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,nar
         [key,Boolean(intersectStockBodies(place(range,b),target))]));
       const sampled=traceStockLevel6Neutral({cpu:actor(b),target:actor(a),moveFrame,rng,
         fixture:{level:6,otherTargets:0,defenseWasHeld:false,targetCanBeHit:true,exactAuthoredGeometry:true,
-          inRange,breaksDefense,ordinaryNarutoHighQi:highQi,ordinaryNarutoHighQiGuard:highQiGuard,ordinarySameFacingTarget:sameFacingTarget,
+          inRange,breaksDefense,ordinaryNarutoHighQi:highQi,ordinaryNarutoHighQiGuard:highQiGuard,ordinaryGroundBisha:narutoGroundBisha&&highQi&&!highQiGuard&&a.hp>340&&b.hp>50&&!a.isTouchSide&&!b.isTouchSide&&assistContext.ownGroundShot!==true,ordinarySameFacingTarget:sameFacingTarget,
           ordinaryZhao1:narutoGroundU&&state.mode===22&&!sameFacingTarget&&(warm(a)||hurtTarget)&&a.slot==="p1"&&b.slot==="p2"&&
             a.y===570&&b.y===570&&!a.platformContact&&!b.platformContact&&!a.isTouchSide&&!b.isTouchSide&&
             a.hp>60&&b.hp>40&&groundUUnassisted&&assistContext?.opposingActive===false&&assistContext.ownGroundShot!==true,

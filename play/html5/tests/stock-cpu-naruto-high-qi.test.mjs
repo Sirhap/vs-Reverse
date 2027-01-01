@@ -45,3 +45,15 @@ test('high-Qi exception rejects unverified actor/target, pose, cohort, resource 
     assert.equal(run(sample),null,JSON.stringify(sample));
   }
 });
+
+test("a source winning signed ground Bisha consumes only its own decision, not catch/stronger super/guard",()=>{
+ const flags={ordinaryGroundBisha:true};
+ const yes=run({flags,rolls:{7:.19999}});
+ assert.equal(yes.commands.bisha,true);assert.equal(yes.boundary,null);
+ assert.equal(run({flags,rolls:{7:.2}}).commands.bisha,undefined);
+ assert.equal(run({flags,actor:{qi:99.99},rolls:{7:0}}).commands.bisha,undefined);
+ assert.equal(run({flags,actor:{qi:300},rolls:{7:0,9:0}}).boundary,"bishaSuper");
+ assert.equal(run({flags:{...flags,inRange:{...inRange,attack:false}},rolls:{7:0,9:0}}).boundary,"catch1");
+ const guard=run({actor:{x:700},flags:{...flags,ordinaryGuardTarget:true,ordinaryNarutoHighQiGuard:true},enemy:{state:20,pose:"guard"},rolls:{7:0}});
+ assert.equal(guard.commands,null);assert.equal(guard.boundary,"bisha");
+});

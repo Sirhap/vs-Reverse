@@ -90,6 +90,7 @@ export function stepLocalDuel(state, inputs = [], world = {}) {
   if(bisha)pair={...pair,...bisha};
   if(pair.freeze>0)onHitstopRestart?.(pair.freeze);
   return { ...state, tick, outerTick, camera, animation: result.animation, p1: pair.p1, p2: pair.p2,
+    ...(pair.narutoBishaBoundary?{narutoBishaBoundary:pair.narutoBishaBoundary}:{}),
     ...(pair.narutoAirJBoundary?{narutoAirJBoundary:pair.narutoAirJBoundary}:{}),
     ...(narutoDetached?{narutoGroundShots:narutoDetached.narutoGroundShots,narutoGroundUBoundary:narutoDetached.narutoGroundUBoundary}:{}),
     ...(bisha?{ichigoBishaShots:bisha.ichigoBishaShots}:state.ichigoBishaShots?.length?{ichigoBishaShots:[]}:{}),...(detached?{ichigoGroundShots:detached.ichigoGroundShots}:{}),...(upDetached?{ichigoUpShots:upDetached.ichigoUpShots}:{}),...(airDetached?{ichigoAirShots:airDetached.ichigoAirShots}:{}),

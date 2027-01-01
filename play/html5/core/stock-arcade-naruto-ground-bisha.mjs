@@ -15,6 +15,13 @@ export function ownsNarutoGroundBisha(s,p,m){const o=own.get(s);return !!o&&o.p=
 export function stepNarutoGroundBisha(p,m,a,prior,{input={},enabled=true,animation=false,camera,stage,speedPlus=.5,justHit=null}={}){
  if(!isOriginalNarutoGroundBisha(p)||!isArcadeNarutoPlayer(a,m)||!stage||!camera||!Number.isFinite(speedPlus)||speedPlus<=0||
     (prior?!ownsNarutoGroundBisha(prior,p,m)||prior.frame===1:!canEnterNarutoGroundBisha(a,input,enabled)))return null;
+ const s=stepNarutoGroundBishaMotion(p,a,prior,{animation,camera,stage,speedPlus,justHit});
+ if(!s)return null;
+ own.set(s,{p,m});return s;
+}
+// Shared authored clock only; caller owns action admission.
+export function stepNarutoGroundBishaMotion(p,a,prior,{animation=false,camera,stage,speedPlus=.5,justHit=null}={}){
+ if(!isOriginalNarutoGroundBisha(p)||!stage||!camera||!Number.isFinite(speedPlus)||speedPlus<=0)return null;
  const start=!prior;
  let x=a.x,y=a.y,isTouchBottom=a.isTouchBottom,isTouchSide=a.isTouchSide,vecX=prior?.vecX??a.vecX,dampingX=prior?.dampingX??(a.dampingX??0),
      vec2X=a.vec2X??0,damping2X=a.damping2X??0,frame=prior?.frame??612,casterOnly=prior?.casterOnly??false,
@@ -39,5 +46,5 @@ export function stepNarutoGroundBisha(p,m,a,prior,{input={},enabled=true,animati
  }
  const s=freeze({x,y,isTouchBottom,isTouchSide,frame,actionState,actionLabel,vecX,vec2X,dampingX,damping2X,qi:start?a.qi-100:a.qi,
   casterOnly,cueFrame,shine,body:p.frame(frame)?.body??null,hit:p.frame(frame)?.hit??null});
- own.set(s,{p,m});return s;
+ return s;
 }

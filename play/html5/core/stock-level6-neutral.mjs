@@ -114,6 +114,7 @@ export function traceStockLevel6Neutral({cpu,target,moveFrame,fixture,tape,rng}=
   }
   // Floor dispatch checks the surviving catches, then SUPER/UP/I, before
   // skills, J or dash. No synthetic commands for a not-yet-connected super.
+  if(chosenSuper==="bisha"&&narutoHighQi&&!selectedCatch&&!targetGuard&&fixture.ordinaryGroundBisha===true)return Object.freeze({draws:Object.freeze(draws),nextMoveFrame,downJump,boundary:null,commands:Object.freeze({left:false,right:false,attack:false,bisha:true})});
   if(chosenSuper)return Object.freeze({draws:Object.freeze(draws),nextMoveFrame,downJump,
     boundary:selectedCatch??chosenSuper,commands:null});
   // Guarded-target floor dispatch: assistance comes first. A surviving
