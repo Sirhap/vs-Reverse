@@ -13,12 +13,14 @@ async function run(){
  const c=await browser.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,serviceWorkers:"block"}),p=await c.newPage();
  const battleMode=process.env.BVN_TEAM_BATTLE,fullSeries=["series","series-ko","kon-ko-swap"].includes(battleMode),playerCombat=battleMode==="p1-combat",playerLastKo=battleMode==="p1-series-ko-last",playerSecondKo=battleMode==="p1-series-ko-second",playerSeries=playerLastKo||playerSecondKo||battleMode==="p1-series",playerLoss=playerCombat||playerSeries||battleMode==="p1-loss",dualCombat=battleMode==="draw-combat",drawMode=dualCombat||battleMode==="draw",konMode=battleMode==="kon",konMissingCompanion=battleMode==="kon-missing-companion",openChad=["open-chad","open-dual"].includes(battleMode),leeSeries=battleMode==="player-lee-series",leeRelay=leeSeries||battleMode==="player-lee-ko-relay",leeKo=leeRelay||battleMode==="player-lee-ko-victory",leeWin=leeKo||battleMode==="player-lee-timewin",leeChad=battleMode==="open-lee-chad",leeIchigo=battleMode==="open-lee-ichigo",leafDual=battleMode==="open-lee-sasuke",renjiRemoteDirect=battleMode==="open-renji-sasuke-remote",openSasuke=renjiRemoteDirect||["open-sasuke","open-dual","open-lee-sasuke"].includes(battleMode),openRenji=renjiRemoteDirect||battleMode==="open-renji",playerRukia=["open-player-rukia","open-player-rukia-shijie"].includes(battleMode),shikaiPlayer=battleMode==="open-player-rukia-shijie",mirrorBody=battleMode==="open-naruto-mirror-body",narutoMirror=mirrorBody||battleMode==="open-naruto-mirror",narutoWin=battleMode==="player-naruto-ko",leeComeback=battleMode==="player-lee-full-comeback",leeHighQi=battleMode==="player-naruto-loss-lee-fourth-bisha",leeSafeThird=leeComeback||leeHighQi,leeLateKo=leeSafeThird||battleMode==="player-naruto-loss-lee-third-ko",leeReversal=leeLateKo||battleMode==="player-naruto-loss-lee-reversal",nativeLoss=leeReversal||battleMode==="player-naruto-loss",reverseBase=nativeLoss||narutoMirror||narutoWin||battleMode==="open-player-naruto",openPlayerSasuke=battleMode==="open-player-sasuke",openZeroLethal=battleMode==="open-cpu-ichigo-zero-lethal",cpuFixture=narutoMirror?null:readTeamCpuFirstFixture(reverseBase||leeIchigo?"open-cpu-ichigo":battleMode),openIchigoChad=leeChad||battleMode==="open-ichigo-chad",fieldDefeat=["lee","neji","kakashi"].find(id=>battleMode==="player-"+id+"-defeat"),fieldPlayer=(leeChad||leafDual||leeWin||leeIchigo?"lee":fieldDefeat)??["lee","neji","kakashi","gaara","temari","killerbee","ichigo_zero"].find(id=>"open-player-"+id.replaceAll("_","-")===battleMode),playerFixture=fieldPlayer?readTeamCpuFirstFixture("open-cpu-"+fieldPlayer.replaceAll("_","-")):null,openPair=Boolean(fieldPlayer)||playerRukia||narutoMirror||openChad||openSasuke||openRenji||openIchigoChad||openPlayerSasuke||Boolean(cpuFixture),firstPlayer=fieldPlayer?fieldPlayer:playerRukia?(shikaiPlayer?"rukia_shijie":"rukia"):reverseBase?"naruto":openPlayerSasuke?"sasuke":openRenji?"renji":openChad?"chad":"ichigo",firstOpponent=cpuFixture?.id??(openIchigoChad?"chad":openSasuke?"sasuke":"naruto"),playerChad=fieldPlayer||shikaiPlayer||playerLoss||drawMode||openChad||openPlayerSasuke||["rukia","rukia_shijie"].includes(cpuFixture?.id);
  const renjiCharge=["1","300"].includes(process.env.BVN_TEAM_RENJI_CHARGE);
- const cpuRebuild=process.env.BVN_TEAM_CPU_REBUILD==="1";
- if(cpuRebuild)assert(narutoWin&&!renjiCharge,"Use the genuine player-naruto-ko branch for CPU replacement");
+ const cpuRebuild=process.env.BVN_TEAM_CPU_REBUILD==="1",cpuPreserve=process.env.BVN_TEAM_CPU_PRESERVE==="1";
+ const actualCpuHandoff=cpuRebuild||cpuPreserve;
+ if(cpuRebuild)assert(narutoWin&&!renjiCharge&&!cpuPreserve,"Use the genuine player-naruto-ko branch for CPU replacement");
+ if(cpuPreserve)assert(battleMode==="player-naruto-loss"&&!renjiCharge&&!cpuRebuild,"Use the genuine player-naruto-loss branch for retained CPU");
  // A reproducible replay seed drives the unmodified original CPU, never HP,
  // decisions, hit results, timing or movement. Other browser scenarios are untouched.
  if(battleMode==="kon-ko-swap")await c.addInitScript(()=>{let n=17;window.resetTeamReplaySeed=()=>{n=17;};Math.random=()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296);});
- if(battleMode&&!cpuRebuild)await c.addInitScript(charge=>{localStorage.setItem("bvn33-native-fight-time",charge?"-1":"30");localStorage.setItem("bvn33-native-fighter-life",charge?"5":"0.5");},renjiCharge);
+ if(battleMode&&!actualCpuHandoff)await c.addInitScript(charge=>{localStorage.setItem("bvn33-native-fight-time",charge?"-1":"30");localStorage.setItem("bvn33-native-fighter-life",charge?"5":"0.5");},renjiCharge);
  const errors=[],external=[];let blocked=0;const missing=process.env.BVN_TEAM_MISSING;p.on("pageerror",e=>errors.push(e.message));p.on("console",m=>{if(m.text().startsWith("Mode12"))console.error(m.text());});
  await c.route("**/*",r=>{if(new URL(r.request().url()).origin===url.origin)return r.continue();external.push(r.request().url());return r.abort();});
  if(missing)await c.route("**/assets/"+missing,async r=>{
@@ -45,12 +47,12 @@ async function run(){
    };
    const start=AudioBufferSourceNode.prototype.start;
    AudioBufferSourceNode.prototype.start=function(...args){if(this.buffer&&!this.loop){if(this.buffer.sampleRate===22050&&this.buffer.length===35210)window.teamKonVoiceContext=this.context;metric.sfx++;metric.samples.push(this.buffer.length);if([107893,13205].includes(this.buffer.length))metric.rukiaVoices.push([this.buffer.length,args[1]??0,args[2]??null]);
-     if(rebuild&&[8064,16128].includes(this.buffer.length)){
+     if(rebuild&&[7423,8064,16128].includes(this.buffer.length)){
        const b=window.bvnStockTeamBattleEvidence;
        if(b?.phase==="active")metric.rebuildAudio.push({round:b.round,tick:b.worldTick,samples:this.buffer.length,p2:b.p2.id,p2Frame:b.p2.frame});
      }
    }return start.apply(this,args);};
- },cpuRebuild);
+ },actualCpuHandoff);
  const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,s:window.bvnCharacterSelectEvidence,notice:document.querySelector("#asset-status")?.textContent,media:window.teamSelectionMedia,battle:!!window.bvnStockTrainingFightEvidence}));
  async function wait(fn,label,max=600){for(let i=0;i<max;i++){const w=await read();if(errors.length)throw Error(errors.join(";"));if(fn(w))return w;await p.clock.runFor(22);await sleep(4);}throw Error(label+" "+JSON.stringify(await read()));}
  const tap=async(x,y)=>{const r=await p.locator("#duel").boundingBox();await p.touchscreen.tap(r.x+x*r.width/800,r.y+y*r.height/600);};
@@ -60,7 +62,7 @@ async function run(){
  let generation=(await wait(w=>w.t.titleInput,"title")).t.generation;
  await tap(396,300);w=await wait(w=>w.t.menuInput,"menu");
  let rebuildSettings=null;
- if(cpuRebuild){
+ if(actualCpuHandoff){
    // The real stock OPTION UI: LIFE 100% -> 50%, TIME 60s -> 30s.
    // Do not write storage, seed AI, reload or change the mission singleton.
    const prefs=()=>p.evaluate(()=>[localStorage.getItem("bvn33-native-fighter-life"),
@@ -116,7 +118,7 @@ async function run(){
  }else if(battleMode){
    const readFight=()=>p.evaluate(rebuild=>{const b=window.bvnStockTeamBattleEvidence;if(!b)return null;
      return {phase:b.phase,mode:b.mode,clock:b.clock,worldTick:b.worldTick,outerTick:b.outerTick,round:b.round,p1:{x:b.p1.x,y:b.p1.y,pose:b.p1.pose,vecX:b.p1.vecX,hp:b.p1.hp,frame:b.p1.frame,active:b.p1.active,id:b.p1.id,qi:b.p1.qi,fzqi:b.p1.fzqi,facing:b.p1.facing,teamActorKey:b.p1.teamActorKey},p2:{x:b.p2.x,y:b.p2.y,pose:b.p2.pose,hp:b.p2.hp,frame:b.p2.frame,hurtAge:b.p2.hurtAge,hurtHold:b.p2.hurtHold,active:b.p2.active,id:b.p2.id,qi:b.p2.qi,facing:b.p2.facing,teamActorKey:b.p2.teamActorKey},
-       events:b.events,rows:b.rows.filter(r=>r.contact),cpuSamples:b.cpuSamples,cpuTrace:rebuild?b.rows.filter(r=>r.cpu).slice(-30):null,painted:b.painted,kon:b.kon,retainedKonBuff:b.retainedKonBuff,konPainted:b.konPainted,renjiDownU:b.renjiDownU,sasukeSuper:b.sasukeSuper,uryuuArrow:b.uryuuArrow,mirrorHitFx:b.mirrorHitFx,mapVisible:b.mapVisible,swap:b.swap,seriesExit:b.seriesExit,roster:b.roster,hud:b.hud,bgm:b.bgm,cpu:b.cpu,actual:b.actualBattleStarted};},cpuRebuild);
+       events:b.events,rows:b.rows.filter(r=>r.contact),cpuSamples:b.cpuSamples,cpuTrace:rebuild?b.rows.filter(r=>r.cpu).slice(-30):null,painted:b.painted,kon:b.kon,retainedKonBuff:b.retainedKonBuff,konPainted:b.konPainted,renjiDownU:b.renjiDownU,sasukeSuper:b.sasukeSuper,uryuuArrow:b.uryuuArrow,mirrorHitFx:b.mirrorHitFx,mapVisible:b.mapVisible,swap:b.swap,seriesExit:b.seriesExit,roster:b.roster,hud:b.hud,bgm:b.bgm,cpu:b.cpu,actual:b.actualBattleStarted};},actualCpuHandoff);
    const panel=async(id,seat)=>{const current=await read(),row=current.s.paint.panels.find(r=>r.role==="fighter"&&r.seat===seat&&r.id===id);assert(row);await tap(row.x+125,row.y+35);await p.clock.runFor(250);};
    await wait(w=>w.s?.teamOrder?.activeSeat===1&&w.s.inputReady,"P1 ordinary team first slot");
    await panel(firstPlayer,1);await panel(nativeLoss?"lee":fieldPlayer||shikaiPlayer?"chad":reverseBase?"rukia":openPlayerSasuke?"chad":firstPlayer!=="ichigo"?"ichigo":playerChad?"chad":"rukia",1);
@@ -187,6 +189,7 @@ async function run(){
      assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log(JSON.stringify({...out,returned:true}));
    }else if(nativeLoss){
      const contacts=new Map();
+     const oldStartCpu=cpuPreserve?b.cpu:null;
      for(let i=0;i<350&&b.phase==="active";i++){
        const d=b.p2.x-b.p1.x;
        if(b.p1.active==="move"&&Math.abs(d)>49)await pulse(d>0?"KeyD":"KeyA",Math.min(110,Math.max(33,(Math.abs(d)-32)*2.5)));
@@ -199,7 +202,13 @@ async function run(){
      assert(landed.every(h=>h.attacker==="p2"&&h.hitType===1&&h.rawDamage===40&&[131,132].includes(h.sourceFrame)));
      assert.deepEqual(landed.map(h=>h.hpAfter),Array.from({length:13},(_,i)=>Math.max(0,460-40*i)));
      assert(Math.abs(e.raw.frames[0].qi-38.4)<1e-6&&Math.abs(e.raw.frames[1].qi-88.4)<1e-6);
-     b=await fightWait(v=>v?.round===2&&v.phase==="active","genuine P1 Lee replaces fallen Naruto while Ichigo stays");
+     const oldCpu=cpuPreserve?b.cpu:null;
+     let newAtIntro=null;
+     b=await fightWait(v=>{
+       if(cpuPreserve&&v?.round===2&&v.phase!=="active"&&v.p1.id==="lee"&&!newAtIntro)
+         newAtIntro={phase:v.phase,outerTick:v.outerTick,worldTick:v.worldTick,cpu:v.cpu,p1:v.p1,p2:v.p2,swap:v.swap};
+       return v?.round===2&&v.phase==="active";
+     },"genuine P1 Lee replaces fallen Naruto while Ichigo stays");
      const death=b.events.filter(v=>v.type==="team-death-source"&&v.id==="naruto");
      assert([1033,1040,1061,1070].every(f=>death.some(v=>v.actorFrame===f))&&death.some(v=>v.actionState===30));
      assert(b.events.some(v=>v.type==="team-winner-pose"&&v.id==="ichigo"&&v.seat===2));
@@ -212,7 +221,44 @@ async function run(){
      const atStart={p1:b.p1,p2:b.p2,swap:b.swap};
      // Lee starts with the inherited 138 Qi. Approach using actual game keys:
      // do not let a second free Ichigo hit lift the CPU past the verified low-Qi path.
-     const rows=new Map(),collect=()=>{for(const r of b.rows)if(r.round===2)rows.set(r.tick+":"+r.contact.attacker,r.contact);};
+     const rows=new Map(),cpuTrace=new Map();
+     const collect=()=>{
+       for(const r of b.rows)if(r.round===2)rows.set(r.tick+":"+r.contact.attacker,r.contact);
+       if(cpuPreserve)for(const r of b.cpuTrace)if(r.p1.id==="lee"&&r.p2.id==="ichigo")cpuTrace.set(r.tick,r);
+     };
+     let handoff=null,mediaAtStart=null,firstNewDecision=null;
+     if(cpuPreserve){
+       assert.equal(oldStartCpu.id,"ichigo");assert.equal(oldStartCpu.sourceLevel,6);
+       assert.equal(oldCpu.id,"ichigo");assert.equal(oldCpu.sourceLevel,6);assert.equal(oldCpu.controlledTape,false);
+       const retainedBefore=oldCpu.sourcePursuit??oldCpu.lastDecision?.moves;
+       assert(Number.isInteger(retainedBefore)&&retainedBefore>=0&&retainedBefore<=60);
+       assert(newAtIntro&&newAtIntro.swap.retainedIdentity&&newAtIntro.p2.teamActorKey==="p2_ichigo");
+       assert.equal(newAtIntro.cpu.id,"ichigo");assert.equal(newAtIntro.cpu.target,"lee");assert.equal(newAtIntro.cpu.sourceLevel,6);
+       assert.equal(newAtIntro.cpu.lastDecision,null);assert.equal(newAtIntro.cpu.phase,"waiting");
+       assert(!Object.values(newAtIntro.cpu.commandsUsed).some(Boolean));
+       assert(b.cpu.id==="ichigo"&&b.cpu.target==="lee");
+       mediaAtStart=await p.evaluate(()=>({type1:window.teamSelectionMedia.type1Fx,type2:window.teamSelectionMedia.type2Fx}));
+       // Wait a single world interval at a time with physical keys neutral.
+       // cpuSamples dedup is not a round boundary when the CPU id is retained;
+       // read the new adapter's actual first receipt, not a cumulative sample.
+       for(let i=0;i<30;i++){
+         if(b.cpu.lastDecision){firstNewDecision={...b.cpu.lastDecision,sourcePursuit:b.cpu.sourcePursuit};break;}
+         await p.clock.runFor(16);b=await readFight();collect();
+       }
+       assert(firstNewDecision,"New target Lee must produce a true first CPU source decision");
+       assert(firstNewDecision.tick>newAtIntro.outerTick&&firstNewDecision.target==="lee"&&firstNewDecision.id==="ichigo");
+       assert.equal(firstNewDecision.draws.find(d=>d.id==="attack")?.threshold,10);
+       assert(firstNewDecision.draws.every(d=>d.value>=0&&d.value<1&&d.passed===(d.value*10<d.threshold)));
+       const moveDraw=firstNewDecision.draws.find(d=>d.id==="move")??null;
+       handoff={retainedBefore,oldCpu,newAtIntro,firstNewDecision,moveDraw};
+       console.error("Mode12 retained CPU handoff",JSON.stringify(handoff));
+       if(retainedBefore===0)throw Error("INCONCLUSIVE: old real pursuit counter was zero; this trial cannot distinguish a reset");
+       assert.equal(Boolean(moveDraw),retainedBefore>=60,"Source samples move only when previous moveFrame reached 60");
+       if(moveDraw)assert.equal(moveDraw.threshold,10);
+       assert.equal(newAtIntro.cpu.sourcePursuit,retainedBefore,"Retained P2 must not reset its actual source pursuit state");
+       assert.equal(firstNewDecision.moveFrameBefore,retainedBefore,"First actual sampler must receive the retained counter");
+       assert.equal(newAtIntro.cpu.contacts,0,"New pair adapter must not copy stale diagnostic contacts");
+     }
      await p.keyboard.down("KeyD");await p.keyboard.down("KeyK");await p.clock.runFor(50);await p.keyboard.up("KeyK");
      for(let i=0;i<74;i++){b=await readFight();collect();if(b.p2.x-b.p1.x<34)break;await p.clock.runFor(16);}
      await p.keyboard.up("KeyD");
@@ -225,6 +271,34 @@ async function run(){
      }
      console.error("Mode12 real Lee entry",b.phase,b.p1.hp,b.p2.hp,[...rows.values()].map(h=>[h.attacker,h.sourceFrame,h.hpAfter]));
      assert([...rows.values()].some(h=>h.attacker==="p1"&&h.hitType===2&&h.rawDamage===20&&[150,151].includes(h.sourceFrame)));
+     if(cpuPreserve){
+       // The historical H route stops at the first Lee hit. Stay only until
+       // the retained CPU's first independent Ichigo J; <100 Qi then stays
+       // inside this signed actor pair. Do not replace it with P2 keys.
+       for(let i=0;i<160&&b.phase==="active"&&![...rows.values()].some(h=>h.attacker==="p2");i++){
+         const d=b.p2.x-b.p1.x;
+         if(b.p1.active==="move"&&Math.abs(d)>49)await pulse(d>0?"KeyD":"KeyA",Math.min(100,Math.max(25,(Math.abs(d)-35)*2.2)));
+         else await p.clock.runFor(30);
+         b=await readFight();collect();
+       }
+       const hit=[...rows.entries()].find(([k,h])=>h.attacker==="p2"&&h.hitType===1&&h.rawDamage===40&&[131,132].includes(h.sourceFrame));
+       assert(hit,"Retained Ichigo really hit Lee from the new signed controller");
+       const tick=Number(hit[0].split(":")[0]),contact=hit[1];
+       const used=[...cpuTrace.values()].find(r=>r.tick<=tick&&tick-r.tick<=24&&r.cpu.attack===true&&r.p2.frame>=126&&r.p2.frame<=132);
+       assert(used,"Actual autonomous retained CPU J consumed before F131/132 contact");
+       assert.equal(contact.hpBefore-contact.hpAfter,40);
+       const after=cpuTrace.get(tick),before=cpuTrace.get(tick-1);
+       assert(before&&after);
+       const sameTickDamage=[...rows.entries()].filter(([k,h])=>Number(k.split(":")[0])===tick&&h.attacker==="p1").reduce((n,[,h])=>n+h.rawDamage,0);
+       assert(Math.abs(after.p2.qi-before.p2.qi-6.8-sameTickDamage*.08)<1e-6);
+       const media=await p.evaluate(()=>window.teamSelectionMedia);
+       assert.deepEqual(media.rebuildP2Inputs,[]);
+       assert(media.rebuildAudio.some(a=>a.round===2&&a.p2==="ichigo"&&a.tick===tick&&a.samples===7423));
+       assert(media.type1Fx>mediaAtStart.type1&&media.type2Fx>mediaAtStart.type2&&b.painted>0);
+       Object.assign(handoff,{settings:rebuildSettings,consumed:used,contact:{tick,...contact},qi:{before:before.p2.qi,after:after.p2.qi},
+         realDualHits:[...rows.values()].map(h=>[h.attacker,h.sourceFrame,h.hpAfter]),audio:media.rebuildAudio.filter(a=>a.round===2),
+         fx:{before:mediaAtStart,after:{type1:media.type1Fx,type2:media.type2Fx}},p2Inputs:media.rebuildP2Inputs});
+     }
      let reversal=null;
      if(leeReversal){
        for(let i=0;i<720&&b.phase==="active";i++){
@@ -296,7 +370,7 @@ async function run(){
        }
      }
      if(process.env.BVN_TEAM_SCREEN)await p.screenshot({path:process.env.BVN_TEAM_SCREEN});
-     const out={...(reversal?{reversal}:{}),result:e,first:landed.map(h=>h.hpAfter),atStart,second:[...rows.values()].map(h=>[h.attacker,h.sourceFrame,h.hpAfter]),death:[...new Set(death.map(v=>v.actorFrame))],painted:b.painted};
+     const out={...(handoff?{cpuPreserve:handoff}:{}),...(reversal?{reversal}:{}),result:e,first:landed.map(h=>h.hpAfter),atStart,second:[...rows.values()].map(h=>[h.attacker,h.sourceFrame,h.hpAfter]),death:[...new Set(death.map(v=>v.actorFrame))],painted:b.painted};
      if(!leeComeback&&!reversal?.highSeries&&!reversal?.lastSeries){await p.keyboard.press("Escape");await wait(w=>w.t?.generation>generation&&w.t.titleInput,"return title");assert((await readFight()).events.some(e=>e.type==="team-resource-release"&&e.hadOwnership&&e.mediaReleased));}
      assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log(JSON.stringify({...out,returned:true}));
    }else if(narutoWin){
@@ -1318,4 +1392,5 @@ assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  }
 }
 try{await run();}finally{await browser.close();}
+
 

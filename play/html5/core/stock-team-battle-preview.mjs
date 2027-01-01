@@ -333,12 +333,12 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
       const next=state.battle,kon=world.kon.read();
       sasukeBishaMedia?.step(w.animation,next,before);sasukeSuperMedia?.step(w.animation,next,before);renjiDownUMedia?.step(w.animation,next,before);
       recordKon(kon,next);
-      const evidence=world.cpuEvidence(),decision=evidence.lastDecision;
+      const evidence=world.cpuEvidence(),decision=evidence.lastDecision,round=next.clock.snapshot().round;
       if(decision?.type==="source-level6-candidate-neutral"&&
-         !cpuSamples.some(s=>s.id===decision.id&&s.boundary===decision.boundary&&
+         !cpuSamples.some(s=>s.round===round&&s.target===decision.target&&s.id===decision.id&&s.boundary===decision.boundary&&
            s.commandsUsed.left===evidence.commandsUsed.left&&s.commandsUsed.right===evidence.commandsUsed.right&&s.commandsUsed.attack===evidence.commandsUsed.attack)){
-        cpuSamples.push(f({id:decision.id,sourceLevel:evidence.sourceLevel,scope:evidence.scope,boundary:decision.boundary,
-          tick:decision.tick,commandsUsed:evidence.commandsUsed,nextDecision:decision.commands,draws:decision.draws}));
+        cpuSamples.push(f({id:decision.id,target:decision.target,round,sourceLevel:evidence.sourceLevel,scope:evidence.scope,boundary:decision.boundary,
+          tick:decision.tick,moveFrameBefore:decision.moveFrameBefore,moves:decision.moves,commandsUsed:evidence.commandsUsed,nextDecision:decision.commands,draws:decision.draws}));
       }
       if(second&&next.tick>before.tick){
         const media=candidateJAudio(member(2).pack.candidate??member(2).pack.stageTwo);

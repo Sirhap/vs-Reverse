@@ -20,6 +20,7 @@ import {createStockTeamSasukeSuperLane} from "./stock-team-sasuke-super-lane.mjs
 import {createStockTeamRenjiDownULane} from "./stock-team-renji-down-u-lane.mjs";
 import {createStockTeamSasukeBishaLane} from "./stock-team-sasuke-bisha-lane.mjs";
 import {traceStockLevel6Neutral} from "./stock-level6-neutral.mjs";
+import {readStockTeamCpuPursuit,advanceStockTeamCpuPursuit} from "./stock-team-cpu-pursuit.mjs";
 const fatalContacts=new WeakMap();
 export function claimStockTeamPlayerCandidateContact(hit,resources,member,opponent,entry,attacker,victim){
  const receipt=fatalContacts.get(hit);
@@ -36,7 +37,7 @@ const ready=a=>a.alive===true&&a.grounded===true&&!a.inAir&&a.y===570&&a.cachedB
 const neutral=a=>ready(a)&&a.active==="move"&&a.actionState===0&&["idle","walk"].includes(a.pose);
 const view=a=>({...a,state:a.actionState,x:a.renderX,y:a.renderY});
 const steps=makeLocalStockStep({narutoJ,capabilities:{p1:[],p2:["walk","jump","ground-j1"]}});
-export function createStockTeamPlayerCandidate({resources,member,opponent,p1Identity,p2Identity,rng=Math.random}={}){
+export function createStockTeamPlayerCandidate({resources,member,opponent,p1Identity,p2Identity,rng=Math.random,pursuit=null}={}){
  if(!ownsStockTeamReadyReceipt(resources,resources?.receipt)||!resources.teams[0].includes(member)||!resources.teams[1].includes(opponent)||
     !Object.hasOwn(profiles,member.id)||!(opponent.id==="naruto"||member.id==="lee"&&["ichigo","chad"].includes(opponent.id)||["chad","lee","renji"].includes(member.id)&&opponent.id==="sasuke")||typeof p1Identity!=="symbol"||typeof p2Identity!=="symbol"||p1Identity===p2Identity)return null;
  const [first,last,heavy]=profiles[member.id],id=member.id,entry=member.pack.stageTwo??member.pack.candidate,hooks=createTrainingCandidateHooks(entry,{teamResources:resources,teamMember:member,teamPlayer:true});
@@ -192,25 +193,26 @@ export function createStockTeamPlayerCandidate({resources,member,opponent,p1Iden
  if(keys.some(k=>!ranges[k]))return null;
  const breaksDefense=Object.fromEntries(keys.map(k=>[k,ranges[k].breaks]));
  let commands=idle,commandsUsed=idle,moveFrame=0,lastDecision=null,phase="waiting",contacts=0;
- const cpu=f({next({enabled}){commandsUsed=enabled?commands:idle;return commandsUsed;},
+ const cpu=f({next({enabled}){commandsUsed=enabled&&(!pursuit||readStockTeamCpuPursuit(pursuit)!==null)?commands:idle;return commandsUsed;},
   afterWorld(state,previous,enabled){
    const a=state.p1,b=state.p2;
-   if(!enabled||state.tick===previous.tick||state.freeze>0||state.phase!=="battle"||!pair(a,b)||!neutral(a)||!neutral(b)||
+   if(!enabled||state.tick===previous.tick||state.freeze>0||state.phase!=="battle"||pursuit&&readStockTeamCpuPursuit(pursuit,b)===null||!pair(a,b)||!neutral(a)||!neutral(b)||
      a.facing!==-b.facing||b.facing!==Math.sign(a.x-b.x)){commands=idle;phase="waiting";return;}
    if((b.qi??0)>=100&&!highQi(b)){commands=idle;phase="unsupported-high-qi";return;}
    if(!state.animation)return;
    const target=hooks.body({...a,x:a.renderX,y:a.renderY});
    if(!target){commands=idle;return;}
    const at={...b,x:b.renderX,y:b.renderY},inRange=Object.fromEntries(keys.map(k=>[k,Boolean(intersectStockBodies(place(ranges[k].body,at),target))]));
-   const r=traceStockLevel6Neutral({cpu:view(b),target:view(a),moveFrame,rng,fixture:{level:6,otherTargets:0,defenseWasHeld:false,
+   const moveFrameBefore=pursuit?readStockTeamCpuPursuit(pursuit,b):moveFrame;
+   const r=traceStockLevel6Neutral({cpu:view(b),target:view(a),moveFrame:moveFrameBefore,rng,fixture:{level:6,otherTargets:0,defenseWasHeld:false,
      targetCanBeHit:true,exactAuthoredGeometry:true,inRange,breaksDefense,ordinarySasukeHighQi:highQi(b)}});
    const admittedBisha=highQi(b)&&["bisha","bishaUp",...(superLane?["bishaSuper"]:[])].includes(r?.boundary);
    commands=admittedBisha?f({...idle,super:true,up:r.boundary==="bishaUp",down:r.boundary==="bishaSuper"}):r?.commands??idle;
-   if(r)moveFrame=r.nextMoveFrame;
+   if(r){if(pursuit)advanceStockTeamCpuPursuit(pursuit,b,r);else moveFrame=r.nextMoveFrame;}
    phase=admittedBisha?"original-bisha":r?.boundary?"unsupported-decision":r?"neutral":"waiting";
-   lastDecision=r?f({type:"source-level6-candidate-neutral",id:opponentId,target:id,tick:state.outerTick,draws:r.draws,boundary:r.boundary,commands}):null;
+   lastDecision=r?f({type:"source-level6-candidate-neutral",id:opponentId,target:id,tick:state.outerTick,moveFrameBefore,moves:r.nextMoveFrame,draws:r.draws,boundary:r.boundary,commands}):null;
   },
-  read:()=>f({scope:"bounded-team-level6-opponent-vs-player-candidate",target:id,id:opponentId,sourceLevel:6,controlledTape:false,aiCertified:false,phase,commandsUsed,contacts,lastDecision,bodyPushCount,lastBodyPush})});
+  read:()=>f({scope:"bounded-team-level6-opponent-vs-player-candidate",target:id,id:opponentId,sourceLevel:6,sourcePursuit:pursuit?readStockTeamCpuPursuit(pursuit):moveFrame,controlledTape:false,aiCertified:false,phase,commandsUsed,contacts,lastDecision,bodyPushCount,lastBodyPush})});
  let lethalBoundary=false;
  return f({cpu,highQi,cutIn:(battle,animation)=>superLane?.cutIn(battle,animation)??bisha?.cutIn(battle,animation),stepActor(a,b,input,w){
    if(a.slot==="p1"?!pair(a,b):!pair(b,a))throw TypeError("Active Mode12 player/CPU identity mismatch");

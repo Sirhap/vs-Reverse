@@ -1,6 +1,6 @@
 # P0-06b：电脑招式/技能/援助与难度
 
-**状态：** 认领中（A/B/C/D：默认Mode22资源/高气援助、原签木叶村高档候选首决策与鸣人真实冲刺已验；E 茶渡真实空J/普通鸣人原受击回落；协作者压力、远程及鸣人CPU空J已记录，F0/F 同页返回及普通对战继承真实难度；G真实CPU换人重建；余验继续）
+**状态：** 认领中（A/B/C/D：默认Mode22资源/高气援助、原签木叶村高档候选首决策与鸣人真实冲刺已验；E 茶渡真实空J/普通鸣人原受击回落；协作者压力、远程及鸣人CPU空J已记录，F0/F 同页返回及普通对战继承真实难度；G真实CPU换人重建；H保留CPU重绑目标；余验继续）
 
 **认领方：** 原 Dot（独立云端协作者，2027-01-02 00:47 UTC+08:00；目前仅本票）
 
@@ -167,3 +167,12 @@
 
 - 原 `FighterMain.as:298–309,458–487` 先 `renderEnergy` 再动画：真实瞬步/钢体后24回调冷却，之后原攻击恢复1.1、非攻击2、过载.6直到原解除阈。已签瞬步标记的 CPU 在 `local-naruto-air-j.mjs` 和 `local-naruto-ground-bisha.mjs` 早返回绕过原公共 `stepSteelStamina`，且真实必杀独占路径直接调用同一局部动作。仅两局部入口复用一次原公共时钟，不改世界/对手或原招式承诺。签名组件红：必杀从80/24在F613–704始终不变；空J 50/2不变。绿：F613→23、F615→21、F636→0、F637→81.1，非动画墙仍81.1；过载29.9→30.5解除→31.6；空J冷却2→1→0，然后51.1/52.2。此为签名源组件真实回调，不冒称自然实战恰好消耗了同一耐力值。
 - 在实际候选 `97a09731`，真实正常Mode22空J自然F89扣30、原#58与24原画；另自然必杀 @1428选择、@1429实际105.4→5.4气，F615–637 46墙 P1 x48.6/F1/计时47/耐力均固定，F644/F648两次10及F680末100、HP380→260，@1637 CPU原恢复、@1677 P1原恢复、323原动作格与原音。自然当场后续墙位未命中bs3，保留既有完整330伤实证，不把此场误报同伤；首个自然场高气抽样 .334 未过 .2、非必杀验证。两正常入口均EXIT0，相关Node48/48。复验 `node play/html5/tests/stock-cpu-naruto-special-stamina.browser.mjs`（签名时钟）、`node play/html5/tests/stock-default-cpu-naruto-air-j.browser.mjs`、`node play/html5/tests/stock-default-cpu-naruto-ground-bisha.browser.mjs`（无参静态首页、实际 Chromium）。净合并父 `da996ab5` 木叶Level1瞬步，保留新Mode20原准入；两局部动作和测试原字节不变，净相关44/44、库存 `da0c9ae5b5ab7a12d7e17b6e3d75e2ed93a26eb3dc5359856e68060d500b139b` 已验。独占期间施术者FZ同样应按原本体动画，另片核证；不把本次耐力修复冒称FZ已验或整票完成。
+
+
+### H：真实 P1 落败换人，保留 P2 原追击时钟、重绑新目标
+
+- 原 GameCtrl `nextFighter:666–731` 只销毁败者、存活P2不新建；`GameState.as:195–222` 复位位置/idle/HP，`FighterMcCtrler.as:149–192` 清当前动作非AI；`FighterAILogic.as:74,119–189` 实例 `_moveFrame` 无 round reset；`FighterAILogicBase.as:69–99` 按每次实际新目标采样。旧 `context.cpu` 无条件重建时新目标适配器从0起，丢原P2追击状态。以真实 signed teamActorKey+identity 绑定私有 pursuit lease：同P2轮次只复制 _moveFrame 并撤销旧lease，新P2身份独立0；不搬运旧 commands/lastDecision/diagnostic contacts 或 target 几何，新适配器依据真实新P1签名。旧 lease/伪造/外身份不能推进，原 state=60 时新合法source sampler实际多一次move抽签，而新CPU0不会。
+- 独立源红2→绿2，相关46/46，根合并协作者Level1 dash/特殊体力修复后相关18/18，库存加入非媒体运行模块；原启动/推进时间、签名、真实资源契约不变。旧真浏览器真实13次40伤后鸣人退换Lee，旧CPU一护原追击33，新目标构造器源码从0初始化，旧浏览器未呈现新属性且首次源抽样无move；由于33<60，本次自然旧例不宣称有额外move差异，真实日志 SHA256 `dda330c2b394233e0f23d14e228f8c578b5549744d8182ca03f38b0819db3739` 作为原状态与缺失交接证据。
+- 新真机：正式 OPTION UI 50%/30秒，冷6、无注入。R1 CPU一护13次原40伤使鸣人500→0，R1结束time23，旧CPU一护保留气88.4/HP500；真实 R2 原李入场、HP500/气138、旧P2 identity `p2_ichigo` 保留。旧追击30，新实际 target Lee 的 intro CPU pursuit30、lastDecision=null、commands空/contacts0，真实首新采样 outer1302 moveFrameBefore30→31（未到60不抽move，符合原已接入采样）；真实 Lee F150 20伤，CPU一护 world1387 command.attack F127→world1394 F131 40伤HP500→460、气90→96.8（+6.8）、原样本7423/双向原音画、无P2人控、实际退出，EXIT0，SHA256 `340426a12826b0d0bbd73defb18ab7c0e23941212d5fea0746fa89d99635259c`。
+- H后重跑真实 G 新CPU替换：旧追击20→新P2追击0/首source moveFrameBefore0，world1718 F132 真实20伤/气1.6→5，正常退出 EXIT0，SHA256 `e750d7cf92cb3890324f0e0a829397077cbeee391f1e53aaa949933b82fccef0`。
+- 复验 `node --test tests/stock-team-retained-cpu-pursuit.test.mjs`；`BVN_TEAM_BATTLE=player-naruto-loss BVN_TEAM_CPU_PRESERVE=1 node tests/stock-team-selection.browser.mjs`、`BVN_TEAM_BATTLE=player-naruto-ko BVN_TEAM_CPU_REBUILD=1 node tests/stock-team-selection.browser.mjs`（标准Chromium/NODE_PATH/无参静态URL）。本分片仅已签 basePair/candidate→实际新 target adapter 的源追击保留，未复现原 Flash intro 每动画随机序列，不冒称所有 fallback Mode12 或全队换人/活弹。原 Dot 仍仅认领06b。

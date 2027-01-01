@@ -12,6 +12,7 @@ import {ownsBattleTimeout} from "./battle-clock.mjs";
 import {ownsStockTeamNormalJKo} from "./stock-normal-j-ko.mjs";
 import {stockLifeRates,resetStockFighterLife} from "./stock-fighter-life.mjs";
 import {createStockCpuLiveNeutral} from "./stock-cpu-live-neutral.mjs";
+import {createStockTeamCpuPursuit} from "./stock-team-cpu-pursuit.mjs";
 import {createLocalStockKonRuntime} from "./local-stock-kon-runtime.mjs";
 import {createStockTeamPlayerCandidate} from "./stock-team-player-candidate.mjs";
 import {createStockTeamCandidateCpu,supportsStockTeamCandidateCpu,supportsStockTeamCandidateCpuId,createStockTeamBasePairCpu,createStockTeamRukiaCpu} from "./stock-team-candidate-neutral.mjs";
@@ -76,14 +77,15 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
  };
  let battle=createLocalDuel({createActor,mode:12,fightTime,stage:resources.map.stage});
  const memberAt=(seat,roster=context.roster)=>resources.teams[seat-1][roster.groups[seat-1].active];
+ let pursuit=createStockTeamCpuPursuit(battle.p2);
  if(kind(memberAt(1))){
    context.playerHooks=createStockTeamPlayerCandidate({resources,member:memberAt(1),opponent:memberAt(2),
-     p1Identity:battle.p1.teamActorIdentity,p2Identity:battle.p2.teamActorIdentity,rng});
+     p1Identity:battle.p1.teamActorIdentity,p2Identity:battle.p2.teamActorIdentity,rng,pursuit});
    if(!context.playerHooks){konRuntime.destroy();return null;}
  }
- const rukiaLane=createTeamRukiaLane(resources,memberAt(1),memberAt(2),pairHooks,battle),rukiaCpu=createStockTeamRukiaCpu(resources,memberAt(2),{rng});
+ const rukiaLane=createTeamRukiaLane(resources,memberAt(1),memberAt(2),pairHooks,battle),rukiaCpu=createStockTeamRukiaCpu(resources,memberAt(2),{rng,pursuit});
  if((ownsStockTeamRukia(memberAt(1))||ownsStockTeamRukia(memberAt(2)))&&(!rukiaLane||!rukiaCpu)){konRuntime.destroy();return null;}
- context.cpu=context.playerHooks?.cpu??rukiaCpu??createStockTeamCandidateCpu(kind(memberAt(2)),{rng})??createStockTeamBasePairCpu(resources,memberAt(2),{rng})??createStockCpuLiveNeutral({rng});
+ context.cpu=context.playerHooks?.cpu??rukiaCpu??createStockTeamCandidateCpu(kind(memberAt(2)),{rng,pursuit})??createStockTeamBasePairCpu(resources,memberAt(2),{rng,pursuit})??createStockCpuLiveNeutral({rng});
  const seal=(state,phase,receipt=null,swap=null,seriesExit=null)=>{const s=f({battle:state,phase,roster:context.roster,receipt,swap,seriesExit,battleReady:phase==="active",mode:12});owned.set(s,context);return s;};
  let snapshot=seal(battle,"intro"),pending=null,closed=false,retainedKonBuff=false;
  function live(){return !closed&&ownsStockTeamReadyReceipt(resources,resources.receipt);}
@@ -234,8 +236,9 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
    old.clock.nextRound();battle=nextBattle;
    const swap=f({...baseSwap,actualSwap:true,retainedIdentity,retiredKeys:f([...retired]),activeKeys:f([battle.p1.teamActorKey,battle.p2.teamActorKey])});
    swapOwners.set(swap,resources);if(leeReversal)leeReversals.add(swap);
-   context.playerHooks=playerSwap||dualDraw||leeWin||leeReversal||finalChad||finalRenji||leafRecovery?createStockTeamPlayerCandidate({resources,member:memberAt(1),opponent:memberAt(2),p1Identity:battle.p1.teamActorIdentity,p2Identity:battle.p2.teamActorIdentity,rng}):null;
-   context.cpu=context.playerHooks?.cpu??createStockTeamCandidateCpu(kind(memberAt(2)),{rng})??createStockTeamBasePairCpu(resources,memberAt(2),{rng})??createStockCpuLiveNeutral({rng});
+   pursuit=createStockTeamCpuPursuit(battle.p2,pursuit);
+   context.playerHooks=playerSwap||dualDraw||leeWin||leeReversal||finalChad||finalRenji||leafRecovery?createStockTeamPlayerCandidate({resources,member:memberAt(1),opponent:memberAt(2),p1Identity:battle.p1.teamActorIdentity,p2Identity:battle.p2.teamActorIdentity,rng,pursuit}):null;
+   context.cpu=context.playerHooks?.cpu??createStockTeamCandidateCpu(kind(memberAt(2)),{rng,pursuit})??createStockTeamBasePairCpu(resources,memberAt(2),{rng,pursuit})??createStockCpuLiveNeutral({rng});
    return snapshot=seal(battle,"intro",null,swap);
  }
  return f({snapshot:()=>snapshot,sample,applySettlement,dispose(){if(closed)return;closed=true;context.active=false;konRuntime.destroy();if(pending)outcomeOwners.delete(pending);},
