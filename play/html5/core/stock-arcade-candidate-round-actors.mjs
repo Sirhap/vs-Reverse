@@ -1,4 +1,5 @@
 import {isArcadeRenjiSecondRoundEnrollment} from "./stock-arcade-bleach-second-round-enrollment.mjs";
+import {ownsBattleTimeout} from "./battle-clock.mjs";
 import {ownsStockNormalJKo} from "./stock-normal-j-ko.mjs";
 // Paint only the verified fighter's result rows. Ordinary KOs retain their down cel;
 // doLose (state 62) and living getup are NOT called by GameEndCtrl on a round loss.
@@ -44,7 +45,11 @@ export function createArcadeRenjiSecondRoundWinner(entry,{mission,resources,rece
     battle.arcadeMission!==mission||battle.stage!==resources.map.stage||outcome?.winner!==2||outcome.loser!==1||outcome.draw!==false||
     battle.p1?.id!=="naruto"||battle.p2?.id!=="renji"||battle.p2.alive!==true||battle.p2.hp<=0)return null;
   const ko=battle.phase==="ko-result"&&outcome.cause==="ko"&&ownsStockNormalJKo(battle.ko,20,mission,entry)&&battle.ko.result.winner===2&&battle.p1.hp===0&&battle.p1.alive===false;
-  if(!ko)return null;
+  const time=battle.phase==="time-over"&&outcome.cause==="time-over"&&battle.ordinaryTimeoutWorld===true&&
+    ownsBattleTimeout(battle.clock,battle.result)&&battle.result.round===battle.clock.snapshot().round&&
+    battle.result.outcome?.winner===2&&battle.result.outcome.loser===1&&battle.result.outcome.draw===false&&
+    battle.p1.alive===true&&battle.p1.hp>0&&battle.p2.hp>battle.p1.hp;
+  if(!ko&&!time)return null;
   return own(entry,{id:"renji",seat:2,actionState:61,frame:win.renji.start,child:0,sound:null});
 }
 export function advanceCandidateRoundWinner(entry,pose,animation){

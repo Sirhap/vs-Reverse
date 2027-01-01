@@ -1,4 +1,4 @@
-import {qualifyArcadeRenjiSecondPlayerTimeout} from "./stock-arcade-bleach-second-round-enrollment.mjs";
+import {qualifyArcadeRenjiSecondOrdinaryTimeout} from "./stock-arcade-bleach-second-round-enrollment.mjs";
 import {createStockGroundJumpFx} from "./stock-ground-jump-fx.mjs";
 import {createArcadeRenjiSecondKoAdapter} from "./stock-arcade-renji-second-ko.mjs";
 import {drawCandidateRoundActor} from "./stock-arcade-candidate-round-actors.mjs";
@@ -120,7 +120,7 @@ export function createArcadeBleachSecondGround({resources,receipts,cast,camera,c
  return f({step(input,world){if(closed||reason)return;
   const prior=battle,round=result.beforeWorld(world,battle);
   if(clock.snapshot().round!==lastRound){lastRound=clock.snapshot().round;command=idle;moveFrame=0;defense=false;spent=false;dash.clear();jumpFx.clear();fx.forEach(e=>e.clear());}
-  battle=stepLocalDuel(battle,[input],{stepActor:actorStep,pushBodies,resolveContacts,captureRenderedActor:(a,seat)=>seat===1?captureArcadeNarutoRender(a,mission):lane.capture(a),starting:round?.starting===true,continueOrdinaryTimeout:qualifyArcadeRenjiSecondPlayerTimeout});
+  battle=stepLocalDuel(battle,[input],{stepActor:actorStep,pushBodies,resolveContacts,captureRenderedActor:(a,seat)=>seat===1?captureArcadeNarutoRender(a,mission):lane.capture(a),starting:round?.starting===true,continueOrdinaryTimeout:qualifyArcadeRenjiSecondOrdinaryTimeout});
   dash.advance(world.animation,prior.p2);jumpFx.advanceEffectClock(world.animation);jumpFx.observe(battle,prior);
   for(const [i,e] of fx.entries())e.advance({animation:world.animation,swing:i===1&&battle.tick>prior.tick&&battle.p1.swingFrame===132,contact:battle.contacts.find(c=>c.hitType===i+1)});
   if(battle.phase==="time-over"&&battle.ordinaryTimeoutWorld!==true){reason="r2-time-result-motion-or-side";return;}
