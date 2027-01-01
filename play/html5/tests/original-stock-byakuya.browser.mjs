@@ -23,6 +23,14 @@ try{
   pose(motion,51,400,1,0,215);pose(reactions,942,510,1,0,215);pose(motion,66,610,1,0,215);
   const pixels=ctx.getImageData(0,0,720,230).data;let visible=0;
   for(let i=3;i<pixels.length;i+=4)if(pixels[i])visible++;
+  // #640 bdmn is unchanged between the jump, landing and the first J.
+  // Verify the raw outer placement and local scale in both directions.
+  for(const dir of [-1,1])for(const f of [46,51,56,61,66,67,68,69,70,131,132,133,134]){
+   const pack=f<131?motion:j,q=pack.bodyArea(f,0,0,dir),width=22499/65536*65.95;
+   const expected=[dir===1?-14.25:14.25-width,-55.6,width,87043/65536*40.5];
+   if(!q||[q.x,q.y,q.width,q.height].some((v,i)=>Math.abs(v-expected[i])>1e-7)||
+    !!pack.attackArea(f,0,0,dir)!==(f===133||f===134))throw Error("landing body F"+f);
+  }
   const area=j.attackArea(133,0,0,1),mirror=j.attackArea(133,0,0,-1);
   let state=J.enterByakuyaFirstJ({id:"byakuya",actorSymbol:640,frame:1,pose:"idle",x:300,y:570,vecX:0,vecY:0,facing:1},{attack:true},{alive:true,grounded:true});
   while(state.frame<133)state=J.stepByakuyaFirstJ(state,{animation:true});

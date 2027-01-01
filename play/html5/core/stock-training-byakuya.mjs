@@ -2,7 +2,7 @@
 import {advanceByakuyaAirActor,ownsAir,advanceShots,projectileContact,hasDetachedContacts} from "./stock-training-byakuya-air.mjs";
 import {enterByakuyaFirstJ,stepByakuyaFirstJ,readByakuyaFirstJHitVO,readByakuyaChainHitVO} from "./stock-byakuya-first-j.mjs";
 import {enterByakuyaGroundU,stepByakuyaGroundU,isByakuyaGroundU,readByakuyaGroundUHitVO} from "./stock-byakuya-ground-u.mjs";
-import {isOriginalByakuyaAir,isOriginalByakuyaGroundU,isOriginalByakuyaDirectionJ,isOriginalByakuyaChain} from "./original-stock-byakuya.mjs";
+import {isOriginalByakuyaMotion,isOriginalByakuyaFirstJ,isOriginalByakuyaAir,isOriginalByakuyaGroundU,isOriginalByakuyaDirectionJ,isOriginalByakuyaChain} from "./original-stock-byakuya.mjs";
 import {getOriginalStockFootstepBuffers} from "./original-stock-footsteps.mjs";
 import {stockSecondJIntersection} from "./stock-second-j.mjs";
 import {beginSasukeXzJ4Hurt,stepSasukeXzJ4Hurt} from "./stock-sasuke-xz-j4-hurt.mjs";
@@ -11,10 +11,20 @@ import {beginNarutoZhao3Victim,stepNarutoZhao3Victim,releaseNarutoZhao3HurtResum
 import {sampleStockThrowButton} from "./stock-throw-input.mjs";
 import {stockJAllowsCatch} from "./stock-j-action.mjs";
 import {createStockWalk} from "./stock-walk.mjs";
-import {createJumpPreviewState,resumeJumpFromAction} from "./jump-preview-state.mjs";
+import {createJumpPreviewState,resumeJumpFromAction,hasJumpLandingAttack} from "./jump-preview-state.mjs";
 import {stockHitEffectFreezeFrames} from "./stock-hit-effect-freeze.mjs";
 export const symbol=640,hurtFrame=878,idleFrames=16;
+// touchFloor schedules only setAttack. Neither movement nor a catch is
+// granted until #640 F71 calls idle(), so horizontal input cannot steal J.
+function landingAttack(e,a){
+ return a?.id==="byakuya"&&a.slot==="p2"&&a.active==="move"&&hasJumpLandingAttack(a.move)&&
+  isOriginalByakuyaMotion(e?.movement)&&isOriginalByakuyaFirstJ(e.firstJ)&&isOriginalByakuyaAir(e.byakuyaAir);
+}
 export function enterJ(a,input,options){
+ if(options?.fromLanding){
+  if(options.mode!==40||!landingAttack(options.roleEntry,a))return null;
+  return enterByakuyaFirstJ(a,input,options);
+ }
  // FighterKeyCtrl.attack excludes W/S/K, not U. renderFloorAction polls J before neutral U.
  const bundle=options?.mode===40&&isOriginalByakuyaGroundU(options.roleEntry?.byakuyaGroundU);
  return enterByakuyaFirstJ(a,bundle&&input.attack&&input.skill?{...input,skill:false}:input,options);
@@ -94,4 +104,4 @@ function audio(e){
  const frames=[135];if(isOriginalByakuyaChain(e.byakuyaChain))for(const f of [152,169,171]){frames.push(f);buffers[f]=e.byakuyaChain.sound(f);}
  return {signedClock:frames.length>1,ids:Object.keys(buffers).map(Number),buffers,cues:f=>frames.includes(f)?[f]:[],move:a=>a.pose==="walk"&&[12,21].includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[]};
 }
-export const ground=Object.freeze({advanceShots,projectileContact,hasDetachedContacts,directions,skills,pollThrow,stepGround,body,draw,heavyContactFreeze:(h,e)=>isOriginalByakuyaDirectionJ(e.byakuyaDirectionJ)&&h.attacker==="p2"&&h.kind==="hit"&&(h.id==="kj2"||h.id==="zh2"&&isOriginalByakuyaGroundU(e.byakuyaGroundU))&&h.hitType===5&&stockHitEffectFreezeFrames(h.hitType)===24,chainArt:(e,a)=>a.actionLabel==="砍1"?e.firstJ:e.byakuyaChain,chainOptions:(e,input,mode,a,active)=>enabled(e,mode)&&a.slot==="p2"?{chainPack:e.byakuyaChain,input:active===false?{}:input}:{chainPack:null,input:{}},audio,contact,victimHurt,stepVictim});
+export const ground=Object.freeze({landingAttack,advanceShots,projectileContact,hasDetachedContacts,directions,skills,pollThrow,stepGround,body,draw,heavyContactFreeze:(h,e)=>isOriginalByakuyaDirectionJ(e.byakuyaDirectionJ)&&h.attacker==="p2"&&h.kind==="hit"&&(h.id==="kj2"||h.id==="zh2"&&isOriginalByakuyaGroundU(e.byakuyaGroundU))&&h.hitType===5&&stockHitEffectFreezeFrames(h.hitType)===24,chainArt:(e,a)=>a.actionLabel==="砍1"?e.firstJ:e.byakuyaChain,chainOptions:(e,input,mode,a,active)=>enabled(e,mode)&&a.slot==="p2"?{chainPack:e.byakuyaChain,input:active===false?{}:input}:{chainPack:null,input:{}},audio,contact,victimHurt,stepVictim});

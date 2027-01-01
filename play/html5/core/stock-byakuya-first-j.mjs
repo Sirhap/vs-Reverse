@@ -1,4 +1,5 @@
 // Ordinary Byakuya F2 #640. F133 move3/damp.3, F133–134 k1atm, F135 #124, F137 grant J2, F145 direct idle.
+import {hasJumpLandingAttack} from "./jump-preview-state.mjs";
 import {STOCK_WALK_SPEED_PLUS} from "./stock-walk.mjs";
 import {isOriginalByakuyaFirstJ,isOriginalByakuyaChain} from "./original-stock-byakuya.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
@@ -17,10 +18,17 @@ export function hasByakuyaChainGrant(s,id){
  const m=live.has(s)&&chain[s.actionLabel];return !!m&&s.frame>=m.grant&&s.frame<m.end&&m.grants.includes(id);
 }
 const attack=i=>i?.attack===true&&!["left","right","up","down","guard","catch","jump","dash","skill","super","assist"].some(k=>i[k]);
-export function enterByakuyaFirstJ(a,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false}={}){
- if(!enabled||preempted||alive!==true||grounded!==true||!attack(input)||a?.id!=="byakuya"||
+export function enterByakuyaFirstJ(a,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false,fromLanding=false}={}){
+ // FighterKeyCtrl.attack checks W/S/K only. Require the controller-issued
+ // move, not a copied landing flag or another actor's jump.
+ if(fromLanding){
+  const move=a?.move;
+  if(!hasJumpLandingAttack(move)||move.actor.id!=="byakuya"||a.pose!=="jump"||a.inAir||a.vecX!==0||
+    a.frame!==move.actor.frame||a.facing!==move.actor.facing||!input?.attack||input.up||input.down||input.jump)return null;
+ }
+ if(!enabled||preempted||alive!==true||grounded!==true||(!fromLanding&&!attack(input))||a?.id!=="byakuya"||
    a.actorSymbol!=null&&a.actorSymbol!==640||![1,-1].includes(a.facing)||a.vecY!==0||![a.x,a.y].every(Number.isFinite)||
-   !(a.pose==="idle"&&a.frame===1&&a.vecX===0||fromWalk&&a.pose==="walk"&&Number.isInteger(a.frame)&&a.frame>=10&&a.frame<27&&a.vecX===10*a.facing))return null;
+   !(fromLanding||a.pose==="idle"&&a.frame===1&&a.vecX===0||fromWalk&&a.pose==="walk"&&Number.isInteger(a.frame)&&a.frame>=10&&a.frame<27&&a.vecX===10*a.facing))return null;
  return own({id:"byakuya",actorSymbol:640,pose:"attack",actionLabel:"砍1",actionState:10,frame:131,
   x:a.x,y:a.y,facing:a.facing,vecX:0,dampingX:0,vecY:0,soundFrame:null});
 }

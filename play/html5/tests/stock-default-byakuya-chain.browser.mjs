@@ -1,4 +1,5 @@
 import {verifyByakuyaHorizontalJ} from "./helpers/byakuya-floor-input.mjs";
+import {verifyByakuyaLandingJ} from "./helpers/byakuya-landing-j.mjs";
 import {verifyByakuyaAirInput,verifyByakuyaAirRoutes} from "./helpers/byakuya-air-input.mjs";
 import {verifyByakuyaDirectionU,verifyByakuyaDirectionUGrants} from "./helpers/byakuya-direction-u.mjs";
 import {verifyByakuyaNeutralU,verifyByakuyaNeutralGrants} from "./helpers/byakuya-neutral-u.mjs";
@@ -19,7 +20,10 @@ try{
   const m=window.byakuyaObserved={sounds:[],formats:[],actor:0,spell:0,magic:0,tint:0,direction:0,shadow:0,type5:0,directionTouches:[]},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage;
   document.addEventListener("touchstart",e=>{if(e.isTrusted)for(const t of e.changedTouches){const k=t.target.closest?.("[data-key]")?.dataset.key;if(k)m.directionTouches.push(k);}},{capture:true});
   AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&!this.loop){m.sounds.push(this.buffer.length);m.formats.push([this.buffer.length,this.buffer.sampleRate,this.buffer.numberOfChannels]);}return src.apply(this,a);};
-  CanvasRenderingContext2D.prototype.drawImage=function(image,...args){if(this.canvas.id==="duel"&&image.width===112&&image.height===1003){m.actor++;}if(this.canvas.id==="duel"&&image.width===283&&image.height===2547){m.tint++;}if(this.canvas.id==="duel"){if(image.width===162&&image.height===2248)m.airDraw=(m.airDraw??0)+1;if(image.width===162&&image.height===2248){const cellY=args[1],sy=this.getTransform().d;(m.airCells??=[]).push([cellY,sy]);}if(image.width===329&&image.height===8667)m.spell++;if(image.width===59&&image.height===185)m.magic++;if(image.width===310&&image.height===1562)m.direction++;if(image.width===756&&image.height===756)m.type5++;if(image instanceof OffscreenCanvas&&image.width===512&&image.height===512)m.shadow++;}return orig.call(this,image,...args);};
+  CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
+   if(this.canvas.id==="duel"&&((image.width===59&&image.height===1336)||(image.width===93&&image.height===424)))
+    (m.motionCells??=[]).push([image.width,args[1]]);
+   if(this.canvas.id==="duel"&&image.width===112&&image.height===1003){m.actor++;}if(this.canvas.id==="duel"&&image.width===283&&image.height===2547){m.tint++;}if(this.canvas.id==="duel"){if(image.width===162&&image.height===2248)m.airDraw=(m.airDraw??0)+1;if(image.width===162&&image.height===2248){const cellY=args[1],sy=this.getTransform().d;(m.airCells??=[]).push([cellY,sy]);}if(image.width===329&&image.height===8667)m.spell++;if(image.width===59&&image.height===185)m.magic++;if(image.width===310&&image.height===1562)m.direction++;if(image.width===756&&image.height===756)m.type5++;if(image instanceof OffscreenCanvas&&image.width===512&&image.height===512)m.shadow++;}return orig.call(this,image,...args);};
  });
  const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,s:window.bvnCharacterSelectEvidence,f:window.bvnStockTrainingFightEvidence?.rows?.at(-1),pause:window.bvnStockTrainingFightEvidence?.pause,admitted:window.bvnStockTrainingFightEvidence?.combatAdmission,returned:window.bvnStockTrainingFightEvidence?.returnedToTitle,notice:document.querySelector("#asset-status")?.textContent}));
  async function wait(fn,label,stepMs=22){for(let i=0;i<1450;i++){const w=await read();if(errors.length)throw Error(errors.join(";"));if(fn(w))return w;await p.clock.runFor(stepMs);await sleep(4);}const w=await read();throw Error(label+" "+JSON.stringify({s:w.s?.stage,ids:w.s?.seats?.map(x=>[x.id,x.frame]),loading:w.s?.loading,events:w.s?.events?.slice(-5),notice:w.notice,t:w.t?.phase,f:w.f}));}
@@ -73,6 +77,7 @@ try{
   if(near){await p.keyboard.down(inward);await wait(z=>Math.abs(z.f.p2.x-z.f.p1.x)<=29&&z.f.p2.facing===(inward==="ArrowLeft"?-1:1),"near actual walk",4);await p.keyboard.up(inward);}
   else {await p.keyboard.down(away);await wait(z=>Math.abs(z.f.p2.x-z.f.p1.x)>240&&z.f.p2.facing===(away==="ArrowLeft"?-1:1),"remote reverse",4);await p.keyboard.up(away);}
   await wait(ready,"real stand");
+  if(air==="landing"){await verifyByakuyaLandingJ({p,wait,read,ready,rows,touch,near,mirror});continue;}
   if(air){await verifyByakuyaAirInput({p,wait,read,ready,rows,cdp,near,mirror,air});continue;}
   if(spell==="down"||spell==="up"){await verifyByakuyaDirectionU({p,read,wait,ready,rows,cdp,near,mirror,spell});continue;}
   if(spell){await verifyByakuyaNeutralU({p,read,wait,ready,rows,cdp,near,mirror});continue;}
