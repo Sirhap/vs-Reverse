@@ -1,3 +1,4 @@
+import {stepFirstGroundGhost} from "./stock-first-ghost-step.mjs";
 import {isByakuyaAirBisha} from "./stock-byakuya-air-bisha.mjs";
 import {isToushirouBisha} from "./stock-toushirou-neutral-bisha.mjs";
 import {isOriginalToushirouNeutralBisha} from "./original-stock-toushirou.mjs";
@@ -385,6 +386,12 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
     (authorized||prior.resumingHitstop===true);
   let restarted=false;
   const effect={paused:manuallyPaused,effectAnimation:effectAnimation??((before.outerTick+1)%2===0)};
+  const ghost=!manuallyPaused&&owner.resources&&prior.ichigoDash&&!trainingCandidate(owner.resources)&&before.freeze===0?
+    stepFirstGroundGhost(before.p1,before.p2,sampled[0]??{},{
+      stage:before.stage,camera:before.camera,animation:effect.effectAnimation,
+      canStart:before.p2.active==="move"&&!prior.kon?.actor&&!prior.garra?.actor&&prior.kon?.buff?.finished!==false}):null;
+  if(ghost)effect.paused=true; // freeze unrelated assist timelines during the exclusive caster render
+
   // #373 F190 or #503 F258 and #602 F479 slowDown(.5) both map to ratio 1.5 for 500ms.
   // GameCtrl's fighter divider resets on changes; EffectCtrl keeps its residue.
   const slowCandidate=trainingCandidate(owner.resources),slowKey=slowCandidate?.ulquiorraGround?"ulqSlow":slowCandidate?.uryuuDownJ?"uryuuSlow":(slowCandidate?.xzUpJ||slowCandidate?.xzSuperBisha)?"xzUpJSlow":slowCandidate?.kenpachiGround?"kenpachiSlow":slowCandidate?.karinDirections?"karinSlow":slowCandidate?.yinDirectionJ?"yinSlow":slowCandidate?.itachiUpJ?"itachiSlow":slowCandidate?.toushirouSuperBisha?"toushirouSlow":slowCandidate?.byakuyaAirBisha?"byakuyaAirBishaSlow":null;
@@ -576,6 +583,7 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
   const withForms=bp&&halfFormPack?wrapBankaiPlayerWorld(withBankai,halfFormPack,before,{allowEntry:prior.kon?.buff?.finished!==false&&!world.pauseWorld}):withBankai;
   const withBurst=bp?wrapFirstIchigoBurstWorld(withForms,bankaiPack?.burst,before):withForms;
   let next=manuallyPaused?{...before,outerTick:before.outerTick+1,animation:false,contacts:none}:
+    ghost?{...before,p1:ghost,outerTick:before.outerTick+1,animation:false,contacts:none,camera:stepBattleCamera(before.camera,before.p1,before.p2)}:
     before.p1.energyBurst?.hold>0&&ownsStockEnergyBurst(bankaiPack?.burst,before.p1.energyBurst)?{...before,outerTick:before.outerTick+1,animation:false,contacts:none,p1:{...before.p1,energyBurst:stepStockEnergyBurst(bankaiPack.burst,before.p1.energyBurst,{effectAnimation:effect.effectAnimation})}}:
     before.p2.energyBurst?.hold>0&&ownsStockEnergyBurst(trainingCandidate(owner.resources)?.energyBurst,before.p2.energyBurst)?{...before,outerTick:before.outerTick+1,animation:false,contacts:none,p2:{...before.p2,energyBurst:stepStockEnergyBurst(trainingCandidate(owner.resources).energyBurst,before.p2.energyBurst,{effectAnimation:effect.effectAnimation})}}:
     ["renji-ground-bisha","renji-upper-bisha","renji-super-bisha"].includes(before.p2.active)&&before.p2.renjiBisha.casterOnly?stepRenjiCasterOnly(trainingCandidate(owner.resources).renjiBisha,before,{animation:effect.effectAnimation}):

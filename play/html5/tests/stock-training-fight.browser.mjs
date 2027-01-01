@@ -389,6 +389,13 @@ async function run(){
   const init=await waitFight((r,f)=>f.mode===40&&r&&r.p1?.qi===300&&r.p2?.qi===300,
     "Source Training battle did not actually build from original loading");
   const born=init.last;
+  if(process.env.BVN_REPRESENTATIVE_GHOST_STEP==="1"){
+    assert(defaultEntry);
+    const {verifyRepresentativeGhostStep}=await import("./helpers/representative-ghost-step.mjs");
+    await verifyRepresentativeGhostStep({p,waitFight});
+    assert.deepEqual(errors,[]);return;
+  }
+
   if(process.env.BVN_REPRESENTATIVE_MOVE_LIST==="1"){
     assert(defaultEntry);
     const {verifyRepresentativeMoveList}=await import("./helpers/representative-move-list.mjs");
