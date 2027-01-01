@@ -1,4 +1,4 @@
-import {stepFirstGroundGhost} from "./stock-first-ghost-step.mjs";
+import {stepFirstGhost} from "./stock-first-ghost-step.mjs";
 import {isByakuyaAirBisha} from "./stock-byakuya-air-bisha.mjs";
 import {isToushirouBisha} from "./stock-toushirou-neutral-bisha.mjs";
 import {isOriginalToushirouNeutralBisha} from "./original-stock-toushirou.mjs";
@@ -387,8 +387,8 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
   let restarted=false;
   const effect={paused:manuallyPaused,effectAnimation:effectAnimation??((before.outerTick+1)%2===0)};
   const ghost=!manuallyPaused&&owner.resources&&prior.ichigoDash&&!trainingCandidate(owner.resources)&&before.freeze===0?
-    stepFirstGroundGhost(before.p1,before.p2,sampled[0]??{},{
-      stage:before.stage,camera:before.camera,animation:effect.effectAnimation,
+    stepFirstGhost(before.p1,before.p2,sampled[0]??{},{
+      stage:before.stage,camera:before.camera,animation:effect.effectAnimation,world:before.tick,
       canStart:before.p2.active==="move"&&!prior.kon?.actor&&!prior.garra?.actor&&prior.kon?.buff?.finished!==false}):null;
   if(ghost)effect.paused=true; // freeze unrelated assist timelines during the exclusive caster render
 

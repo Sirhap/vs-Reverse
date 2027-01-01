@@ -1,6 +1,6 @@
 # P0-04a：代表角色完整招式清单
 
-**状态：** 认领中（分片 A/B/C1：三人双队/首击、原证专属出招表、普通一护现世地面 S+L 鬼步机制已验；其余仍在核验）
+**状态：** 认领中（分片 A/B/C1/C2：三人双队/首击、原证专属出招表、普通一护现世地空鬼步四分支机制已验；其余仍在核验）
 
 **认领方：** Dot-03a（独立云端协作者，2027-01-01 21:54 UTC+08:00；03b 已完成，当前仅本票）
 
@@ -57,3 +57,21 @@
 - 旧版真实无参训练现世物理 S+L 后气仍300，红测预期240失败。修复后两次独立实际 S+L，原位置 374.1→474.1（精力100→20，气300→240）、474.1→574.1（精力20→0触发首次透支，气240→180），各13次动画回调。原「走」真实画、黑幕实际不透明黑像素425139/421726、蓝残影可见像素2207/2186（一次回放计数），并实际按另一席方向键确认原世界、第二席位置和帧冻结、无碰撞；第三次持续透支时气/位置不变、世界没有冻结，真实方向键恢复对手移动。
 - 正面/反向初始位置、精确气60／精力80、气59、已透支不足、错误角色/席位/形态/地空/并按其他动作、伪造所有权收据拒绝等补充独立 Node 边界；共享世界/守备/影子测试共25/25通过。普通默认训练回放独立仍通过真实双席移动、F131扣40、回血至1000，更新招表回放通过；离线清单 `0b438054a0b1330a1c64b803a2f3b6282529d6b28dd051939330dbf78ee15de3` 已核。显式测试输入仍走无参原入口，非直接造状态替代实测。命令：`CHROMIUM_PATH=/tmp/chromium BVN_PREVIEW_URL=http://127.0.0.1:8818/ BVN_DEFAULT_ENTRY=1 BVN_REPRESENTATIVE_GHOST_STEP=1 node tests/stock-training-fight.browser.mjs`；Node `node --test tests/stock-first-ghost-step.test.mjs tests/stock-training-world.test.mjs tests/stock-guard.test.mjs tests/stock-ground-dash-shadow.test.mjs`。
 - 本片只准入已有空瞬步签名训练资源下 P1 普通一护、鸣人对手无攻击／辅助进行的现世主地面；其他来源、原鬼上 W+L、空中 S+L、活跃对手/辅助共存及其他角色情形仍待验证/实施。原 W+L 源普通 dash 輪询早于 ghostJump，尤其要核对先付成本、拒绝和空中恢复状态，不能当普通 L 的变体。原声纯表现缺件按功能/表现分验记录，不勾旧041等票。招表同步已验地面 S+L，未验空中／W+L 不标为已支持。
+
+### C2：普通一护鬼上、鬼下与普通瞬步的真实支付／跳数次序
+
+源 `FighterMcCtrler.renderFloorAction/renderAirAction` 先轮询普通 `doDash/doDashAir`，再轮询 W+L `doGhostJump`；S+L 时 `FighterKeyCtrl.dash()` 明确拒普通瞬步，空中 `doGhostJumpDown` 不多收普通费用。普通地面先扣20体力；空中有原授权且剩余跳数≥1时先扣30并清零。鬼上再扣气60/体力80、跳数减1，`move(0,-12)`、阻尼0.1、原「跳」F59主帧保持而子帧继续。鬼上13次动画回调结束保存当时 vy、重新设阻尼 -vy/10；地面开始时原控制器仍记地面，`endGhostStep→idle()` 恢复2跳、首帧站立，下一普通空轮询进入F69；空中开始时保留真实剩余/负跳数。鬼下 `move(0,15)` 原「落」F69，按独立源 `GameLogic.isTouchBottomFloor` 严格 y>playerBottom 提前释放（不同于 isInAir）；下一真实落地回调恢复。鬼步拒绝时保留已有普通瞬步路径，不双付或冻结世界。
+
+真实无参现世训练：
+| 实际输入 | 普通预付 | 鬼步跳数入→出 | y入→出 | 动画回调 / 结果 |
+|---|---:|---:|---:|---|
+| 暖地主体 W+L | 20 | 1→2 | 570→439.8 | 13，正常恢复漂移/碰撞 |
+| 真 K 一跳后 W+L | 30 | -1→-1 | 541.5→406.5 | 13，允许一次透支 |
+| 真 K 后双触点 S+L | 0 | 1→1 | 541.5→577.5 | 3，真实主地面严格超出触发提前结束，随后正常落地 |
+| 真实二次 K 耗尽跳数 W+L | 0 | -1→-1 | 447.15→316.95 | 13，未多扣30；其后强按 K 不伪造第三次跳，实际落地 |
+
+四支鬼上/鬼下实扣60气，体力按80与应有普通预付（20/30/0）结算。另实际地面鬼上结束精力0但未透支时再次W+L，正常空瞬步允许一次透支而鬼步资源拒绝；真实F34/35、世界继续且气不变。每支原世界/对手位置与帧冻结、无碰撞、结束恢复原受击开关。真实原跳/落位图和黑底/蓝残影像素：地面鬼上残影蓝1603、一次K后1724、两次K后1658；鬼下短动作观察黑422718、蓝1766，不把自然较短的生命周期冒称完整13回调。实际 C1 地步回归另行复验。
+
+**复验：** `CHROMIUM_PATH=/tmp/chromium BVN_PREVIEW_URL=http://127.0.0.1:8823/ BVN_DEFAULT_ENTRY=1 BVN_REPRESENTATIVE_GHOST_STEP=vertical node tests/stock-training-fight.browser.mjs`；同命令改 `BVN_REPRESENTATIVE_GHOST_STEP=1` 重测 C1。相关源单测/共享跳跃、守备、影子、世界41/41：`node --test tests/stock-first-ghost-step.test.mjs tests/stock-training-world.test.mjs tests/stock-guard.test.mjs tests/stock-ground-dash-shadow.test.mjs tests/jump-preview-state.test.mjs`。新旧运行时离线清单 `39de4ce668201c94b6eb8aa1301f58807b5c30063805890fbcd950655f15c303` --check通过。玩家招表同步已验功能。
+
+**仍有限制：** C1/C2 同一正式入口范围，仅签名普通一护对中立鸣人、无进行援助、现世平地/自然空中。源对手可有真实活动，且地面/空中还有其他授技边界，后续需补共存，不能把限制视为原规则。源走 F12/F20 的 `FighterEffectCtrl.walk()` 在鬼步中调用独立 `ghost_step`（用户原 effect.swf 内 symbol313 / `snd_ghost_step`），未提取登记本效画音；不同于缺失的主SWF `snd_ghost_jump`。后者静音缺件保持明示，不能用前者冒名替换；前者已授权原素材，后续补真正对应原台词/画面，不勾原票。

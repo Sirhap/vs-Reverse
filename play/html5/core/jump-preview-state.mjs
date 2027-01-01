@@ -309,6 +309,21 @@ export function resumeJumpFromAction(previous,physics,world,{fromFrame,jumpTimes
     childFrame,jumpTimes:jump.jumpTimes,inAir:jump.inAir,event});
 }
 
+// Ground ghost-up entered while FighterMcCtrler still remembered the floor.
+// endGhostStep calls idle() (root F1, restores jump capacity), then writes
+// the saved upward velocity/damping. The NEXT ordinary air poll enters F69.
+// Retain that physical velocity rather than manufacturing a landing or jump.
+export function resumeJumpFromGroundGhost(previous,physics,world){
+  const jump={...physics,phase:"idle",frame:STOCK_JUMP_PROFILES[physics.fighter].frames.idle,
+    actionState:0,controllerOnFloor:true,jumping:false,falling:false,landingGrant:false,
+    jumpTimes:STOCK_JUMP_PROFILES[physics.fighter].jumpCapacity,jumpGranted:true,dropGranted:true,
+    quickJumpGranted:false,horizontalAirGrant:true,isApplyG:true};
+  const walk=createStockWalk(jump.fighter,{x:jump.x,y:jump.y,facing:jump.facing});
+  return seal(projectWalk(walk,jump),jump,false,{...previous.evidence,tick:world,animation:true,
+    x:jump.x,y:jump.y,frame:jump.frame,phase:jump.phase,action:0,childFrame:0,
+    jumpTimes:jump.jumpTimes,inAir:jump.inAir,event:"ghost-up-end"});
+}
+
 export function jumpPreviewDrawable(state, idleFrame = 2) {
   const actor = state.actor;
   const timeline = actor.pose === "walk" ? "walk" : actor.pose === "jump" ? "jump" : "stand";

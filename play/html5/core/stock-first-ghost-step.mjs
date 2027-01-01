@@ -1,48 +1,94 @@
-// Source FighterMcCtrler.doGhostStep/startGhostStep/renderGhostStep/endGhostStep.
-// Original common ground S+L mechanic for the signed first-form Ichigo lane.
-// Independent snd_ghost_jump is not present in the authorized archive. No
-// substitution or synthetic sound. W+L and air ghost actions are separate.
+// Source FighterMcCtrler.doGhostStep/doGhostJump/doGhostJumpDown,
+// startGhostStep/renderGhostStep/endGhostStep. First-form signed Ichigo.
+// Independent snd_ghost_jump is unavailable; never substitute another cue.
 import {neutralActor} from "./local-duel-actors.mjs";
 import {resolveStagePosition,XIANSHI_STAGE} from "./xianshi-stage.mjs";
 import {advanceStockWalkPosition,STOCK_WALK_PROFILES} from "./stock-walk.mjs";
 import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
+import {createStockJump,stepStockJumpPhysics,STOCK_JUMP_FRAMES} from "./stock-jump.mjs";
+import {resumeJumpFromAction,resumeJumpFromGroundGhost} from "./jump-preview-state.mjs";
 
 const owned=new WeakSet(),freeze=Object.freeze;
-function receipt(phase,remaining,steps){
-  const r=freeze({phase,remaining,steps,type:"ground",sound:"missing-source"});
-  owned.add(r);return r;
+function receipt(fields){
+  const r=freeze({...fields,sound:"missing-source"});owned.add(r);return r;
 }
-export const isGroundGhostActive=a=>a?.ghostStep?.phase==="active"&&owned.has(a.ghostStep)&&a.active==="ghost-step";
+export const isFirstGhostActive=a=>a?.ghostStep?.phase==="active"&&owned.has(a.ghostStep)&&a.active==="ghost-step";
+export const isGroundGhostActive=a=>isFirstGhostActive(a)&&a.ghostStep.type==="ground";
 const facing=(a,b)=>a.x<b.x?1:-1;
-
-export function stepFirstGroundGhost(actor,target,input,{stage,camera,animation=false,canStart=false}={}){
+const canSpend=(a,cost)=>a.energy>=cost||!a.energyOverLoad;
+const pay=(a,cost)=>({...a,energy:Math.max(0,a.energy-cost),energyOverLoad:!!a.energyOverLoad||a.energy<cost,energyCooldown:24});
+const viewCamera=c=>({zoom:c.zoom,autoZoomMin:1,screenRect:c.targetRect});
+const physicalKeys=["x","y","vecX","vecY","vec2X","vec2Y","dampingX","dampingY","damping2X","damping2Y","gravity","inAir","isTouchBottom","isTouchSide","platformContact","isApplyG"];
+const project=p=>({...Object.fromEntries(physicalKeys.map(k=>[k,p[k]])),grounded:!p.inAir});
+function jumpPhysics(a){
+  const old=a.move?.jumpState??createStockJump("ichigo",{x:a.x,y:a.y,facing:a.facing});
+  return {...old,x:a.x,y:a.y,facing:a.facing};
+}
+function stepVertical(actor,target,{stage,camera,animation,world}){
+  const g=actor.ghostStep,physical=stepStockJumpPhysics(actor.ghostPhysics,{stage,camera:viewCamera(camera)});
+  let a={...actor,...project(physical),ghostPhysics:physical};
+  if(!animation)return a;
+  a=stepStockGuardEnergyAnimation(a);
+  // GameLogic.isTouchBottomFloor tests strict y>playerBottom, NOT isInAir.
+  if(g.remaining===0||g.type==="down"&&physical.y>stage.playerBottom){
+    const fromFloor=g.fromFloor,dir=facing(a,target),physics={...physical,facing:dir,isApplyG:true,vecX:0,
+      ...(g.type==="up"?{dampingX:0,dampingY:-physical.vecY/10}:{})};
+    const move=fromFloor?resumeJumpFromGroundGhost(actor.move,physics,world):
+      resumeJumpFromAction(actor.move,physics,world,{fromFrame:a.frame,jumpTimes:g.jumpTimes,event:"ghost-"+g.type+"-end",deferLanding:true});
+    const j=move.jumpState;
+    return {...neutralActor({...a,facing:dir},true),...project(j),move,frame:move.actor.frame,pose:move.actor.pose,childFrame:move.evidence.childFrame,
+      actionState:0,actionLabel:move.actor.pose==="idle"?"站立":"落",ghostPhysics:null,ghostChildFrame:0,
+      ghostStep:receipt({...g,phase:"ended",remaining:Math.max(0,g.remaining-1),steps:g.steps+1,endJumps:j.jumpTimes,
+        endReason:g.remaining===0?"clock":"bottom"}),ichigoDashRecovery:true,isCross:false,isAllowBeHit:true,canBeHit:true,cachedBodyFrame:null};
+  }
+  return {...a,ghostChildFrame:a.ghostChildFrame===4?1:a.ghostChildFrame+1,
+    ghostStep:receipt({...g,remaining:g.remaining-1,steps:g.steps+1})};
+}
+export function stepFirstGhost(actor,target,input,{stage,camera,animation=false,canStart=false,world=0}={}){
   if(actor.id!=="ichigo"||actor.slot!=="p1"||actor.bankai||actor.fullTransform||!actor.alive||stage!==XIANSHI_STAGE)return null;
-  if(isGroundGhostActive(actor)){
-    // GameCtrl still calls the single registered sprite's real movement and
-    // animation clocks during the stopped world; prior displacement is owed.
-    const fixed=resolveStagePosition({...actor,isFighter:true},{stage,camera:{zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect}});
+  if(isFirstGhostActive(actor)){
+    if(!isGroundGhostActive(actor))return stepVertical(actor,target,{stage,camera,animation,world});
+    const fixed=resolveStagePosition({...actor,isFighter:true},{stage,camera:viewCamera(camera)});
     let a=advanceStockWalkPosition(fixed);
     const g=actor.ghostStep,base=STOCK_WALK_PROFILES.ichigo;
     if(animation){
       a=stepStockGuardEnergyAnimation(a);
-      if(g.remaining===0){
-        return {...neutralActor({...a,facing:facing(a,target),isCross:false,isAllowBeHit:true,canBeHit:true,isApplyG:true},true),
-          ghostStep:receipt("ended",0,g.steps+1),ichigoDashRecovery:true};
-      }
+      if(g.remaining===0)return {...neutralActor({...a,facing:facing(a,target),isCross:false,isAllowBeHit:true,canBeHit:true,isApplyG:true},true),
+        ghostStep:receipt({...g,phase:"ended",remaining:0,steps:g.steps+1}),ichigoDashRecovery:true};
       a={...a,frame:a.frame+1===base.loopFrame?base.walkStart:a.frame+1,
-        ghostStep:receipt("active",g.remaining-1,g.steps+1)};
+        ghostStep:receipt({...g,remaining:g.remaining-1,steps:g.steps+1})};
     }
     return a;
   }
-  if(!canStart||!input.dash||!input.down||input.up||input.attack||input.skill||input.super||input.jump||input.assist||
-     !actor.grounded||actor.inAir||actor.y!==stage.playerBottom||actor.hitGap||
-     !(actor.active==="move"&&["idle","walk"].includes(actor.pose)||actor.active==="guard"&&actor.actionState===20&&actor.defenseActive!==false)||
-     actor.qi<60||!Number.isFinite(actor.energy)||actor.energy<80&&actor.energyOverLoad)return null;
-  const dir=facing(actor,target),balance=actor.energy-80;
-  const fixed=resolveStagePosition({...actor,isFighter:true},{stage,camera:{zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect}});
-  const a=advanceStockWalkPosition(fixed),elapsed=Number(animation);
-  return {...a,pose:"walk",active:"ghost-step",actionState:20,actionLabel:"走",frame:10+elapsed,facing:dir,vecX:8*dir,vecY:0,
-    qi:actor.qi-60,energy:Math.max(0,balance),energyOverLoad:actor.energyOverLoad||balance<0,energyCooldown:24-elapsed,
-    isAllowBeHit:false,canBeHit:false,isCross:true,defenseActive:false,defenseHiting:false,cachedBodyFrame:null,
-    ghostStep:receipt("active",12-elapsed,elapsed),ichigoDashRecovery:true,footstepFrame:null,attackEvent:null,swingFrame:null};
+  if(!canStart||!input.dash||!!input.down===!!input.up||input.attack||input.skill||input.super||input.jump||input.assist||
+     actor.hitGap||actor.qi<60||!Number.isFinite(actor.energy))return null;
+  const air=actor.inAir&&!actor.grounded,move=actor.active==="move",
+    ground=actor.grounded&&!actor.inAir&&actor.y===stage.playerBottom,
+    neutral=move&&["idle","walk"].includes(actor.pose)&&!actor.move?.jumpState,
+    guard=actor.active==="guard"&&actor.actionState===20&&actor.defenseActive!==false,
+    airborne=air&&move&&actor.pose==="jump"&&!!actor.move?.jumpState;
+  if(!(ground&&(neutral||guard)||airborne))return null;
+  const type=input.up?"up":air?"down":"ground",j=actor.move?.jumpState,
+    // W+L calls ordinary doDash / doDashAir earlier. The latter checks
+    // remaining jumps before it spends 30 and clears them. If the ghost
+    // cannot start, return to the ORIGINAL dash path (no duplicate payment).
+    dashCost=type==="up"&&(ground&&neutral&&!actor.dashUsed?20:airborne&&j.horizontalAirGrant&&j.jumpTimes>0?30:0)||0,
+    paidDash=dashCost>0&&canSpend(actor,dashCost)?dashCost:0;
+  const paid=paidDash?pay(actor,paidDash):actor;
+  if(!canSpend(paid,80))return null;
+  const dir=facing(actor,target),elapsed=Number(animation),jumps=(paidDash===30?0:j?.jumpTimes??2)-Number(type==="up");
+  const cost=pay(paid,80),g=receipt({phase:"active",remaining:12-elapsed,steps:elapsed,type,fromFloor:ground,dashCost:paidDash,jumpTimes:jumps});
+  const base={...cost,ghostStep:g,qi:actor.qi-60,energyCooldown:24-elapsed,facing:dir,active:"ghost-step",isAllowBeHit:false,canBeHit:false,isCross:true,
+    defenseActive:false,defenseHiting:false,cachedBodyFrame:null,ichigoDashRecovery:true,footstepFrame:null,attackEvent:null,swingFrame:null};
+  if(type==="ground"){
+    const fixed=resolveStagePosition({...actor,isFighter:true},{stage,camera:viewCamera(camera)}),a=advanceStockWalkPosition(fixed);
+    return {...base,x:a.x,y:a.y,pose:"walk",actionState:20,actionLabel:"走",frame:10+elapsed,vecX:8*dir,vecY:0};
+  }
+  const physical=stepStockJumpPhysics(jumpPhysics(actor),{stage,camera:viewCamera(camera)});
+  if(airborne&&!paidDash&&j.horizontalAirGrant)physical.x+=(Number(!!input.right)-Number(!!input.left))*STOCK_WALK_PROFILES.ichigo.speed*.5;
+  const root=type==="up"?STOCK_JUMP_FRAMES.launch:STOCK_JUMP_FRAMES.fall;
+  const ghostPhysics={...physical,frame:root,facing:dir,vecX:0,vecY:type==="up"?-12:15,dampingX:0,dampingY:type==="up"?.1:0,
+    isApplyG:paidDash?false:physical.isApplyG,jumpTimes:jumps};
+  return {...base,...project(ghostPhysics),pose:"jump",frame:root,actionLabel:type==="up"?"跳":"落",actionState:paidDash?15:actor.actionState,
+    ghostPhysics,ghostChildFrame:2+elapsed};
 }
