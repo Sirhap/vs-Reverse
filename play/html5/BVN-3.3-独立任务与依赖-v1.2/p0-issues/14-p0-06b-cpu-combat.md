@@ -1,6 +1,6 @@
 # P0-06b：电脑招式/技能/援助与难度
 
-**状态：** 认领中（A：默认 Mode22 普通命中气量与高气中立合法续打已实证；余项继续）
+**状态：** 认领中（A/B：默认Mode22普通气量、高气合法续打及高气守势真实援助已验；难度/压力反制分片已记录，余项继续）
 
 **认领方：** 原 Dot（独立云端协作者，2027-01-02 00:47 UTC+08:00；目前仅本票）
 
@@ -50,3 +50,11 @@
 - 真实绿两场，默认首页 Mode22，真实 P1 A/D/J、无固定或替换 RNG、无P2人控：第一场 tick894 F129自然抽样 .0845093853<.2、tick895 鸣人原F490；一护F131真实钢体40原功实扣26（CPU920→894），鸣人F496与F504真实分别扣30/60（P1 960→930→870）。第二场16次早期压力采样，tick932确有竞争边界拒绝，tick1040 F129自然抽样 .1606604207<.2、tick1041 原F490进入；一护F131钢体CPU760→734，鸣人F496 960→930、F504 930→870。第二场真实 Canvas 57×502 原签动作图格 [1,1,35,47] 在实战窗口被 drawImage，原F494 8064@22050双声道与F495 8064@44100单声道均通过真实 WebAudio start 检查。未声称每次合法选择必然命中，也未检测实际声压。
 - 复验：本地静态服务目录 play、CHROMIUM_PATH=/tmp/chromium、NODE_PATH=<Playwright依赖>、BVN_PREVIEW_URL=http://127.0.0.1:<端口>/html5/，执行 node play/html5/tests/stock-default-cpu-pressure-zhao3.browser.mjs（冷载本地临时提高标题450→2500、开战1100→4000的辅助轮询次数，不修改时钟/游戏状态；辅助文件还原不提交）。源级回归 node --test play/html5/tests/stock-cpu-{decision-boundaries,naruto-zhao3,same-facing-pursuit,wall-pursuit,earned-qi-neutral,naruto-high-qi}.test.mjs play/html5/tests/stock-default-cpu-pause-input.test.mjs，29/29；离线清单39c390f416b481bf252215888941b065a89670a7d5361d927774f6770fce9591。
 - 本分片只证明第一砍合法真实压力反制及伤害、原图、声；第二砍新增分支尚未同样自然现场验收（独立旧原第二砍防守证据不等于此招3）。其余远程/空中/资源必杀、其他代表角色/模式与完整验收保持待验；本票不关闭。
+
+
+### B：普通高气 CPU 遇真实暖守卫仍按独立援助气召唤
+
+- 源 FighterAILogic.as 433–470/474–503/526–534：Level6 原中立非连段对 state20，#737 bs/sbs/cbs 破防/非破防门10/0/10、普通气100/100/300，援助 .5/10，与原普通气无关；FighterMcCtrler.as 748–798 实际先 renderAssist，再 surviving catch、SUPER/UP/I；独立 FZ>=100 才消费并发 ADD_ASSISTER。只扩已签 #642 F756 暖持 S 私有 guard grant、#737 普通主地面相向、真实同场权限且无额外对手。资源不足仍按原独立 FZ 拒绝；选中未接入必杀保留 `assist-followup:bisha` 或真实抓取边界，不伪装成任何其他招式。
+- 真红：发布 A 后同一无参 Mode22、双1000、正常随机和物理 A/D 到真30次 J，tick1356 气98.6→102、HP400；物理 S，579个实际暖守卫候选回调（F756/相向/主地面），CPU没有采样援助、FZ100，原签守势高气整体拒绝；自然未召唤不是独立确定性随机失败，确定性源级旧3个回归均失败。
+- 真绿：同一正式入口另场，实际30J于1364气102；F756守卫后@1448 Level6 .5阈、实际 roll .0199592114，原 bs=10/10实际选中，明确 `assist-followup:bisha`；紧接@1449真实 P2 我爱罗出生 FZ100→0，普通气102保持。@1476 F16电影冻结，@1520 F38恢复，显示战斗时间46及 FZ2.8 两端一致；F44 @1531 原子体分离，F7 @1541 Type5实际扣50（HP400→350、P2普通气102→109.5），F84 @1634根退场；@1702真实随机 .03337请求、FZ18.8，真实请求未再出生。原匹配规格 Canvas 62×1513/108×802 的35个不同切片，有 F16原画/实际子体，并实际播放 #10/#8/#27/#53/#6/#10 匹配声道样本规格；不宣称 PCM逐样本鉴定。报告 SHA256 `87a2399e2f2d8776da50501651f93377d9ade90eed2bbc0258a04258fa547a54`，截图 `ef1648a5515754aa9a4365bbdb1d46a24a4e00e2251069da35c4a2eeb5ef463e`；补强结果关联/显示时间断言由已实测报告独立复核通过。低气既有真实援助回归也独立 EXIT0：F7扣50，原子体/根退场，低FZ20拒绝，实际P1魂独立召唤。
+- 源级新增3/3、同 A/佐助/旧同向/低气/开局试验合计22/22；FZ0/99.99/100、伪私有守卫、Mode21、额外对手、并行援助及原选择优先边界，Node 源级选择气门不冒充实机。Python库存1/1、3153签名资源未改变，独立双轴审查。运行 `node --test tests/stock-cpu-naruto-high-qi-guard.test.mjs tests/stock-cpu-naruto-high-qi.test.mjs tests/stock-cpu-earned-qi-neutral.test.mjs tests/stock-level6-neutral.test.mjs tests/stock-sasuke-level6-high-qi.test.mjs tests/stock-cpu-same-facing-pursuit.test.mjs tests/stock-cpu-opening-trial.test.mjs`，以及无参根站 `node tests/stock-default-cpu-high-qi-garra.browser.mjs` 和原 `tests/stock-default-cpu-garra.browser.mjs`。在最新远端另有难度与早期第一砍压力招3改动，已保留其源代码/实证，三方合并仅相邻分支；高气B实际现场不经过低气J压力分支，合并后相关原低气压力/高气/墙位/暂停源回归42/42。；高气合法已选中的必杀实际执行及更广跨角色/换人仍未验。

@@ -6,7 +6,7 @@ import { readIchigoNarutoJ1TargetBody } from "./stock-naruto-j.mjs";
 import {readIchigoSecondJFrame} from "./stock-second-j.mjs";
 import { readStockFirstJFrame } from "./stock-first-j.mjs";
 import { intersectStockBodies } from "./stock-body-push.mjs";
-import { ICHIGO_GUARD_PROFILE, readStockGuardBody, isZeroHpGuardSurvivor } from "./stock-guard.mjs";
+import { ICHIGO_GUARD_PROFILE, readStockGuardBody, isZeroHpGuardSurvivor, hasFirstIchigoGuardGrant } from "./stock-guard.mjs";
 import { STOCK_WALK_PROFILES } from "./stock-walk.mjs";
 
 import { isStockIchigoGroundUAction, STOCK_ICHIGO_GROUND_U } from "./stock-ichigo-ground-u.mjs";
@@ -233,9 +233,10 @@ export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,pre
         b.vecX===STOCK_WALK_PROFILES.naruto.speed*(commands.left?-1:1);
       // Only the signed ordinary Mode22 pair on the same main floor. Higher
       // Qi adds granted specials; it is not a blanket veto of ordinary J.
+      const highQiGuard=warmGuardTarget&&hasFirstIchigoGuardGrant(a)&&ordinaryAssist&&Number.isFinite(assistContext?.fzqi);
       const highQi=b.qi>=100&&b.qi<=300&&narutoZhao3&&state.mode===22&&
         a.slot==="p1"&&b.slot==="p2"&&a.grounded===true&&b.grounded===true&&
-        a.y===570&&b.y===570&&!a.platformContact&&!b.platformContact&&warm(a)&&
+        a.y===570&&b.y===570&&!a.platformContact&&!b.platformContact&&(warm(a)||highQiGuard)&&
         a.facing===-b.facing&&groundUUnassisted&&assistContext?.opposingActive===false;
       if(a?.id!=="ichigo"||b?.id!=="naruto"||!(airborneTarget||warmGuardTarget||roofTarget||lowerTarget||hurtTarget||(warm(a)&&a.y===b.y))||
         !warm(b,true,coldWalkEntry?previous.p2.frame:b?.frame)||
@@ -255,7 +256,7 @@ export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,pre
         [key,Boolean(intersectStockBodies(place(range,b),target))]));
       const sampled=traceStockLevel6Neutral({cpu:actor(b),target:actor(a),moveFrame,rng,
         fixture:{level:6,otherTargets:0,defenseWasHeld:false,targetCanBeHit:true,exactAuthoredGeometry:true,
-          inRange,breaksDefense,ordinaryNarutoHighQi:highQi,ordinarySameFacingTarget:sameFacingTarget,ordinaryZhao3:narutoZhao3&&state.mode===22&&!airborneTarget&&!warmGuardTarget&&!hurtTarget&&
+          inRange,breaksDefense,ordinaryNarutoHighQi:highQi,ordinaryNarutoHighQiGuard:highQiGuard,ordinarySameFacingTarget:sameFacingTarget,ordinaryZhao3:narutoZhao3&&state.mode===22&&!airborneTarget&&!warmGuardTarget&&!hurtTarget&&
             !a.isTouchSide&&!b.isTouchSide&&(a.hp>90||terminalReady===true&&(a.hp>0||isZeroHpGuardSurvivor(a)))&&b.hp>50&&groundUUnassisted,ordinaryJumpTarget:airborneTarget,ordinaryGuardTarget:warmGuardTarget,ordinaryRoofTarget:roofTarget,ordinaryLowerTarget:lowerTarget,ordinaryHurtTarget:hurtTarget,
           ordinaryAssist:ordinaryAssist&&assistContext?.opposingActive===false&&Number.isFinite(assistContext.fzqi),
           ordinaryGroundDash:ordinaryGroundDash&&state.mode===22&&a.pose==="idle"&&b.pose==="idle"&&a.frame===1&&b.frame===1&&

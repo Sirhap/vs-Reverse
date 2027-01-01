@@ -33,7 +33,8 @@ export function traceStockLevel6Neutral({cpu,target,moveFrame,fixture,tape,rng}=
     target?.state===20&&target?.inAir===false&&target?.pose==="guard"&&cpu?.y===target.y;
   const narutoHighQi=fixture?.ordinaryNarutoHighQi===true&&cpu?.id==="naruto"&&target?.id==="ichigo";
   const highQi=(narutoHighQi||fixture?.ordinarySasukeHighQi===true&&cpu?.id==="sasuke")&&cpu.qi>=100&&cpu.qi<=300&&
-    target?.state===0&&target.inAir===false&&["idle","walk"].includes(target.pose)&&cpu.y===target.y;
+    (narutoHighQi&&fixture?.ordinaryNarutoHighQiGuard===true&&targetGuard||
+      target?.state===0&&target.inAir===false&&["idle","walk"].includes(target.pose)&&cpu.y===target.y);
   const sameFacing=fixture?.ordinarySameFacingTarget===true&&
     target?.facing===cpu?.facing&&target?.state===0&&target?.inAir===false&&
     ["idle","walk"].includes(target?.pose)&&cpu?.y===target.y&&!highQi;
@@ -71,9 +72,9 @@ export function traceStockLevel6Neutral({cpu,target,moveFrame,fixture,tape,rng}=
   const competingSkills=skills.filter(k=>sample(k,targetGuard?(fixture.breaksDefense[k]?2:0):
     (fixture.breaksDefense[k]?0:.2))&&fixture.inRange[k]);
   // updateBisha follows updateSkill. #548 has all three breakAct groups;
-  // #737 sbs/sbs2 do not break guard. Against a neutral target even that
-  // zero-threshold grant still draws before getBishaAI checks the range.
-  const competingSupers=supers.filter(k=>sample(k,fixture.breaksDefense[k]?2:0)&&fixture.inRange[k]);
+  // #737 sbs/sbs2 do not break guard. Facing a held S, breakAct uses 10/10;
+  // facing neutral, 2/10. Even zero-threshold sbs grants consume their draw.
+  const competingSupers=supers.filter(k=>sample(k,fixture.breaksDefense[k]?(targetGuard?10:2):0)&&fixture.inRange[k]);
   const catchThreshold=targetGuard?(dx<50?10:2):(dx<50?1:0);
   // updateCache returns before either catch draw for source target actionState 21/22/23.
   const catch1=!hurtTarget&&sample("catch1",catchThreshold);
@@ -105,14 +106,14 @@ export function traceStockLevel6Neutral({cpu,target,moveFrame,fixture,tape,rng}=
   // other candidate. Retain the independently certified request even when
   // an unported follow-on exists. Report that follow-on, never synthesize it.
   // The fighter's own FZ gate remains independent of the AI result.
+  const chosenSuper=["bishaSuper","bishaUp","bisha"].find(k=>competingSupers.includes(k));
   if(fixture.ordinaryAssist===true&&targetGuard&&assist){
-    const following=selectedCatch??blockingSkill??(attack?"attack":dash?"dash":jump?"jump":null);
+    const following=selectedCatch??chosenSuper??blockingSkill??(attack?"attack":dash?"dash":jump?"jump":null);
     return Object.freeze({draws:Object.freeze(draws),nextMoveFrame,downJump,boundary:following?"assist-followup:"+following:null,
       commands:Object.freeze({left:!following&&left,right:!following&&right,attack:false,assist:true})});
   }
   // Floor dispatch checks the surviving catches, then SUPER/UP/I, before
   // skills, J or dash. No synthetic commands for a not-yet-connected super.
-  const chosenSuper=["bishaSuper","bishaUp","bisha"].find(k=>competingSupers.includes(k));
   if(chosenSuper)return Object.freeze({draws:Object.freeze(draws),nextMoveFrame,downJump,
     boundary:selectedCatch??chosenSuper,commands:null});
   // Guarded-target floor dispatch: assistance comes first. A surviving
