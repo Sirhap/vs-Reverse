@@ -100,6 +100,10 @@ SUITES = {
         "chain-missing-sound": Case("stock-default-itachi-ground.browser.mjs", {"BVN_ITACHI_GROUND_MISSING": "stock-itachi-chain/sound-113.wav"}),
     }, "BVN_ITACHI_SHOT"),
     "toushirou": Suite({"source-chain": Case("original-toushirou-j23.browser.mjs"),
+        "burst-contact": Case("stock-toushirou-burst-contact.browser.mjs"),
+        "burst": Case("stock-default-toushirou-chain.browser.mjs",{"BVN_TOUSHIROU_DIRECTION":"burst"}),
+        "burst-mirror": Case("stock-default-toushirou-chain.browser.mjs",{"BVN_TOUSHIROU_DIRECTION":"burst","BVN_TOUSHIROU_MIRROR":"1"}),
+        "missing-burst": Case("stock-default-toushirou-chain.browser.mjs",{"BVN_TOUSHIROU_CHAIN_MISSING":"burst"}),
         **{f"direction-{route}{suffix}": Case("stock-default-toushirou-chain.browser.mjs",
            {"BVN_TOUSHIROU_DIRECTION":route,"BVN_TOUSHIROU_MIRROR":str(mirror)})
            for route in ("down","up","branch") for mirror,suffix in ((0,""),(1,"-mirror"))},

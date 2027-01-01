@@ -330,7 +330,11 @@ const landingAttack=(e,a)=>isOriginalToushirouAir(e.toushirouAir)&&a.id===id&&a.
 const dashCross=(e,a)=>a.active==="dash"&&(isToushirouAirDashReceipt(a.toushirouDash)||isToushirouGroundDashReceipt(a.toushirouDash))&&a.toushirouDash.frame===a.frame;
 const ownsEnergyTick=(a,n)=>(isToushirouAirDashReceipt(n.toushirouDash)||isToushirouGroundDashReceipt(n.toushirouDash))&&n.toushirouDash!==a.toushirouDash&&!["cancel","hurt"].includes(n.toushirouDash.phase);
 const movementOptions=(e,a,c)=>c.mode===40&&a.slot==="p2"&&isOriginalToushirouAir(e.toushirouAir)?{roleAirJump:true}:undefined;
-export const ground=Object.freeze({stepDefense,guardSample:(e,a,b,w)=>w.mode===40&&a.id==="ichigo"&&isToushirouGuard(b)?toushirouDefense.sample(e,a,b):undefined,guardResolve:(e,h,a,b)=>isToushirouGuard(b)?toushirouDefense.resolve(e,h,a,b):null,clearDefense:clearToushirouDefense,breakDefenseFreeze:h=>h?.kind==="break"&&(h.id==="k1"&&h.target==="p2"&&h.effectType===1||h.attacker==="p2"&&h.target==="p1"&&h.effectType!=null),ownsDefenseEnergy:(old,next)=>next.active==="toushirou-guard"||old.active==="toushirou-guard"&&next.active==="move"&&next.pose==="idle",neutralCast,neutralCasterOnly,pollThrow,throwContact,stepThrowVictim,ichigoCatchStopped,directions,keepEnergy,stepGround,chainArt,chainOptions,contact,victimHurt,stepVictim,airHurtState,prepareHurtResume,audio,advanceShots,draw,body,projectileContact,landingAttack,dashCross,ownsEnergyTick,movementOptions,hasDetachedContacts:(e,a,w)=>w.mode===40&&w.animation&&((a.toushirouAirShots??[]).some(q=>q.phase==="flight"&&isToushirouShot(e.toushirouAir,q))||(a.toushirouSuperAttackers??[]).some(q=>isToushirouSuperAttacker(e.toushirouSuperBisha,q))),ichigoAirBody:e=>isOriginalToushirouAir(e.toushirouAir)});
+// The stock walk actor may not carry a symbol yet. Only the signed normal
+// seat can record a grounded k1 receipt or spend it on renderHurtBreak.
+const burstOwner=(e,a)=>isToushirouDefenseEntry(e)&&a.id===id&&a.slot==="p2"&&
+ (a.actorSymbol??symbol)===symbol&&!a.toushirouForm;
+export const ground=Object.freeze({burstOwner,stepDefense,guardSample:(e,a,b,w)=>w.mode===40&&a.id==="ichigo"&&isToushirouGuard(b)?toushirouDefense.sample(e,a,b):undefined,guardResolve:(e,h,a,b)=>isToushirouGuard(b)?toushirouDefense.resolve(e,h,a,b):null,clearDefense:clearToushirouDefense,breakDefenseFreeze:h=>h?.kind==="break"&&(h.id==="k1"&&h.target==="p2"&&h.effectType===1||h.attacker==="p2"&&h.target==="p1"&&h.effectType!=null),ownsDefenseEnergy:(old,next)=>next.active==="toushirou-guard"||old.active==="toushirou-guard"&&next.active==="move"&&next.pose==="idle",neutralCast,neutralCasterOnly,pollThrow,throwContact,stepThrowVictim,ichigoCatchStopped,directions,keepEnergy,stepGround,chainArt,chainOptions,contact,victimHurt,stepVictim,airHurtState,prepareHurtResume,audio,advanceShots,draw,body,projectileContact,landingAttack,dashCross,ownsEnergyTick,movementOptions,hasDetachedContacts:(e,a,w)=>w.mode===40&&w.animation&&((a.toushirouAirShots??[]).some(q=>q.phase==="flight"&&isToushirouShot(e.toushirouAir,q))||(a.toushirouSuperAttackers??[]).some(q=>isToushirouSuperAttacker(e.toushirouSuperBisha,q))),ichigoAirBody:e=>isOriginalToushirouAir(e.toushirouAir)});
 // Reuse the shared effect clock and the source Type6/ordinary voice packs.
 // k1/k2 Type1 still belongs to the existing shared first-J renderer.
 export function createToushirouChainMedia(entry,{getSfxGain,rng=Math.random,slash,magicAudio}={}){
@@ -467,7 +471,7 @@ export function createToushirouChainMedia(entry,{getSfxGain,rng=Math.random,slas
    }else if(["k3","sh22","sbs1"].includes(c.id)&&c.hitType===6){
     track.mark({source:507,...c.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});voice.play(29);track.flash();track.startShake(6,400);
     playCandidateGroundHurtVoice(c,voice,voices.order,rng,"p1");
-   }else if(["kj1","bs2","cbs"].includes(c.id)&&c.hitType===5){
+   }else if((c.energyBurst||["kj1","bs2","cbs"].includes(c.id))&&c.hitType===5){
     track.mark({source:679,...c.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});voice.play(6);track.flash();track.startShake(6,400);
    }else if(["zh1","zh12","zh3","bs","cbs1"].includes(c.id)&&c.hitType===4){
     track.mark({source:690,...c.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});voice.play(4);

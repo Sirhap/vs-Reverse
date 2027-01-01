@@ -1,3 +1,4 @@
+import {practiceBurst} from "./toushirou-burst-practice.mjs";
 import {practiceGroundDash} from "./toushirou-ground-dash-practice.mjs";
 import {practiceOpponentGuard} from "./toushirou-opponent-guard-practice.mjs";
 import {practiceGuard} from "./toushirou-guard-practice.mjs";
@@ -17,7 +18,7 @@ const route=process.env.BVN_TOUSHIROU_DIRECTION;
 import assert from "node:assert/strict";import {createRequire} from "node:module";import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["127.0.0.1","localhost"].includes(url.hostname)&&!url.search&&!url.hash);
-const missing=process.env.BVN_TOUSHIROU_CHAIN_MISSING,parts={groundDash:"stock-toushirou-dash/actor.png",wankai:"stock-toushirou-wankai/sound-610.wav",wanjie:"stock-toushirou-wanjie-j1/actor.png",opponentGuard:"stock-ichigo-guard/ichigo.png",guardFx:"zhao3-contact-fx/guard-603.png",superBisha:"stock-toushirou-super-bisha/sound-367.wav",superFace:"stock-toushirou-super-bisha/bisha-face.png",upperBisha:"stock-toushirou-upper-bisha/sound-367.wav",upperFace:"stock-toushirou-upper-bisha/bisha-face.png",bisha:"stock-toushirou-neutral-bisha/sound-318.wav",face:"stock-toushirou-neutral-bisha/bisha-face.png",throws:"stock-toushirou-throws/actor.png",catch:"stock-catch-hit/manifest.json",airDash:"stock-air-dash-fx/air.png",air:"stock-toushirou-air/sound-62.wav",upU:"stock-toushirou-up-u/sound-276.wav",downU:"stock-toushirou-down-u/sound-62.wav",neutralU:"stock-toushirou-u/sound-199.wav",direction:"stock-toushirou-direction/sound-191.wav",ice:"stock-rukia-ice/ice-48.png",manifest:"stock-toushirou-j23/manifest.json",atlas:"stock-toushirou-j23/actor.png",voice:"stock-toushirou-j23/sound-59.wav"};
+const missing=process.env.BVN_TOUSHIROU_CHAIN_MISSING,parts={burst:"stock-energy-burst/snd_baoqi.wav",groundDash:"stock-toushirou-dash/actor.png",wankai:"stock-toushirou-wankai/sound-610.wav",wanjie:"stock-toushirou-wanjie-j1/actor.png",opponentGuard:"stock-ichigo-guard/ichigo.png",guardFx:"zhao3-contact-fx/guard-603.png",superBisha:"stock-toushirou-super-bisha/sound-367.wav",superFace:"stock-toushirou-super-bisha/bisha-face.png",upperBisha:"stock-toushirou-upper-bisha/sound-367.wav",upperFace:"stock-toushirou-upper-bisha/bisha-face.png",bisha:"stock-toushirou-neutral-bisha/sound-318.wav",face:"stock-toushirou-neutral-bisha/bisha-face.png",throws:"stock-toushirou-throws/actor.png",catch:"stock-catch-hit/manifest.json",airDash:"stock-air-dash-fx/air.png",air:"stock-toushirou-air/sound-62.wav",upU:"stock-toushirou-up-u/sound-276.wav",downU:"stock-toushirou-down-u/sound-62.wav",neutralU:"stock-toushirou-u/sound-199.wav",direction:"stock-toushirou-direction/sound-191.wav",ice:"stock-rukia-ice/ice-48.png",manifest:"stock-toushirou-j23/manifest.json",atlas:"stock-toushirou-j23/actor.png",voice:"stock-toushirou-j23/sound-59.wav"};
 if(missing)assert(Object.hasOwn(parts,missing));
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 try{
@@ -25,7 +26,7 @@ try{
  const errors=[],external=[];p.on("pageerror",e=>errors.push(e.message));
  await c.route("**/*",r=>{if(new URL(r.request().url()).origin===url.origin)return r.continue();external.push(r.request().url());return r.abort();});
  let blocked=0;const blockMissing=()=>c.route("**/assets/"+parts[missing],r=>{blocked++;return r.abort();});
- if(missing&&missing!=="airDash")await blockMissing();
+ if(missing&&!["airDash","burst"].includes(missing))await blockMissing();
  await c.addInitScript(()=>{
   const m=window.toushirouObserved={sounds:[],formats:[],wankai:0,wanjie:0,wanjieJ:0,throws:0,catch:0,bisha:0,upperBisha:0,superBisha:0,superAttacker:0,guardFx:0,opponentGuard:0,pillars:0,face:0,strip:0,actor:0,heavy:0,direction:0,ice:0,loop:0,magic:0,neutralU:0,shadowU:0,lightMagic:0,downU:0,upU:0,shadowUpU:0,airActor:0,airShot:0,airHitShot:0,slash:0,jumpGround:0,jumpAir:0,jumpLand:0,dashActor:0,dashGround:0,dashShadow:0,dashAir:0,hurtActor:0,iceTint:0},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage;
   AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&!this.loop){m.sounds.push(this.buffer.length);m.formats.push([this.buffer.length,this.buffer.sampleRate,this.buffer.numberOfChannels]);}return src.apply(this,a);};
@@ -51,7 +52,7 @@ try{
  await mid(w.s.mapPaint.hitZones.right);w=await wait(w=>w.s.mapId==="xianshi","map city");await p.clock.runFor(900);
  // #365 is also loaded by the shared training prelude. Drop the subsequent
  // P2-signed owner request specifically, not the already verified prelude.
- if(missing==="airDash")await blockMissing();
+ if(["airDash","burst"].includes(missing))await blockMissing();
  await mid(w.s.mapPaint.hitZones.center);
  if(missing){
   const fail=await wait(w=>w.s?.loading?.phase==="failed","missing Toushirou asset admitted");
@@ -76,13 +77,14 @@ try{
   await p.keyboard.down("KeyA");await wait(w=>w.f.p1.facing===-1&&w.f.p1.pose==="walk","P1 face back",4);await p.keyboard.up("KeyA");await wait(ready,"mirrored stand");
   const now=(await read()).f;assert(now.p1.x>now.p2.x&&now.p1.facing===-1&&now.p1.y===now.p2.y);
  }
- for(const near of ["bisha-low","bisha-walk","bisha-up-low","bisha-up-walk","bisha-super-far","bisha-super-grant","guard-j","guard-u","guard-roof","guard-floor"].includes(route)?[false]:route?.startsWith("wankai")||mirror||route==="ground-dash"||["guard-block","guard-rear","guard-super","guard-break","opponent-block","opponent-rear","opponent-super"].includes(route)||route==="bisha-super-direct"||route==="bisha-super-low"||route==="bisha-up-direct"||route==="neutral-u-steel"||route==="air-air-j"||["motion-hurt-move","motion-hurt-air-u","motion-hurt-landing"].includes(route)?[true]:(route==="up-u-walk"||route==="walk-grants"||route==="capture-boundary"||route==="air-cancel"||route==="air-air-u"||route?.startsWith("air-projectiles")||route?.startsWith("motion-")||route?.startsWith("ground-dash"))?[false]:[false,true]){
+ for(const near of ["bisha-low","bisha-walk","bisha-up-low","bisha-up-walk","bisha-super-far","bisha-super-grant","guard-j","guard-u","guard-roof","guard-floor"].includes(route)?[false]:route?.startsWith("wankai")||mirror||route==="burst"||route==="ground-dash"||["guard-block","guard-rear","guard-super","guard-break","opponent-block","opponent-rear","opponent-super"].includes(route)||route==="bisha-super-direct"||route==="bisha-super-low"||route==="bisha-up-direct"||route==="neutral-u-steel"||route==="air-air-j"||["motion-hurt-move","motion-hurt-air-u","motion-hurt-landing"].includes(route)?[true]:(route==="up-u-walk"||route==="walk-grants"||route==="capture-boundary"||route==="air-cancel"||route==="air-air-u"||route?.startsWith("air-projectiles")||route?.startsWith("motion-")||route?.startsWith("ground-dash"))?[false]:[false,true]){
   await wait(ready,"ready");let w=await read(),inward=w.f.p2.x>w.f.p1.x?"ArrowLeft":"ArrowRight",away=inward==="ArrowLeft"?"ArrowRight":"ArrowLeft",gap=Math.abs(w.f.p2.x-w.f.p1.x);
   if(route==="bisha-low"||route==="bisha-up-low"){await practiceBisha({p,rows,wait,read,route});continue;}
   if(route?.startsWith("throw")){await practiceCaptureBoundary({p,rows,read,wait,cdp,near,mirror,second:route==="throw2"});continue;}
   if(near){await p.keyboard.down(inward);await wait(z=>Math.abs(z.f.p2.x-z.f.p1.x)<=29&&z.f.p2.facing===(inward==="ArrowLeft"?-1:1),"near actual walk",4);await p.keyboard.up(inward);}
   else {await p.keyboard.down(away);await wait(z=>Math.abs(z.f.p2.x-z.f.p1.x)>240&&z.f.p2.facing===(away==="ArrowLeft"?-1:1),"remote reverse",4);await p.keyboard.up(away);}
   await wait(ready,"real stand");
+  if(route==="burst"){await practiceBurst({p,read,wait,rows,mirror,cdp});continue;}
   if(route?.startsWith("ground-dash")){await practiceGroundDash({p,cdp,read,wait,rows,route,mirror,inward,away});continue;}
   if(route?.startsWith("opponent-")){await practiceOpponentGuard({p,rows,wait,read,route});continue;}
   if(route?.startsWith("guard-")){await practiceGuard({p,rows,wait,read,route,near,mirror});continue;}

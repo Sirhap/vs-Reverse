@@ -122,3 +122,9 @@ FFDec 26.6.0 双次导出四件逐字节一致，manifest SHA256 f82c260e2b8cf3c
 默认 Mode40 实际正键盘/镜触、走L和原 J3 F198前拒/F201派生均逐帧F36–47，于F48实际回站。F37 raw±24、100→80耐，穿过真实对手，F45 damping12、可击且不穿、仍不施重力。原25演员/24地尘/32–34蓝残影，17952@22050 mono每次一次；无新重复素材。F40实按I/W+I/S+I，退款或补气均无：原F517/581/653，气200/200/0，每个有签名phase=cancel/from瞬步；F45实际I采样无取消，F48正常回站。缺原地瞬actor.png冷拒P2入场，旧空L双向实际原F58前置拒、30耐/365音画/原F45及F48落回仍真。
 
 原 GameCtrl.checkRenderAnimate 先于输入轮询。实测捕获原旧宿主首次在动画墙跳过F36以及K F58前置被地L绕过；修仅在新地瞬入场沿用原先动画后输入、保留初帧并只结算一次旧耐力动画，以及签定无jumpState的站走入口；未放宽严格验收。另真实F42按P1 J产生P1 F131和冬F46已可击的原矩形相交，旧角色contact漏接地瞬制动；补同一签名brake receipt，重验P1 F131 k1/40 Type1，HP1000→960，原地瞬F46中断receipt phase=hurt、原F873受击，F36–44均无命中。当前功能11个不同实机case真（含影响的旧空L一次），相关Node31/31，库存完整核对；不将该片推定为所有跨模式、其余特殊机制或整票完成。
+
+## 常态 #612 地面受一护砍1后按 O 爆气（Mode40）
+
+原选人格 slot20 为 comicType 0。FighterKeyCtrl.specailSkill → FighterMcCtrler.renderHurtBreak → FighterMain.energyExplode，EffectCtrl 暂停 0.7 秒。复用签名 stock-energy-burst 及训练席受击历史。只登记常态 P2 地面实收一护砍1，拒绝伪造回执。源门槛为存活、耐≥50、气≥100、末击非必杀、受击链无破防且累计≤210。消耗各100，耐不足100透支归零。
+
+默认练习现世，正向键盘及镜向触控按 P2 O（Numpad6），一护 F131 命中，日番谷 F873 生命960。气300→200、耐100→0、援助100不变。暂停42墙，恢复后第2动画回调回站，第3–9回调有判定。原 #875/#911 两段及 21572/31505 样本单声道 22050Hz 各一声，Type5 #679 命中一次，一护生命950，水平速度±15，双方恢复后退出。镜向先不按 O 无反击。组件双向验收100气50耐可透支、99气或49耐拒，原身体刚好贴边拒、重叠0.01命中。冷缺 snd_baoqi.wav 拒绝 P2。复跑 make test-character CHARACTER=toushirou CASE=burst-contact,burst,burst-mirror,missing-burst。仅本地 Chromium，未覆盖其他受击、空中、万解后、平时援助或跨模式；整票保持进行中。
