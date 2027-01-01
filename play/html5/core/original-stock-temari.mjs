@@ -5,6 +5,7 @@ import {loadOriginalStockHeavyContact,isOriginalStockHeavyContact} from "./origi
 import {loadOriginalIchigoHurtVoice,isOriginalIchigoHurtVoice} from "./original-stock-ichigo-hurt-voice.mjs";
 import {createBaseRivalMedia} from "./original-base-rival-media.mjs";
 const core=createBaseRivalMedia("temari",505,Object.freeze({
+ "up-j":"6a4aa8c5f4c48be626ecad28a9e032450efc8f36f8fbc2a848bd0cd5107a33a7",
  "down-j":"b59068fac8ebb6b7d12d5a234ec4186c69c79d13450e39eff76f300db5f0a882",
  chain:"932aa747dfdf10dbfceffd4b559dc760c9415821e074f7e15b82ff41992ec728",
  motion:"68a860533937cd132aead12a845018701c346cb25db0d36a7c557a860e407e94",
@@ -24,3 +25,4 @@ export async function temariStageTwo(signal){
  return {ready:isOriginalTemariChain(temariChain)&&isOriginalStockHeavyContact(temariHeavy)&&isOriginalIchigoHurtVoice(temariVoice)&&isOriginalTemariDownJ(temariDownJ)&&isVerifiedOriginalIchigoZhao3Hurt(fly)&&isVerifiedOriginalGroundKoArt(ko)&&isOriginalZhao3Floor(floor),fields:{temariChain,temariHeavy,temariVoice,temariDownJ,temariLaunch:{fly,ko,floor}},dispose:()=>{temariChain?.dispose();temariHeavy?.dispose();temariVoice?.dispose();temariDownJ?.dispose();fly?.dispose();floor?.dispose();for(const im of Object.values(ko?.images??{}))im.close();}};
 }
 export const loadOriginalTemariDownJ=opts=>core.load("down-j",opts),isOriginalTemariDownJ=pack=>core.is("down-j",pack);
+export const loadOriginalTemariUpJ=opts=>core.load("up-j",opts),isOriginalTemariUpJ=pack=>core.is("up-j",pack);
