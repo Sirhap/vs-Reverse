@@ -1,4 +1,4 @@
-// Default, no-query Mode21: actual two-sided timed 2:1, F26 and original next-bout clock lease.
+// Default, no-query Mode21: actual two-sided timed or final-KO 2:1, F26 and original next-bout clock lease.
 // The existing real menu and post-series route are used without gameplay injection.
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
@@ -7,6 +7,7 @@ const {chromium}=createRequire(import.meta.url)("playwright");
 const url=new URL(process.env.BVN_PREVIEW_URL);
 assert(/^(localhost|127\.0\.0\.1|\[::1\])$/.test(url.hostname));
 assert(!url.search&&!url.hash,"Ordinary default home only");
+const finalKo=process.env.BVN_MODE21_FINAL_KO==="1";
 const stage=label=>{if(process.env.BVN_TRACE_STAGE)console.error(label);};
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
 try{
@@ -28,12 +29,12 @@ try{
     return tap(r.x+r.width*x/800,r.y+r.height*y/600,id);
   };
   const titleUntil=async(fn,label)=>{
-    for(let i=0;i<500;i++){
+    for(let i=0;i<2500;i++){
       const t=await p.evaluate(()=>window.bvnStockTitleEvidence);
       if(t&&fn(t))return t;
       await p.clock.runFor(12);await new Promise(resolve=>setTimeout(resolve,6));
     }
-    throw new Error(label);
+    throw new Error(label+" "+JSON.stringify({errors,title:await p.evaluate(()=>window.bvnStockTitleEvidence??null),status:await p.locator("#asset-status").textContent().catch(()=>null)}));
   };
   const update=await titleUntil(t=>t.boot?.button&&Math.abs(t.boot.panelY-100)<.01,"No UPDATE");
   const ack=update.boot.button;
@@ -59,7 +60,7 @@ try{
   assert.equal(await p.evaluate(()=>window.bvnCharacterSelectEvidence??null),null,"Mode21 opened before the source confirmation delay");
   const board=()=>p.evaluate(()=>window.bvnCharacterSelectEvidence);
   const boardUntil=async(fn,label,tries=300)=>{
-    for(let i=0;i<tries;i++){
+    for(let i=0;i<Math.max(tries,1800);i++){
       const r=await board();if(r&&fn(r))return r;
       if(errors.length)throw new Error(errors.join("; "));
       await p.clock.runFor(12);await new Promise(resolve=>setTimeout(resolve,6));
@@ -173,6 +174,34 @@ try{
       {tick:admitted.r.tick,round,hitSeat,target,sourceFrames,expected,seat});
     assert(contact?.length&&hit.r.clockTime>0,"Missing authentic contact witness R"+round);
     console.log(JSON.stringify({phase:"round-hit",round,seat,clock:hit.r.clockTime,contact,hp:expected}));
+    if(finalKo&&round===3){
+      const hits=[contact[0]], safe=r=>gap(r)>=22&&gap(r)<=47&&r.p1.facing===1&&r.p2.facing===-1;
+      for(let i=1;i<25;i++){
+        let row=await recover();
+        for(let k=0;!safe(row)&&k<16;k++){
+          await down([point(gap(row)<22?"KeyA":"KeyD",170+i)]);
+          await p.clock.runFor(gap(row)>57?92:35);await up();row=await recover();
+        }
+        assert(safe(row),"Original J range on KO R3, gap "+gap(row));
+        assert.deepEqual([row.p1.hp,row.p2.hp,row.round],[1000,1000-40*i,3]);
+        await down([point("KeyJ",200+i)]);
+        const start=await waitBattle(r=>r.tick>row.tick&&r.p1.admitted===127&&r.p1.j,"Physical final-round J not admitted");
+        await up();
+        const result=await waitBattle(r=>r.round===3&&r.tick>=start.r.tick&&r.p2.hp===960-40*i,"No actual final-round hit "+i);
+        const actual=await p.evaluate(({tick,hp})=>window.bvnLocalDuelEvidence.rows.find(r=>r.round===3&&r.tick>=tick&&r.contacts.some(c=>c.attacker==="p1"&&c.target==="p2"&&c.hpAfter===hp))?.contacts[0],{tick:start.r.tick,hp:960-40*i});
+        assert(actual);assert.deepEqual([actual.kind,actual.hpBefore,actual.hpAfter],[i===24?"ko":"hit",1000-40*i,960-40*i]);
+        assert(result.r.clockTime>0);hits.push(actual);
+        if(i%5===4)stage("R3 KO hit "+(i+1)+" timer "+result.r.clockTime);
+      }
+      const ko=await waitBattle(r=>r.round===3&&r.result?.ko?.sourceFrame===155&&r.result.ko.locked,"No native KO card");
+      assert.equal(ko.r.p2.alive,false);assert(ko.r.clockTime>0);
+      const winner=await waitBattle(r=>r.round===3&&r.result?.card?.kind==="winner"&&r.result.card.frame===56,"No actual KO winner card");
+      assert.deepEqual([winner.r.result.p1Wins,winner.r.result.p2Wins,winner.r.result.outcome.cause,winner.r.result.outcome.winner],[2,1,"ko",1]);
+      roundProof.push({round,seat,scores:[2,1],cause:"ko",hp:[1000,0],hits,clockTime:ko.r.clockTime,winnerPose:winner.r.result.pose});
+      console.log(JSON.stringify({phase:"ko-winner",round,contacts:hits.length,clock:ko.r.clockTime,scores:[2,1]}));
+      if(process.env.BVN_MODE21_PROOF_DIR)await writeFile(process.env.BVN_MODE21_PROOF_DIR+"/round-3-winner.png",await p.screenshot(),{flag:"wx"});
+      continue;
+    }
     // Run actual queued browser RAF/timer callbacks, not a game clock setter.
     // Each completed chunk is bounded and witnessed; no gameplay internals written.
     let time=hit.r.clockTime;
@@ -219,7 +248,7 @@ try{
     if(errors.length)throw new Error(errors.join("; "));
     await p.clock.runFor(12);
   }
-  assert(handoff,"Native original selector was not rebuilt after a genuine timed 2:1");
+  assert(handoff,"Native original selector was not rebuilt after a genuine two-win 2:1 series");
   assert(handoff.same&&handoff.hidden&&!handoff.s.inputReady);
   // Original runNext increments bookkeeping before branching to fightFinish.
   // This terminal receipt is not a playable fourth round.
@@ -272,12 +301,14 @@ try{
     ["stock-mode21-post-series-fight",21,"completed-series-reused",60]);
   assert.deepEqual(freshIntro.e.priorResult,{completedRound:3,p1Wins:2,p2Wins:1});
   assert.equal(freshIntro.e.clockHandoff?.sameClock,true);
-  assert.equal(freshIntro.e.clockReceiptKind,"timed-win");
+  assert.equal(freshIntro.e.clockReceiptKind,finalKo?"ordinary-ko":"timed-win");
   assert.equal(freshIntro.e.clockHandoff.before.round,4);
   assert.equal(freshIntro.e.clockHandoff.before.displayTime,60);
-  assert.equal(freshIntro.e.clockHandoff.before.renderTimeFrame,0);
+  if(finalKo)assert(freshIntro.e.clockHandoff.before.renderTimeFrame>=0&&freshIntro.e.clockHandoff.before.renderTimeFrame<31);
+  else assert.equal(freshIntro.e.clockHandoff.before.renderTimeFrame,0);
   assert.equal(freshIntro.e.clockHandoff.after.round,1);
   assert.equal(freshIntro.e.clockHandoff.after.displayTime,60);
+  assert.equal(freshIntro.e.clockHandoff.after.renderTimeFrame,finalKo?freshIntro.e.clockHandoff.before.renderTimeFrame:0);
   console.log(JSON.stringify({phase:"clock-handoff",priorResult:freshIntro.e.priorResult,clockHandoff:freshIntro.e.clockHandoff}));
   await waitBattle((r,e)=>e.bout===2&&r.movie?.id==="naruto","No fresh bout-2 Naruto intro");
   const freshF58=await waitBattle((r,e)=>e.bout===2&&r.origin?.opening?.rootFrame===58,"No fresh native F58");

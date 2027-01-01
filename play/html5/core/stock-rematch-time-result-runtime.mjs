@@ -181,8 +181,8 @@ export function createStockRematchTimeResult({mode=21,mission=null,resources=nul
             priorResult?.cause==="time-over"&&priorResult.winner===battle.result.outcome.winner&&
             battle.result.round===before.round&&card.core.round===before.round+1&&before.round>=2&&
             before.isTimerOver&&before.displayTime===0&&before.renderTimeFrame===0&&before.gameTimeMax===60;
-          const twoToZero=card.core.p1Wins===2&&card.core.p2Wins===0||card.core.p2Wins===2&&card.core.p1Wins===0;
-          const cleanLocalKo=allowLocalKoClockExit&&!!ko&&twoToZero&&card.core.round===3&&before.round===2&&
+          const twoWins=card.core.p1Wins===2&&card.core.p2Wins<2||card.core.p2Wins===2&&card.core.p1Wins<2;
+          const cleanLocalKo=mode===21&&allowLocalKoClockExit&&!!ko&&twoWins&&card.core.round===before.round+1&&before.round>=2&&
             before.displayTime>0&&before.displayTime<=60&&before.gameTimeMax===60&&!before.isTimerOver&&
             before.renderTimeFrame>=0&&before.renderTimeFrame<31&&matchesOwnedOrdinaryKo(battle,priorResult);
           battle.clock.nextRound();
@@ -193,7 +193,7 @@ export function createStockRematchTimeResult({mode=21,mission=null,resources=nul
           }
           if(cleanLocalKo){
             const issued=Object.freeze(battle.clock.snapshot());
-            if(issued.round===3&&issued.gameTime===60&&issued.displayTime===60&&!issued.isTimerOver&&
+            if(issued.round===before.round+1&&issued.gameTime===60&&issued.displayTime===60&&!issued.isTimerOver&&
                issued.renderTimeFrame===before.renderTimeFrame&&issued.renderAnimateFrame===before.renderAnimateFrame)
               finalKo={clock:battle.clock,issued};
           }
@@ -239,7 +239,7 @@ export function createStockRematchTimeResult({mode=21,mission=null,resources=nul
         if(finalClock.issued.round!==exit.completedRound+1||!sameClockSnapshot(finalClock.clock.snapshot(),finalClock.issued))return null;
         completedSeries.set(exit,finalClock);
       }else{
-        if(exit.completedRound!==2||!sameClockSnapshot(finalKo.clock.snapshot(),finalKo.issued))return null;
+        if(finalKo.issued.round!==exit.completedRound+1||!sameClockSnapshot(finalKo.clock.snapshot(),finalKo.issued))return null;
         completedLocalKoSeries.set(exit,finalKo);
       }
       exitIssued=true;

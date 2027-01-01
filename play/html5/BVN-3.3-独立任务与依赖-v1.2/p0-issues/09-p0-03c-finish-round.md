@@ -1,6 +1,6 @@
 # P0-03c：正式战斗致死/超时与回合结果
 
-**状态：** 认领中（B 超时任意轮重开、A 正式双普攻致死已验收发布；C 最后KO任意轮重开和A2守势致死边界继续）
+**状态：** 认领中（A 双普攻致死、B 超时任意轮重开、C 末轮KO任意轮重开已验收；A2守势致死及正式结果边界继续）
 
 **认领方：** Dot（云端，2027-01-01；当前仅本票）
 
@@ -35,6 +35,14 @@
 发布 `f79c1952dc4e42738fec491b0eed1afb41301226` 父 `3ff4e206f16c8542a4713fa98a0eaf00bd4f4efe` tree `212034b365244eb7cc161ebcddb526f6cd7ac22b`，保留03b训练援助/变身及已验B终局。库存重建+--check+Python1/1，4324条/3150原资源摘要不变。复验 `node --test play/html5/tests/formal-ordinary-trade.test.mjs`，正式 `play/html5/tests/stock-default-mode21-ordinary-trade.browser.mjs`。
  
 第一项既有其他真致死：078-r-naruto-x.md中正常Mode20 #737原I F683及659/667早杀，W+I #518 F48及16/28早杀、S+I #581 F34及22早杀、普通投技F526/527与F586–588等自然实2:0、真实原音画与唯一死亡（原发布45df0e44/205a9896/5ad2c4ff，Winner后续页资源边界仍保留）；CPU-2旧任现证已含Mode22自然F496 chip归零真实DIE/绘图音，extra break可0血但活着继续的真实另例，不能把后续0血复生/再杀组件当同一自然实场。本票A2继续查正式双人普通J1守势chip致死未覆盖边界，C继续末轮KO任意轮重开，不以本片关闭全票。
+
+## 分片 C：末轮普通 KO 任意轮两胜、真实回选与新局
+
+原 GameCtrl.runNext 在任意轮达两胜后 nextRound 并终局；同一 GameCtrl 的 reset 保留私有倒计时 divider。旧 `stock-rematch-time-result-runtime` 只允许第2轮2:0 普通 KO 签发重开凭证，真实原正当第三轮2:1 无凭证。扩展已认证的普通 KO 凭证至任意实际轮次两胜，校验 mode21、同实际 clock/round、真实死亡、该轮非超时、原 divider 及 F26；凭证一次签发、一次消费，拒绝复制与失效快照。不拓宽其他未认证致死类别或模式。
+
+- 先扩展原公共凭证单测：最终 KO 前的两轮真实计时/结果控制器（单测HP/KO夹具，**不算正式实机**）构造 2:1、平局后两胜，旧逻辑实际返回 null；修复后 20/20 相关 Node 包括既有超时、2:0、正式双向同拍接触和旧 KO 延迟回归。复制死亡和篡改/失效时钟负例仍拒绝；相邻结果/系列测试37/37 在前一基线通过。
+- 基线 `cd1af029`，保留最新双普通接触与03b变身/援助改动，真实默认首页无 query Mode21，真实键盘/可信触控、Playwright 虚拟 scheduler 按实际回调推进，无 HP/KO 注入：R1 P1 J 40真实命中后自然超时胜，R2 P2 J 20真实命中后自然超时胜，1:1；R3 P1 25次真实J，鸣人1000→0、末击 F131、clock45秒，实际 KO 卡 F155、赢家卡 F56、比分2:1。正常回选，持键不遗留，重新选择/六件签名运行资源加载，真实同一 clock round4→新局R1/60、divider26按原 reset 保留、比分0:0、双满HP、F58锁/F88解锁、新局P2物理J真伤20；正式浏览器 EXIT0，第三轮实际胜利画面已查看。本片未新增音频采样，不宣称原音频新验。反向2:1/其他终局仍不冒称浏览器验收。
+- 复验 `node --test play/html5/tests/stock-completed-series-exit.test.mjs play/html5/tests/stock-local-series-lease.test.mjs play/html5/tests/formal-ordinary-trade.test.mjs play/html5/tests/local-duel-ko-runtime.test.mjs`；实际正式 `BVN_MODE21_FINAL_KO=1 node play/html5/tests/stock-default-local-timed-series-lease.browser.mjs`（按现有 Chromium 预览环境）。独立 Spec/Standards 两轴均无阻断，按独立分片正式发布。A2 正式守势致死与其他必要结果边界继续，本票不因 C 单片闭合。
 
 ## 执行规则
 
