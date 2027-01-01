@@ -1,6 +1,6 @@
 # P0-06b：电脑招式/技能/援助与难度
 
-**状态：** 认领中（A/B/C：默认Mode22气量/高气续打/援助及原签木叶村高难度首关首决策已实证；其他分片和余验继续）
+**状态：** 认领中（A/B/C/D：默认Mode22资源/高气援助、原签木叶村高档候选首决策与鸣人真实冲刺已验；协作者压力和远程分片已记录，余验继续）
 
 **认领方：** 原 Dot（独立云端协作者，2027-01-02 00:47 UTC+08:00；目前仅本票）
 
@@ -77,3 +77,14 @@
 - 真实绿第一场在恢复版 `dae5a7c0`：默认首页 Mode22 普通一护/鸣人、真实玩家控 A/D/J、自然 RNG、无P2人控。691个真实记录，21次招1抽样、19范围内；tick540 走姿目标距208，roll .0188341568；tick554 F408 原子弹F2，x621.25、left3、hold29。真实目标可击受击 state21 @592 gap221.45、roll .0048159835 又合法授；真实两次自然招1授予期间录得两笔伤害1000→980→960（未额外断言每笔属于哪一个子弹），真实F777–784普通受击、独立子弹移除及 owner 回站。实际原声#296 11291@22050/1和#27 7423@22050/1均真实running 各两次，原签512×198 actor cell [1,1,35,51] 与bullet cell [148,1,33,16]真实 Canvas drawImage，共298次。F402+5、真子弹 owner+2及victim+1.6逐次用实际前后帧验。
 - 最终 net `25a066a8`（在正式 master `333616be` 上，保留既有高气援助、村庄首关/05a）：同默认首页真实输入再验，755条记录、59次招1抽样、57范围内；tick604 P1真实中立、距离57，CPU低气0自然roll .0166556405<.02；F408 @618 子弹F2，x497.25、left3、hold29。**同一**原独立子弹三次真实命中，子帧3/7/5，HP1000→980→960→940；实际 left2、7.5的独立世界位移、owner 正在之后其他原帧时命中、最终子弹列表清空、原F426回站及受击时钟均验。实际原#296启动1次、原#27启动3次（均running），源actor/bullet特定图格匹配并累计165次真实画布绘制；实际原Type1 #519效果、源F402 +5、每笔 owner +2、victim +1.6逐帧实测。无状态/血气注入、无P2手控。原清理入口额外以明确 per-lane shot ownership、归局状态与独立FX清除防残留，未把所有中途打断或交叉同时弹体/致死/防御组合说成已实机验收。
 - 复验：`node --test play/html5/tests/stock-cpu-{decision-boundaries,naruto-zhao3,same-facing-pursuit,wall-pursuit,earned-qi-neutral,naruto-high-qi,naruto-high-qi-guard,naruto-ground-u}.test.mjs play/html5/tests/stock-default-cpu-pause-input.test.mjs`。本地静态服务 `python3 -m http.server <port> --directory play`，`CHROMIUM_PATH=/tmp/chromium NODE_PATH=<Playwright依赖> BVN_PREVIEW_URL=http://127.0.0.1:<port>/html5/ node play/html5/tests/stock-default-cpu-naruto-ground-u.browser.mjs`，正式冷载辅助轮询上限仅本地临时提升（标题450→2500、开战1100→4000），不改世界时钟、源概率或状态；辅助文件原样恢复不提交。离线清单 d8fde5204448abd3ee48a0123520a7911503f4c52a68b3c84ebf0441dba3c9d8 已核。真实高气中立招1成功仍只有源规则验证，不等于自然高气招1实机。阶段成果不关闭06b或旧279票。
+
+### D：木叶村 Mode20 原鸣人首关高档真实冲刺、回站
+
+原 #737 F35 `dash(2.5)`、红影/尘、三必杀授权，F44 `dashStop`、F49 `idle`（鸣人全动作_1.as 106–124；FighterMcCtrler 204–224/1369–1387）。原速度8×2.5=20，地瞬步耗20，旧默认真实Mode20鸣人存在两处 aiLevel=1 门且首列 sampler 固定、获选 dash 只报边界。根入口与签名控制器双门仅扩真实任务私有收据（Ichigo/Kon 对 Naruto/Sai、木叶村、原真实六加载签名、地图同一对象、原角色/席位、实际2–6档），共享原源概率表，旧Level1/Mode22/Xianshi默认不变。醒目目标仅已签同主地面角色；真实阶段使用木叶村 stage resolver，不伪装 Mode22。F35–43 原有三必杀候选照抽，F34/F44不抽；已选未接招式仍显式停在真实边界，不假普通攻击替代。已签独立F49后的原耐力冷却恢复复用真实演员步进，未将地面主角其他形态或后关扩入。
+
+- 源红3/3：原真实级别/普通dash决策、阶段运动/身份持有者失败；新源4/4，旧Lv1、原冲刺/Fx/红影/恢复相邻21/21，根额外相关23/23。模拟解码和固定组件抽样只供源级红绿，非实机音画。原旧实机四次独立原池抽签实际为佐助/小樱/佐助/佐助，均未抽到鸣人；如实未验，未将自然抽到其他角色冒成D浏览器红，不重抽替换同局，旧双门/源码和红例可复核。
+- 真实绿：默认无参首页实际 OPTION Level6、真实首个原任务 Naruto/Sai/Muyecun、普通一护/魂，未改变 RNG、位置、血气或P2输入。第一决策@522 原距263、真实 attack10、dash9 roll .5086602206、jump0；@523 F34、精力100→80（cooldown24），@524 F35 原速度−20、无位移跳跃、红影/原尘#386；真实逐回调至@542 F44精力80、x637.1→457.1、y570、恢复可击和停止穿透；@552 F49实际回F1 x442.1、精力80、下一源决策 walk/同一演员。F35启动至F44的19回调各物理位移不超10；HUD/木叶村实画、109次实际匹配原54×203演员/110×538尘图绘制、#18 17952@22050单声道原规格实际启动一次。原声实际启动/匹配规格，不声称PCM逐样本或声压。日志SHA256 `27c6cb63ff97daf978082d87778998a1d8218fa08bc92c2a5e85095ca313e0db`，截图 `d93918a3dba5117fb656714894c995007a4354f0ea72b99ec0d83fb880b0f324`。真实原 Mode22 同旧冲刺也独立回归 EXIT0：F35/44/49、100→80、180位移、24冷却、恢复81.1、原红影/音。
+- 最新协作者远程 U 修改与D在共享 host 有单一冲突，按原有顺序保留 `narutoU?.step → cpuDash?.step → regularActor`，仅真实 Mode20 本分支在普通P2后续步处理耐力恢复、保留远程独立投射物 hooks 与完整版记录；真实合并后同一默认 Mode22 远程 U 公有回放 EXIT0，tick4477源合法抽样 .012728<.02，@4491 F408子弹独立起始，实际两次20伤及真实匹配原声/图，多段与原清理保持其已发表全部实证；本次另测两击而非冒称三段。合并源34/34、Python1/1、3153签名素材保持、完整离线索引重建；双轴审查。
+- 复验 `node --test tests/stock-arcade-naruto-difficulty.test.mjs tests/stock-arcade-level1-neutral.test.mjs tests/stock-arcade-difficulty-thresholds.test.mjs tests/stock-ground-dash-fx.test.mjs tests/stock-ground-dash-shadow.test.mjs tests/stock-training-ground-dash.test.mjs`，无参静态根站 `BVN_ARCADE_DIFFICULTY=6 node tests/stock-default-arcade-naruto-difficulty-natural.browser.mjs`，真实旧 `tests/stock-default-cpu-ground-dash.browser.mjs`、`tests/stock-default-cpu-naruto-ground-u.browser.mjs`。高档2–5及Level1新场、特殊技能/援助/回合继续尚未全真验；仅真实Lv6首冲刺整段及回归，不能宣称高难度整场、前后所有连续技能已完整实机。
+
+06b继续：已实证A/B/C/D和协作者难度/真实压力招3/远程U分片；后续按真实源规则补CPU地空行为、跨角色正式完整场、任务难度继承及回合/换人接管，不重复已发表证据，不改变旧票。

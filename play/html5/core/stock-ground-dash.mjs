@@ -13,6 +13,8 @@ import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 
 import {isOriginalArcadeCandidateDash} from "./original-arcade-candidate-dash.mjs";
 import {isOriginalMode22SasukePlayerEntry} from "./original-arcade-candidate-entry.mjs";
+import {isStockArcadeNarutoFirstStage} from "./stock-arcade-mission.mjs";
+import {isVerifiedOriginalMode40MuyecunPack} from "./original-mode40-muyecun-resources.mjs";
 import {isOriginalChadAir} from "./original-stock-chad.mjs";
 import {hasSasukeXzDashGrant} from "./stock-sasuke-xz-first-j.mjs";
 import {hasKenpachiGroundChainGrant} from "./stock-kenpachi-first-j.mjs";
@@ -295,13 +297,35 @@ export function stepStockRenjiGroundDash(pack,actor,opponent,input,c){
   const from=readRenjiGroundDashEntry(actor);
   return stepDash(actor,opponent,input,c,{seat:2,cross:true,airOnly:false,from},renjiAirProfile);
 }
-function stepDash(actor,opponent,sample,context,{seat,cross,airOnly,from=null,candidateGround=false},p){
+// Stage-aware reuse is confined to the authenticated original Naruto first
+// Arcade mission; all existing shared callers retain their Xianshi default.
+const arcadeNarutoDashReceipts=new WeakMap();
+export function ownsStockArcadeNarutoDash(a,mission,map){
+ const own=arcadeNarutoDashReceipts.get(a?.arcadeNarutoDash);
+ return !!own&&own.mission===mission&&own.map===map&&a.arcadeNarutoDash.frame===a.frame;
+}
+export function stepStockArcadeNarutoGroundDash(a,b,input,c,{mission,map}={}){
+ if(!isStockArcadeNarutoFirstStage(mission)||mission.aiLevel<2||!isVerifiedOriginalMode40MuyecunPack(map)||
+    c.mode!==20||c.arcadeMission!==mission||c.stage!==map.stage||a?.id!=="naruto"||a.slot!=="p2"||
+    a.actorSymbol!=null&&a.actorSymbol!==737||b?.id!=="ichigo"||b.slot!=="p1"||
+    a.alive!==true||!a.grounded||a.inAir||a.y!==map.stage.playerBottom||a.platformContact||
+    !Number.isFinite(a.energy)||a.energy<0)return null;
+ if(a.active==="dash"){
+   if(!ownsStockArcadeNarutoDash(a,mission,map))return null;
+ }else if(a.move?.jumpState||a.active!=="move"||!["idle","walk"].includes(a.pose)||a.cachedBodyFrame!==a.frame||
+    !b.alive||!b.grounded||b.inAir||b.y!==a.y||b.platformContact)return null;
+ const r=stepDash(a,b,input,c,{seat:2,cross:true,airOnly:false,candidateGround:true,stage:map.stage},STOCK_GROUND_DASH.naruto);
+ if(!r)return null;
+ arcadeNarutoDashReceipts.set(r.dash,{mission,map});
+ return freeze({actor:{...r.actor,arcadeNarutoDash:r.actor.active==="dash"?r.dash:null},dash:r.dash});
+}
+function stepDash(actor,opponent,sample,context,{seat,cross,airOnly,from=null,candidateGround=false,stage=XIANSHI_STAGE},p){
   const nearProof=cross===true;
   if(!p||p.seat!==seat||actor.slot!==`p${seat}`)return null;
   if(actor.active==="dash"){
     // Stage resolution and spending the OLD vector precede damping and the
     // new frame script. Until the stop frame damping is exactly zero.
-    const fixed=resolveXianshiStage({...actor,isFighter:true},{camera:stageCamera(context.camera)});
+    const fixed=resolveXianshiStage({...actor,isFighter:true},{stage,camera:stageCamera(context.camera)});
     const moved=advanceStockWalkPosition(fixed);
     const vecX=Math.sign(moved.vecX)*Math.max(0,Math.abs(moved.vecX)-moved.dampingX);
     const step=advanceTimeline({...moved,vecX,grounded:!moved.inAir,swingFrame:null},context,[],p);
@@ -335,7 +359,7 @@ function stepDash(actor,opponent,sample,context,{seat,cross,airOnly,from=null,ca
      (nearProof&&(seat!==2||opponent.id!=="ichigo")))return null;
   // Signed walk/attack cancels pay the previous velocity once before
   // doAction zeroes both axes. Ordinary warmed stand has no old vector.
-  const prior=from||candidateGround?advanceStockWalkPosition(resolveXianshiStage({...actor,isFighter:true},{camera:stageCamera(context.camera)})):actor;
+  const prior=from||candidateGround?advanceStockWalkPosition(resolveXianshiStage({...actor,isFighter:true},{stage,camera:stageCamera(context.camera)})):actor;
   const a={...prior,...(from?{candidateJ:null,renjiDirectionJ:null,renjiGroundU:null,renjiDashFrom:from}:actor.id==="renji"?{renjiDashFrom:"stand"}:{}),active:"dash",pose:"dash",frame:p.entry,cachedBodyFrame:null,
     facing:direction(actor,sample),actionState:15,actionLabel:"瞬步",attackEvent:null,swingFrame:null,
     vecX:0,vecY:0,dampingX:0,dampingY:0,isDashing:false,isCross:false,canBeHit:false,isAllowBeHit:false,

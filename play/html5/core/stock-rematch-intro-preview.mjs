@@ -5,12 +5,14 @@ import {installStockTrainingDashControls} from "./stock-training-dash-controls.m
 import {createNarutoZhao3FloorFx} from "./stock-naruto-zhao3-floor.mjs";
 import {createLocalNarutoZhao3Fx} from "./local-naruto-zhao3-fx.mjs";
 import {makeNarutoZhao3ContactResolver} from "./stock-naruto-zhao3-contact.mjs";
-import {sampleZhao3Counter,combineZhao3Contacts} from "./stock-naruto-zhao3-counter.mjs";
+import {sampleZhao3Counter,combineZhao3Contacts,stepSteelStamina} from "./stock-naruto-zhao3-counter.mjs";
+import {ownsStockArcadeCpuGroundDash} from "./stock-cpu-ground-dash.mjs";
 import {ownsCpuNarutoZhao3} from "./stock-cpu-naruto-zhao3.mjs";
 import {wrapNarutoZhao3Actor} from "./local-naruto-zhao3.mjs";
 import {createNativeLoop} from "./native-loop.mjs";
 import {createLocalDuel,stepLocalDuel} from "./local-duel-state.mjs";
 import {isStockArcadeNarutoFirstStage} from "./stock-arcade-mission.mjs";
+import {ownsArcadeFirstStageContact} from "./stock-arcade-level1-neutral.mjs";
 import {loadStockFighterLife,resetMode22FighterLife} from "./stock-fighter-life.mjs";
 import {createLocalStockActor,makeLocalStockStep,localStockDrawable} from "./local-duel-actors.mjs";
 import {pushLocalStockBodies,resolveLocalStockContacts} from "./local-duel-contact.mjs";
@@ -69,7 +71,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
   const cpu=cpuController??cpuTrial;
   const initial=initialCpu||initialLocal||initialArcade;
   const mode=initialArcade?20:initialCpu?22:21;
-  if(initialArcade&&(initialLocal||initialCpu||(play&&resources.mission.aiLevel!==1)||!isStockArcadeNarutoFirstStage(resources?.mission)||
+  if(initialArcade&&(initialLocal||initialCpu||(play&&resources?.mission?.aiLevel!==1&&(!ownsStockArcadeCpuGroundDash(play.cpuDash,resources)||!ownsArcadeFirstStageContact(cpu,resources?.mission,resources?.map)))||!isStockArcadeNarutoFirstStage(resources?.mission)||
      buildRequest?.mapId!==resources.map.scene||typeof onArcadeStageBuilt!=="function"||typeof onArcadeRoundOpen!=="function"))return false;
   if(!isVerifiedStockBattleResources(resources)||resources.mode!==mode||transfer?.mode!==mode||
      buildRequest?.type!=="build-game"||buildRequest.mode!==mode||
@@ -187,7 +189,14 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
     // The signed Mode22 fighter contacts earn original Qi even when the host
     // installed an assist-only gauge configuration. Gauge paint is not a combat gate.
     followGuardBreakCamera:(ichigoGuard&&play.guardBreak===true)||groundU?.guardBreak===true,trackQi:initialCpu||initialArcade||!!play.gauges&&!play.assistGaugeOnly,cpuP2CatchVerified:initialCpu||initialArcade,
-    stepActor:(a,b,k,c)=>narutoU?.step(a,b,k,c)??cpuDash?.step(a,b,k,c)??regularActor(a,b,k,c),
+    stepActor:(a,b,k,c)=>{
+      const projectile=narutoU?.step(a,b,k,c);if(projectile)return projectile;
+      const dash=cpuDash?.step(a,b,k,c);if(dash)return dash;
+      const next=regularActor(a,b,k,c);
+      // Mode20 has no Zhao3 wrapper; honor the same spent-stamina marker
+      // after F49 rather than freezing the ordinary dash's recharge clock.
+      return initialArcade&&cpuDash&&a.slot==="p2"?stepSteelStamina(a,next,c.animation):next;
+    },
     ...(narutoU?{stepNarutoGroundProjectiles:narutoU.projectiles}:{}),
     ...(groundU?{stepGroundProjectiles:(...args)=>stepIchigoGroundProjectiles(...args,{mainFloor:groundU.mainFloor,guardContact:groundU.guardContact,guardBreak:groundU.guardBreak,guardZeroHpBreak:groundU.guardZeroHpBreak,guardChipKo:groundU.guardChipKo})}:{})}:null;
   const currentActors=()=>current().map((a,i)=>({id:a.id,actionState:introActors.read()?.seat===i+1?60:a.actionState}));

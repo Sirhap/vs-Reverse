@@ -1975,7 +1975,9 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
                 image:(id,label)=>label==="ko-actor"?fightKo?.cardArt.images[id]:label==="victory"?winnerArt.pack.images[id]:label==="chain"?byId[id].chain.images[id]:label==="guard"?(id==="ichigo"?ichigoGuard?.image:byId[id].guard.images[id]):
                 reciprocalRole(id,label)?byId[id].reciprocal.images[id]:byId[id].basic.images[id]};
               let play=null;
-              if((!initialArcade||handoff.resources.mission.aiLevel===1)&&params.get("rematch-play")==="original"){
+              if(params.get("rematch-play")==="original"){
+                const arcadeHigher=initialArcade&&handoff.resources.mission.aiLevel!==1;
+                if(arcadeHigher&&!stagedCpuDash)return false;
                 if(!narutoFxModule.isVerifiedOriginalNarutoJ1Fx(narutoEffect))return false;
                 const waitInputs=[[window,"keydown"],[controls,"pointerdown"]];
                 const freshGuard=byId.naruto.guard;
@@ -2020,7 +2022,11 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
                   play.narutoZhao3={pack:zhao3Pack,breakfall:zhao3Hurt.breakfall,floorPack:zhao3Floor,floorAudio:audioFactory.createLocalRoundAudio(zhao3Floor.audio,[16,22],{getSfxGain}),fxPack:skillFx,fxAudio:audioFactory.createLocalRoundAudio(skillFx.audio,[2,6,9,26,27,31],{getSfxGain}),audio:audioFactory.createLocalRoundAudio({...buffers,...zhao3Hurt.audio},[...ids,2,...(zhao3Hurt.breakfall?[485,495]:[])],{getSfxGain})};
                 }
                 if(initialCpu&&stagedCpuDash)play.cpuDash=stagedCpuDash.create({getSfxGain});
-                if(initialArcade)play.cpuController=arcadeLevel1.createArcadeLevelOneFirstContact();
+                if(arcadeHigher){
+                  play.cpuDash=stagedCpuDash.create({getSfxGain,resources:handoff.resources,receipts:handoff.loadingReceipts});
+                  play.cpuController=arcadeLevel1.createArcadeFirstStageContact({mission:handoff.resources.mission,map:handoff.resources.map});
+                  if(!play.cpuDash||!play.cpuController)return false;
+                }else if(initialArcade)play.cpuController=arcadeLevel1.createArcadeLevelOneFirstContact();
                 if(initialCpu&&cpuFlowApi)play.cpuTrial=cpuFlowApi.createStockCpuOpeningTrial();
                 if(initialCpu&&cpuContinuousApi)play.cpuController=cpuContinuousApi.createStockCpuLiveNeutral({narutoZhao3:!!zhao3Pack,narutoGroundU:!!play.narutoGroundU,guardTarget:!!ichigoGuard,ordinaryAssist:!!stagedGarra&&!!ichigoGuard,ordinaryGroundDash:!!stagedCpuDash,groundedJump:cpuGroundedJump,groundUGuard:play.ichigoGroundU?.guardContact===true,groundUGuardBreak:play.ichigoGroundU?.guardBreak===true,groundUGuardZeroHpBreak:play.ichigoGroundU?.guardZeroHpBreak===true,groundUGuardLethal:play.ichigoGroundU?.guardChipKo===true});
                 if(fightKo){
