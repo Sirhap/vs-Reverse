@@ -1,3 +1,5 @@
+import {loadOriginalStockHeavyContact,isOriginalStockHeavyContact} from "./original-stock-heavy-hit.mjs";
+import {loadOriginalIchigoHurtVoice,isOriginalIchigoHurtVoice} from "./original-stock-ichigo-hurt-voice.mjs";
 import {createBaseRivalMedia} from "./original-base-rival-media.mjs";
 const core=createBaseRivalMedia("temari",505,Object.freeze({
  chain:"932aa747dfdf10dbfceffd4b559dc760c9415821e074f7e15b82ff41992ec728",
@@ -14,6 +16,6 @@ export const isOriginalTemariEncounter=pack=>core.is("encounter",pack);
 export const loadOriginalTemariChain=opts=>core.load("chain",opts);
 export const isOriginalTemariChain=pack=>core.is("chain",pack);
 export async function temariStageTwo(signal){
- const temariChain=await loadOriginalTemariChain({signal});
- return {ready:isOriginalTemariChain(temariChain),fields:{temariChain},dispose:()=>temariChain?.dispose()};
+ const [temariChain,temariHeavy,temariVoice]=await Promise.all([loadOriginalTemariChain({signal}),loadOriginalStockHeavyContact({signal}),loadOriginalIchigoHurtVoice({signal})]);
+ return {ready:isOriginalTemariChain(temariChain)&&isOriginalStockHeavyContact(temariHeavy)&&isOriginalIchigoHurtVoice(temariVoice),fields:{temariChain,temariHeavy,temariVoice},dispose:()=>{temariChain?.dispose();temariHeavy?.dispose();temariVoice?.dispose();}};
 }

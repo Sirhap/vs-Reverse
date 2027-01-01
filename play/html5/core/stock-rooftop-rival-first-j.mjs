@@ -22,26 +22,27 @@ export function enterRooftopRivalFirstJ(a,input,{alive,grounded,enabled=true,pre
   return own({id:a.id,actorSymbol:walk.sprite,x:a.x,y:a.y,facing:a.facing,frame:p.entry,pose:"attack",actionLabel:"砍1",
     actionState:10,vecX:moving?p.speed*.5*a.facing:0,vecY:0,dampingX:moving?p.speed*.05:0,pendingEntry:true,soundFrame:null});
 }
-const temariSecond=f({entry:205,launch:207,end:221,idle:229,sound:208,raw:9,decay:.9,
+const temariSecond=f({entry:205,launch:207,grant:214,end:221,idle:229,sound:208,raw:9,decay:.9,
  hit:f({id:"k2",power:50,hitType:2,hitx:5,hity:0,hurtTime:500,hurtType:0,isBreakDef:false})});
+const temariThird=f({entry:238,launch:242,end:259,idle:264,sounds:[240,243],raw:13.5,decay:1.35,
+ hit:f({id:"k3",power:80,hitType:3,hitx:7,hity:-8,hurtTime:600,hurtType:0,isBreakDef:false})});
 export function stepRooftopRivalFirstJ(a,{animation=false,worldRan=true,constrainedX=a.x,input,chainPack}={}){
-
   if(!live.has(a))throw TypeError("Expected active original rooftop rival J1");
   if(!worldRan)return a;
   if(!Number.isFinite(constrainedX))throw RangeError("Invalid stage clamp");
-  const second=a.id==="temari"&&a.actionLabel==="砍2";
-  if(second&&!isOriginalTemariChain(chainPack))throw TypeError("Expected Temari chain source");
-  const p=second?temariSecond:STOCK_ROOFTOP_J1[a.id],x=constrainedX+(a.pendingEntry?0:a.vecX*STOCK_WALK_SPEED_PLUS),
+  const second=a.id==="temari"&&a.actionLabel==="砍2",third=a.id==="temari"&&a.actionLabel==="砍3";
+  if((second||third)&&!isOriginalTemariChain(chainPack))throw TypeError("Expected Temari chain source");
+  const p=third?temariThird:second?temariSecond:STOCK_ROOFTOP_J1[a.id],next=third?null:second?temariThird:a.id==="temari"?temariSecond:null,x=constrainedX+(a.pendingEntry?0:a.vecX*STOCK_WALK_SPEED_PLUS),
     decayed=a.pendingEntry?a.vecX:Math.sign(a.vecX)*Math.max(0,Math.abs(a.vecX)-a.dampingX);
-  if(a.id==="temari"&&!second&&isOriginalTemariChain(chainPack)&&a.frame>=p.grant&&a.frame<p.end&&a.actionState===10&&
+  if(next&&isOriginalTemariChain(chainPack)&&a.frame>=p.grant&&a.frame<p.end&&a.actionState===10&&
     input?.attack&&!input.up&&!input.down&&!input.jump&&!input.skill&&!input.super&&!input.dash&&!input.assist)
-   return own({...a,x,frame:temariSecond.entry+Number(animation),actionLabel:"砍2",actionState:10,
+   return own({...a,x,frame:next.entry+Number(animation),actionLabel:second?"砍3":"砍2",actionState:10,
     vecX:0,vecY:0,dampingX:0,soundFrame:null,pendingEntry:false});
   const frame=a.frame+Number(animation);
   if(frame===p.idle)return f({...a,x,frame:1,pose:"idle",actionState:0,actionLabel:"站立",vecX:0,dampingX:0,soundFrame:null,pendingEntry:false});
   const launch=animation&&frame===p.launch&&p.launch!==p.entry;
   return own({...a,x,frame,vecX:launch?(p.raw??p.speed*.5)*a.facing:decayed,dampingX:launch?(p.decay??p.speed*.05):a.dampingX,
-    soundFrame:animation&&frame===p.sound?frame:null,actionState:frame>=p.end?40:10,pendingEntry:false});
+    soundFrame:animation&&(frame===p.sound||p.sounds?.includes(frame))?frame:null,actionState:frame>=p.end?40:10,pendingEntry:false});
 }
 export function readRooftopRivalFirstJHitVO(pack,state){
   const p=STOCK_ROOFTOP_J1[state?.id];
@@ -58,3 +59,4 @@ export function sampleRooftopRivalFirstJContact(pack,state,target,{animationTick
 }
 
 export const readTemariSecondJHitVO=(pack,state)=>isOriginalTemariChain(pack)&&live.has(state)&&state.id==="temari"&&state.actionLabel==="砍2"&&[209,210].includes(state.frame)?temariSecond.hit:null;
+export const readTemariThirdJHitVO=(pack,state)=>isOriginalTemariChain(pack)&&live.has(state)&&state.id==="temari"&&state.actionLabel==="砍3"&&[245,246,247].includes(state.frame)?temariThird.hit:null;
