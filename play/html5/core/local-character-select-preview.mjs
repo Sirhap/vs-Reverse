@@ -110,18 +110,19 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
   }
   // Preserve the signed, browsable original grid. Explain the actual seat's
   // admission before confirmation; use its existing gate, not a second roster.
-  let practiceGuide=null,practiceFocus=null;
-  if(onCancelPractice&&mode===40&&admitChoice){
+  let practiceGuide=null,practiceFocus=null,teamHintKey=null;
+  const teamGuide=mode===12&&team?.mayFirstFight;
+  if(teamGuide||onCancelPractice&&mode===40&&admitChoice){
     const doc=canvas.ownerDocument;
     practiceGuide=doc.createElement("section");practiceGuide.className="practice-selection-guide";
-    practiceGuide.setAttribute("aria-label","练习选择范围");
+    practiceGuide.setAttribute("aria-label",teamGuide?"小队选择范围":"练习选择范围");
     const summary=doc.createElement("span"),back=doc.createElement("button");
-    const playable=contents.grid.slots.filter(tile=>tile.id&&!tile.random&&admitChoice({seat:1,id:tile.id}));
-    summary.textContent="练习可操控："+playable.map(tile=>tile.name).join("、");
-    practiceFocus=doc.createElement("output");back.type="button";back.textContent="返回标题";
+    const playable=teamGuide?[]:contents.grid.slots.filter(tile=>tile.id&&!tile.random&&admitChoice({seat:1,id:tile.id}));
+    summary.textContent=teamGuide?"完整招式代表：一护、露琪亚义骸、露琪亚始解；首发组合受限，换人未全部完成，原目录可预载/浏览。":"练习可操控："+playable.map(tile=>tile.name).join("、");
+    practiceFocus=doc.createElement("output");back.type="button";back.textContent=teamGuide?"取消选队":"返回标题";
     practiceGuide.append(summary,practiceFocus,back);canvas.before(practiceGuide);
-    back.addEventListener("click",e=>{if(e.isTrusted)onCancelPractice();},{signal});
-    window.addEventListener("keydown",e=>{if(e.isTrusted&&e.code==="Escape"&&!e.repeat){e.preventDefault();onCancelPractice();}},{signal});
+    back.addEventListener("click",e=>{if(e.isTrusted)(teamGuide?team.returnToTitle:onCancelPractice)();},{signal});
+    if(!teamGuide)window.addEventListener("keydown",e=>{if(e.isTrusted&&e.code==="Escape"&&!e.repeat){e.preventDefault();onCancelPractice();}},{signal});
     signal.addEventListener("abort",()=>practiceGuide.remove(),{once:true});
   }
   function syncPracticeGuide(){
@@ -129,7 +130,31 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
     const mapStage=stage==="map",seatIndex=mapStage?0:board.seats?.findIndex(s=>!s.hidden&&s.confirmFrame===null)??-1;
     const tile=mapStage?board.maps[board.index]:board.grid?.slots[board.seats?.[seatIndex]?.slot];
     let text="";
-    if(stage==="loading")text=loadingState?.phase==="failed"?"加载失败，未进入练习。":"正在验证练习资源…";
+    if(teamGuide){
+      const key=JSON.stringify([stage,tile?.id,seatIndex,board.seats?.[0]?.teamPicks?.map(p=>p.id),
+        teamOrder?.groups.map(g=>[g.focus,g.items.find(i=>i.index===1)?.id]),teamLoading?.snapshot().phase]);
+      if(key===teamHintKey)return;
+      teamHintKey=key;
+      const name=id=>contents.grid.slots.find(s=>s.id===id)?.name??id;
+      if(teamOrder){
+        const first=teamOrder.groups.map(g=>g.items.find(i=>i.index===1)?.id??g.items[g.focus]?.id);
+        if(teamLoading?.snapshot().phase==="failed")text="资源失败，未入场";
+        else if(first.every(Boolean)){
+          const possible=team.mayFirstFight(...first,teamPlan.mapId,teamPlan.assists);
+          text="首发 "+first.map(name).join(" / ")+"："+(possible?"可尝试开战（仍需核验原签媒体）":"仅预载，此首发组合未接入");
+        }else text="请先选择双方首发；角色预载并不代表能开战";
+      }else if(tile){
+        if(stage==="fighter"){
+          const roster=contents.grid.slots.filter(t=>t.id&&!t.random).map(t=>t.id),choices=board.seats[0].teamPicks?.map(p=>p.id)??[];
+          const possible=seatIndex===0?roster.some(id=>team.mayFirstFight(tile.id,id,"xianshi",["kon","garra"])):
+            choices.some(id=>team.mayFirstFight(id,tile.id,"xianshi",["kon","garra"]));
+          text=tile.name+"："+(tile.random?"随机原目录，实战取决于首发":possible?"候选首发（组合受限，待核验）":"仅预载/浏览，该席首发未接入");
+        }
+        else if(stage==="assist")text=tile.name+"："+(tile.random?"随机原目录":tile.id===(seatIndex===0?"kon":"garra")?"当前实战可用援助":"仅浏览，实战未接入");
+        else if(mapStage)text=tile.name+"："+(tile.random?"随机原目录，首发需现世":tile.id==="xianshi"?"当前可尝试实战地图":"仅预载，首发未接入");
+      }
+    }
+    else if(stage==="loading")text=loadingState?.phase==="failed"?"加载失败，未进入练习。":"正在验证练习资源…";
     else if(tile){
       const available=admitChoice({seat:seatIndex+1,id:tile.id});
       const use=stage==="fighter"?(seatIndex===0?"可完整操控":"可作练习对手"):mapStage?"可选地图":"可选援助";
@@ -147,7 +172,7 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
       canvas.dataset.selectorPhase=snapshot.phase;
       canvas.dataset.selectorStage="team-loading";
       canvas.dataset.selectorInputReady=String(inputReady());
-      syncMapConfirmButton();
+      syncMapConfirmButton();syncPracticeGuide();
       return;
     }
     paint=stage==="loading"?loadPaint(loadingState):stage==="map"?map.draw(ctx,{selectionChrome:chrome,chrome:map.chrome,contents:map.contents,snapshot:board,elapsed}):

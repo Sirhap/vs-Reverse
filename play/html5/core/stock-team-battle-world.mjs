@@ -14,24 +14,34 @@ import {stockLifeRates,resetStockFighterLife} from "./stock-fighter-life.mjs";
 import {createStockCpuLiveNeutral} from "./stock-cpu-live-neutral.mjs";
 import {createLocalStockKonRuntime} from "./local-stock-kon-runtime.mjs";
 import {createStockTeamPlayerCandidate} from "./stock-team-player-candidate.mjs";
-import {createStockTeamCandidateCpu,supportsStockTeamCandidateCpu,createStockTeamBasePairCpu,createStockTeamRukiaCpu} from "./stock-team-candidate-neutral.mjs";
+import {createStockTeamCandidateCpu,supportsStockTeamCandidateCpu,supportsStockTeamCandidateCpuId,createStockTeamBasePairCpu,createStockTeamRukiaCpu} from "./stock-team-candidate-neutral.mjs";
 import {createStockTeamBasePairContacts,isStockTeamExtraBasePair} from "./stock-team-ichigo-mirror.mjs";
-import {isTrainingCandidateEntry,supportsTeamPlayerCandidateEntry,createTrainingCandidateHooks} from "./stock-training-candidate-lane.mjs";
+import {isTrainingCandidateEntry,supportsTeamPlayerCandidateEntry,supportsTeamPlayerCandidateId,createTrainingCandidateHooks} from "./stock-training-candidate-lane.mjs";
 const f=Object.freeze,owned=new WeakMap(),outcomeOwners=new WeakMap(),swapOwners=new WeakMap(),exitOwners=new WeakMap();
 const caps=f({p1:f(["walk","jump","ground-j1","ground-j2"]),p2:f(["walk","jump","ground-j1","guard"])});
 const pairHooks=makeLocalStockStep({narutoJ,capabilities:caps}),mirrorSteps=makeLocalStockStep({narutoJ,capabilities:{p1:["walk","jump","ground-j1"],p2:["walk","jump","ground-j1"]}});
 const kind=member=>member.pack.candidate??member.pack.stageTwo;
+// IDs describe the same first-pair rules before the media exists. Only the
+// battle-side call can attest the ownership of the actual signed packs.
+const rukiaId=id=>id==="rukia"||id==="rukia_shijie";
+function firstPair(a,b,{aRukia,bRukia,aCandidate,aPlayer,bCpu}){
+ if(aRukia)return b==="naruto";
+ if(a==="naruto")return isStockTeamExtraBasePair(a,b);
+ if(a==="ichigo")return ["naruto","ichigo"].includes(b)||bRukia||bCpu;
+ return aCandidate&&(aPlayer&&b==="naruto"||a==="lee"&&["ichigo","chad"].includes(b)||
+   ["chad","lee","renji"].includes(a)&&b==="sasuke"&&bCpu);
+}
+const firstScene=(mapId,assists)=>mapId==="xianshi"&&assists?.[0]==="kon"&&assists?.[1]==="garra";
+export function mayStockTeamFirstFight(a,b,mapId,assists){
+ return firstScene(mapId,assists)&&firstPair(a,b,{aRukia:rukiaId(a),bRukia:rukiaId(b),
+   aCandidate:supportsTeamPlayerCandidateId(a),aPlayer:supportsTeamPlayerCandidateId(a),bCpu:supportsStockTeamCandidateCpuId(b)});
+}
 export function supportsStockTeamFirstFight(resources){
- if(!ownsStockTeamReadyReceipt(resources,resources?.receipt)||resources.map.scene!=="xianshi"||
-    resources.assists[0].id!=="kon"||resources.assists[1].id!=="garra")return false;
+ if(!ownsStockTeamReadyReceipt(resources,resources?.receipt)||
+    !firstScene(resources.map.scene,resources.assists.map(a=>a.id)))return false;
  const a=resources.teams[0][0],b=resources.teams[1][0];
- // The exact previously witnessed pair kernels may now enter directly as
- // first fighters. Reserve members need signed media, not an invented role.
- if(ownsStockTeamRukia(a))return b.id==="naruto";
- if(a.id==="naruto")return isStockTeamExtraBasePair(a.id,b.id);
- if(a.id==="ichigo")return ["naruto","ichigo"].includes(b.id)||ownsStockTeamRukia(b)||supportsStockTeamCandidateCpu(kind(b));
- return isTrainingCandidateEntry(kind(a))&&(supportsTeamPlayerCandidateEntry(kind(a))&&b.id==="naruto"||a.id==="lee"&&["ichigo","chad"].includes(b.id)||
-   ["chad","lee","renji"].includes(a.id)&&b.id==="sasuke"&&supportsStockTeamCandidateCpu(kind(b)));
+ return firstPair(a.id,b.id,{aRukia:ownsStockTeamRukia(a),bRukia:ownsStockTeamRukia(b),
+   aCandidate:isTrainingCandidateEntry(kind(a)),aPlayer:supportsTeamPlayerCandidateEntry(kind(a)),bCpu:supportsStockTeamCandidateCpu(kind(b))});
 }
 export const ownsStockTeamCombatOutcome=(receipt,battle)=>outcomeOwners.get(receipt)===battle;
 export const ownsStockTeamSeriesExit=(receipt,resources)=>exitOwners.get(receipt)===resources&&ownsStockTeamReadyReceipt(resources,resources.receipt);

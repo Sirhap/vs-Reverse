@@ -20,7 +20,8 @@ const ready=a=>a?.alive===true&&a.actionState===0&&!a.inAir&&a.grounded===true&&
   Number.isFinite(a.x)&&Number.isFinite(a.renderX)&&a.cachedBodyFrame===a.frame&&a.y===570;
 const snapshot=a=>({state:a.actionState,pose:a.pose,alive:a.alive,inAir:a.inAir===true,x:a.renderX,y:a.renderY,
  facing:a.facing,energy:a.energy,qi:a.qi??0});
-export const supportsStockTeamCandidateCpu=entry=>isTrainingCandidateEntry(entry)&&roles.includes(entry.id)&&keys.every(key=>grant(entry.id,key)!==null);
+export const supportsStockTeamCandidateCpuId=id=>roles.includes(id)&&keys.every(key=>grant(id,key)!==null);
+export const supportsStockTeamCandidateCpu=entry=>isTrainingCandidateEntry(entry)&&supportsStockTeamCandidateCpuId(entry.id);
 export function createStockTeamCandidateCpu(entry,{rng=Math.random}={}){
  return supportsStockTeamCandidateCpu(entry)?createNeutral(entry.id,rng):null;
 }

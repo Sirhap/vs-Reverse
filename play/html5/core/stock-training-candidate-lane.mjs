@@ -650,7 +650,8 @@ export function claimStockTeamCandidateContact(hit,resources,entry,attacker,vict
  if(!actual||actual.resources!==resources||actual.entry!==entry||actual.attacker!==attacker||actual.victim!==victim)return false;
  teamGroundContacts.delete(hit);return true;
 }
-export const supportsTeamPlayerCandidateEntry=entry=>isTrainingCandidateEntry(entry)&&["chad","renji","sasuke","lee","neji","kakashi","gaara","temari","killerbee","ichigo_zero"].includes(entry.id);
+export const supportsTeamPlayerCandidateId=id=>["chad","renji","sasuke","lee","neji","kakashi","gaara","temari","killerbee","ichigo_zero"].includes(id);
+export const supportsTeamPlayerCandidateEntry=entry=>isTrainingCandidateEntry(entry)&&supportsTeamPlayerCandidateId(entry.id);
 // The training host rebuilds its hook closures on each world callback.
  // Bind a light-hurt receipt to the signed candidate pack across those callbacks.
 const candidateLightHurts=new WeakMap(),candidateHurtHistory=new WeakMap();

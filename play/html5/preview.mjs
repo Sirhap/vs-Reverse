@@ -928,7 +928,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
       return;
     }
     let sharedMatchReady;
-    let selector,chrome,contents,mapSkins,maps,assistants,assist,map,selectionAudio,teamCatalog,teamSelection,teamLoader,teamBoundary,teamLoadingAudio,teamOrderApi,teamBattleHost,teamBattlePending=null,teamBattleFailed=false,teamRouteActive=false;
+    let selector,chrome,contents,mapSkins,maps,assistants,assist,map,selectionAudio,teamCatalog,teamSelection,teamLoader,teamBoundary,teamLoadingAudio,teamOrderApi,teamFirstPair,teamBattleHost,teamBattlePending=null,teamBattleFailed=false,teamRouteActive=false;
     let loading,training,preparedReturnAudio,preparedCpu,board,confirmedCpu=false,pendingCpu=null,pendingArcade=null,cpuAudioContext=null;
     function cancelCpuEntry(){
       pendingCpu=null;confirmedCpu=false;
@@ -1020,6 +1020,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
       const [model,boundary]=await Promise.all([catalog.loadOriginalLoadingCatalog(),loader.loadOriginalTrainingLoadingBoundary(ctx,{admitVillage:true})]);
       if(sceneLifecycle.signal.aborted){boundary?.dispose();return;}
       teamSelection=await import("./core/stock-team-selection.mjs");
+      teamFirstPair=(await import("./core/stock-team-battle-world.mjs")).mayStockTeamFirstFight;
       if(sceneLifecycle.signal.aborted){boundary?.dispose();return;}
       teamLoader=teamApi;teamCatalog=model;teamBoundary=boundary;teamLoadingAudio=boundary?.audio;teamOrderApi=orderApi;
     }
@@ -1224,7 +1225,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
           if(prefs){selectionAudio.setMusicGain(prefs.bgmVolume);selectionAudio.setSfxGain(prefs.soundVolume);teamLoadingAudio.setMusicGain(prefs.bgmVolume);}
           board=selector.startStockCharacterSelect({canvas,ctx,chrome,contents,assist,map,audio:selectionAudio,mode:12,
             enableStockRandom:true,mapConfirmLabel:"确认队伍",onBuiltBeforeAudio,onTrustedSelect:()=>{void selectionAudio.unlock();void teamLoadingAudio.unlock();teamBattleHost?.unlock();},
-            team:{plan:cue=>teamSelection.createStockTeamSelectionPlan(cue,teamCatalog,assistants,contents),
+            team:{mayFirstFight:teamFirstPair,plan:cue=>teamSelection.createStockTeamSelectionPlan(cue,teamCatalog,assistants,contents),
               onPlan(){showCpuNotice("双方三名成员、各一名援助及地图已确认。正在验证小队资源。");},
               startLoading(plan,{now,audio}){
                 teamLoadingAudio.handoffFrom(audio);

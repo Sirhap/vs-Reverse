@@ -5,6 +5,7 @@ import {createStockCharacterSelect,updateStockCharacterSelect} from "../core/sto
 import {createStockAssistSelect,updateStockAssistSelect} from "../core/stock-assist-select-state.mjs";
 import {createStockMapSelect,updateStockMapSelect,isStockMode12MapConfirmation} from "../core/stock-map-select-state.mjs";
 import {createStockTitleMenu,stepStockTitleMenu} from "../core/stock-title-menu.mjs";
+import {mayStockTeamFirstFight,supportsStockTeamFirstFight} from "../core/stock-team-battle-world.mjs";
 const asset=file=>JSON.parse(readFileSync(new URL("../assets/"+file,import.meta.url)));
 const grid=asset("character-select/grid.json"),assists=asset("assist-select/grid.json");
 test("Mode12 authentic title submenu is optional, only CPU leaf is wired",()=>{
@@ -55,4 +56,16 @@ test("Mode12 assist/map preserve both immutable triplets; signed cue is owned, n
  m=updateStockMapSelect(m,{now:now+300,pointer:{kind:"click",target:"center"}});
  const cue=m.events.find(e=>e.type==="map-confirm");assert(isStockMode12MapConfirmation(cue));assert(!isStockMode12MapConfirmation({...cue}));assert.deepEqual(cue.fighters,fighters);
  assert.throws(()=>updateStockMapSelect({...m},{now:now+400}));
+});
+
+
+test("first-pair menu projection permits only the existing Mode12 pair contract, never attests resources",()=>{
+ const aids=["kon","garra"],city="xianshi";
+ for(const pair of [["ichigo","rukia"],["ichigo","rukia_shijie"],["ichigo","ichigo"],["rukia","naruto"],["rukia_shijie","naruto"],["lee","chad"],["renji","sasuke"]])
+   assert(mayStockTeamFirstFight(...pair,city,aids),pair.join("/"));
+ for(const pair of [["rukia","ichigo"],["rukia_shijie","rukia"],["naruto","rukia"],["renji","rukia_shijie"],["random","naruto"]])
+   assert(!mayStockTeamFirstFight(...pair,city,aids),pair.join("/"));
+ assert(!mayStockTeamFirstFight("ichigo","rukia","liuhunjie",aids));
+ assert(!mayStockTeamFirstFight("ichigo","rukia",city,[...aids].reverse()));
+ assert(!supportsStockTeamFirstFight({map:{scene:city},assists:aids.map(id=>({id})),teams:[[{id:"ichigo"}],[{id:"rukia"}]]}));
 });

@@ -14,6 +14,17 @@ export async function verifyRepresentativeRoster({p,wait,read,tap,mid,errors,ext
   const profiles={ichigo:{damage:40,type:1,frames:[131,132]},rukia:{damage:30,type:2,frames:[151,152,153]},rukia_shijie:{damage:30,type:1,frames:[155,156]}};
   const [left,right]=ids.map(t=>profiles[t[0]]);
   const slots={ichigo:[40,125,0],rukia:[110,125,1],rukia_shijie:[345,145,4]};
+  const guide=p.getByRole("region",{name:"小队选择范围"});
+  if(process.env.BVN_TEAM_ADMISSION_GUIDE){
+    assert(await guide.isVisible(),"before selection, distinguish roster browse from a playable team");
+    assert.match(await guide.textContent(),/一护.*义骸.*始解.*首发.*换人/);
+    assert.match(await guide.locator("output").textContent(),/一护.*候选首发/);
+    const entries=JSON.parse((await import("node:fs")).readFileSync(new URL("../../assets/character-select/grid.json",import.meta.url))).slots;
+    const hidden=entries.find(t=>t.id==="aizen");
+    await tap(hidden.x+25,hidden.y+25);
+    await wait(w=>w.s?.seats[0].slot===entries.indexOf(hidden),"browse unsupported original fighter");
+    assert.match(await guide.locator("output").textContent(),/仅预载\/浏览/);
+  }
   for(const [seat,team] of ids.entries()){
     for(const [n,id] of team.entries()){
       const [x,y,slot]=slots[id],ready=w=>w.s?.inputReady&&!w.s.seats[seat].hidden&&w.s.seats[seat].frame===null;
@@ -47,6 +58,12 @@ export async function verifyRepresentativeRoster({p,wait,read,tap,mid,errors,ext
   };
   for(let i=0;i<2;i++){
     await wait(w=>w.s?.teamOrder?.activeSeat===i+1,"choose actual order");
+    if(i===1&&process.env.BVN_TEAM_ADMISSION_GUIDE){
+      const label=await guide.locator("output").textContent();
+      assert.match(label,/首发/);
+      if(rotation!=="original")assert.match(label,/仅预载/);
+      else assert.match(label,/可尝试开战.*核验/);
+    }
     for(const id of ids[i].slice(0,2))await order(i+1,id);
   }
   const handoff=w=>w.s?.teamLoading?.events?.find(e=>e.type==="team-media-handoff")?.receipt;
@@ -61,6 +78,12 @@ export async function verifyRepresentativeRoster({p,wait,read,tap,mid,errors,ext
     // an explicit negative, not a fake combat success. Revisit in 04b/07.
     const rejected=await wait(w=>w.notice?.includes("此组合的小队首发、换人战斗尚未接入"),"unadmitted representative pairing rejected");
     assert(!await p.evaluate(()=>window.bvnStockTeamBattleEvidence?.phase==="active"));
+    if(process.env.BVN_TEAM_ADMISSION_GUIDE){
+      assert.match(await guide.locator("output").textContent(),/仅预载/);
+      await guide.getByRole("button",{name:"取消选队"}).tap();
+      await wait(w=>w.t?.titleInput,"return from unsupported first pair");
+      assert.equal(await guide.count(),0);
+    }
     assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
     console.log(JSON.stringify({teams:ids,keys:teams.map(t=>t.map(m=>m.cacheKey)),unadmittedPair:[ids[0][0],ids[1][0]],sixSignedMedia:true,battle:false,notice:rejected.notice}));
     return;
