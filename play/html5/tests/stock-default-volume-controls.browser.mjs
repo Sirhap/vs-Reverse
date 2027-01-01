@@ -2,27 +2,7 @@
 // The probe only observes actual WebAudio routing. No injected preferences, input or AI.
 import assert from "node:assert/strict";
 import {withDefaultCpuFight} from "./helpers/default-cpu-fight.mjs";
-function watchAudio(){
-  const edges=new WeakMap(),nodes=[],wall=[];
-  const oldConnect=AudioNode.prototype.connect;
-  AudioNode.prototype.connect=function(to,...args){
-    const r=oldConnect.call(this,to,...args);
-    if(to instanceof AudioNode)edges.set(this,[...(edges.get(this)??[]),to]);
-    return r;
-  };
-  function gain(node,seen=new Set(),level=1){
-    if(seen.has(node))return [];
-    if(node instanceof AudioDestinationNode)return [level];
-    if(node instanceof GainNode)level*=node.gain.value;
-    return (edges.get(node)??[]).flatMap(n=>gain(n,new Set(seen).add(node),level));
-  }
-  const proto=AudioBufferSourceNode.prototype,start=proto.start,stop=proto.stop;
-  proto.start=function(...args){const result=start.apply(this,args);
-    if(this.buffer){nodes.push(this);wall.push({kind:"start",id:nodes.length-1,n:this.buffer.length,hz:this.buffer.sampleRate,
-      loop:this.loop,ch:this.buffer.numberOfChannels,tick:(window.bvnLocalDuelEvidence?.rows.at(-1)?.tick??-1)+1,running:this.context.state==="running",gain:gain(this)});}return result;};
-  proto.stop=function(...args){const i=nodes.indexOf(this);if(i>=0)wall.push({kind:"stop",id:i});return stop.apply(this,args);};
-  Object.defineProperty(window,"actualVolumeProbe",{value:{read:()=>wall.slice(),live:id=>gain(nodes[id])}});
-}
+import {watchAudio} from "./helpers/observe-audio-gain.mjs";
 const close=(a,b)=>Math.abs(a-b)<1e-6;
 const checks=[];
 for(const [sfx,bgm] of [[0,.5],[.3,0]]){

@@ -1,6 +1,6 @@
 # P0-05a：正式练习入口完整闭环
 
-**状态：** 认领中（A 已发布，B1 暂停/继续、出招表及重开已验，设置与第二角色待登记）
+**状态：** 认领中（A/B 已验，继续 C 双配置及离线）
 
 **认领方：** Dot-03a（独立云端协作者，2027-01-02 01:08 UTC+08:00；04b 已释放，当前只认领本票）
 
@@ -13,7 +13,7 @@
 ## 验收
 
 - [x] 不使用 URL 参数或诊断状态；真实输入执行代表 G/A/X 和训练恢复/重置。
-- [ ] 暂停、恢复、返回标题、再进练习，按键/资源/效果/时钟不串；控制与音量/画质有效。
+- [x] 暂停、恢复、返回标题、再进练习，按键/资源/效果/时钟不串；控制与音量/画质有效。
 - [ ] 至少两种代表配置实际跑完；可信触控、键盘、离线缺件边界记录。
 
 ## 执行规则
@@ -36,3 +36,9 @@
 - 认领 `7563b2f28e9936d06d6fd289727c2f42a50c348b`，A 已发布 `333616be1ed7acc621a940f590386f63dcd6ea91`。按 PauseDialog.as 76–111 与 GameCtrl.as 432–464，暂停期间不推进对局，菜单确认键仍生效。复核时用 J 发现它会确认当前 CONTINUE，改用双方方向键检验暂停隔离。标题沿用共享 AudioContext，检查的是旧魂音源实际结束及后续无新播放。现有实现符合原规则，仅加强浏览器测试。
 - `BVN_DEFAULT_ENTRY=1 BVN_TRAINING_CONTINUE=1 BVN_VERIFY_VILLAGE=1 node tests/stock-training-title-return.browser.mjs`。工作目录 play/html5，Chromium 156，本机 HTTP 无参首页。现世一护实体 J 命中 40，P2 HP 960 待恢复时按 Esc，暂停 132 回调仍 world 47、无资源补丁、HUD 不变。触控 CONTINUE 后首世界步 48，暂停方向没有残留。再按 O 实召魂 F2、低槽暂停，真实出招表 #2219 及一护说明出现，BACK 收起，GAME TITLE 先否再是。
 - 同页标题重选流魂街六签，原画布不变。旧魂实际绘制 37 次，17952 样本音源播放一次、结束一次。新局 world 0→125 双方 HP/气/援助槽满，旧按键、伤害、援助、增益及音画均未遗留。
+
+### B2 · OPTION 保存并在重载后的练习实测
+
+- B1 已推送并核实 `53255ddd5226ffa210f2fdba7c7ad5e7df963920`。对照 SettingState.as 68–76 的内层键位设置、外层 APPLY 保存并应用，ConfigVO.as 的独立菜单键、玩家键、音量与质量。复用实际 Web Audio 路由和 Canvas 比对探针，只有观察，未注入设置值。基线已符合，未改运行代码。首次断言取了该席不展示的 pose，改按实际 J1 准入帧 F127 与命中帧 F131 验证。
+- `BVN_DEFAULT_ENTRY=1 BVN_TRAINING_OPTIONS=1 node tests/stock-training-fight.browser.mjs`。同一无参首页手动配置 P1 左右 G/H、攻击 F，内层确定尚未存档，改 SOUND 0.3、BGM 0.5、QUALITY best，再 APPLY、重载文档及真实选人。旧 D/J 无效，H 右行至 470.1，F 挥刀 F131 命中 40。实际源至输出的 479808 样本地图循环 Gain 0.5，第 62 回调的 44100Hz/8064 挥刀与 22050Hz/7423 命中原声 Gain 均 0.3000000119。
+- 原 #519 在游戏 Canvas 实际绘制，独立画布按同底图与矩阵只比对像素。13084 个有区分度像素中 13074 匹配平滑、0 匹配非平滑。关联 `node --test tests/stock-{practice-pause-state,training-pause-controller,training-restore,player-key-config,effect-quality,settings-audio,settings-state,volume-prefs}.test.mjs` 36/36。

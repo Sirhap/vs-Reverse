@@ -11,7 +11,8 @@ assert(/^(localhost|127\.0\.0\.1|\[::1\])$/.test(url.hostname));
 const defaultEntry=process.env.BVN_DEFAULT_ENTRY==="1";
 if(defaultEntry)assert.equal(url.search,"");
 else {url.searchParams.set("mode","training-fight");url.searchParams.set("touch-menu","original");}
-const quality=process.env.BVN_TRAINING_QUALITY;
+const settingsProof=process.env.BVN_TRAINING_OPTIONS==="1"?await import("./helpers/training-options.mjs"):null;
+const quality=settingsProof?"best":process.env.BVN_TRAINING_QUALITY;
 const qualityProof=quality?await import("./helpers/training-quality.mjs"):null;
 const cityRoute=process.env.BVN_CITY_ROUTE;
 const cityProof=cityRoute?await import("./helpers/training-city-journey.mjs"):null;
@@ -286,7 +287,9 @@ async function run(){
     await tap(row.x+row.width/2,row.y+row.height/2,id);
   };
   const configuredLife=process.env.BVN_TRAINING_LIFE==="1",configuredTime=process.env.BVN_TRAINING_TIME==="1";
-  if(quality){assert(defaultEntry);await qualityProof.setQuality({p,level:quality,tapRow,until,tap});}
+  if(settingsProof){
+    assert(defaultEntry);await settingsProof.configure({p,tapRow,until,tap});
+  }else if(quality){assert(defaultEntry);await qualityProof.setQuality({p,level:quality,tapRow,until,tap});}
   if(configuredLife||configuredTime){
     assert(defaultEntry);
     await tapRow("option",31);await p.clock.runFor(220);await tapRow("option",32);await p.clock.runFor(1150);
@@ -447,10 +450,13 @@ async function run(){
   assert(await p.locator("[data-round-start]").isHidden(),"Unexpected synthetic battle Start control");
   const audioAtEntry=(await read()).audio;
   assert.deepEqual(audioAtEntry.filter(a=>["op","select","loading",mapAudio].includes(a[1])),
-    [...(Array((quality?1:0)+(configuredLife||configuredTime?1:0)).fill([["start","op","running"],["stop","op","running"]]).flat()),
+    [...(Array((quality&&!settingsProof?1:0)+(configuredLife||configuredTime?1:0)).fill([["start","op","running"],["stop","op","running"]]).flat()),
       ["start","op","running"],["stop","op","running"],["start","select","running"],["stop","select","running"],
       ["start","loading","running"],["stop","loading","running"],["start",mapAudio,"running"]]);
-  if(process.env.BVN_DUAL_ASSISTS==="1"){
+  if(settingsProof){
+    await settingsProof.verify({p,born,waitFight});await qualityProof.assertQualityPixels(p,quality);
+    assert.deepEqual(errors,[]);
+  }else if(process.env.BVN_DUAL_ASSISTS==="1"){
     assert(defaultEntry);
     const {verifyDualAssists}=await import("./helpers/training-dual-assists.mjs");
     await verifyDualAssists({p,cdp,waitFight,born});assert.deepEqual(errors,[]);
