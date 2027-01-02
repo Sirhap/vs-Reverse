@@ -170,7 +170,7 @@ import {enterNarutoXianrenFirstJ,stepNarutoXianrenFirstJ,readNarutoXianrenFirstJ
 import * as juggoTrainingProfile from "./stock-training-juggo.mjs";
 import {stockContactEffectFreezeFrames,stockLastContactEffectFreezeFrames,stockOrdinaryBodyEffectSample} from "./stock-hit-effect-freeze.mjs";
 import {enterSasukeXzFirstJ,stepSasukeXzFirstJ,readSasukeXzFirstJHitVO,readSasukeXzChainHitVO,readSasukeXzJ4HitVO} from "./stock-sasuke-xz-first-j.mjs";
-import {stepGaaraAirDash,isGaaraAirDashReceipt,stepKenshinAirDash,isKenshinAirDashReceipt,stepKenpachiDash,isKenpachiDashReceipt,stepSasukeXzAirDash,isSasukeXzAirDashReceipt,stepSasukeAirDash,isSasukeAirDashReceipt,hasSasukeGroundDashBishaGrant,stopSasukeGroundDashForBisha} from "./stock-ground-dash.mjs";
+import {stepGaaraAirDash,isGaaraAirDashReceipt,stepNejiAirDash,isNejiAirDashReceipt,stepKenshinAirDash,isKenshinAirDashReceipt,stepKenpachiDash,isKenpachiDashReceipt,stepSasukeXzAirDash,isSasukeXzAirDashReceipt,stepSasukeAirDash,isSasukeAirDashReceipt,hasSasukeGroundDashBishaGrant,stopSasukeGroundDashForBisha} from "./stock-ground-dash.mjs";
 import {getOriginalStockFootstepBuffers} from "./original-stock-footsteps.mjs";
 // Signed ordinary-form candidate practice receiver: source neutral walk/jump/J1.
 // No invented AI, later combo or guard. Mode12 may separately admit a signed
@@ -362,6 +362,7 @@ export function drawTrainingCandidateActor(entry,ctx,a){
  if(id==="sasuke"&&a.active==="sasuke-throw1")return entry.throw1.draw(ctx,a.frame,x,y,a.facing);
  if(id==="sakura")return entry.actor.draw(ctx,{frame:a.frame,child,x,y,facing:a.facing});
  if(id==="gaara"&&a.active==="dash"&&isGaaraAirDashReceipt(entry.dash,a.gaaraDash))return entry.dash.draw(ctx,{frame:a.frame,x,y,facing:a.facing});
+ if(id==="neji"&&a.active==="dash"&&isNejiAirDashReceipt(entry.dash,a.nejiDash))return entry.dash.draw(ctx,{frame:a.frame,x,y,facing:a.facing});
  if(id==="gaara"&&(a.active==="gaara-air-u"&&isGaaraAirU(entry.gaaraAir,a.gaaraAirU)||a.active==="gaara-air-j"&&isGaaraAirJ(entry.gaaraAir,a.gaaraAirJ)))return entry.gaaraAir.draw(ctx,a.frame,x,y,a.facing);
  if(id==="sasuke"&&a.active==="dash"&&isSasukeAirDashReceipt(a.sasukeDash))return entry.dash.draw(ctx,{frame:a.frame,x,y,facing:a.facing});
  if(a.active==="sasuke-air-u"&&id==="sasuke"&&entry.airU)return entry.airU.draw(ctx,a.frame,x,y,a.facing);
@@ -705,7 +706,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    reaction=forest?entry.reactions:id==="sakura"?entry.actor.reactions:entry.actor;
  const clear=a=>{const {candidateJ,yinGround,yinThrow,yinBisha,ikkakuDirection,ikkakuAir,ikkakuThrow,ikkakuBisha,karinGround,zySuperBisha,zyBisha,uryuuDash,uryuuDashReceipt,kenpachiThrow,kenpachiBisha,kenpachiAir,uryuuBisha,uryuuThrow,zyDownJ,zyUpJ,zyDownU,zyGroundU,zyUpU,uryuuUpU,uryuuGroundU,uryuuUpJ,uryuuDownJ,uryuuDownU,uryuuAir,zeroDirectionJ,zeroGroundProjectile,zeroDownU,zeroAirJ,zeroThrow,zeroUpperBisha,zeroGroundBisha,neixuDirectionJ,neixuDownU,neixuGroundProjectile,ulquiorraGround,ulquiorraNeutralBisha,ulquiorraUpperBisha,ulquiorraAirJ,ulquiorraAirU,ulquiorraAirBisha,ulquiorraSuperBisha,ulquiorraThrow,chadSuperBisha,chadUpperBisha,chadNeutralBisha,chadThrow,chadAir,chadDownJ,chadUpJ,chadUpU,chadDownU,chadGroundU,renjiDirectionJ,renjiGroundU,renjiDownU,didalaThrow,didalaAir,didalaAirSpent,didalaDash,didalaBisha,didalaBishaUp,didalaBishaSuper,obitoDash,sasukeDownJ,sasukeUpJ,sasukeGroundU,sasukeDownU,sasukeUpU,sasukeAirJ,sasukeAirU,xzAirU,xzAirBisha,xzGroundBisha,xzUpperBisha,xzSuperBisha,xzThrow1,xzThrow2,xzGroundU,xzDownU,xzUpU,xzDownJStart,xzDownJEnd,xzUpJ,...old}=a;return {...old,...createLocalStockActor(id,a),hp:a.hp,hpMax:a.hpMax,qi:a.qi,fzqi:a.fzqi,
    ...(ground?.keepEnergy?.(entry,a)??{}),
-   ...(id==="gaara"&&entry.gaaraAirDashClip&&a.slot==="p2"?{energy:a.energy,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true}:{}),
+   ...((id==="gaara"&&entry.gaaraAirDashClip||id==="neji"&&entry.nejiAirDashClip)&&a.slot==="p2"?{energy:a.energy,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true}:{}),
    ...(id==="ikkaku"&&entry.ikkakuDirectionJ?{energy:a.energy,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true,steelBody:false,vec2X:0,damping2X:0}:{}),
    ...(id==="uryuu"&&entry.uryuuGroundBisha?{energy:a.energy,energyMax:a.energyMax,energyCooldown:a.energyCooldown,energyOverLoad:a.energyOverLoad}:{}),
    ...(id==="sasuke_zy"&&entry.zyUpJ?{energy:a.energy,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true,steelBody:false,vec2X:0,damping2X:0}:{}),
@@ -953,6 +954,9 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
     const gap=Math.max(0,(a.hitGap??0)-Number(c.animation));
     return {...a,...air,actorSymbol:500,active:dive?"gaara-air-u":"gaara-air-j",gaaraAirJ:dive?null:air,gaaraAirU:dive?air:null,qi:Math.min(300,a.qi+(dive?.qiDelta??0)),candidateJ:null,grounded:!air.inAir,hitGap:gap,canBeHit:!gap,isAllowBeHit:!gap,cachedBodyFrame:c.animation?air.frame:a.cachedBodyFrame};
    }
+  }
+  if(id==="neji"&&entry.nejiAirDashClip&&a.slot==="p2"&&(a.actorSymbol==null||a.actorSymbol===539)){
+   const dash=stepNejiAirDash(entry,{...a,actorSymbol:539,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true},b,input,c);if(dash)return dash;
   }
   if(id==="gaara"&&entry.gaaraAirDashClip&&a.slot==="p2"&&(a.actorSymbol==null||a.actorSymbol===500)){
    const dash=stepGaaraAirDash(entry,{...a,actorSymbol:500,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true},b,input,c);if(dash)return dash;
@@ -1861,6 +1865,12 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    n={...n,xzGroundUShots:F(shots)};
   }
   if(isKenshinAirDashReceipt(n.kenshinDash,entry)&&n.kenshinDash!==a.kenshinDash)return n;
+  if(id==="neji"&&entry.nejiAirDashClip&&a.slot==="p2"&&c.mode===40&&(a.actorSymbol==null||a.actorSymbol===539)){
+   if(!c.animation||isNejiAirDashReceipt(entry.dash,n.nejiDash)&&n.nejiDash!==a.nejiDash)return n;
+   const actionState=n.active==="move"&&a.active!=="move"?a.actionState:n.actionState;
+   const e=stepStockGuardEnergyAnimation({...n,energyMax:n.energyMax??100,energyCooldown:n.energyCooldown??0,energyOverLoad:n.energyOverLoad===true,actionState});
+   return {...n,energy:e.energy,energyMax:e.energyMax,energyCooldown:e.energyCooldown,energyOverLoad:e.energyOverLoad};
+  }
   if(id==="gaara"&&entry.gaaraAirDashClip&&a.slot==="p2"&&c.mode===40&&(a.actorSymbol==null||a.actorSymbol===500)){
    if(!c.animation||isGaaraAirDashReceipt(entry.dash,n.gaaraDash)&&n.gaaraDash!==a.gaaraDash)return n;
    const actionState=n.active==="move"&&a.active!=="move"?a.actionState:n.actionState;
@@ -1930,6 +1940,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   if(id==="kenshin"&&a.active==="dash"&&isKenshinAirDashReceipt(a.kenshinDash,entry))return entry.dash.body(a);
   if(id==="kenpachi"&&a.active==="dash"&&isKenpachiDashReceipt(a.kenpachiDash,entry))return entry.dash.body(a);
   if(id==="gaara"&&a.active==="dash"&&isGaaraAirDashReceipt(entry.dash,a.gaaraDash))return entry.dash.body(a);
+  if(id==="neji"&&a.active==="dash"&&isNejiAirDashReceipt(entry.dash,a.nejiDash))return entry.dash.body(a);
   if(id==="gaara"&&(a.active==="gaara-air-u"&&isGaaraAirU(entry.gaaraAir,a.gaaraAirU)||a.active==="gaara-air-j"&&isGaaraAirJ(entry.gaaraAir,a.gaaraAirJ)))return entry.gaaraAir.bodyArea(a.frame,a.x,a.y,a.facing);
   if(id==="sasuke"&&a.active==="dash"&&isSasukeAirDashReceipt(a.sasukeDash))return entry.dash.body(a);
   if(a.active==="sasuke-air-u"&&id==="sasuke"&&entry.airU){const r=flat(readSasukeAirUGeometry(entry.airU,a.sasukeAirU)?.body);return r?{...r,x:r.x+a.x-a.sasukeAirU.x,y:r.y+a.y-a.sasukeAirU.y}:null;}
@@ -2040,7 +2051,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   if(a.active==="candidate-hurt")return reaction.bodyArea(a.frame,a.x,a.y,a.facing);
   return entry.movement.bodyArea(a.frame,a.x,a.y,a.facing);
  }
- const props=(a,speedPlus=.5)=>({...a,body:body(a),fighterId:a.id,actorSymbol:a.id===id?symbol:642,heavy:a.id==="toushirou_wanjie"?4:a.id==="toushirou"||a.id==="kenshin"||a.id==="yin"?2:a.id==="uryuu"||a.id==="ulquiorra"?2:a.id==="konan"||a.id==="soifon"?1:a.id==="sakura"?2:a.id==="killerbee"||a.id==="juggo"||a.id==="chad"||a.id==="kenpachi"?5:a.id==="mayuri"||a.id==="gaara"||a.id==="itachi"||a.id==="jiraiya"||a.id==="madara"?4:3,speedPlus,isTouchSide:a.isTouchSide===true,isCross:(ground?.dashCross?.(entry,a)||id==="uryuu"&&isUryuuDash(entry.dash,a)||a.active==="ulquiorra-throw"&&isUlquiorraThrowClock(entry.ulquiorraThrow1,a.ulquiorraThrow)||a.active==="dash"&&(isGaaraAirDashReceipt(entry.dash,a.gaaraDash)||isSasukeAirDashReceipt(a.sasukeDash)||isSasukeXzAirDashReceipt(a.xzAirDash)||isRenjiDashReceipt(a.renjiDashReceipt)||isChadDashReceipt(a.chadDash)||isIkkakuGroundDashReceipt(a.ikkakuDashReceipt)||(isYinGroundDashReceipt(a.yinDashReceipt)||isYinAirDashReceipt(a.yinDashReceipt))))&&a.isCross===true,destroyed:false});
+ const props=(a,speedPlus=.5)=>({...a,body:body(a),fighterId:a.id,actorSymbol:a.id===id?symbol:642,heavy:a.id==="toushirou_wanjie"?4:a.id==="toushirou"||a.id==="kenshin"||a.id==="yin"?2:a.id==="uryuu"||a.id==="ulquiorra"?2:a.id==="konan"||a.id==="soifon"?1:a.id==="sakura"?2:a.id==="killerbee"||a.id==="juggo"||a.id==="chad"||a.id==="kenpachi"?5:a.id==="mayuri"||a.id==="gaara"||a.id==="itachi"||a.id==="jiraiya"||a.id==="madara"?4:3,speedPlus,isTouchSide:a.isTouchSide===true,isCross:(ground?.dashCross?.(entry,a)||id==="uryuu"&&isUryuuDash(entry.dash,a)||a.active==="ulquiorra-throw"&&isUlquiorraThrowClock(entry.ulquiorraThrow1,a.ulquiorraThrow)||a.active==="dash"&&(isGaaraAirDashReceipt(entry.dash,a.gaaraDash)||isNejiAirDashReceipt(entry.dash,a.nejiDash)||isSasukeAirDashReceipt(a.sasukeDash)||isSasukeXzAirDashReceipt(a.xzAirDash)||isRenjiDashReceipt(a.renjiDashReceipt)||isChadDashReceipt(a.chadDash)||isIkkakuGroundDashReceipt(a.ikkakuDashReceipt)||(isYinGroundDashReceipt(a.yinDashReceipt)||isYinAirDashReceipt(a.yinDashReceipt))))&&a.isCross===true,destroyed:false});
  function pushBodies(a,b,c){
   if(b.renjiBisha?.casterOnly||b.zyBisha?.casterOnly||b.zySuperBisha?.casterOnly)return {p1:a,p2:b};
   if(b.active==="sasuke-transform")return {p1:a,p2:b};

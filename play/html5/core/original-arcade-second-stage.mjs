@@ -78,7 +78,7 @@ import {loadOriginalArcadeCandidateDash,isOriginalArcadeCandidateDash} from "./o
 import {loadOriginalStockFootsteps,isOriginalStockFootsteps} from "./original-stock-footsteps.mjs";
 import {loadOriginalLeeEncounter,isOriginalLeeEncounter,loadOriginalLeeMotion,loadOriginalLeeFirstJ,isOriginalLeeMotion,isOriginalLeeFirstJ} from "./original-stock-lee.mjs";
 import {loadOriginalKakashiEncounter,isOriginalKakashiEncounter,loadOriginalKakashiMotion,loadOriginalKakashiFirstJ,isOriginalKakashiMotion,isOriginalKakashiFirstJ} from "./original-stock-kakashi.mjs";
-import {loadOriginalNejiReactions,isOriginalNejiReactions,loadOriginalNejiMotion,loadOriginalNejiFirstJ,isOriginalNejiMotion,isOriginalNejiFirstJ} from "./original-stock-neji.mjs";
+import {loadOriginalNejiReactions,isOriginalNejiReactions,loadOriginalNejiMotion,loadOriginalNejiFirstJ,isOriginalNejiMotion,isOriginalNejiFirstJ,loadNejiTrainingExtras} from "./original-stock-neji.mjs";
 import {loadOriginalGaaraMotion,isOriginalGaaraMotion,loadOriginalGaaraFirstJ,isOriginalGaaraFirstJ,loadOriginalGaaraReactions,isOriginalGaaraReactions,loadGaaraTrainingExtras} from "./original-stock-gaara.mjs";
 import {loadOriginalTemariEncounter,isOriginalTemariEncounter,loadOriginalTemariMotion,loadOriginalTemariFirstJ,isOriginalTemariMotion,isOriginalTemariFirstJ,temariStageTwo} from "./original-stock-temari.mjs";
 import {loadOriginalKillerbeeEncounter,isOriginalKillerbeeEncounter,loadOriginalKillerbeeMotion,loadOriginalKillerbeeFirstJ,isOriginalKillerbeeMotion,isOriginalKillerbeeFirstJ} from "./original-stock-killerbee.mjs";
@@ -88,7 +88,7 @@ const defs={kenpachi:[1145,1190,12,loadOriginalKenpachiMotion,loadOriginalKenpac
  killerbee:[1109,1163,21,loadOriginalKillerbeeMotion,loadOriginalKillerbeeFirstJ,isOriginalKillerbeeMotion,isOriginalKillerbeeFirstJ,loadOriginalKillerbeeEncounter,isOriginalKillerbeeEncounter],
  lee:[1078,1139,24,loadOriginalLeeMotion,loadOriginalLeeFirstJ,isOriginalLeeMotion,isOriginalLeeFirstJ,loadOriginalLeeEncounter,isOriginalLeeEncounter],
  kakashi:[1249,1310,12,loadOriginalKakashiMotion,loadOriginalKakashiFirstJ,isOriginalKakashiMotion,isOriginalKakashiFirstJ,loadOriginalKakashiEncounter,isOriginalKakashiEncounter],
- neji:[1050,1139,18,loadOriginalNejiMotion,loadOriginalNejiFirstJ,isOriginalNejiMotion,isOriginalNejiFirstJ,loadOriginalNejiReactions,isOriginalNejiReactions]};
+ neji:[1050,1139,18,loadOriginalNejiMotion,loadOriginalNejiFirstJ,isOriginalNejiMotion,isOriginalNejiFirstJ,loadOriginalNejiReactions,isOriginalNejiReactions,loadNejiTrainingExtras]};
 const owned=new WeakSet();
 export const isOriginalArcadeSecondFighter=(p,id)=>owned.has(p)&&(id===undefined||p.id===id);
 export const isOriginalArcadeChadAirPack=p=>isOriginalArcadeSecondFighter(p,"chad")&&isOriginalChadAir(p.arcadeChadAir)&&!!p.arcadeNarutoVoice;

@@ -1,5 +1,6 @@
 // fighter.xml neji/startFrame 1 → outer F2/#539. Two StartSounds on J1 F124; preserve ordering.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
+import {isOriginalAirDashClip,loadOriginalAirDashClip} from "./stock-ground-dash-fx.mjs";
 const pins=Object.freeze({reactions:"e8ff2b799f5ff7735d181040b3004921db68702e97c92b76b0eb4f7e4ef1fe54",motion:"ea34890f1e513b47032dff2b14de55e0966e1b07949253bdffbcd2304b11758b",
  j1:"ddb758e441e2b9ed1f145075520ba65aeeab14cd4326b286fa3bfde2d4a4e401"}),owned=new WeakMap();
 export const isOriginalNejiMotion=pack=>owned.get(pack)==="motion";
@@ -8,6 +9,10 @@ export const loadOriginalNejiMotion=opts=>load("motion",opts);
 export const loadOriginalNejiFirstJ=opts=>load("j1",opts);
 export const loadOriginalNejiReactions=opts=>load("reactions",opts);
 export const isOriginalNejiReactions=pack=>owned.get(pack)==="reactions";
+export async function loadNejiTrainingExtras(signal){
+ const nejiAirDashClip=await loadOriginalAirDashClip({signal}),ready=isOriginalAirDashClip(nejiAirDashClip);
+ return {ready,fields:ready?{nejiAirDashClip}:{},dispose(){nejiAirDashClip?.dispose();}};
+}
 // Presentation only. The hit controller supplies the current label and elapsed animation steps.
 function reactionPose(action,age){
  if(!Number.isSafeInteger(age)||age<0)return null;

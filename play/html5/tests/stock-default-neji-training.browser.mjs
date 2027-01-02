@@ -16,7 +16,7 @@ try{
   CanvasRenderingContext2D.prototype.drawImage=function(image,...a){if(image.width===57&&image.height===1117&&this.canvas.id==="duel")m.actor++;if(image.width===52&&image.height===224&&this.canvas.id==="duel")m.jPaint++;if(image.width===102&&image.height===64&&this.canvas.width===110)m.portrait=true;return orig.call(this,image,...a);};
  });
  const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,s:window.bvnCharacterSelectEvidence,f:window.bvnStockTrainingFightEvidence?.rows?.at(-1),hitRows:window.bvnStockTrainingFightEvidence?.rows?.filter(r=>r.contacts?.length)??[],pause:window.bvnStockTrainingFightEvidence?.pause,admitted:window.bvnStockTrainingFightEvidence?.combatAdmission,returned:window.bvnStockTrainingFightEvidence?.returnedToTitle,notice:document.querySelector("#asset-status")?.textContent}));
- async function wait(fn,label,step=process.env.BVN_NEJI_LANDING_J==="1"?10:22){for(let i=0;i<650;i++){const w=await read();if(errors.length)throw Error(errors.join(";"));if(fn(w))return w;await p.clock.runFor(step);await snejip(4);}const w=await read();throw Error(label+" "+JSON.stringify({s:w.s?.stage,ids:w.s?.seats?.map(x=>[x.id,x.frame]),loading:w.s?.loading,events:w.s?.events?.slice(-5),notice:w.notice,t:w.t?.phase,f:w.f}));}
+ async function wait(fn,label,step=process.env.BVN_NEJI_LANDING_J==="1"||process.env.BVN_NEJI_AIR_DASH==="1"?10:22){for(let i=0;i<650;i++){const w=await read();if(errors.length)throw Error(errors.join(";"));if(fn(w))return w;await p.clock.runFor(step);await snejip(4);}const w=await read();throw Error(label+" "+JSON.stringify({s:w.s?.stage,ids:w.s?.seats?.map(x=>[x.id,x.frame]),loading:w.s?.loading,events:w.s?.events?.slice(-5),notice:w.notice,t:w.t?.phase,f:w.f}));}
  const tap=async(x,y)=>{const r=await p.locator("#duel").boundingBox();await p.touchscreen.tap(r.x+x*r.width/800,r.y+y*r.height/600);};
  const mid=z=>tap(z.x+z.width/2,z.y+z.height/2);
  const now=Date.UTC(2026,0,1);await p.clock.install({time:now});await p.clock.pauseAt(now+1000);await p.goto(url.href);
@@ -55,7 +55,8 @@ try{
   await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:r.x+r.width/2,y:r.y+r.height/2,id:4}]});
   await p.clock.runFor(ms);await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
  };
- if(process.env.BVN_NEJI_SECOND_JUMP==="1"){await (await import("./verify-gaara-second-jump.mjs")).verifyGaaraSecondJump({p,hold,read,wait,fighter:"neji"});assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+ if(process.env.BVN_NEJI_AIR_DASH==="1"){await (await import("./verify-neji-air-dash.mjs")).verifyNejiAirDash({p,cdp,read,wait});assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+ }else if(process.env.BVN_NEJI_SECOND_JUMP==="1"){await (await import("./verify-gaara-second-jump.mjs")).verifyGaaraSecondJump({p,hold,read,wait,fighter:"neji"});assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  }else if(process.env.BVN_NEJI_LANDING_J==="1"){
   await (await import("./helpers/verify-neji-landing-j.mjs")).verifyNejiLandingJ({p,read,wait,cdp});
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);

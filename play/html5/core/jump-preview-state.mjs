@@ -139,7 +139,8 @@ export const hasByakuyaAirDashGrant=move=>byakuyaAirDashGrants.has(move);
 export const hasItachiAirDashGrant=move=>itachiAirDashGrants.has(move);
 export const hasStockAirStrikeGrant=(move,fighter)=>stockAirStrikeGrants.has(move)&&move.actor.id===fighter;
 export const hasItachiAirStrikeGrant=move=>hasStockAirStrikeGrant(move,"itachi");
-const toushirouAirDashGrants=new WeakSet(),gaaraAirDashGrants=new WeakSet(),gaaraAirMovementReceipts=new WeakSet();
+const toushirouAirDashGrants=new WeakSet(),gaaraAirDashGrants=new WeakSet(),gaaraAirMovementReceipts=new WeakSet(),nejiAirDashGrants=new WeakSet();
+export const hasNejiAirDashGrant=move=>nejiAirDashGrants.has(move);
 export const hasGaaraAirMovementReceipt=move=>gaaraAirMovementReceipts.has(move);
 export function retireGaaraAirMovementReceipt(move){
  if(!gaaraAirMovementReceipts.delete(move))return false;
@@ -178,6 +179,7 @@ function seal(actor, jumpState, releaseRequired, row) {
   if(actor.id==="toushirou"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)toushirouAirDashGrants.add(sealed);
   if(actor.id==="gaara"&&jumpState?.inAir&&["rise","midair","descent","fall","drop"].includes(jumpState.phase))gaaraAirMovementReceipts.add(sealed);
   if(actor.id==="gaara"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)gaaraAirDashGrants.add(sealed);
+  if(actor.id==="neji"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)nejiAirDashGrants.add(sealed);
   if(actor.id==="ichigo_wanjie"&&jumpState?.inAir&&["rise","midair","descent","fall"].includes(jumpState.phase)){bankaiNeutralAir.add(sealed);if(jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)bankaiAirDashGrants.add(sealed);}
   return sealed;
 }

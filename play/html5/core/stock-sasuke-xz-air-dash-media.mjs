@@ -1,13 +1,16 @@
 // #602 / #500 have no source shadow call. Original ground #386 / airborne #365 and common #18.
 import {isOriginalArcadeCandidateDash} from "./original-arcade-candidate-dash.mjs";
 import {isOriginalAirDashClip} from "./stock-ground-dash-fx.mjs";
-import {isSasukeXzAirDashReceipt,isGaaraAirDashReceipt} from "./stock-ground-dash.mjs";
+import {isSasukeXzAirDashReceipt,isGaaraAirDashReceipt,isNejiAirDashReceipt} from "./stock-ground-dash.mjs";
 import {createLocalRoundAudio} from "./local-round-audio.mjs";
 export function createSasukeXzAirDashMedia(entry,opts){
  return createNonShadowDashMedia(entry,"sasuke_xz",entry?.xzAirDashFx,isSasukeXzAirDashReceipt,e=>e.type==="dash-launch"&&e.frame===23,opts);
 }
 export function createGaaraAirDashMedia(entry,opts){
  return createNonShadowDashMedia(entry,"gaara",entry?.gaaraAirDashClip,r=>isGaaraAirDashReceipt(entry.dash,r),e=>e.type==="dash-effect"&&e.frame===26&&e.airborne,opts);
+}
+export function createNejiAirDashMedia(entry,opts){
+ return createNonShadowDashMedia(entry,"neji",entry?.nejiAirDashClip,r=>isNejiAirDashReceipt(entry.dash,r),e=>e.type==="dash-launch"&&e.frame===29&&e.airborne,opts);
 }
 function createNonShadowDashMedia(entry,id,media,accept,cue,{getSfxGain}={}){
  if(!isOriginalArcadeCandidateDash(entry?.dash,id)||entry.dash.offset!==null||!isOriginalAirDashClip(media))return null;
