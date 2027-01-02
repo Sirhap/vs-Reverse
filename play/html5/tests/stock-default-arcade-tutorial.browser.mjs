@@ -545,7 +545,14 @@ try{
    const trial=process.env.BVN_CANDIDATE_TRIAL;
    if(trial==="ground-u-ko")await p.evaluate(()=>{localStorage.setItem("bvn33-native-fight-time","30");localStorage.setItem("bvn33-native-fighter-life","0.5");});
    if(trial==="walk-time")await p.evaluate(()=>localStorage.setItem("bvn33-native-fight-time","30"));
-   if(trial==="sakura-cpu-guard"){
+   if(trial==="sakura-cpu-j2"){
+    const attackLine=readFileSync(new URL("../core/stock-arcade-candidate-ai.mjs",import.meta.url),"utf8").split("\n").findIndex(l=>l.includes('sample("attack"'))+1;assert(attackLine>0);
+    await p.evaluate(line=>{const normal=Math.random;Math.random=()=>{const stack=Error().stack;if(!stack.includes("sampleArcadeCandidateNeutral"))return normal();const g=window.bvnStockCandidateIntro?.ground;
+      if(!g||!stack.includes("stock-arcade-candidate-ai.mjs:"+line+":"))return .95;
+      if(!g.contacts.length&&["idle","walk"].includes(g.p2.pose)&&Math.abs(g.p1.x-g.p2.x)<35)return .005;
+      if(g.contacts.length===1&&g.p2.pose==="j1"&&g.p2.frame>=164&&g.p2.frame<170)return .005;
+      return .95;};},attackLine);
+   }else if(trial==="sakura-cpu-guard"){
     const defenseLine=readFileSync(new URL("../core/stock-arcade-candidate-ai.mjs",import.meta.url),"utf8").split("\n").findIndex(l=>l.includes('sample("defense"'))+1;assert(defenseLine>0);
     await p.evaluate(line=>{const normal=Math.random;Math.random=()=>{const stack=Error().stack;if(!stack.includes("sampleArcadeCandidateNeutral"))return normal();const g=window.bvnStockCandidateIntro?.ground;
       return g?.p1.pose==="attack"&&g.p2.pose==="idle"&&!g.contacts.length&&stack.includes("stock-arcade-candidate-ai.mjs:"+line+":")?.04:.95;};},defenseLine);
@@ -703,7 +710,28 @@ try{
       const name=mission.p2.fighter==="sasuke"?"sasuke.mp3":"naruto.mp3";
       assert.deepEqual(r[5].tracks.map(t=>[t.id,t.url,t.rate]),[["ichigo","assets/bgm/ichigo.mp3",1],[mission.p2.fighter,"assets/bgm/"+name,mission.p2.fighter==="sakura"?.7:1],["map","assets/bgm/village.mp3",1]]);
       assert.equal(w.a.mission.index,0);assert.equal(w.a.loaded.jobs,6);assert.equal(w.a.series,null);
-      if(trial==="sakura-cpu-guard"){
+      if(trial==="sakura-cpu-j2"){
+        assert.equal(mission.p2.fighter,"sakura");assert(s.playable);
+        const getGround=()=>p.evaluate(()=>window.bvnStockCandidateIntro.ground),initial=await getGround(),frames=new Set(),freezes=new Set();
+        await p.evaluate(()=>{window.sakuraJ2Paint=0;window.sakuraJ2Audio=[];const draw=CanvasRenderingContext2D.prototype.drawImage,start=AudioBufferSourceNode.prototype.start;CanvasRenderingContext2D.prototype.drawImage=function(im,...args){if(this.canvas.id==="duel"&&im?.width===70&&im.height===285)window.sakuraJ2Paint++;return draw.call(this,im,...args);};
+          AudioBufferSourceNode.prototype.start=function(...args){if(!this.loop&&this.buffer?.length===8064&&this.buffer.sampleRate===44100)window.sakuraJ2Audio.push(this.buffer.length);return start.apply(this,args);};});
+        let moving=true,g=initial;await p.keyboard.down("d");
+        for(let i=0;i<550;i++){
+          g=await getGround();frames.add(g.p2.frame);freezes.add(g.freeze);
+          if(g.reason)throw Error("Sakura J2 boundary "+JSON.stringify(g));
+          if(moving&&(Math.abs(g.p1.x-g.p2.x)<34||g.contacts.length)){await p.keyboard.up("d");moving=false;}
+          if(g.contacts.length===2&&g.p2.pose==="idle"&&g.p1.pose==="idle")break;
+          await p.clock.runFor(17);
+        }
+        if(moving)await p.keyboard.up("d");
+        assert.equal(g.contacts.length,2,JSON.stringify(g));assert(g.contacts.every(h=>h.attacker==="p2"&&h.target==="p1"));
+        assert([162,163].includes(g.contacts[0].frame));assert([186,187].includes(g.contacts[1].frame));
+        assert.deepEqual(g.contacts.map(h=>h.hpAfter),[initial.p1.hp-30,initial.p1.hp-70]);
+        assert.equal(g.p1.hp,initial.p1.hp-70);assert.equal(g.score,initial.score);
+        assert.equal(g.p2.pose,"idle");assert.equal(g.p2.frame,1);assert(frames.has(182)||frames.has(183));assert(frames.has(186)||frames.has(187));assert(freezes.has(3));
+        const media=await p.evaluate(()=>({draw:window.sakuraJ2Paint,audio:window.sakuraJ2Audio}));assert(media.draw>0);assert.deepEqual(media.audio,[8064,8064]);
+        console.log(JSON.stringify({sakuraJ2:{hits:g.contacts,frames:[...frames],freeze:[...freezes],media,p1:g.p1,p2:g.p2,score:g.score}}));
+      }else if(trial==="sakura-cpu-guard"){
         assert.equal(mission.p2.fighter,"sakura");
         const {verifyArcadeEnemyGuard}=await import("./helpers/arcade-enemy-guard.mjs");await verifyArcadeEnemyGuard(p,"bvnStockCandidateIntro");
         w=await wait(w=>w.a.phase==="candidate-combat-boundary","ordinary independent K boundary after actual guard recovery");

@@ -44,9 +44,30 @@ const sy=65582/65536;
 const attack=Object.freeze({x:(-11+9)/20,y:(-464+sy*-201)/20,
   width:31563/65536*1319/20,height:sy*16467/65536*810/20});
 export function readStockSakuraJ1Hit(s,targetBody,{animationTick=false,opposed=false,hitGap,previousContact}={}){
-  if(!owned.has(s)||!s.active||animationTick!==true||opposed!==true||hitGap!==0||previousContact!==false||!targetBody)return null;
+  if(!owned.has(s)||s.pose!=="j1"||!s.active||animationTick!==true||opposed!==true||hitGap!==0||previousContact!==false||!targetBody)return null;
   const {x,y,width,height}=targetBody;
   if(![x,y,width,height].every(Number.isFinite)||width<=0||height<=0)return null;
   const rect=stockSecondJIntersection(stockSecondJWorldRect(attack,s),{left:x,top:y,right:x+width,bottom:y+height});
   return rect?Object.freeze({frame:s.frame,hit,rect}):null;
+}
+
+const spentJ2Handoffs=new WeakSet();
+const j2Hit=Object.freeze({id:"k2",power:40,hitType:2,hitx:5,hity:0,hurtTime:400,hurtType:0,isBreakDef:false});
+const j2Attack=Object.freeze({x:(-11+177)/20,y:(-464+sy*-311)/20,width:17150/65536*1319/20,height:sy*61489/65536*810/20});
+export const ownsStockSakuraJ2State=s=>owned.has(s)&&s.pose==="j2"&&s.actionLabel==="砍2"&&s.frame>=182&&s.frame<198;
+export function enterStockSakuraJ2(s){
+ if(!owned.has(s)||spentJ2Handoffs.has(s)||s.pose!=="handoff"||s.next!=="砍2"||s.frame!==182)return null;
+ spentJ2Handoffs.add(s);return make({...s,pose:"j2",actionLabel:"砍2",next:null,vecX:speed*1.2*s.facing,dampingX:speed*.1,active:false,cancelOpen:false,cue:null});
+}
+export function stepStockSakuraJ2(s,{animation=false,worldRan=true,constrainedX=s?.x}={}){
+ if(!ownsStockSakuraJ2State(s))return null;if(!worldRan)return s;if(!Number.isFinite(constrainedX))return null;
+ const x=constrainedX+s.vecX*STOCK_WALK_SPEED_PLUS,vecX=Math.sign(s.vecX)*Math.max(0,Math.abs(s.vecX)-s.dampingX),frame=s.frame+Number(animation);
+ if(frame===198)return make({...s,x,frame:1,pose:"idle",actionLabel:"站立",actionState:0,vecX:0,dampingX:0,active:false,cancelOpen:false,cue:null});
+ return make({...s,x,frame,vecX,active:frame===186||frame===187,cancelOpen:frame>=188&&frame<194,actionState:frame<194?10:40,cue:animation&&frame===186?45:null});
+}
+export function readStockSakuraJ2Hit(s,targetBody,{animationTick=false,opposed=false,hitGap,previousContact}={}){
+ if(!ownsStockSakuraJ2State(s)||!s.active||animationTick!==true||opposed!==true||hitGap!==0||previousContact!==false||!targetBody)return null;
+ const {x,y,width,height}=targetBody;if(![x,y,width,height].every(Number.isFinite)||width<=0||height<=0)return null;
+ const rect=stockSecondJIntersection(stockSecondJWorldRect(j2Attack,s),{left:x,top:y,right:x+width,bottom:y+height});
+ return rect?Object.freeze({frame:s.frame,hit:j2Hit,rect}):null;
 }

@@ -95,7 +95,7 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
    const v=(forest?resolveStockForestBodyPush:resolveStockVillageBodyPush)(props(a),props(b),{renderHit:true,gameSpeedPlus:.5},e);
    return v?{p1:{...a,x:v.xA},p2:{...b,x:v.xB}}:{p1:a,p2:b};
  }
- function active(id,k){return id==="ichigo"?k.pose==="attack"&&["砍1","砍2"].includes(k.actionLabel):k.pose==="j1"||k.pose==="attack";}
+ function active(id,k){return id==="ichigo"?k.pose==="attack"&&["砍1","砍2"].includes(k.actionLabel):k.pose==="j1"||id==="sakura"&&k.pose==="j2"||k.pose==="attack";}
  function stepActor(a,other,h,t){
    if(reason)return a;
    if(waterfall&&a.slot==="p1"&&["suigetsu-hurt","suigetsu-fall","suigetsu-land"].includes(a.active))return stepSuigetsuVictim(a,t);
@@ -175,7 +175,9 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
      if(i===1&&other.pose==="ground-u-fly"&&key.attack){reason="ground-u-fly-follow";return a;}
      const simultaneousJ=i===1&&["idle","walk"].includes(a.pose)&&key.attack&&key.skill;
      if(i===1&&(key.up||key.down||key.jump||key.dash||key.skill&&!simultaneousJ&&!groundU?.pendingJ1(a,key)||key.assist)){reason="player-action";return a;}
-     if(t.actionEnabled!==false&&i===2&&!["walk","idle","attack","hurt","j1","recover"].includes(key.action)){reason=key.action;return a;}
+     const sakuraFollow=i===2&&!forest&&e.id==="sakura"&&a.strike&&key.action==="follow-j";
+     if(sakuraFollow&&a.pose==="j2"&&a.frame>=188&&a.frame<194){reason="follow-j";return a;}
+     if(t.actionEnabled!==false&&i===2&&!sakuraFollow&&!["walk","idle","attack","hurt","j1","recover"].includes(key.action)){reason=key.action;return a;}
      if(i===1&&a.strike&&a.actionLabel==="砍2"&&a.frame>=152&&a.frame<160&&key.attack){reason="ichigo-j3";return a;}
      let strike=a.strike;
      if(!strike&&(i===1?key.attack:key.action==="attack")){
@@ -194,13 +196,13 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
      }
      if(strike){
        const old=a.strike?fixed.x:v.x;
-       if(strike.step({worldRan:true,animationTick:anim,constrainedX:old,input:i===1?key:{}})===null){reason="strike-entry";return a;}
+       if(strike.step({worldRan:true,animationTick:anim,constrainedX:old,input:i===1?key:sakuraFollow&&a.pose==="j1"?{attack:true}:{}})===null){reason="strike-entry";return a;}
        const r=strike.read(),attacking=active(a.id,r),recovering=a.id==="naruto_xianren"&&r.pose==="recover",busy=attacking||recovering;
-       v={...v,x:r.x,y:r.y,facing:r.facing,vecX:r.vecX,vecY:0,frame:r.frame,pose:recovering?"recover":attacking?(i===1?"attack":"j1"):"idle",
-         active:busy?"attack":"move",strike:busy?strike:null,child:busy?(a.id==="gaara"?r.child:0):3,actionLabel:recovering?"收":attacking?(i===1?r.actionLabel:"砍1"):"站立",actionState:r.actionState,
+       v={...v,x:r.x,y:r.y,facing:r.facing,vecX:r.vecX,vecY:0,frame:r.frame,pose:recovering?"recover":attacking?(i===1?"attack":e.id==="sakura"&&r.pose==="j2"?"j2":"j1"):"idle",
+         active:busy?"attack":"move",strike:busy?strike:null,child:busy?(a.id==="gaara"?r.child:0):3,actionLabel:recovering?"收":attacking?(i===1||e.id==="sakura"&&r.pose==="j2"?r.actionLabel:"砍1"):"站立",actionState:r.actionState,
          cachedBodyFrame:anim?r.frame:a.cachedBodyFrame,idleFacingTicks:busy?0:1};
        if(anim){
-         const buffer=i===1&&r.swingFrame?effect1.audio.swing:i===2&&e.id==="sakura"&&r.cue?e.firstJ.swing(r.frame):
+         const buffer=i===1&&r.swingFrame?effect1.audio.swing:i===2&&e.id==="sakura"&&r.cue?e.firstJ.swing(r.pose==="j2"?160:r.frame):
            i===2&&e.id==="sasuke"&&r.soundId?e.firstJ.sound(r.soundId):null;if(buffer)playBuffer(buffer);if(forest&&i===2&&r.soundFrame){for(const b of e.id==="neji"?e.firstJ.sounds(r.frame):[e.firstJ.sound(r.frame)])if(b)playBuffer(b);}
        }
      }else{
@@ -286,6 +288,7 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
      if(forest){if(a.pose==="dash")return e.dash.draw(ctx,{...a,x,y});if(a.pose==="hurt")return e.reactions.draw(ctx,a.frame,x,y,a.facing,0);
        if(a.pose==="j1"||a.id==="naruto_xianren"&&a.pose==="recover")return e.firstJ.draw(ctx,a.frame,x,y,a.facing,a.id==="gaara"?a.strike?.read().child??0:0);return e.draw(ctx,{...a,x,y});}
      if(a.pose==="dash")return e.dash.draw(ctx,{...a,x,y});
+     if(a.pose==="j2"&&e.id==="sakura")return e.sakuraJ2.draw(ctx,{...a,x,y});
      if(a.pose==="j1")return e.id==="sakura"?e.firstJ.draw(ctx,{...a,x,y}):e.firstJ.draw(ctx,a.frame,x,y,a.facing);
      if(a.pose==="hurt")return e.id==="sakura"?e.actor.reactions.draw(ctx,{...a,x,y}):e.actor.draw(ctx,a.frame,x,y,a.facing);
      return e.id==="sakura"?e.movement.draw(ctx,{...a,x,y}):e.movement.draw(ctx,a.frame,a.child,x,y,a.facing);
