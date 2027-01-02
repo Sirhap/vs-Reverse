@@ -137,7 +137,7 @@ import {enterUryuuFirstJ,stepUryuuFirstJ} from "./stock-uryuu-first-j.mjs";
 import {advanceUryuuTrainingArrows} from "./stock-uryuu-training-arrow.mjs";
 import {enterIchigoZeroFirstJ,stepIchigoZeroFirstJ,readIchigoZeroFirstJHitVO,readIchigoZeroChainHitVO} from "./stock-ichigo-zero-first-j.mjs";
 import {enterMadaraFirstJ,stepMadaraFirstJ,readMadaraFirstJHitVO} from "./stock-madara-first-j.mjs";
-import {enterKonanFirstJ,stepKonanFirstJ,readKonanFirstJHitVO,readKonanSecondJHitVO,readKonanThirdJHitVO,readKonanDownJHitVO,readKonanDownFollowHitVO,readKonanUpJHitVO,readKonanGroundUHitVO} from "./stock-konan-first-j.mjs";
+import {enterKonanFirstJ,stepKonanFirstJ,hasKonanUpJJumpGrant,readKonanFirstJHitVO,readKonanSecondJHitVO,readKonanThirdJHitVO,readKonanDownJHitVO,readKonanDownFollowHitVO,readKonanUpJHitVO,readKonanGroundUHitVO} from "./stock-konan-first-j.mjs";
 import {fireKonanDownU,stepKonanDownUChild,sampleKonanDownUChild,hitKonanDownUChild} from "./stock-konan-down-u-child.mjs";
 import {fireKonanUpU,stepKonanUpUChild,sampleKonanUpUChild,hitKonanUpUChild} from "./stock-konan-up-u-child.mjs";
 import {enterPainFirstJ,stepPainFirstJ,readPainFirstJHitVO} from "./stock-pain-first-j.mjs";
@@ -1753,6 +1753,19 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
     const state={...a,...next,candidateJ:null,qi:Math.min(300,a.qi+next.qiDelta)};
     return next.pose==="idle"?clear({...state,zeroDirectionJ:null}):{...state,active:"zero-direction-j",zeroDirectionJ:next,cachedBodyFrame:c.animation?next.frame:old?a.cachedBodyFrame:null};
    }
+  }
+  // #561 F355 setJump is live only until F364. Original neutral U and
+  // reserved Bisha precede K; down+K here is ordinary K (no drop grant).
+  if(id==="konan"&&entry.konanUpJ&&c.mode===40&&a.slot==="p2"&&a.id==="konan"&&(a.actorSymbol==null||a.actorSymbol===561)&&
+     a.alive&&a.grounded&&!a.inAir&&!fixed.inAir&&!a.hitGap&&a.active==="candidate-j"&&a.frame===a.candidateJ?.frame&&
+     c.actionEnabled!==false&&input.jump&&!input.attack&&!(input.skill&&!input.up&&!input.down)&&!(input.super&&!input.up&&!input.down&&a.qi>=100)&&
+     hasKonanUpJJumpGrant(entry.konanUpJ,a.candidateJ)){
+    const budget=a.move?.jumpState?.jumpTimes??a.move?.evidence?.jumpTimes;
+    if(Number.isInteger(budget)&&budget>0&&budget<=2){
+     const walk={...createStockWalk(id,a),vecX:a.vecX,vecY:a.vecY,gravity:a.gravity,isTouchBottom:a.isTouchBottom,platformContact:a.platformContact,actionState:a.actionState};
+     const n=base({...a,...walk,candidateJ:null,active:"move",move:createJumpPreviewState(walk)},b,{...input,down:false},{...c,groundJumpTimes:budget});
+     if(n.move?.jumpState)return n;
+    }
   }
   let j=a.candidateJ,dirStart=null;
   if(id==="kenshin"&&entry.kenshinDownU&&c.mode===40&&a.slot==="p2"){

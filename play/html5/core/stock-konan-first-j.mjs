@@ -70,6 +70,8 @@ export function stepKonanFirstJ(a,{animation=false,worldRan=true,constrainedX=a.
  return own({...a,x,frame,vecX,dampingX,soundFrame:animation&&(uu?frame===500:du?[444,450].includes(frame):u?[392,398].includes(frame):up?[331,333].includes(frame):follow?frame===293:down?[270,272].includes(frame):third?[227,231].includes(frame):frame===(second?191:163))?frame:null,...(du||uu?{fire:animation&&frame===(uu?501:450)}:{}),qiDelta:animation&&uu&&frame===498?10:animation&&du&&frame===443?10:animation&&u&&frame===391?5:animation&&(up&&frame===330||down&&frame===270)?10:0,actionState:uu?11:du?(frame>=466?40:11):u?11:frame>=(up?364:follow?297:down?282:third?247:second?207:175)?40:up||down?11:10});
 }
 // Original F169 setDash; F175 endAct. Only the live root receipt grants this cancel.
+// F355 setJump; F364 endAct. Signed upper-J receipt only.
+export const hasKonanUpJJumpGrant=(pack,a)=>isOriginalKonanUpJ(pack)&&live.has(a)&&a.actionLabel==="砍技2"&&a.frame>=355&&a.frame<364;
 export const hasKonanFirstJDashGrant=a=>live.has(a)&&a.actionLabel==="砍1"&&a.frame>=169&&a.frame<175;
 export const readKonanFirstJHitVO=(pack,a)=>isOriginalKonanFirstJ(pack)&&live.has(a)&&a.actionLabel==="砍1"?hitVO:null;
 export function sampleKonanFirstJContact(pack,a,target,{animationTick,opposingPair}={}){

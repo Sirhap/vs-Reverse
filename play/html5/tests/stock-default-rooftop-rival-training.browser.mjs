@@ -149,6 +149,7 @@ try{
  else if(fighter==="konan"&&process.env.BVN_KONAN_DOWN_U_CANCEL){const {verifyKonanDownUCancel}=await import("./helpers/konan-down-u-cancel.mjs");await verifyKonanDownUCancel({p,cdp,wait,read});}
  else if(fighter==="konan"&&process.env.BVN_KONAN_DOWN_U){const {verifyKonanDownU}=await import("./helpers/konan-down-u.mjs");await verifyKonanDownU({p,cdp,wait,read});}
  else if(fighter==="konan"&&process.env.BVN_KONAN_GROUND_U){const {verifyKonanGroundU}=await import("./helpers/konan-ground-u.mjs");await verifyKonanGroundU({p,cdp,wait,read});}
+ else if(fighter==="konan"&&process.env.BVN_KONAN_UP_J_JUMP){const {verifyKonanUpJJump}=await import("./helpers/konan-up-j-jump.mjs");await verifyKonanUpJJump({p,cdp,wait,read});}
  else if(fighter==="konan"&&process.env.BVN_KONAN_UP_J){const {verifyKonanUpJ}=await import("./helpers/konan-up-j.mjs");await verifyKonanUpJ({p,cdp,wait,read});}
  else if(fighter==="konan"&&process.env.BVN_KONAN_DOWN_FOLLOW){const {verifyKonanDownFollow}=await import("./helpers/konan-down-follow.mjs");await verifyKonanDownFollow({p,cdp,wait,read});}
  else if(fighter==="konan"&&process.env.BVN_KONAN_DOWN_J){const {verifyKonanDownJ}=await import("./helpers/konan-down-j.mjs");await verifyKonanDownJ({p,cdp,wait,read});}

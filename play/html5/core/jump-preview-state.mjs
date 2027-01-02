@@ -71,7 +71,7 @@ function advanceVisibleChild(fighter, oldRoot, root, prior) {
   return before===length?1:before+1;
 }
 
-function toJumpActor(actor) {
+function toJumpActor(actor,groundJumpTimes) {
   // Do not copy a previous jump's transient grants or animation frame counts
   // from the walk projection. Carry physical fields and an explicitly retained
   // controller actionState (guard-to-drop does not call idle).
@@ -80,6 +80,7 @@ function toJumpActor(actor) {
     vecX: actor.vecX, vecY: actor.vecY, inAir: actor.inAir ?? false,
     gravity: actor.gravity ?? 0, isTouchBottom: actor.isTouchBottom ?? false,
     isTouchSide: actor.isTouchSide ?? false, platformContact: actor.platformContact ?? null,
+    ...(groundJumpTimes===undefined?{}:{jumpTimes:groundJumpTimes}),
   });
 }
 
@@ -218,7 +219,7 @@ export function stepJumpPreview(state, sample = {}, {
   world = state.evidence.tick + 1, animation = false, targetX, camera,
   enabled = true, jumpEnabled = true, airJumpEnabled=false, roofDropEnabled=false, stage = XIANSHI_STAGE,
   speedPlusDefault = DEFAULT_STAGE_SPEED_PLUS, speedPlus = speedPlusDefault,
-  actorSpeedPlus = speedPlus, fighterSpeed,
+  actorSpeedPlus = speedPlus, fighterSpeed, groundJumpTimes,
 } = {}) {
   if (!Number.isSafeInteger(world) || world < 1 || world <= state.evidence.tick) {
     throw new RangeError("world callback must advance monotonically");
@@ -229,7 +230,7 @@ export function stepJumpPreview(state, sample = {}, {
   const active = state.jumpState;
   const options = { stage, camera: prepareStageCamera(camera), enabled,
     speedPlusDefault, speedPlus, actorSpeedPlus, fighterSpeed };
-  const fixed = stepStockJumpPhysics(active ?? toJumpActor(old), options);
+  const fixed = stepStockJumpPhysics(active ?? toJumpActor(old,groundJumpTimes), options);
   let releaseRequired = input.jump && state.releaseRequired;
   let jumpState = null;
   let actor, childFrame = 0, event = null;
