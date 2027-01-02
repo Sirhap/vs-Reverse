@@ -7,7 +7,8 @@ import {stockQualityProfile,loadStockQuality,stockShineLoss} from "./stock-effec
 import {isOriginalStockFireImpact} from "./original-stock-fire-impact.mjs";
 import {isOriginalLaunchImpactMedia} from "./original-stock-renji-direction-media.mjs";
 import {createStockPoseShadow} from "./stock-pose-shadow.mjs";
-import {isOriginalKenshinAir,isOriginalKenshinDownJ} from "./original-stock-kenshin.mjs";
+import {findOriginalStockIchigoGuardCell} from "./original-stock-ichigo-guard.mjs";
+import {isOriginalKenshinAir,isOriginalKenshinDownJ,isOriginalKenshinGuardMedia} from "./original-stock-kenshin.mjs";
 
 // The landing shines are authored even on a miss. Only tz contact starts fire.
 export function createKenshinAirMedia(entry,{getSfxGain}){
@@ -17,6 +18,17 @@ export function createKenshinAirMedia(entry,{getSfxGain}){
  const track=createStockHitEffectTrack(e=>e.source===386?entry.dash.dust(e.age):e.source===365?entry.kenshinAirDashClip.read(e.age):e.source===825?fire.read(825,Math.max(0,e.age-1)):
   launch.floor.readFloor(e.source===543?"normal-floor":"low-floor",e.age));
  const sound=createLocalRoundAudio({18:entry.dash.audio,15:fire.voice,16:launch.floor.audio[16],22:launch.floor.audio[22],23:launch.fly.audio[2]},[15,16,18,22,23],{getSfxGain});
+ const guard=isOriginalKenshinGuardMedia(entry.kenshinGuard)?entry.kenshinGuard:null;
+ const guardTrack=guard?createStockHitEffectTrack(e=>{
+  if(e.source===603)return guard.slash.read(e.age);
+  if(e.source===602)return guard.heavySlash.read(e.age);
+  if(e.source===802)return guard.fire.read(e.age);
+  if(e.source===679)return guard.breakDef.read(e.age);
+  if(e.source===651){const cell=guard.impact.frames[Math.max(0,e.age-1)];return cell?{image:guard.impact.image,cell}:null;}
+  return guard.fist.frame(e.guardType,e.age);
+ }):null;
+ const guardAudio=guard?createLocalRoundAudio({2:guard.slash.audio,...guard.fist.audio,28:guard.heavySlash.audio,6:guard.breakDef.audio,9:guard.impact.audio[9]},[2,14,26,28,6,9],{getSfxGain}):null;
+ const hurtVoice=guard?createLocalRoundAudio(entry.kenshinHurtVoice.audio,[2,3],{getSfxGain}):null;
  const quality=stockQualityProfile(loadStockQuality());
  const seen=new WeakSet();
  const shadow=isOriginalKenshinDownJ(entry.kenshinDownJ)?createStockPoseShadow(
@@ -25,10 +37,10 @@ export function createKenshinAirMedia(entry,{getSfxGain}){
  let attached=null,flashes=[],previous=null,previousJ=null,previousActor=null;
  const flash=(color,alpha)=>flashes.push({color,alpha});
  return Object.freeze({
-  unlock:()=>sound.unlock(),
+  unlock(){sound.unlock();guardAudio?.unlock();hurtVoice?.unlock();},
   step(animation,receipt,battle){
    const v=battle.p1,s=battle.p2.kenshinAir;
-   track.advance(animation);
+   track.advance(animation);guardTrack?.advance(animation);
    const dash=battle.p2.kenshinDash;
    if(receipt.worldRan&&isKenshinAirDashReceipt(dash,entry)&&!seen.has(dash)){
     seen.add(dash);
@@ -44,9 +56,22 @@ export function createKenshinAirMedia(entry,{getSfxGain}){
    shadow?.advance(animation,previousActor);shadow?.observe(previousActor,battle.p2);previousActor=battle.p2;
    const j=battle.p2.candidateJ;
    if(receipt.worldRan&&j?.dashCue&&j!==previousJ){track.mark({source:386,x:j.x,y:j.y,facing:j.facing,age:0});sound.play(18);track.cue(18);}
-   if(receipt.worldRan&&j?.shine&&j!==previousJ)flash(j.actionLabel==="砍技12"?4737096:4830463,16); // ShineEffectView darken multiplies 0.2 by 0.8
+   if(receipt.worldRan&&j?.shine&&j!==previousJ){const color=j.actionLabel==="砍技2"?j.shineColor:j.actionLabel==="砍技12"?4737096:4830463;flash(color,color===0xffffff?30:16);} // ShineEffectView darken multiplies 0.2 by 0.8
    previousJ=j;
    for(const h of receipt.contacts??[]){
+    if(guard&&h.attacker==="p2"&&h.target==="p1"){
+     if(["block","break"].includes(h.kind)){
+      const type=h.effectType??h.hitType,source={1:603,2:571,3:554,6:602,7:802}[type],cue={1:2,2:14,3:26,6:28,7:26}[type];
+      if(source){guardTrack.mark({source,guardType:type,...h.hitCenter,age:0,facing:type===3?1:h.facing,add:true});guardAudio.play(cue);guardTrack.cue(cue);}
+      if(type===3||type===6||type===7){guardTrack.startShake(6,400);flash(type===7?16777063:0xffffff,type===7?20:10);}
+      if(h.kind==="break"){guardTrack.mark({source:679,...h.hitCenter,age:0,facing:v.facing,add:true});guardAudio.play(6);guardTrack.cue(6);guardTrack.startShakeX(6,400);}
+      continue;
+     }
+     if(h.kind==="hit"&&h.id==="kj2"&&h.hitType===3){
+      guardTrack.mark({source:651,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});guardAudio.play(9);guardTrack.cue(9);guardTrack.flash();guardTrack.startShake(6,400);
+      if(h.hpAfter>0&&!hurtVoice.isPlaying(2)&&!hurtVoice.isPlaying(3)&&Math.random()<=.5)hurtVoice.play(Math.random()<.5?3:2);
+     }
+    }
     if(h.kind!=="hit"||h.attacker!=="p2"||h.id!=="tz"||h.hitType!==7)continue;
     track.mark({source:825,...h.hitCenter,age:0,add:true});
     sound.play(15);track.cue(15);track.startShake(6,400);flash(16777063,20);
@@ -60,9 +85,13 @@ export function createKenshinAirMedia(entry,{getSfxGain}){
     }
    }
   },
-  drawShadows(ctx){shadow?.draw(ctx);},witness:()=>({dash:track.witness(),shadow:shadow?.read()}),
-  draw(ctx){track.draw(ctx);drawStockAttachedFire(ctx,fire,attached);},
+  drawShadows(ctx){shadow?.draw(ctx);},witness:()=>({dash:track.witness(),shadow:shadow?.read(),guard:guardTrack?.witness()}),
+  draw(ctx){track.draw(ctx);guardTrack?.draw(ctx);drawStockAttachedFire(ctx,fire,attached);},
   drawReaction(ctx,a){
+   if(guard&&a.id==="ichigo"&&a.slot==="p1"&&a.active==="guard"){
+    const cell=findOriginalStockIchigoGuardCell(guard.fist.actor,a.frame);if(!cell)return false;
+    ctx.save();try{ctx.translate(a.renderX??a.x,a.renderY??a.y);ctx.scale(a.facing,1);ctx.drawImage(guard.fist.actor.image,cell.sx,cell.sy,cell.sw,cell.sh,cell.x,cell.y,cell.sw,cell.sh);}finally{ctx.restore();}return true;
+   }
    if(a.slot!=="p1"||a.active!=="zhao3-fly")return false;
    ctx.save();try{
     if(attached&&!attached.finished)ctx.filter="brightness(0)";
@@ -70,6 +99,7 @@ export function createKenshinAirMedia(entry,{getSfxGain}){
    }finally{ctx.restore();}
   },
   shine(ctx){
+   guardTrack?.shine(ctx,0);
    for(const {color,alpha} of flashes){
     ctx.save();try{
      ctx.globalCompositeOperation=color>0x7fffff?"lighter":"darken";ctx.globalAlpha=alpha/100;
@@ -77,6 +107,6 @@ export function createKenshinAirMedia(entry,{getSfxGain}){
     }finally{ctx.restore();}
    }
   },
-  shiftY:()=>track.shiftY(),dispose:()=>sound.destroy()
+  shiftX:()=>guardTrack?.shiftX()??0,shiftY:()=>track.shiftY()+(guardTrack?.shiftY()??0),dispose(){sound.destroy();guardAudio?.destroy();hurtVoice?.destroy();}
  });
 }

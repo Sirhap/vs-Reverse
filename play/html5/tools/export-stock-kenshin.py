@@ -18,15 +18,18 @@ VOICES={}
 VOICE_ROLES={}
 NESTED={83:10,12:12,17:4,30:4,542:8,569:4,615:28,616:6}
 SOUND_INFO={222:"0ac3e6000001000000006a4e195b",223:"08020000000094401e3d5682000000000000"}
-ENVELOPES={234:"080100000000914fb950",198:"080100000000914fb950",914:"080100000000e433bd32",922:"0ab8240000010000000007535555"}
+ENVELOPES={298:"080100000000914fb950",234:"080100000000914fb950",198:"080100000000914fb950",914:"080100000000e433bd32",922:"0ab8240000010000000007535555"}
+UP=set(range(274,309))
+UP_CUES={287:237,289:39,298:154}
 DOWN=set(range(221,260))
 DOWN_CUES={222:181,223:184,234:154}
 CHAIN={*range(174,192),*range(194,219)}
 CHAIN_CUES={175:39,195:147,198:154}
 AIR={*range(80,98),*range(105,127),*range(128,149)}
 AIR_CUES={82:39,106:57,109:60,128:90}
-AIR_TRIMS={82:"02a6140000",106:"0138180000"}
+AIR_TRIMS={287:"0144160000",82:"02a6140000",106:"0138180000"}
 AUDIO={
+ 237:(11025,5760,1633,"8b49046d927508f8127050c1deeb404e9966b9c5535b3d7db5f0bb6ad868014e",None),
  181:(11025,16128,0,"c815dfb052aac0b881222533af1e515e5fbce3bd19b99b26daac1cc298b163ca",None),
  184:(11025,9792,0,"f06b8d112d96c544b09bf2bbf898832592630e6529b800a33a2efa87a24b38a7","ff030c0000002b"),
  147:(11025,5111,1633,"81b48b38ec7b462b7fe09dcae9f4124b1141226612845b9b200177521f6f610a",None),
@@ -66,9 +69,9 @@ def sound(g,key,i,path):
   if tag[0]&2:p["out44"]=struct.unpack_from("<I",tag,1)[0]
  return p
 
-def export(assets,jar,out,air_only=False,chain_only=False,down_only=False):
- groups={"down-j":DOWN} if down_only else {"chain":CHAIN} if chain_only else {"air":AIR} if air_only else GROUPS
- sounds={"down-j":DOWN_CUES} if down_only else {"chain":CHAIN_CUES} if chain_only else {"air":AIR_CUES} if air_only else CUES
+def export(assets,jar,out,air_only=False,chain_only=False,down_only=False,up_only=False):
+ groups={"up-j":UP} if up_only else {"down-j":DOWN} if down_only else {"chain":CHAIN} if chain_only else {"air":AIR} if air_only else GROUPS
+ sounds={"up-j":UP_CUES} if up_only else {"down-j":DOWN_CUES} if down_only else {"chain":CHAIN_CUES} if chain_only else {"air":AIR_CUES} if air_only else CUES
  source=assets/"fighter/kenshin.swf";raw=source.read_bytes()
  assert W["sha"](raw)==PIN and W["sha"](jar.read_bytes())==T["FFDEC_SHA"]
  cfg=(assets/"config/fighter.xml").read_bytes();assert W["sha"](cfg)=="b8efb5cc17d84f3215988b9a0cc689b0cd7401fdeafb0430463633bbe25c2624"
@@ -106,13 +109,15 @@ def export(assets,jar,out,air_only=False,chain_only=False,down_only=False):
   visual=[];marks={}
   for depth,(sym,mat,name,color) in sorted(slots.items()):
    if name:
-    assert name in ("AImain","bdmn","k1atm","k2atm","k3atm","kj10atm","kj1atm","tkatm","tzatm")
+    assert name in ("AImain","bdmn","k1atm","k2atm","k3atm","kj10atm","kj1atm","kj21atm","kj2atm","tkatm","tzatm")
     if name=="AImain":assert sym==3
     else:assert sym==2;marks[name]=mat
     continue
    if sym==458:
     assert color==((256,256,256,0),(0,0,0,0)) and 936<=f<=1062;continue
-   assert color==J["COLOR_IDENTITY"]
+   if up_only and sym in (239,243):
+    assert f in (289,290,291) and color==((0,0,0,256),(255,255,255,0))
+   else:assert color==J["COLOR_IDENTITY"]
    visual.append([sym,mat])
    if sym not in children:
     if sym in NESTED:
@@ -125,9 +130,13 @@ def export(assets,jar,out,air_only=False,chain_only=False,down_only=False):
     else:anim=[[sym,W["IDENTITY"]]]
     children[sym]=anim;leaves.update(c[0] for c in anim if c is not None)
   assert bool(visual)==(f not in (29,30,31)),f
+  if up_only:rows[f]=[visual,marks.get("bdmn"),marks.get("kj21atm") or marks.get("kj2atm")];continue
   if down_only:rows[f]=[visual,marks.get("bdmn"),marks.get("kj1atm"),marks.get("kj10atm")];continue
   rows[f]=[visual,marks.get("bdmn"),marks.get("tkatm" if f<105 else "tzatm") if air_only else marks.get("k2atm" if f<194 else "k3atm") if chain_only else marks.get("k1atm")]
- if down_only:
+ if up_only:
+  assert all(rows[f][1]==(26463,0,0,72356,-295,-416) for f in UP)
+  assert {f:rows[f][2] for f in UP if rows[f][2]}=={**dict.fromkeys((289,290),(56883,0,0,97204,300,-709)),**dict.fromkeys((298,299),(52688,0,0,71599,1,-415))}
+ elif down_only:
   assert all(rows[f][1]==(26463,0,0,72356,-315 if f<223 else 305,-416) for f in DOWN)
   assert {f:rows[f][3] for f in DOWN if rows[f][3]}==dict.fromkeys(range(223,235),(95952,0,0,80640,-336,-497))
   assert {f:rows[f][2] for f in DOWN if rows[f][2]}=={**dict.fromkeys((235,236),(95952,0,0,80640,-336,-497)),**dict.fromkeys(range(237,245),(71920,0,0,213248,810,-2096))}
@@ -154,7 +163,12 @@ def export(assets,jar,out,air_only=False,chain_only=False,down_only=False):
    l,r,top,bot=W["rect"](shape[0],2)[0]
    assert T["translated_origin"](next((t/"svg").rglob(f"{i}.svg")))==(-l/20,-top/20)
    im=Image.open(next((t/"png").rglob(f"{i}.png"))).convert("RGBA");assert im.size==(math.ceil((r-l)/20),math.ceil((bot-top)/20))
-   rasters[i]=(*im.size,im.tobytes(),None,(l,top))
+   pixels=im.tobytes()
+   if up_only and i in (239,243):
+    tinted=bytearray(pixels)
+    for k in range(0,len(tinted),4):tinted[k:k+3]=b"\xff\xff\xff" if tinted[k+3] else b"\0\0\0"
+    pixels=bytes(tinted)
+   rasters[i]=(*im.size,pixels,None,(l,top))
  for group,frames in groups.items():
   dest=out/("stock-kenshin-"+group);dest.mkdir(parents=True)
   used={s for f in frames for s,_ in rows[f][0]};used_leaves={c[0] for s in used for c in children[s] if c is not None};tiles={l:rasters[l] for l in sorted(used_leaves)}
@@ -172,5 +186,5 @@ def export(assets,jar,out,air_only=False,chain_only=False,down_only=False):
 if __name__=="__main__":
  p=argparse.ArgumentParser(description=__doc__)
  for field in ("assets","jar","out"):p.add_argument(field,type=Path)
- mode=p.add_mutually_exclusive_group();mode.add_argument("--air-only",action="store_true");mode.add_argument("--chain-only",action="store_true");mode.add_argument("--down-only",action="store_true")
- a=p.parse_args();export(a.assets,a.jar,a.out,a.air_only,a.chain_only,a.down_only)
+ mode=p.add_mutually_exclusive_group();mode.add_argument("--air-only",action="store_true");mode.add_argument("--chain-only",action="store_true");mode.add_argument("--down-only",action="store_true");mode.add_argument("--up-only",action="store_true")
+ a=p.parse_args();export(a.assets,a.jar,a.out,a.air_only,a.chain_only,a.down_only,a.up_only)
