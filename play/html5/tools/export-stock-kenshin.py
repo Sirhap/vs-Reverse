@@ -19,6 +19,8 @@ VOICE_ROLES={}
 NESTED={83:10,12:12,17:4,30:4,542:8,569:4,615:28,616:6}
 SOUND_INFO={"386-39":"07bc020000881300000e00","316-263":"0ba61300000217010002000000000080008080fb000000000000",222:"0ac3e6000001000000006a4e195b",223:"08020000000094401e3d5682000000000000"}
 ENVELOPES={298:"080100000000914fb950",234:"080100000000914fb950",198:"080100000000914fb950",914:"080100000000e433bd32",922:"0ab8240000010000000007535555"}
+THROW1=set(range(471,484))
+THROW1_CUES={475:147,476:399}
 UPPER_U=set(range(444,466))
 UPPER_U_CUES={448:237,449:60}
 LOWER_U=set(range(376,439))
@@ -35,6 +37,7 @@ AIR={*range(80,98),*range(105,127),*range(128,149)}
 AIR_CUES={82:39,106:57,109:60,128:90}
 AIR_TRIMS={448:"01d0070000",449:"01f00a0000",287:"0144160000",82:"02a6140000",106:"0138180000"}
 AUDIO={
+ 399:(11025,4130,1661,"9921dc3bed9749ee0833699fd3db2bab444be494483dd4cbe69ffd78de8a123b",None),
  318:(44100,23040,0,"0421cf3599e5f2c3c304ccfba463afc9b996b0fb0334f05785e7dde8dd0c9a1a",None),
  262:(44100,36864,0,"71e693ea197e7b18a3f7e67ae0ff31857ced44e5da8628826ac94d235cc959a4",None),
  263:(11025,23641,1661,"5935a52f83305eed052e987ce0bfd19b1efa262dd301826b71d33c87a9d24f12",None),
@@ -81,9 +84,9 @@ def sound(g,key,i,path):
   if tag[0]&2:p["out44"]=struct.unpack_from("<I",tag,1)[0]
  return p
 
-def export(assets,jar,out,air_only=False,chain_only=False,down_only=False,up_only=False,ground_u_only=False,lower_u_only=False,upper_u_only=False):
- groups={"up-u":UPPER_U} if upper_u_only else {"down-u":LOWER_U} if lower_u_only else {"ground-u":GROUND_U} if ground_u_only else {"up-j":UP} if up_only else {"down-j":DOWN} if down_only else {"chain":CHAIN} if chain_only else {"air":AIR} if air_only else GROUPS
- sounds={"up-u":UPPER_U_CUES} if upper_u_only else {"down-u":LOWER_U_CUES} if lower_u_only else {"ground-u":GROUND_U_CUES} if ground_u_only else {"up-j":UP_CUES} if up_only else {"down-j":DOWN_CUES} if down_only else {"chain":CHAIN_CUES} if chain_only else {"air":AIR_CUES} if air_only else CUES
+def export(assets,jar,out,air_only=False,chain_only=False,down_only=False,up_only=False,ground_u_only=False,lower_u_only=False,upper_u_only=False,throw1_only=False):
+ groups={"throw1":THROW1} if throw1_only else {"up-u":UPPER_U} if upper_u_only else {"down-u":LOWER_U} if lower_u_only else {"ground-u":GROUND_U} if ground_u_only else {"up-j":UP} if up_only else {"down-j":DOWN} if down_only else {"chain":CHAIN} if chain_only else {"air":AIR} if air_only else GROUPS
+ sounds={"throw1":THROW1_CUES} if throw1_only else {"up-u":UPPER_U_CUES} if upper_u_only else {"down-u":LOWER_U_CUES} if lower_u_only else {"ground-u":GROUND_U_CUES} if ground_u_only else {"up-j":UP_CUES} if up_only else {"down-j":DOWN_CUES} if down_only else {"chain":CHAIN_CUES} if chain_only else {"air":AIR_CUES} if air_only else CUES
  source=assets/"fighter/kenshin.swf";raw=source.read_bytes()
  assert W["sha"](raw)==PIN and W["sha"](jar.read_bytes())==T["FFDEC_SHA"]
  cfg=(assets/"config/fighter.xml").read_bytes();assert W["sha"](cfg)=="b8efb5cc17d84f3215988b9a0cc689b0cd7401fdeafb0430463633bbe25c2624"
@@ -122,7 +125,7 @@ def export(assets,jar,out,air_only=False,chain_only=False,down_only=False,up_onl
   visual=[];marks={}
   for depth,(sym,mat,name,color) in sorted(slots.items()):
    if name:
-    assert name in ("AImain","bdmn","k1atm","k2atm","k3atm","kj10atm","kj1atm","kj21atm","kj2atm","zh1atm","zh2atm","zh3atm","tkatm","tzatm")
+    assert name in ("AImain","bdmn","k1atm","k2atm","k3atm","kj10atm","kj1atm","kj21atm","kj2atm","zh1atm","zh2atm","zh3atm","tkatm","tzatm","sh1atm","sh12atm")
     if name=="AImain":assert sym==3
     else:assert sym==2;marks[name]=mat
     continue
@@ -143,13 +146,17 @@ def export(assets,jar,out,air_only=False,chain_only=False,down_only=False,up_onl
     else:anim=[[sym,W["IDENTITY"]]]
     children[sym]=anim;leaves.update(c[0] for c in anim if c is not None)
   assert bool(visual)==(f not in (29,30,31)),f
+  if throw1_only:rows[f]=[visual,marks.get("bdmn"),marks.get("sh1atm") or marks.get("sh12atm")];continue
   if upper_u_only:rows[f]=[visual,marks.get("bdmn"),marks.get("zh3atm")];continue
   if lower_u_only:rows[f]=[visual,marks.get("bdmn"),marks.get("zh2atm")];continue
   if ground_u_only:rows[f]=[visual,marks.get("bdmn"),marks.get("zh1atm")];continue
   if up_only:rows[f]=[visual,marks.get("bdmn"),marks.get("kj21atm") or marks.get("kj2atm")];continue
   if down_only:rows[f]=[visual,marks.get("bdmn"),marks.get("kj1atm"),marks.get("kj10atm")];continue
   rows[f]=[visual,marks.get("bdmn"),marks.get("tkatm" if f<105 else "tzatm") if air_only else marks.get("k2atm" if f<194 else "k3atm") if chain_only else marks.get("k1atm")]
- if upper_u_only:
+ if throw1_only:
+  assert all(rows[f][1]==(26463,0,0,72356,105,-416) for f in THROW1)
+  assert {f:rows[f][2] for f in THROW1 if rows[f][2]}=={**dict.fromkeys((472,473),(28737,0,0,62277,202,-396)),**dict.fromkeys((477,478),(63745,0,0,47068,-94,-368))}
+ elif upper_u_only:
   assert all(rows[f][1]==(26463,0,0,72356,-295 if f<450 else 105,-416) for f in UPPER_U)
   assert {f:rows[f][2] for f in UPPER_U if rows[f][2]}==dict.fromkeys(range(452,455),(40039,0,0,92544,228,-719))
  elif lower_u_only:
@@ -211,5 +218,5 @@ def export(assets,jar,out,air_only=False,chain_only=False,down_only=False,up_onl
 if __name__=="__main__":
  p=argparse.ArgumentParser(description=__doc__)
  for field in ("assets","jar","out"):p.add_argument(field,type=Path)
- mode=p.add_mutually_exclusive_group();mode.add_argument("--air-only",action="store_true");mode.add_argument("--chain-only",action="store_true");mode.add_argument("--down-only",action="store_true");mode.add_argument("--up-only",action="store_true");mode.add_argument("--ground-u-only",action="store_true");mode.add_argument("--lower-u-only",action="store_true");mode.add_argument("--upper-u-only",action="store_true")
- a=p.parse_args();export(a.assets,a.jar,a.out,a.air_only,a.chain_only,a.down_only,a.up_only,a.ground_u_only,a.lower_u_only,a.upper_u_only)
+ mode=p.add_mutually_exclusive_group();mode.add_argument("--air-only",action="store_true");mode.add_argument("--chain-only",action="store_true");mode.add_argument("--down-only",action="store_true");mode.add_argument("--up-only",action="store_true");mode.add_argument("--ground-u-only",action="store_true");mode.add_argument("--lower-u-only",action="store_true");mode.add_argument("--upper-u-only",action="store_true");mode.add_argument("--throw1-only",action="store_true")
+ a=p.parse_args();export(a.assets,a.jar,a.out,a.air_only,a.chain_only,a.down_only,a.up_only,a.ground_u_only,a.lower_u_only,a.upper_u_only,a.throw1_only)

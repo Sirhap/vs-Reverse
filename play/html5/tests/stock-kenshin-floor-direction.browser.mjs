@@ -67,12 +67,16 @@ try{
  console.log(JSON.stringify(proof));assert.deepEqual(proof.buffer,[6,5,4,3,2,1,0,0,0]);
  const expected={farJ:156,farU:316,wrongJ:156,wrongU:316,farWJ:274,farSJ:221,farSU:376,farWSJ:274,farWSU:444,farJUK:316};
  for(const x of proof.cases){
-  if(x.hold.length){const kind=x.name==="nearU"?2:1;assert.equal(x.reserved.reserved?.kind,kind,x.name);assert(x.hold.every(z=>z.active==="move"&&z.reserved?.kind===kind&&z.hp===1000&&z.qi===0),x.name);}
+  if(x.hold.length){
+   // X1 now owns genuine kind1; X2 remains explicitly reserved.
+   if(x.name==="nearU"){assert.equal(x.reserved.reserved?.kind,2,x.name);assert(x.hold.every(z=>z.active==="move"&&z.reserved?.kind===2&&z.hp===1000&&z.qi===0),x.name);}
+   else {assert.equal(x.reserved.active,"kenshin-throw",x.name);assert([471,472].includes(x.reserved.frame));assert(x.hold.every(z=>z.active==="kenshin-throw"&&z.reserved===null&&z.hp===1000),x.name);}
+  }
   else {assert.equal(x.entry.frame,expected[x.name],x.name);assert.equal(x.entry.reserved,null,x.name);}
  }
  const extrasExpected={delay1:1,delay5:1,delay6:0,hurt:156,uncached:156,vertical:156,disabled:1,walkJ:157,walkU:317,walkWSJ:275,walkSJ:829,guardWSJK:221,guardWSUK:376,chain174:174,chain194:194,chain203:203,j3NoCatch:204};
  for(const x of proof.extras){
-  if(x.name.startsWith("delay"))assert.equal(x.last.reserved?.kind??0,extrasExpected[x.name],x.name);
+  if(x.name.startsWith("delay"))assert.equal(x.last.active==="kenshin-throw"?1:0,extrasExpected[x.name],x.name);
   else {assert.equal(x.last.reserved,null,x.name);if(x.name==="j3NoCatch")assert([203,204].includes(x.last.frame));else assert.equal(x.last.frame,extrasExpected[x.name],x.name);}
  }
 }finally{await b.close();}

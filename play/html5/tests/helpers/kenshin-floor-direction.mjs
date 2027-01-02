@@ -22,12 +22,12 @@ export async function verifyKenshinFloorDirection({p,cdp,read,wait}){
  async function reserve(kind,tactile){
   const {q,dir,d}=await near(),m=await snap(),key=kind===1?J:U;
   if(tactile)await touch([dir,key]);else {await p.keyboard.down(dir);await p.keyboard.down(key);}
-  const entry=(await wait(w=>w.f.tick>q.tick&&(kind===1?w.f.p2.j:w.f.p2.skillHeld),"actual native catch input world sample",5)).f;console.log("catch first input",JSON.stringify({kind,pre:q.p2.kenshinCatchGate,now:entry.p2.kenshinCatchGate,frame:entry.p2.frame,input:[entry.p2.left,entry.p2.right,entry.p2.j,entry.p2.skillHeld],reservation:entry.p2.kenshinCatchReserved??null}));assert.equal(entry.p2.kenshinCatchReserved?.kind,kind);
-  await p.clock.runFor(180);
+  const entry=(await wait(w=>w.f.tick>q.tick&&(kind===1?w.f.p2.j:w.f.p2.skillHeld),"actual native catch input world sample",5)).f;console.log("catch first input",JSON.stringify({kind,pre:q.p2.kenshinCatchGate,now:entry.p2.kenshinCatchGate,frame:entry.p2.frame,input:[entry.p2.left,entry.p2.right,entry.p2.j,entry.p2.skillHeld],reservation:entry.p2.kenshinCatchReserved??null}));if(kind===1)assert(entry.p2.active==="kenshin-throw"&&[471,472].includes(entry.p2.frame));else assert.equal(entry.p2.kenshinCatchReserved?.kind,kind);
+  if(kind===2)await p.clock.runFor(180);
   if(tactile)await touch([]);else {await p.keyboard.up(key);await p.keyboard.up(dir);}
   const end=await neutral(),trace=await rows(q.tick),media=await delta(m);
   console.log("actual catch priority",JSON.stringify({kind,tactile,d,coordinates:[q.p2.x,q.p1.x],entry:entry.p2.kenshinCatchReserved,frames:[...new Set(trace.map(x=>x.p2.frame))],end:[end.p1.hp,end.p2.qi,end.p2.energy],media}));
-  assert.equal(entry.p2.kenshinCatchReserved.buffer,6);assert(trace.some(x=>x.p2.kenshinCatchReserved?.buffer===0));assert(trace.every(x=>x.p2.active==="move"&&x.p1.hp>=q.p1.hp&&!x.contacts.length));assert.equal(end.p2.qi,q.p2.qi);assert.equal(end.p2.energy,q.p2.energy);assert.deepEqual(media,{J:0,U:0,sounds:[]});
+  if(kind===1)assert.deepEqual(trace.flatMap(x=>x.contacts).filter(c=>c.attacker==="p2").map(c=>[c.id,c.hpBefore-c.hpAfter]),[["sh1",0],["sh12",50]]);else{assert.equal(entry.p2.kenshinCatchReserved.buffer,6);assert(trace.some(x=>x.p2.kenshinCatchReserved?.buffer===0));assert(trace.every(x=>x.p2.active==="move"&&x.p1.hp>=q.p1.hp&&!x.contacts.length));}assert.equal(end.p2.qi,q.p2.qi);assert.equal(end.p2.energy,q.p2.energy);assert.deepEqual(media,{J:0,U:0,sounds:[]});
  }
  await reserve(1,false);await reserve(2,true);
  // No valid geometry at range. Actual right-facing input must enter J instead
