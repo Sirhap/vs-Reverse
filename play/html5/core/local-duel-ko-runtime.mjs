@@ -237,7 +237,7 @@ export function createLocalKoRuntime({fx,cardArt,audio,mode22Resources=null,play
         if(isForestRoundCandidate(candidateEntry,death.loserFighterId)){
           // Neji chooses between #5/#6 after the rate draw. Lee has one registration; Kakashi none.
           if(isCandidateVoiceBusy())continue;
-          const buffer=["neji","gaara","orochimaru","ichigo_zero","ichigo_wanjie"].includes(candidateEntry.id)?candidateEntry.reactions.voice("die",{random}):
+          const buffer=["neji","gaara","orochimaru","ichigo_zero","ichigo_wanjie","ichigo_xuhua"].includes(candidateEntry.id)?candidateEntry.reactions.voice("die",{random}):
             (random(),candidateEntry.id==="uryuu"?candidateEntry.reactions.voices("die")[0]:candidateEntry.reactions.voice("die"));
           if(buffer)playCandidateBuffer(buffer,"die");continue;
         }

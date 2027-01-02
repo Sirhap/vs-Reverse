@@ -45,7 +45,7 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
       if(isStockArcadeOppositeWinnerFifthStage(resources.mission)){
         return host.open({...args,loadingReceipts:receipts,life:loadStockFighterLife(()=>globalThis.localStorage),audioContext:post.audioContext,
           onBuilt(){args.onBuilt();phase="bleach-fifth-intro";loaded=Object.freeze({jobs:receipts.length,spawn:[resources.map.stage.p1pos,resources.map.stage.p2pos],floorCount:resources.map.stage.floors.length,hpRate:resources.mission.hpRate,enemyAttackRate:resources.mission.attackRate});notice("尸魂界通道第五关：鸣人与完全虚化一护登场。");},
-          onArcadeStageBuilt(fn){releaseBattle=fn;},onArcadeResult,onArcadeRoundOpen(){phase="bleach-fifth-round-boundary";boundary("尸魂界通道第五关已真实登场，实战尚未接入；对手未重抽。");},
+          onArcadeStageBuilt(fn){releaseBattle=fn;},onArcadeResult,onArcadeRoundOpen(active){phase=active?"bleach-fifth-active":"bleach-fifth-round-boundary";if(active)notice("尸魂界通道第五关：普通移动与攻击有限接入。");else boundary("尸魂界通道第五关已真实登场，实战尚未接入；对手未重抽。");},
           onArcadeCombatBoundary(reason){phase="bleach-fifth-combat-boundary";boundary("尸魂界通道第五关：当前源动作尚未接入（"+reason+"），对手未重抽。");}});
       }
       if(isStockArcadeOppositeWinnerFourthStage(resources.mission)){

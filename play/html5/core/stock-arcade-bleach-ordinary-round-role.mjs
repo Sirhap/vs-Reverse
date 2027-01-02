@@ -1,4 +1,4 @@
-// Source roles for the two existing opposite-faction ground encounters.
+// Source roles for the existing opposite-faction ground encounters.
 // Registration does not grant battle/result authority. The actual loader,
 // mission, actor and one-shot contact owner still must be consumed in the
 // common result runtime before it can issue a series or claim a clock.
@@ -14,6 +14,11 @@ import {isOriginalKenpachiReactions} from "./original-stock-kenpachi.mjs";
 import {isVerifiedOriginalMode40ZoulangPack} from "./original-mode40-zoulang-resources.mjs";
 import {isTrainingYachiruAssistResources} from "./original-training-yachiru-assist-resources.mjs";
 import {enterKenpachiFirstJ,stepKenpachiFirstJ} from "./stock-kenpachi-first-j.mjs";
+import {isStockArcadeOppositeWinnerFifthStage} from "./stock-arcade-winner-flow.mjs";
+import {ICHIGO_XUHUA_SOURCE,isOriginalIchigoXuhuaEncounter} from "./original-stock-ichigo-xuhua.mjs";
+import {isVerifiedOriginalMode40ShihunjietongdaoPack} from "./original-mode40-shihunjietongdao-resources.mjs";
+import {isOriginalArcadeOrihime} from "./original-arcade-orihime-resources.mjs";
+import {enterIchigoXuhuaFirstJ,stepIchigoXuhuaFirstJ} from "./stock-ichigo-xuhua-first-j.mjs";
 import {readStockFirstJHitVO} from "./stock-first-j.mjs";
 const f=Object.freeze;
 const k1=(power,hurtTime,first,hitx=2)=>f({frames:f([first,first+1]),vo:f({id:"k1",power,hitType:1,hitx,hity:0,hurtTime,hurtType:0,isBreakDef:false})});
@@ -34,7 +39,14 @@ function sourceRoles(){
    death:f({actorSymbol:503,heavy:5,hurt:1060,hurtShape:f([472,472,472,474,474,476,476,476]),bounce:1089,bounceShape:478,down:1096,downShape:482,
      deathVoiceId:1,win:f({first:1202,stop:1220})}),
    winner:f({start:1202,stop:1220,sound:1206,children:0})});
- return roles=f({renji,[bankai.id]:bankai,kenpachi});
+ const h=ICHIGO_XUHUA_SOURCE;
+ const full=f({id:h.id,index:4,map:"shihunjietongdao",assist:"orihime",k1:k1(30,250,128,5),
+   motion:f({symbol:h.actor,hurt:h.hurt.first,heavy:h.heavy,energy:100,enter:enterIchigoXuhuaFirstJ,step:stepIchigoXuhuaFirstJ,
+     neutral:f([h.walk.last,126,132,139,139,f([]),f([])]),dash:f([h.dash.start,h.dash.launch,h.dash.brake,h.dash.idle])}),
+   death:f({actorSymbol:h.actor,heavy:h.heavy,hurt:h.hurt.first,hurtShape:f([2252,2252,2254,2254,2256,2256,2256,2256]),bounce:h.hurt.bounce,bounceShape:2270,down:h.hurt.down,downShape:2272,
+     deathVoiceId:4,win:f({first:h.win.start,stop:h.win.stop})}),
+   winner:f({start:h.win.start,stop:h.win.stop,sound:null,children:36,childrenFrom:h.win.stop})});
+ return roles=f({renji,[bankai.id]:bankai,kenpachi,[full.id]:full});
 }
 export const readStockArcadeBleachOrdinaryRoundSource=id=>Object.hasOwn(sourceRoles(),id)?sourceRoles()[id]:null;
 
@@ -44,8 +56,23 @@ export function isStockArcadeKenpachiFourthStage(mission){
    mission.map==="zoulang"&&mission.attackRate===1&&mission.hpRate===1&&!!readStockArcadeOppositeWinnerSource(mission);
 }
 
+export function isStockArcadeFullHollowFifthStage(mission){
+ return isStockArcadeOppositeWinnerFifthStage(mission)&&mission.mode===20&&mission.phase==="ready"&&
+   mission.p1.fighter==="naruto"&&mission.p1.assister==="kon"&&mission.p2.fighter===ICHIGO_XUHUA_SOURCE.id&&mission.p2.assister==="orihime"&&
+   mission.map==="shihunjietongdao"&&mission.attackRate===1&&mission.hpRate===1&&!!readStockArcadeOppositeWinnerSource(mission);
+}
+
 export function readStockArcadeBleachOrdinaryRoundRole({mission,entry,resources,receipts}={}){
  if(isArcadeRenjiSecondRoundEnrollment(mission,entry,resources,receipts))return sourceRoles().renji;
+ if(isStockArcadeFullHollowFifthStage(mission)){
+  if(resources?.mode!==20||resources.mission!==mission||resources.p2?.stageTwo!==entry||
+    !isOriginalArcadeSecondFighter(entry,ICHIGO_XUHUA_SOURCE.id)||!isOriginalIchigoXuhuaEncounter(entry.reactions)||
+    !isVerifiedOriginalMode40ShihunjietongdaoPack(resources.map)||resources.map.scene!=="shihunjietongdao"||resources.map.stage.id!=="shihunjietongdao"||
+    !ownsStockBattleLoadingReceipts(resources,receipts)||receipts[3]?.id!=="orihime"||receipts[3].seat!==2||
+    !isOriginalArcadeOrihime(resources.enemyOrihime)||!resources.kon?.actor||!resources.enemyOrihime.actor||
+    resources.kon.actor===resources.enemyOrihime.actor)return null;
+  return sourceRoles()[ICHIGO_XUHUA_SOURCE.id];
+ }
  if(isStockArcadeKenpachiFourthStage(mission)){
   if(resources?.mode!==20||resources.mission!==mission||resources.p2?.stageTwo!==entry||
     !isOriginalArcadeSecondFighter(entry,"kenpachi")||!isOriginalKenpachiReactions(entry.reactions)||

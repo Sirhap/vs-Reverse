@@ -34,8 +34,8 @@ try{
  const thirdContinue=process.env.BVN_BLEACH_R3_CONTINUE??"";assert(!thirdContinue||thirdContinue==="no"&&thirdResult==="cpu-time");
  const fourthResult=process.env.BVN_BLEACH_R4_RESULT??"",fourthOpening=process.env.BVN_BLEACH_R4_OPEN==="1"||!!fourthResult;assert(!fourthOpening||thirdResult==="player-ko");
  assert(!fourthResult||fourthResult==="player-ko");
- const fifthOpening=process.env.BVN_BLEACH_R5_OPEN==="1";assert(!fifthOpening||fourthResult==="player-ko");
- if(fifthOpening)await c.addInitScript(installArcadeBleachFifthProbe);
+ const fifthResult=process.env.BVN_BLEACH_R5_RESULT??"",fifthOpening=process.env.BVN_BLEACH_R5_OPEN==="1"||!!fifthResult;assert(!fifthResult||fifthResult==="player-ko");assert(!fifthOpening||fourthResult==="player-ko");
+ if(fifthOpening){const attackLine=readFileSync(new URL("../core/stock-arcade-candidate-ai.mjs",import.meta.url),"utf8").split("\n").findIndex(l=>l.includes('sample("attack"'))+1;assert(attackLine>0);await c.addInitScript(installArcadeBleachFifthProbe,{attackLine:fifthResult?attackLine:null});}
  if(fourthOpening){
   const attackLine=readFileSync(new URL("../core/stock-arcade-candidate-ai.mjs",import.meta.url),"utf8").split("\n").findIndex(l=>l.includes('sample("attack"'))+1;
   assert(attackLine>0);await c.addInitScript(installArcadeBleachFourthProbe,{attackLine:fourthResult?attackLine:null});
@@ -128,6 +128,7 @@ try{
    const value=window.__bvnR3Fixture.controlledRoll({stack,missionDraws:draws});if(value!==null)return value;
   }
   if(draws===4&&window.__bvnR4Control){const value=window.__bvnR4Control({stack,missionDraws:draws});if(value!==null)return value;}
+  if(draws===5&&window.__bvnR5Control){const value=window.__bvnR5Control({stack,missionDraws:draws});if(value!==null)return value;}
   if(draws>=2&&winnerNext){
    if(r2Control&&stack.includes("sampleArcadeBleachSecondNeutral")){
     const g=window.bvnStockBleachSecondIntro?.ground;
@@ -786,7 +787,10 @@ try{
             await runArcadeBleachFourthOpening(p,{read,wait,tap,mid,proof:r3proof,errors,shot:process.env.BVN_BLEACH_R4_INTRO_SHOT,winnerShot:process.env.BVN_BLEACH_R3_WINNER_SHOT});
             if(fourthResult){
               const r4proof=await runRenjiSecondResultFixture(p,{read:fifthOpening?createArcadeResultObserver(p,4):read,kind:fourthResult,fourth:true,fast:true,errors,shot:process.env.BVN_BLEACH_R4_SHOT});
-              if(fifthOpening)await runArcadeBleachFifthOpening(p,{read,wait,tap,mid,proof:r4proof,errors,shot:process.env.BVN_BLEACH_R5_SHOT,winnerShot:process.env.BVN_BLEACH_R4_WINNER_SHOT});
+              if(fifthOpening){
+                await runArcadeBleachFifthOpening(p,{read,wait,tap,mid,proof:r4proof,errors,shot:process.env.BVN_BLEACH_R5_SHOT,winnerShot:process.env.BVN_BLEACH_R4_WINNER_SHOT});
+                if(fifthResult){const r5proof=await runRenjiSecondResultFixture(p,{read:createArcadeResultObserver(p,5),kind:fifthResult,fifth:true,fast:true,errors,shot:process.env.BVN_BLEACH_R5_RESULT_SHOT});assert.equal(r5proof.score,152800);assert.equal(r5proof.phase,"winner-unavailable");}
+              }
             }
           }
         }else await trialArcadeBleachThirdOrdinary({page:p,previous:won.a,

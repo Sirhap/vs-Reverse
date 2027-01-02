@@ -8,7 +8,7 @@ import {drawCandidateRoundActor} from "./stock-arcade-candidate-round-actors.mjs
 // actors, source range decisions and public battle clock, not the first
 // stage's Uryuu/Orihime-only children or its result adapter.
 import {beginArcadeNarutoPlayer,stepArcadeNarutoPlayer,readArcadeNarutoPlayerBody,readArcadeNarutoPlayerDrawable,captureArcadeNarutoRender,moveArcadeNarutoPush,receiveArcadeNarutoMelee,retainArcadeNarutoGauges} from "./stock-arcade-naruto-player.mjs";
-import {sampleArcadeBleachSecondNeutral,sampleArcadeBleachThirdNeutral,sampleArcadeBleachFourthNeutral} from "./stock-arcade-candidate-ai.mjs";
+import {sampleArcadeBleachSecondNeutral,sampleArcadeBleachThirdNeutral,sampleArcadeBleachFourthNeutral,sampleArcadeBleachFifthNeutral} from "./stock-arcade-candidate-ai.mjs";
 import {createArcadeCandidateDash} from "./stock-arcade-candidate-dash.mjs";
 import {isRenjiGuardLive} from "./stock-renji-guard.mjs";
 import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
@@ -26,7 +26,7 @@ export const bindRenjiZhao3Sfx=playBuffer=>buffer=>playBuffer(buffer);
 export function createArcadeBleachSecondGround({resources,receipts,cast,camera,clock,effect1,effect2,createFx,playBuffer,playCandidateBuffer,isCandidateVoiceBusy,koPack,resultPack,winnerArt,rng=Math.random}={}){
  const mission=resources?.mission,entry=resources?.p2?.stageTwo,stage=resources?.map?.stage,
    role=readStockArcadeBleachOrdinaryRoundRole({mission,entry,resources,receipts});
- const second=role?.index===1,third=role?.index===2,fourth=role?.index===3,label="r"+(role?.index+1),enemy=role?.id;
+ const second=role?.index===1,third=role?.index===2,fourth=role?.index===3,fifth=role?.index===4,label="r"+(role?.index+1),enemy=role?.id;
  if(!role||entry?.id!==enemy||cast?.[0]?.id!=="naruto"||cast[1]?.id!==enemy||!clock||!camera||!effect1||!effect2||(!koPack?.api||!resultPack?.props||!winnerArt||typeof playCandidateBuffer!=="function"))return null;
  const contact=createArcadeRenjiSecondKoAdapter({resources,receipts,clock,playBuffer}),lane=contact?.lane;
  if(!lane)return null;
@@ -56,7 +56,7 @@ export function createArcadeBleachSecondGround({resources,receipts,cast,camera,c
    if(!r||r.boundary||r.shot){reason=r?.boundary??label+"-player-source";return a;}return r.actor;
   }
   if(ctx.actionEnabled&&ctx.animation&&a.pose!=="hurt"){
-   const next=(fourth?sampleArcadeBleachFourthNeutral:third?sampleArcadeBleachThirdNeutral:sampleArcadeBleachSecondNeutral)({mission,resources,receipts,map:resources.map,level:mission.aiLevel,cpu:a,target:b,moveFrame,otherTargets:0,defenseWasHeld:defense,rng});
+   const next=(fifth?sampleArcadeBleachFifthNeutral:fourth?sampleArcadeBleachFourthNeutral:third?sampleArcadeBleachThirdNeutral:sampleArcadeBleachSecondNeutral)({mission,resources,receipts,map:resources.map,level:mission.aiLevel,cpu:a,target:b,moveFrame,otherTargets:0,defenseWasHeld:defense,rng});
    if(!next){reason=label+"-cpu-owner";return a;}
    command=next;moveFrame=next.nextMoveFrame;defense=next.defense;
    remember(decisions,{tick:ctx.tick,action:next.action,draws:next.draws,frame:a.frame});
@@ -110,7 +110,7 @@ export function createArcadeBleachSecondGround({resources,receipts,cast,camera,c
    if(counter.boundary){reason=counter.boundary;return {p1,p2};}
    if(counter.fatal){if(!second&&!third){reason=label+"-p2-ko-result";return {p1,p2};}outcome=contact.consumeFatal(counter.fatal,p2,p1,ctx);if(!outcome){reason=label+"-p2-ko-source";return {p1,p2};}}
    else if(second&&p1.isTouchSide){outcome=contact.consumeCpuWall(counter,p2,p1,ctx);if(!outcome){reason="r2-cpu-wall-source";return {p1,p2};}}
-   else if((third||fourth)&&p1.isTouchSide){reason=label+"-cpu-wall-source";return {p1,p2};}
+   else if((third||fourth||fifth)&&p1.isTouchSide){reason=label+"-cpu-wall-source";return {p1,p2};}
    else{outcome={p1:counter.actor,p2:lane.retainGauges(p2,{qi:Math.min(300,p2.qi+counter.hit.hitVO.power*.17)}),contacts:[counter.hit],freeze:stockContactEffectFreezeFrames(counter.hit)};}
    spent=true;
   }
