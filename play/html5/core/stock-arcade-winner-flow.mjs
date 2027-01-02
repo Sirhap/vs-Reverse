@@ -17,9 +17,10 @@ export const isStockArcadeOppositeWinnerThirdStage=m=>oppositeAdvanced.has(m)&&m
 export const isStockArcadeOppositeWinnerFourthStage=m=>oppositeAdvanced.has(m)&&m.index===3;
 export const isStockArcadeOppositeWinnerFifthStage=m=>oppositeAdvanced.has(m)&&m.index===4;
 export const isStockArcadeOppositeWinnerSixthStage=m=>oppositeAdvanced.has(m)&&m.index===5;
-// Only the existing signed Naruto first, Renji R2, Bankai R3 Kenpachi R4 and Full Hollow R5 stages
-// may consume a real Naruto middle-result receipt.
-export const isStockArcadeNarutoResultStage=m=>isStockArcadeBleachFirstStage(m)||isStockArcadeOppositeWinnerSecondStage(m)&&m.p2.fighter==="renji"||isStockArcadeOppositeWinnerThirdStage(m)&&m.p2.fighter==="ichigo_wanjie"||isStockArcadeOppositeWinnerFourthStage(m)&&m.p2.fighter==="kenpachi"||isStockArcadeOppositeWinnerFifthStage(m)&&m.p2.fighter==="ichigo_xuhua";
+export const isStockArcadeOppositeWinnerSeventhStage=m=>oppositeAdvanced.has(m)&&m.index===6;
+export const isStockArcadeOppositeWinnerEighthStage=m=>oppositeAdvanced.has(m)&&m.index===7;
+// Only a signed, supported Naruto route may consume a middle-result receipt.
+export const isStockArcadeNarutoResultStage=m=>isStockArcadeBleachFirstStage(m)||isStockArcadeOppositeWinnerSecondStage(m)&&m.p2.fighter==="renji"||isStockArcadeOppositeWinnerThirdStage(m)&&m.p2.fighter==="ichigo_wanjie"||isStockArcadeOppositeWinnerFourthStage(m)&&m.p2.fighter==="kenpachi"||isStockArcadeOppositeWinnerFifthStage(m)&&m.p2.fighter==="ichigo_xuhua"||isStockArcadeOppositeWinnerSixthStage(m)&&m.p2.fighter==="toushirou_wanjie"||isStockArcadeOppositeWinnerSeventhStage(m)&&m.p2.fighter==="yin";
 export const isStockArcadeWinnerNextStage=m=>(advanced.has(m)&&m.index===1)||isContinuedStockForest(m);
 export const isStockArcadeWinnerThirdStage=m=>advanced.has(m)&&m.index===2||isContinuedStockRooftop(m);
 export const isStockArcadeWinnerFourthStage=m=>advanced.has(m)&&m.index===3||isContinuedStockWaterfall(m);

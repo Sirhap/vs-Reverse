@@ -1,3 +1,4 @@
+import {readYinFirstJHitVO} from "./stock-yin-first-j.mjs";
 import {readToushirouWanjieFirstJHitVO} from "./stock-toushirou-wanjie-first-j.mjs";
 import {readIchigoXuhuaFirstJHitVO} from "./stock-ichigo-xuhua-first-j.mjs";
 import {ownsOneTailAirJ,ownsOneTailAirU,stepOneTailNativeAir} from "./stock-arcade-naruto-one-tail-native-air.mjs";
@@ -70,7 +71,7 @@ import {readStockGuardBody,stockGuardRearHit,applyStockGuardContact,stepStockGua
 import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
 import {isOriginalUryuuArrowCombat} from "./original-uryuu-arrow-combat.mjs";
 import {ownsBleachArcadeTarget,readOwnedBleachArcadeTargetBody} from "./stock-arcade-bleach-naruto-strike.mjs";
-import {isStockArcadeKenpachiFourthStage,isStockArcadeFullHollowFifthStage,isStockArcadeToushirouSixthStage} from "./stock-arcade-bleach-ordinary-round-role.mjs";
+import {isStockArcadeKenpachiFourthStage,isStockArcadeFullHollowFifthStage,isStockArcadeToushirouSixthStage,isStockArcadeYinSeventhStage} from "./stock-arcade-bleach-ordinary-round-role.mjs";
 import {readKenpachiFirstJHitVO} from "./stock-kenpachi-first-j.mjs";
 import {isStockArcadeBankaiThirdStage} from "./stock-arcade-bleach-third-ordinary.mjs";
 import {readIchigoWanjieFirstJHitVO} from "./stock-ichigo-wanjie-first-j.mjs";
@@ -89,7 +90,7 @@ export function claimArcadeRenjiSecondCpuWallMelee(result,{mission,entry,resourc
 }
 export const claimArcadeNarutoFatal=(hit,{mission,entry,resources,receipts,attacker,victim}={})=>{const v=terminal.get(hit);if(v?.mission!==mission||v.entry!==entry||v.attacker!==attacker||v.victim!==victim||!ownsBleachArcadeTarget(attacker,{mission,entry,resources,receipts}))return false;terminal.delete(hit);return true;};
 const isRenjiSecond=m=>isStockArcadeOppositeWinnerSecondStage(m)&&m.p2.fighter==="renji";
-const role=(a,m)=>a?.id==="naruto"&&a.slot==="p1"&&(a.actorSymbol===737||a.actorSymbol===1858&&ownsNarutoFourTail(a.fourHandoff??a.bishaState,a.fourPack)||a.actorSymbol===1302&&ownsNarutoWankai(a.formHandoff??a.bishaState,a.wankaiPack))&&(isStockArcadeBleachFirstStage(m)||a.actorSymbol===737&&(isRenjiSecond(m)||isStockArcadeBankaiThirdStage(m)||isStockArcadeKenpachiFourthStage(m)||isStockArcadeFullHollowFifthStage(m)||isStockArcadeToushirouSixthStage(m)));
+const role=(a,m)=>a?.id==="naruto"&&a.slot==="p1"&&(a.actorSymbol===737||a.actorSymbol===1858&&ownsNarutoFourTail(a.fourHandoff??a.bishaState,a.fourPack)||a.actorSymbol===1302&&ownsNarutoWankai(a.formHandoff??a.bishaState,a.wankaiPack))&&(isStockArcadeBleachFirstStage(m)||a.actorSymbol===737&&(isRenjiSecond(m)||isStockArcadeBankaiThirdStage(m)||isStockArcadeKenpachiFourthStage(m)||isStockArcadeFullHollowFifthStage(m)||isStockArcadeToushirouSixthStage(m)||isStockArcadeYinSeventhStage(m)));
 const source=(a,m)=>owned.get(a)===m&&role(a,m);
 export const isArcadeNarutoPlayer=source;
 // The original F2 #737 BDMN depth32/#9 retains its exact F1 matrix
@@ -103,7 +104,7 @@ export const isArcadeNarutoPlayerInterrupted=(a,m)=>source(a,m)&&a.active==="zha
 export const isArcadeNarutoPlayerOrdinaryAirHurt=(a,m)=>source(a,m)&&ownsStockNarutoOrdinaryAirHurt(a);
 const seal=(a,m)=>{const s=f(a);owned.set(s,m);return s;};
 export function beginArcadeNarutoPlayer(mission,position,hp=1000){
- if(!(isStockArcadeBleachFirstStage(mission)||isRenjiSecond(mission)||isStockArcadeBankaiThirdStage(mission)||isStockArcadeKenpachiFourthStage(mission)||isStockArcadeFullHollowFifthStage(mission)||isStockArcadeToushirouSixthStage(mission))||position?.slot!=="p1"||!Number.isFinite(hp)||hp<=0)return null;
+ if(!(isStockArcadeBleachFirstStage(mission)||isRenjiSecond(mission)||isStockArcadeBankaiThirdStage(mission)||isStockArcadeKenpachiFourthStage(mission)||isStockArcadeFullHollowFifthStage(mission)||isStockArcadeToushirouSixthStage(mission)||isStockArcadeYinSeventhStage(mission))||position?.slot!=="p1"||!Number.isFinite(hp)||hp<=0)return null;
  return seal({...createLocalStockActor("naruto",position),actorSymbol:737,heavy:3,hp,hpMax:hp,qi:0,energyMax:100,energyCooldown:0,energyOverLoad:false,fzqi:100,attackRate:1,inAir:false,isFighter:true,isAlive:true,isAllowBeHit:true,canBeHit:true},mission);
 }
 export function readArcadeNarutoPlayerBody(a,mission){
@@ -550,8 +551,8 @@ export function receiveArcadeChadAirJ(a,m,entry,attacker,{animation=false}={}){
  chadCounterContacts.set(r.hit,{mission:m,entry,attacker});return f({actor:seal(r.actor,m),hit:r.hit});
 }
 export function receiveArcadeNarutoMelee(a,m,entry,j,{animation=false,attacker=null}={}){
- if(!source(a,m)||!animation||!a.canBeHit||a.hitGap>0||!isOriginalArcadeSecondFighter(entry,m.p2.fighter)||!(["chad","ichigo_zero"].includes(entry.id)||(entry.id==="renji"&&isRenjiSecond(m)||entry.id==="ichigo_wanjie"&&isStockArcadeBankaiThirdStage(m)||entry.id==="kenpachi"&&isStockArcadeKenpachiFourthStage(m)||entry.id==="ichigo_xuhua"&&isStockArcadeFullHollowFifthStage(m)||entry.id==="toushirou_wanjie"&&isStockArcadeToushirouSixthStage(m))&&ownsBleachArcadeTarget(attacker,{mission:m,entry})&&attacker.candidateJ===j)||j?.id!==entry.id)return null;
- const vo=entry.id==="toushirou_wanjie"?readToushirouWanjieFirstJHitVO(entry.firstJ,j):entry.id==="ichigo_xuhua"?readIchigoXuhuaFirstJHitVO(entry.firstJ,j):entry.id==="kenpachi"?readKenpachiFirstJHitVO(entry.firstJ,j):entry.id==="ichigo_wanjie"?readIchigoWanjieFirstJHitVO(entry.firstJ,j):entry.id==="renji"?readRenjiFirstJHitVO(entry.firstJ,j):entry.id==="chad"?readChadFirstJHitVO(entry.firstJ,j):readIchigoZeroFirstJHitVO(entry.firstJ,j);
+ if(!source(a,m)||!animation||!a.canBeHit||a.hitGap>0||!isOriginalArcadeSecondFighter(entry,m.p2.fighter)||!(["chad","ichigo_zero"].includes(entry.id)||(entry.id==="renji"&&isRenjiSecond(m)||entry.id==="ichigo_wanjie"&&isStockArcadeBankaiThirdStage(m)||entry.id==="kenpachi"&&isStockArcadeKenpachiFourthStage(m)||entry.id==="ichigo_xuhua"&&isStockArcadeFullHollowFifthStage(m)||entry.id==="toushirou_wanjie"&&isStockArcadeToushirouSixthStage(m)||entry.id==="yin"&&isStockArcadeYinSeventhStage(m))&&ownsBleachArcadeTarget(attacker,{mission:m,entry})&&attacker.candidateJ===j)||j?.id!==entry.id)return null;
+ const vo=entry.id==="yin"?readYinFirstJHitVO(entry.firstJ,j):entry.id==="toushirou_wanjie"?readToushirouWanjieFirstJHitVO(entry.firstJ,j):entry.id==="ichigo_xuhua"?readIchigoXuhuaFirstJHitVO(entry.firstJ,j):entry.id==="kenpachi"?readKenpachiFirstJHitVO(entry.firstJ,j):entry.id==="ichigo_wanjie"?readIchigoWanjieFirstJHitVO(entry.firstJ,j):entry.id==="renji"?readRenjiFirstJHitVO(entry.firstJ,j):entry.id==="chad"?readChadFirstJHitVO(entry.firstJ,j):readIchigoZeroFirstJHitVO(entry.firstJ,j);
  const marker=vo&&entry.firstJ.attackArea(j.frame,j.x,j.y,j.facing),body=readArcadeNarutoPlayerBody(a,m);
  const rect=marker&&stockSecondJIntersection({left:marker.x,top:marker.y,right:marker.x+marker.width,bottom:marker.y+marker.height},body);if(!rect)return null;
  if(a.active==="naruto-yw-si"&&a.superSteel){if(!ownsBleachArcadeTarget(attacker,{mission:m,entry})||attacker.candidateJ!==j)return f({boundary:"naruto-one-tail-si-steel-owner"});const r=applyOneSISteel(a,m,vo,rect,j.frame);return r.boundary?r:f({...r,actor:seal(r.actor,m)});}

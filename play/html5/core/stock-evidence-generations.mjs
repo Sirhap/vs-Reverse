@@ -1,7 +1,7 @@
 // Prepare native scene re-entry without redefining nonconfigurable witnesses.
 // No public setters, test-fixture access, or battle state ownership.
 const owned=new WeakMap();
-const channels=new Set(["bvnStockTitleEvidence","bvnStockTrainingFightEvidence","bvnLocalDuelEvidence","bvnCharacterSelectEvidence","bvnStockArcadeEvidence","bvnStockCandidateIntro","bvnStockForestIntro","bvnStockRooftopIntro","bvnStockWaterfallIntro","bvnStockUchihaIntro","bvnStockHotSpringsIntro","bvnStockFiveKageIntro","bvnStockMadaraIntro","bvnStockBleachFirstIntro","bvnStockBleachSecondIntro","bvnStockBleachThirdIntro","bvnStockBleachFourthIntro","bvnStockBleachFifthIntro","bvnStockBleachSixthIntro","bvnStockTeamBattleEvidence"]);
+const channels=new Set(["bvnStockTitleEvidence","bvnStockTrainingFightEvidence","bvnLocalDuelEvidence","bvnCharacterSelectEvidence","bvnStockArcadeEvidence","bvnStockCandidateIntro","bvnStockForestIntro","bvnStockRooftopIntro","bvnStockWaterfallIntro","bvnStockUchihaIntro","bvnStockHotSpringsIntro","bvnStockFiveKageIntro","bvnStockMadaraIntro","bvnStockBleachFirstIntro","bvnStockBleachSecondIntro","bvnStockBleachThirdIntro","bvnStockBleachFourthIntro","bvnStockBleachFifthIntro","bvnStockBleachSixthIntro","bvnStockBleachSeventhIntro","bvnStockTeamBattleEvidence"]);
 const limit=2;
 
 export function publishStockEvidenceGeneration(target,name,read){

@@ -12,10 +12,11 @@ import {installArcadeBleachFourthProbe} from "./helpers/arcade-bleach-fourth-liv
 import {installArcadeBleachFifthProbe} from "./helpers/arcade-bleach-fifth-live.mjs";
 import {installArcadeBleachSixthProbe} from "./helpers/arcade-bleach-sixth-live.mjs";
 
-const phases=["","", "Second","Third","Fourth","Fifth","Sixth"];
-const ids=["","","renji","ichigo_wanjie","kenpachi","ichigo_xuhua","toushirou_wanjie"],maps=["","","xianshi","liuhunjie","zoulang","shihunjietongdao","shuangji"];
-const symbols=[0,0,696,1168,503,2310,894];
-const media=[[],[],[[1518,160],[42,628]],[[172,2737],[306,3641],[54,223],[52,160],[102,325],[137,5024],[1518,160],[42,628]],[[172,2737],[102,2092],[54,223],[52,160],[152,1058],[152,1084],[1518,160],[42,628]],[[172,2737],[466,2445],[54,223],[52,160],[95,340],[329,2509],[1518,160],[42,628]],[[172,2737],[382,3858],[54,223],[52,160],[164,369],[163,2306],[1518,160],[42,628]]];
+import {installArcadeBleachSeventhProbe} from "./helpers/arcade-bleach-seventh-live.mjs";
+const phases=["","", "Second","Third","Fourth","Fifth","Sixth","Seventh"];
+const ids=["","","renji","ichigo_wanjie","kenpachi","ichigo_xuhua","toushirou_wanjie","yin"],maps=["","","xianshi","liuhunjie","zoulang","shihunjietongdao","shuangji","jingyantin"];
+const symbols=[0,0,696,1168,503,2310,894,435];
+const media=[[],[],[[1518,160],[42,628]],[[172,2737],[306,3641],[54,223],[52,160],[102,325],[137,5024],[1518,160],[42,628]],[[172,2737],[102,2092],[54,223],[52,160],[152,1058],[152,1084],[1518,160],[42,628]],[[172,2737],[466,2445],[54,223],[52,160],[95,340],[329,2509],[1518,160],[42,628]],[[172,2737],[382,3858],[54,223],[52,160],[164,369],[163,2306],[1518,160],[42,628]],[[172,2737],[60,816],[54,223],[52,160],[61,162],[61,506],[1518,160],[42,628]]];
 const clone=v=>v==null?v:JSON.parse(JSON.stringify(v));
 function recorded(){
  const path=process.env.BVN_ARCADE_PROBE_BASELINE_LOG;if(!path)return {};
@@ -33,7 +34,7 @@ async function workload(compact,saved,iterations){
  let current=0;
  const window={missionDraws:0},states={},reads={},native={paint:0,fill:0,translate:0,start:0,rng:0},listeners={},captured=[];
  let arcade=null;
- for(let stage=2;stage<=6;stage++)Object.defineProperty(window,"bvnStockBleach"+phases[stage]+"Intro",{get(){
+ for(let stage=2;stage<=7;stage++)Object.defineProperty(window,"bvnStockBleach"+phases[stage]+"Intro",{get(){
   const k=current+"/"+stage;reads[k]=(reads[k]??0)+1;return clone(states[stage]);
  }});
  Object.defineProperty(window,"bvnStockArcadeEvidence",{get(){const k=current+"/arcade";reads[k]=(reads[k]??0)+1;return clone(arcade);}});
@@ -45,15 +46,16 @@ async function workload(compact,saved,iterations){
  c.nativeRoll=()=>{native.rng++;return .75;};runInContext("Math.random=nativeRoll",c);
  const install=(fn,args)=>runInContext("("+fn.toString()+")("+JSON.stringify(args)+")",c);
  // Exactly the same stacking order as the long native fixture.
+ install(installArcadeBleachSeventhProbe,{attackLine:1,bgmLine:1,dieRateLine:1,compact});
  install(installArcadeBleachSixthProbe,{attackLine:1,bgmLine:1,dieRateLine:1,compact});
  install(installArcadeBleachFifthProbe,{attackLine:1,compact});
  install(installArcadeBleachFourthProbe,{attackLine:1,compact});
  install(installArcadeBleachThirdProbe,{attackLine:1,resultControl:"player-ko",compact});
  await installRenjiSecondResultControl({evaluate:async(fn,args)=>install(fn,args)},"player-ko",{compact});
  const canvas=new Canvas(),audio=new Audio(),paint=(w,h)=>canvas.drawImage({width:w,height:h},0,0,0,0,0,0,0,0);
- const captures=[null,null,()=>window.r2ResultFixture,()=>window.__bvnR3Fixture.observe(),()=>window.__bvnR4Witness(),()=>window.__bvnR5Witness(),()=>window.__bvnR6Witness()];
+ const captures=[null,null,()=>window.r2ResultFixture,()=>window.__bvnR3Fixture.observe(),()=>window.__bvnR4Witness(),()=>window.__bvnR5Witness(),()=>window.__bvnR6Witness(),()=>window.__bvnR7Witness()];
  const start=performance.now();
- for(let st=2;st<=6;st++){
+ for(let st=2;st<=7;st++){
   current=st;window.missionDraws=st;
   const snapshot=saved[st]??saved[5]??{};
   arcade=clone(snapshot.arcade)??{};

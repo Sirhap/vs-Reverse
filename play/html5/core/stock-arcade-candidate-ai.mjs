@@ -1,5 +1,5 @@
 import {ownsArcadeRenjiZhao3Actor} from "./stock-arcade-renji-zhao3.mjs";
-import {isStockArcadeKenpachiFourthStage,isStockArcadeFullHollowFifthStage,isStockArcadeToushirouSixthStage,readStockArcadeBleachOrdinaryRoundRole,readStockArcadeBleachOrdinaryRoundSource} from "./stock-arcade-bleach-ordinary-round-role.mjs";
+import {isStockArcadeKenpachiFourthStage,isStockArcadeFullHollowFifthStage,isStockArcadeToushirouSixthStage,isStockArcadeYinSeventhStage,readStockArcadeBleachOrdinaryRoundRole,readStockArcadeBleachOrdinaryRoundSource} from "./stock-arcade-bleach-ordinary-round-role.mjs";
 import {isStockArcadeBankaiThirdStage,STOCK_ARCADE_BANKAI_ORDINARY} from "./stock-arcade-bleach-third-ordinary.mjs";
 import {isVerifiedOriginalMode40LiuhunjiePack} from "./original-mode40-liuhunjie-resources.mjs";
 import {isRenjiGuardLive} from "./stock-renji-guard.mjs";
@@ -158,6 +158,13 @@ export function sampleArcadeBleachSixthNeutral(args={}){
    !ownsBleachArcadeTarget(cpu,{mission,entry:resources.p2.stageTwo,resources,receipts})||!isArcadeNarutoPlayer(target,mission))return null;
  return sampleNeutral(args,false,bleachSixthSource,false,true);
 }
+export function sampleArcadeBleachSeventhNeutral(args={}){
+ const {mission,map,cpu,target,resources,receipts}=args;
+ if(!isStockArcadeYinSeventhStage(mission)||cpu?.id!=="yin"||args.level!==mission.aiLevel||
+   resources?.map!==map||readStockArcadeBleachOrdinaryRoundRole({mission,entry:resources?.p2?.stageTwo,resources,receipts})?.id!=="yin"||
+   !ownsBleachArcadeTarget(cpu,{mission,entry:resources.p2.stageTwo,resources,receipts})||!isArcadeNarutoPlayer(target,mission))return null;
+ return sampleNeutral(args,false,bleachSeventhSource,false,true);
+}
 const world=(body,a)=>({...body,x:a.x+body.x*a.facing-(a.facing<0?body.width:0),y:a.y+body.y});
 function waterfallJump(a){
  const j=a?.jumpTrack?.jumpState,F=STOCK_JUMP_PROFILES[a?.id]?.frames;
@@ -195,7 +202,7 @@ function sampleNeutral({mission,level,cpu,target,moveFrame,otherTargets,defenseW
   if((level!==1&&(!bleach&&!villageDifficulty||!Number.isInteger(level)||level<2||level>6||level!==mission?.aiLevel))||!role||cpu.actorSymbol!==roster[cpu.id].actor||!base(cpu,waterfall)&&!bleachFall||!base(target,waterfall)&&!bleachJump||(bleach?!isArcadeNarutoPlayer(target,mission):target.id!=="ichigo"||target.actorSymbol!==642||!targetBodyFrame(target,waterfall))||typeof target.isAllowBeHit!=="boolean"||(!forest&&!bleachFall&&cpu.isTouchBottom!==true&&cpu.pose!=="ground-u-fly")||(!waterfall&&!bleachFall&&!bleachJump&&cpu.y!==target.y&&!(cpu.pose==="ground-u-fly"&&Math.abs(cpu.y-target.y)<=12))||
      !(Number.isFinite(cpu.qi)&&cpu.qi>=0&&cpu.qi<=300&&Number.isFinite(cpu.energy)&&cpu.energy>=0)||
      !Number.isInteger(moveFrame)||moveFrame<0||moveFrame>60||!(otherTargets===0||Array.isArray(otherTargets)&&otherTargets.every(s=>bleach?(isArcadeNarutoGroundShot(s)||isArcadeNarutoDownShot(s)||isFourTailGroundShot(s)||isFourTailIBullet(s,mission)):isStockGroundProjectile(s)&&s.profile===STOCK_ICHIGO_GROUND_U.projectile&&s.owner==="p1"))||typeof defenseWasHeld!=="boolean"||typeof rng!=="function")return null;
-  const ordinary=cpu.id==="ichigo_wanjie"?STOCK_ARCADE_BANKAI_ORDINARY:["kenpachi","ichigo_xuhua","toushirou_wanjie"].includes(cpu.id)?readStockArcadeBleachOrdinaryRoundSource(cpu.id)?.motion:null;
+  const ordinary=cpu.id==="ichigo_wanjie"?STOCK_ARCADE_BANKAI_ORDINARY:["kenpachi","ichigo_xuhua","toushirou_wanjie","yin"].includes(cpu.id)?readStockArcadeBleachOrdinaryRoundSource(cpu.id)?.motion:null;
   const [walkLast,jStart,jFollow,jEnd,jIdle,extraSkills,extraSupers]=ordinary?.neutral??bands[cpu.id];
   const [dashFirst,dashLaunch,dashBrake,dashIdle]=ordinary?.dash??dashBands[cpu.id];
   const cid=["hurt","ground-u-fly"].includes(cpu.pose)?cpu.retainedGrant:cpu.pose;

@@ -23,7 +23,7 @@ import {loadOriginalMode40SenlinPack} from "./original-mode40-senlin-resources.m
 import {loadOriginalFightBgmTrack} from "./original-stock-fight-bgm.mjs";
 import {isVerifiedOriginalLoadingCatalog} from "./original-loading-catalog.mjs";
 export function createArcadeWinnerLoading({mission,catalog,now=()=>performance.now(),onChange=()=>{}}={}){
-  const opposite=winnerFlow.isStockArcadeOppositeWinnerSecondStage(mission)||winnerFlow.isStockArcadeOppositeWinnerThirdStage(mission)||winnerFlow.isStockArcadeOppositeWinnerFourthStage(mission)||winnerFlow.isStockArcadeOppositeWinnerFifthStage(mission)||winnerFlow.isStockArcadeOppositeWinnerSixthStage(mission);
+  const opposite=winnerFlow.isStockArcadeOppositeWinnerSecondStage(mission)||winnerFlow.isStockArcadeOppositeWinnerThirdStage(mission)||winnerFlow.isStockArcadeOppositeWinnerFourthStage(mission)||winnerFlow.isStockArcadeOppositeWinnerFifthStage(mission)||winnerFlow.isStockArcadeOppositeWinnerSixthStage(mission)||winnerFlow.isStockArcadeOppositeWinnerSeventhStage(mission);
   const fourth=winnerFlow.isStockArcadeWinnerFourthStage(mission),fifth=winnerFlow.isStockArcadeWinnerFifthStage?.(mission)===true,sixth=winnerFlow.isStockArcadeWinnerSixthStage?.(mission)===true,seventh=winnerFlow.isStockArcadeWinnerSeventhStage?.(mission)===true,eighth=winnerFlow.isStockArcadeWinnerEighthStage?.(mission)===true;
   if(!(opposite||isStockArcadeWinnerNextStage(mission)||isStockArcadeWinnerThirdStage(mission)||fourth||fifth||sixth||seventh||eighth)||!isVerifiedOriginalLoadingCatalog(catalog))return null;
   let stop=null,disposed=false;

@@ -1,5 +1,5 @@
 // Native WinnerState and LoadingState share the actually unlocked ARC1 user session.
-import {isStockArcadeOppositeWinnerSecondStage,isStockArcadeOppositeWinnerThirdStage,isStockArcadeOppositeWinnerFourthStage,isStockArcadeOppositeWinnerFifthStage,isStockArcadeOppositeWinnerSixthStage,isStockArcadeNarutoResultStage} from "./stock-arcade-winner-flow.mjs";
+import {isStockArcadeOppositeWinnerSecondStage,isStockArcadeOppositeWinnerThirdStage,isStockArcadeOppositeWinnerFourthStage,isStockArcadeOppositeWinnerFifthStage,isStockArcadeOppositeWinnerSixthStage,isStockArcadeOppositeWinnerSeventhStage,isStockArcadeNarutoResultStage} from "./stock-arcade-winner-flow.mjs";
 import {loadOriginalArcadeWinner} from "./original-arcade-winner.mjs";
 import {loadStockArcadeNarutoWinnerMedia} from "./stock-arcade-naruto-winner-media.mjs";
 import {mountStockArcadeWinner} from "./stock-arcade-winner-host.mjs";
@@ -36,7 +36,7 @@ export function createHomeArcadeWinner({canvas,ctx,chrome,contents,assist,loadin
     if(unavailable||stop||state.phase==="failed"){
       onPhase("next-stage-boundary",mission);
       const id=stop?.id??state.activeJob?.id??mission.p2.fighter,name=loading.catalog.fighterModel[id]?.name??id;
-      boundary(unavailable&&(isStockArcadeOppositeWinnerSecondStage(mission)||isStockArcadeOppositeWinnerThirdStage(mission)||isStockArcadeOppositeWinnerFourthStage(mission)||isStockArcadeOppositeWinnerFifthStage(mission)||isStockArcadeOppositeWinnerSixthStage(mission))&&state.completed===6?stageName+"已抽到"+name+"，六项素材已签加载；本角色实战尚未接入，未替换角色。":oppositeStop?stageName+"已按原版抽到"+name+"，当前加载器尚未接入。已加载 "+state.completed+"/"+state.total+"，未替换角色。":stop?stageName+"已抽到"+name+"，其战斗素材尚未接入。已加载 "+state.completed+"/"+state.total+"，未替换角色。":stageName+"素材校验失败，未进入战斗。");
+      boundary(unavailable&&(isStockArcadeOppositeWinnerSecondStage(mission)||isStockArcadeOppositeWinnerThirdStage(mission)||isStockArcadeOppositeWinnerFourthStage(mission)||isStockArcadeOppositeWinnerFifthStage(mission)||isStockArcadeOppositeWinnerSixthStage(mission)||isStockArcadeOppositeWinnerSeventhStage(mission))&&state.completed===6?stageName+"已抽到"+name+"，六项素材已签加载；本角色实战尚未接入，未替换角色。":oppositeStop?stageName+"已按原版抽到"+name+"，当前加载器尚未接入。已加载 "+state.completed+"/"+state.total+"，未替换角色。":stop?stageName+"已抽到"+name+"，其战斗素材尚未接入。已加载 "+state.completed+"/"+state.total+"，未替换角色。":stageName+"素材校验失败，未进入战斗。");
     }
   }
   function armPrompt(){
