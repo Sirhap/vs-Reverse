@@ -372,14 +372,14 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
        // active command while preserving the just-recorded AI decision.
        command=f({action:n.pose==="handoff"?"jump-motion":"idle",left:false,right:false});
      }
-   }else if(!landingStrike&&!jumpStepped&&i===2&&!forest&&e.id==="sakura"&&(ownsArcadeSakuraSpecial(a,m)||key.action==="skill2"&&["idle","walk"].includes(a.pose)||key.action==="zhao2"&&a.pose==="idle"||key.action==="zhao1"&&["idle","walk"].includes(a.pose))){
+   }else if(!landingStrike&&!jumpStepped&&i===2&&!forest&&e.id==="sakura"&&(ownsArcadeSakuraSpecial(a,m)||key.action==="skill2"&&["idle","walk"].includes(a.pose)||key.action==="zhao2"&&(a.pose==="idle"||a.active==="guard")||key.action==="zhao1"&&["idle","walk"].includes(a.pose))){
      const existing=ownsArcadeSakuraSpecial(a,m),skill2=existing?a.skill2:openArcadeSakuraSpecialStrike({resources,receipts,mission:m,entry:e,attacker:advanceStockWalkPosition(fixed),command:key,enabled:t.actionEnabled});
      const airMove=existing&&ownsArcadeSakuraSkill2(a,m)&&a.frame===63&&a.cachedBodyFrame===63&&a.actionState===0&&a.inAir&&!a.grounded&&
        a.pose==="jump"&&skill2.read().phase==="fall"&&t.actionEnabled!==false&&key.action==="air-move"&&!!key.left!==!!key.right;
      if(!skill2||existing&&t.actionEnabled!==false&&key.action!==a.active+"-active"&&!airMove&&!(a.frame===309&&key.action==="skill2"||a.frame===411&&key.action==="zhao2"||a.frame===358&&key.action==="zhao1")){reason=existing?key.action:"sakura-"+key.action+"-entry";return a;}
      const r=existing?skill2.step(a,t,airMove?key:null):skill2.read();if(!r){reason=a.active+"-state";return a;}
      if(airMove&&r.phase!=="fall")command=f({action:"sakura-skill2-active",left:false,right:false});
-     const zhao2=r.active==="sakura-zhao2",zhao1=r.active==="sakura-zhao1",busy=zhao1||zhao2||r.active==="sakura-skill2";v={...a,...(zhao2||a.active==="sakura-zhao2"?{steel:r.steel}:{}),...(r.recoveredFromHurt?{hurt:null,isAllowBeHit:r.isAllowBeHit,canBeHit:r.canBeHit,justHurtResume:r.justHurtResume}:{}),...Object.fromEntries(["x","y","frame","pose","active","actionState","actionLabel","facing","vecX","vecY","vec2X","vec2Y","dampingX","dampingY","damping2X","damping2Y","gravity","isApplyG","inAir","grounded","isTouchBottom","isTouchSide","platformContact"].map(k=>[k,r[k]])),skill2:busy?skill2:null,strike:null,qi:Math.min(300,a.qi+r.qiDelta),child:busy?0:3,cachedBodyFrame:anim?r.frame:a.cachedBodyFrame,idleFacingTicks:busy?0:1};
+     const zhao2=r.active==="sakura-zhao2",zhao1=r.active==="sakura-zhao1",busy=zhao1||zhao2||r.active==="sakura-skill2";v={...a,...(zhao2||a.active==="sakura-zhao2"?{steel:r.steel}:{}),...(r.recoveredFromHurt?{hurt:null,isAllowBeHit:r.isAllowBeHit,canBeHit:r.canBeHit,justHurtResume:r.justHurtResume}:{}),...(!existing&&r.fromGuard?{defending:false,defenseActive:false,isDefensing:false,defenseHiting:false,defenseHold:0,defenseDelay:0,guardAdvance:0,recoveryDelay:0,canBeHit:r.canBeHit,isAllowBeHit:r.isAllowBeHit,isCross:false}:{}),...Object.fromEntries(["x","y","frame","pose","active","actionState","actionLabel","facing","vecX","vecY","vec2X","vec2Y","dampingX","dampingY","damping2X","damping2Y","gravity","isApplyG","inAir","grounded","isTouchBottom","isTouchSide","platformContact"].map(k=>[k,r[k]])),skill2:busy?skill2:null,strike:null,qi:Math.min(300,a.qi+r.qiDelta),child:busy?0:3,cachedBodyFrame:!existing&&r.fromGuard&&!anim?null:anim?r.frame:a.cachedBodyFrame,idleFacingTicks:busy?0:1};
      if(existing)for(const id of r.sounds??[])playBuffer((zhao2?e.sakuraZhao2:e.sakuraSkill2).audio[id]);
      if(zhao1&&r.spawn){const shot=skill2.spawn();if(!shot){reason="sakura-zhao1-spawn";return a;}sakuraShots.push(shot);playBuffer(e.sakuraZhao1.audio[r.cue]);}
      if(zhao2&&r.shake)sakuraHeavy.startShake(r.shake,500);
@@ -397,7 +397,7 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
      v=a.pose==="dash"?dash.step(fixed,anim):dash.enter(fixed,key,anim);if(!v){reason="dash-entry";return a;}
    }else if(a.hurt){
      const r=a.hurt.step({worldRan:true,animation:anim,constrainedX:fixed.x});if(!r){reason="hurt-state";return a;}
-     v={...v,...r,pose:r.actionState===21?"hurt":"idle",active:r.actionState===21?"hurt":"move",actionLabel:r.actionState===21?"被打":"站立",...(a.retainedGrant==="sakura-zhao1-prethrow"?{canBeHit:r.isAllowBeHit}: {})};
+     v={...v,...r,pose:r.actionState===21?"hurt":"idle",active:r.actionState===21?"hurt":"move",actionLabel:r.actionState===21?"被打":"站立",...(["sakura-zhao1-prethrow","sakura-zhao2-guard-startup"].includes(a.retainedGrant)?{canBeHit:r.isAllowBeHit}: {})};
      if(r.finished){a.hurt.retire();v.hurt=null;delete v.guardBreakHold;v.idleFacingTicks=1;}
    }else if(i===2&&enemyGuard?.accepts(a,key,t)){
      if(!["guard","defense"].includes(key.action)&&t.actionEnabled!==false){reason=key.action;return a;}
@@ -518,8 +518,8 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
    const twoSkill=skill?b.skill2.contact(a,b):null;
    let interruption=null;
    if(skill&&a.strike?.unsupportedSakuraSpecial(b,a.x)){
-     if(!twoSkill&&b.active==="sakura-zhao1"&&!t.timeoutHpLocked&&!konOverlap&&!airOverlap&&!sakuraShots.length&&!groundU?.targets().length&&!bisha?.hasPending()&&!ownsArcadeVillageKonBuff(kon?.buff(),resources,receipts))
-       interruption=a.strike.contact(b,{...flags,attackerX:a.x,sakuraZhao1Interruption:true});
+     if(!twoSkill&&["sakura-zhao1","sakura-zhao2"].includes(b.active)&&!t.timeoutHpLocked&&!konOverlap&&!airOverlap&&!sakuraShots.length&&!groundU?.targets().length&&!bisha?.hasPending()&&!ownsArcadeVillageKonBuff(kon?.buff(),resources,receipts))
+       interruption=a.strike.contact(b,{...flags,attackerX:a.x,sakuraZhao1Interruption:b.active==="sakura-zhao1",sakuraZhao2Interruption:b.active==="sakura-zhao2"});
      if(!interruption){reason=twoSkill?b.active+"-trade":b.active+"-interruption";return {p1:a,p2:b};}
    }
    if(airOverlap&&ownsArcadeVillageKonBuff(kon?.buff(),resources,receipts)){reason="kon-power-air-j";return {p1:a,p2:b};}
@@ -678,12 +678,12 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
    }
    const h=(forest?beginArcadeForestHurt:beginArcadeCandidateHurt)({resources,receipts,hit,entry:e,mission:m,victim,attacker:owner,sampleWall:t.outerTick});if(!h){reason="hurt-boundary";return {p1:a,p2:b};}
    if(interruption){
-     if(!victim.skill2.retireBeforeThrow()){reason="sakura-zhao1-interruption-retire";return {p1:a,p2:b};}
+     if(!(hit.sourceAction==="sakura-zhao2-interruption"?victim.skill2.retireGuardStartup():victim.skill2.retireBeforeThrow())){reason=hit.sourceAction+"-retire";return {p1:a,p2:b};}
      command=f({action:"hurt",left:false,right:false});
    }
    victim.hurt?.retire();victim.strike?.retire();const r=h.read();
    const v={...victim,...r,guardBreakHold:undefined,pose:"hurt",active:"hurt",actionLabel:"被打",strike:null,hurt:h,defending:false,defenseActive:false,isDefensing:false,defenseHiting:false,retainedGrant:victim.pose==="hurt"?victim.retainedGrant:victim.pose,retainedGrantFrame:victim.pose==="hurt"?victim.retainedGrantFrame:victim.frame,
-     qi:Math.min(300,victim.qi+Math.min(20,hit.power*.08)),...(interruption?{skill2:null,retainedGrant:"sakura-zhao1-prethrow",retainedGrantFrame:hit.interruptedFrame,canBeHit:false,vec2X:0,vec2Y:0,damping2X:0,damping2Y:0}: {})},o={...owner,...(hit.recoil===null?{}:{vec2X:hit.recoil}),...(sasukeUpperBodyHit&&hit.wall?{damping2X:hit.recoilDamping,vec2Y:0,damping2Y:0}:sasukeJ3Wall?{damping2X:sasukeJ3Wall.dampingX,vec2Y:0,damping2Y:0}:interruption?{damping2X:hit.recoilDamping,vec2Y:0,damping2Y:0}:{}),qi:Math.min(300,owner.qi+Math.min(15,hit.power*.17))};
+     qi:Math.min(300,victim.qi+Math.min(20,hit.power*.08)),...(interruption?{skill2:null,retainedGrant:hit.sourceAction==="sakura-zhao2-interruption"?"sakura-zhao2-guard-startup":"sakura-zhao1-prethrow",retainedGrantFrame:hit.interruptedFrame,canBeHit:false,vec2X:0,vec2Y:0,damping2X:0,damping2Y:0}: {})},o={...owner,...(hit.recoil===null?{}:{vec2X:hit.recoil}),...(sasukeUpperBodyHit&&hit.wall?{damping2X:hit.recoilDamping,vec2Y:0,damping2Y:0}:sasukeJ3Wall?{damping2X:sasukeJ3Wall.dampingX,vec2Y:0,damping2Y:0}:interruption&&hit.wall?{damping2X:hit.recoilDamping,vec2Y:0,damping2Y:0}:{}),qi:Math.min(300,owner.qi+Math.min(15,hit.power*.17))};
    if(one)score+=hit.power*(m.keyMode===0?1:.8);
    const row={round:clock.snapshot().round,tick:t.outerTick,...(interruption?{sourceAction:hit.sourceAction,interruptedFrame:hit.interruptedFrame,recoilDamping:hit.recoilDamping,hitVO:hit.hitVO,hpBefore:hit.hpBefore,hurtVelocity:{x:hit.pushX,y:0}}:{}),...(hit.sourceAction==="ichigo-up-j"||hit.sourceAction==="sasuke-j2"||sakuraJ3Hit||sasukeJ3Hit?{sourceAction:hit.sourceAction,...(hit.sourceAction==="sasuke-j2"?{window:hit.window}: {}),...(sakuraJ3Hit||sasukeJ3Hit?{hitVO:hit.hitVO,hpBefore:hit.hpBefore,hurtVelocity:{x:hit.pushX,y:0}}:{})}:{}),wall:hit.wall,recoil:hit.recoil,...(sasukeUpperBodyHit?{sourceAction:hit.sourceAction,window:hit.window,hitVO:hit.hitVO,hpBefore:hit.hpBefore,hurtVelocity:{x:hit.pushX,y:0},...(hit.wall?{recoilDamping:hit.recoilDamping}:{})}:{}),...(sasukeJ3Wall?{recoilDamping:sasukeJ3Wall.dampingX}:{}),attacker:owner.slot,target:where,frame:hit.frame,hpAfter:hit.hpAfter,hitType:hit.hitVO.hitType,
      hitCenter:{x:hit.rect.x+hit.rect.width/2,y:hit.rect.y+hit.rect.height/2},...(hit.ownerAttackRate?{ownerAttackRate:hit.ownerAttackRate,damage:hit.damage}:{})};

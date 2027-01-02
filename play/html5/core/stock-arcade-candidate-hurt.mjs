@@ -3,18 +3,19 @@
 import {readArcadeTieredSurface} from "./stock-arcade-tiered-movement.mjs";
 import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
 import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
-import {claimArcadeCandidateHit,ownsArcadeCandidateHit,ownsArcadeSakuraZhao1InterruptionHit,ownsArcadeSasukeJ2Strike,ownsArcadeSasukeJ3Strike,ownsArcadeSasukeUpJ} from "./stock-arcade-candidate-strike.mjs";
+import {claimArcadeCandidateHit,ownsArcadeCandidateHit,ownsArcadeSakuraZhao1InterruptionHit,ownsArcadeSakuraZhao2InterruptionHit,ownsArcadeSasukeJ2Strike,ownsArcadeSasukeJ3Strike,ownsArcadeSasukeUpJ} from "./stock-arcade-candidate-strike.mjs";
 import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
 import {readIchigoNarutoJ1TargetBody} from "./stock-naruto-j.mjs";
 import {stockSecondJWorldRect} from "./stock-second-j.mjs";
 import {ICHIGO_GUARD_PROFILE,stockGuardRearHit,stockHitWallRecoil} from "./stock-guard.mjs";
 const resumeOwners=new WeakMap(),interruptionOwners=new WeakMap(),sasukeJ2WallHurtOwners=new WeakMap(),sasukeUpperHurtOwners=new WeakMap();
-export function isArcadeSakuraZhao1InterruptedHurt(a,mission){
+export function isArcadeSakuraInterruptedHurt(a,mission){
  const own=interruptionOwners.get(a?.hurt);if(!own||own.mission!==mission||!isOriginalArcadeCandidateEntry(own.entry,"sakura"))return false;
- const r=a.hurt.read();return a.retainedGrant==="sakura-zhao1-prethrow"&&a.retainedGrantFrame===own.frame&&a.id==="sakura"&&a.slot==="p2"&&a.actorSymbol===629&&a.alive&&a.grounded&&!a.inAir&&a.isTouchBottom&&
+ const r=a.hurt.read();return a.retainedGrant===own.grant&&a.retainedGrantFrame===own.frame&&a.id==="sakura"&&a.slot==="p2"&&a.actorSymbol===629&&a.alive&&a.grounded&&!a.inAir&&a.isTouchBottom&&
   a.hp===r.hp&&a.frame===r.frame&&a.cachedBodyFrame===r.cachedBodyFrame&&a.age===r.age&&a.hitGap===r.hitGap&&a.actionState===r.actionState&&a.isAllowBeHit===r.isAllowBeHit&&!r.finished&&
   (a.pose==="hurt"&&r.actionState===21||a.pose==="idle"&&r.actionState===0&&r.justHurtResume);
 }
+export function isArcadeSakuraZhao1InterruptedHurt(a,mission){return a?.retainedGrant==="sakura-zhao1-prethrow"&&isArcadeSakuraInterruptedHurt(a,mission);}
 export function isArcadeSakuraIdleHurtResume(a,mission,entry){
  const owner=resumeOwners.get(a?.hurt);if(!owner)return false;
  const r=a.hurt.read();
@@ -134,8 +135,9 @@ function startHurt({hit,victim,entry,mission,guardBreak=false,attacker,resources
   if(guardBreak&&(!attacker||victim?.id!=="ichigo"||victim.active!=="guard"||victim.guardProfile!==ICHIGO_GUARD_PROFILE||
     victim.defenseActive!==true||stockGuardRearHit(victim,attacker)||hit?.attacker!==attacker.id||hit.hitVO?.hitType!==2||
     !(victim.energy>=0&&victim.energy<cost&&victim.hp>chip+extra)))return null;
-  const interrupted=!forest&&!guardBreak&&hit?.sourceAction==="sakura-zhao1-interruption"&&ownsArcadeSakuraZhao1InterruptionHit(hit,mission,entry,victim);
-  if(hit?.sourceAction==="sakura-zhao1-interruption"&&!interrupted)return null;
+  const prethrow=!forest&&!guardBreak&&hit?.sourceAction==="sakura-zhao1-interruption"&&ownsArcadeSakuraZhao1InterruptionHit(hit,mission,entry,victim);
+  const guardStartup=!forest&&!guardBreak&&hit?.sourceAction==="sakura-zhao2-interruption"&&ownsArcadeSakuraZhao2InterruptionHit(hit,mission,entry,victim);
+  if(hit?.sourceAction==="sakura-zhao1-interruption"&&!prethrow||hit?.sourceAction==="sakura-zhao2-interruption"&&!guardStartup)return null;
   const sourceJ2Wall=!forest&&!guardBreak&&hit?.sourceAction==="sasuke-j2"&&hit.wall===true&&
     [192,198].includes(hit.window)&&[hit.window,hit.window+1].includes(hit.frame)&&hit.hitVO?.id==="k2"&&
     hit.hitVO.hitType===2&&hit.power===30&&hit.hitVO.hitx===6&&hit.hitVO.hity===0&&hit.hurtTime===500&&hit.hpAfter>0&&
@@ -180,7 +182,7 @@ function startHurt({hit,victim,entry,mission,guardBreak=false,attacker,resources
     return read();
   },retire(){retired=true;resumeOwners.delete(controller);interruptionOwners.delete(controller);sasukeJ2WallHurtOwners.delete(controller);sasukeUpperHurtOwners.delete(controller);}});
   if(!forest&&!guardBreak&&victim.id==="sakura"&&victim.actorSymbol===629&&victim.slot==="p2"&&hit.attacker==="ichigo"&&hit.frame===131&&hit.hitVO.id==="k1"&&hit.power===40&&((victim.pose==="idle"&&victim.frame===1)||(victim.pose==="hurt"&&victim.retainedGrant==="idle"&&victim.retainedGrantFrame===1)))resumeOwners.set(controller,{mission,entry});
-  if(interrupted)interruptionOwners.set(controller,{mission,entry,frame:hit.interruptedFrame});
+  if(prethrow||guardStartup)interruptionOwners.set(controller,{mission,entry,frame:hit.interruptedFrame,grant:guardStartup?"sakura-zhao2-guard-startup":"sakura-zhao1-prethrow"});
   if(upper)sasukeUpperHurtOwners.set(controller,upper);
   if(priorSasukeWall)sasukeJ2WallHurtOwners.set(controller,{mission,entry,strike:attacker.strike,facing:attacker.facing,sampleWall,window:hit.window,rear:!!rearWall});
   return controller;

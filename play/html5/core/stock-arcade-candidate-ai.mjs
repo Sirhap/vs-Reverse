@@ -1,7 +1,23 @@
 import {ownsArcadeSasukeBisha,ownsArcadeSasukeBishaVictim} from "./stock-arcade-sasuke-bisha-host.mjs";
 import {ownsArcadeSakuraBisha,ownsArcadeSakuraBishaVictim} from "./stock-arcade-sakura-bisha-host.mjs";
-import {isArcadeSakuraIdleHurtResume,takeArcadeSakuraIdleHurtResume,isArcadeSakuraZhao1InterruptedHurt} from "./stock-arcade-candidate-hurt.mjs";
-const hurtResumeCommands=new WeakMap();
+import {isArcadeSakuraIdleHurtResume,takeArcadeSakuraIdleHurtResume,isArcadeSakuraInterruptedHurt} from "./stock-arcade-candidate-hurt.mjs";
+import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
+import {isOriginalStockSakuraGuard} from "./original-stock-sakura-guard.mjs";
+const hurtResumeCommands=new WeakMap(),guardZhao2Commands=new WeakMap();
+function warmSakuraGuardZhao2(a,map){
+ return a?.id==="sakura"&&a.actorSymbol===629&&a.slot==="p2"&&isStockArcadeEnemyGuard(a)&&a.pose==="guard"&&
+   a.frame===ARCADE_ENEMY_GUARD_PROFILES.sakura.hold&&a.cachedBodyFrame===a.frame&&a.alive===true&&a.grounded===true&&!a.inAir&&
+   a.y===map.stage.playerBottom&&a.isTouchBottom===true&&a.isTouchSide===false&&a.defenseActive===true&&a.defending===true&&
+   a.isDefensing===true&&a.defenseHiting===false&&a.defenseHold===0&&a.guardAdvance===0&&a.hitGap===0&&a.isAllowBeHit===true&&
+   !a.steel&&!a.hurtOverride&&a.defenseRate===1&&a.flatDefense===0&&a.vecX===0&&a.vecY===0&&!(a.vec2X??0)&&!(a.vec2Y??0);
+}
+export function takeArcadeSakuraGuardZhao2(a,command,mission,entry){
+ const lease=guardZhao2Commands.get(command);if(!lease||lease.mission!==mission||command.action!=="zhao2"||
+   !isOriginalArcadeCandidateEntry(entry,"sakura")||!isOriginalStockSakuraGuard(entry.sakuraGuard)||!warmSakuraGuardZhao2(a,lease.map)||
+   a.x!==lease.x||a.y!==lease.y||a.facing!==lease.facing||a.energy!==lease.energy||a.qi!==lease.qi||a.hp!==lease.hp)return false;
+ guardZhao2Commands.delete(command);return true;
+}
+
 export function takeArcadeSakuraHurtResumeZhao2(a,command,mission,entry){
  const lease=hurtResumeCommands.get(command);
  if(!lease||lease.hurt!==a?.hurt||lease.mission!==mission||command.action!=="zhao2"||!takeArcadeSakuraIdleHurtResume(a,mission,entry))return false;
@@ -141,7 +157,7 @@ export function sampleArcadeCandidateNeutral(args={}){
  if(!isStockArcadeCandidateFirstStage(mission)||mission.attackRate!==1||mission.hpRate!==1||level!==mission.aiLevel||
     !isVerifiedOriginalMode40MuyecunPack(map)||cpu.id!==mission.p2.fighter||cpu.slot!=="p2"||target?.slot!=="p1")return null;
  const prior=args.resumePrior;
- if(prior&&cpu.pose==="idle"&&cpu.justHurtResume&&isArcadeSakuraZhao1InterruptedHurt(cpu,mission)&&prior.hurt===cpu.hurt&&prior.pose==="hurt"&&prior.actionState===21&&prior.frame===939&&prior.cachedBodyFrame===939&&prior.age+1===cpu.age&&prior.hitGap===0)
+ if(prior&&cpu.pose==="idle"&&cpu.justHurtResume&&isArcadeSakuraInterruptedHurt(cpu,mission)&&prior.hurt===cpu.hurt&&prior.pose==="hurt"&&prior.actionState===21&&prior.frame===939&&prior.cachedBodyFrame===939&&prior.age+1===cpu.age&&prior.hitGap===0)
    return sampleNeutral({...args,cpu:{...cpu,pose:"hurt",actionState:21,frame:prior.frame}},false,source,false,false,true,false,true);
  // FighterMcCtrler.renderAnimate calls AI before hurtResume/idle. On the
  // signed final ordinary-J hurt callback its former idle grant is still
@@ -151,7 +167,17 @@ export function sampleArcadeCandidateNeutral(args={}){
    if(command?.action==="zhao2")hurtResumeCommands.set(command,{hurt:cpu.hurt,mission});
    return command;
  }
- return sampleNeutral(args,false,source,false,false,true);
+ const command=sampleNeutral(args,false,source,false,false,true);
+ // setDefenseAction installs 招2 and renderFloorAction checks it before
+ // defense. Only the current, non-hit F911 and actual sampled command are
+ // leased here; a raw/synthetic command from a matching pose is not enough.
+ if(level===1&&command?.action==="zhao2"&&warmSakuraGuardZhao2(cpu,map)&&
+   target?.id==="ichigo"&&target.actorSymbol===642&&target.actionState===0&&["idle","walk"].includes(target.pose)&&
+   target.alive===true&&target.grounded===true&&!target.inAir&&target.y===map.stage.playerBottom&&target.isTouchSide===false&&
+   target.facing===-cpu.facing&&Math.sign(target.x-cpu.x)===cpu.facing){
+   guardZhao2Commands.set(command,{mission,map,x:cpu.x,y:cpu.y,facing:cpu.facing,energy:cpu.energy,qi:cpu.qi,hp:cpu.hp});
+ }
+ return command;
 }
 export function sampleArcadeBleachFirstNeutral(args={}){
  const {mission,map,cpu,target}=args;
@@ -239,7 +265,7 @@ export function selectArcadeRenjiJumpAction({jumpState,airAttack,skillAIR,landin
 }
 function sampleNeutral({mission,map,level,cpu,target,moveFrame,otherTargets,defenseWasHeld,renjiZhao3=null,rng=Math.random},forest,roster=source,waterfall=false,bleach=false,villageDifficulty=false,retainedIdleResume=false,interruptedResume=false){
   const jumpGeometry=waterfall||villageDifficulty;
-  const interruptedHurt=!forest&&(interruptedResume||isArcadeSakuraZhao1InterruptedHurt(cpu,mission));
+  const interruptedHurt=!forest&&(interruptedResume||isArcadeSakuraInterruptedHurt(cpu,mission));
   const onVillageSurface=a=>villageDifficulty&&(waterfallJump(a)||readArcadeTieredSurface(a,map)||ownsArcadeIchigoAirDash(a,null,mission)||(ownsArcadeIchigoAirJ(a,null,mission)||ownsArcadeIchigoAirU(a,null,mission))||ownsArcadeIchigoAirJHurt(a,mission)||ownsArcadeIchigoAirUHurt(a,null,mission)||ownsArcadeIchigoBishaHurt(a,mission));
   const airJHurt=villageDifficulty&&(ownsArcadeIchigoAirJHurt(cpu,mission)||ownsArcadeIchigoBishaHurt(cpu,mission));
   const sasukeBisha=!forest&&ownsArcadeSasukeBisha(cpu,mission),sasukeBishaVictim=!forest&&ownsArcadeSasukeBishaVictim(target,mission),sakuraBisha=!forest&&ownsArcadeSakuraBisha(cpu,mission),sakuraBishaVictim=!forest&&ownsArcadeSakuraBishaVictim(target,mission);
