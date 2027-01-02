@@ -12,7 +12,7 @@ import {isFourTailIBullet} from "./stock-arcade-naruto-four-tail-i.mjs";
 import {isFourTailGroundShot} from "./stock-arcade-naruto-four-tail-u.mjs";
 import {arcadeSourceDifficultyThreshold} from "./stock-arcade-difficulty-thresholds.mjs";
 import {isArcadeNarutoDownShot,isNarutoDownShotActive} from "./stock-arcade-naruto-down-u.mjs";
-import {ownsBleachArcadeTarget,isArcadeBleachJ4Fall,isArcadeBleachNativeJump} from "./stock-arcade-bleach-naruto-strike.mjs";
+import {ownsBleachArcadeTarget,isArcadeBleachJ4Fall,isArcadeBleachNativeJump,isArcadeUryuuGuard} from "./stock-arcade-bleach-naruto-strike.mjs";
 import {isArcadeNarutoGroundShot} from "./stock-arcade-naruto-ground-u.mjs";
 import {source as bleachFourthSource} from "./original-arcade-bleach-fourth-ai-data.mjs";
 import {source as bleachFifthSource} from "./original-arcade-bleach-fifth-ai-data.mjs";
@@ -218,7 +218,7 @@ function sampleNeutral({mission,level,cpu,target,moveFrame,otherTargets,defenseW
   const jumpRole=bleachFall||waterfall&&waterfallJump(cpu),jumpState=bleachFall?(cpu.nativeJump??cpu.j4Jump):jumpRole?cpu.jumpTrack.jumpState:null;
   const airGrant=jumpRole&&!cpu.chadAirSpent&&["fall","rise","midair","descent"].includes(jumpState.phase)&&jumpState.jumpDelay===0;
   const landingGrant=jumpRole&&jumpState.phase==="landing"&&jumpState.landingAttackGranted;
-  const guardRole=bleach&&cpu.id==="renji"&&isStockArcadeOppositeWinnerSecondStage(mission)&&isRenjiGuardLive(cpu)||(cid==="guard"||cid==="guard-recovery")&&!!ARCADE_ENEMY_GUARD_PROFILES[cpu.id]&&cpu.guardProfile===ARCADE_ENEMY_GUARD_PROFILES[cpu.id]&&
+  const guardRole=bleach&&isArcadeUryuuGuard(cpu,mission)||bleach&&cpu.id==="renji"&&isStockArcadeOppositeWinnerSecondStage(mission)&&isRenjiGuardLive(cpu)||(cid==="guard"||cid==="guard-recovery")&&!!ARCADE_ENEMY_GUARD_PROFILES[cpu.id]&&cpu.guardProfile===ARCADE_ENEMY_GUARD_PROFILES[cpu.id]&&
     (isStockArcadeEnemyGuard(cpu)||["hurt","ground-u-fly"].includes(cpu.pose));
   if(!free&&!j1&&!dashRole&&!guardRole&&!jumpRole&&!recoveryRole&&!renjiZhao3||cpu.pose==="dash"&&(at<dashFirst||at>=dashIdle||cpu.actionState!==(at<dashBrake?15:0))||cpu.pose==="hurt"&&cpu.actionState!==21||cpu.pose==="idle"&&(at!==1||cpu.actionState!==0)||
     cpu.pose==="walk"&&(!(at>=10&&at<=walkLast)||cpu.actionState!==0)||cpu.pose==="j1"&&(at<jStart||at>=jIdle||
