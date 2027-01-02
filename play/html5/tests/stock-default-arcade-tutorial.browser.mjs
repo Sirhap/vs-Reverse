@@ -838,6 +838,8 @@ try{
         const {verifyArcadeGroundU}=await import("./helpers/arcade-ground-u.mjs");
         await verifyArcadeGroundU(p,"bvnStockCandidateIntro");
         w=await wait(w=>w.a.phase==="candidate-combat-boundary","later village unsupported W boundary");
+      }else if(trial==="ichigo-j3"){
+        const {verifyArcadeIchigoJ3}=await import("./helpers/arcade-ichigo-j3.mjs");await verifyArcadeIchigoJ3(p,"bvnStockCandidateIntro");
       }else if(trial==="j-chain"){
         const {verifyArcadeJChain}=await import("./helpers/arcade-j-chain.mjs");
         await verifyArcadeJChain(p,"bvnStockCandidateIntro");

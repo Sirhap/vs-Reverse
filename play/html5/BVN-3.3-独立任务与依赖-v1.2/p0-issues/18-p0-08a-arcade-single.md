@@ -375,3 +375,7 @@
 ### 分片：木叶一护普通地面 L 瞬步、血耐和原画音
 - 真正常入口可信 A+L 原先 player-action RED。复用已签公共地面 dash reducer，真实 Mode20 当前 mission/map/六加载签、原 #642 F34–48 atlas和原 #386/#18，原 actor #642 底面状态；借用独立原FX clock/残影 painter，不将 Mode40/Naruto 入口放宽。每个 dash wall 仅原 reducer 计算一次耐力，低耐/松键正确拒绝并回原 neutral；原 F35 速度±15、无敌/cross、F46 damping7.5 恢复可击，F49 回 F1/终止新残影并自然消散。
 - 净真实无参专项 GET200：可信 A+L，F35 vecX−15/energy80/cooldown23，F46 damping7.5/energy80/cooldown12，F49原事件→F1、真实 J F127；真实 PCM17952@22050mono一次、actor atlas30/原dust31/原残影53 draws。真实六次独立左右 L：80→60→40→20→0→0，此前不超载、末次允许原负透支，第7次低耐拒而不停；实际+.6回复，真实浮点 >30 才解除超载（本场30.00000000000003）。原受控 CPU 抽样，不伪造耐力或输入。原底面非接触瞬步、原源资源、一套连续消耗/恢复已真验；平台、空中L、刹车实际撞击目前明确拒绝边界、F35必杀许可后续接入，不称完整。相关 Node56/56，含真签map/mission与伪fighter/receipt拒绝，库存旧3171资产行不变。
+
+### 分片：木叶一护 J1→J2→J3，第三段原普通浮空
+- #642 原 J1 F135–138→J2；J2 F152–159 授 J3，F164–183，F166 原移位与 #149 swing，F167–169 k3atm Type6/raw70/原hitx7/hity−7/600ms/hurtType0，地面真−13、hold21/gap4、公共24停帧；不是 Type5 飞倒。原已签 J3 atlas127×801、#149 PCM8261 stereo@22050、#507/#29 PCM9024 mono@22050，Sakura原无受击语音不伪造。严格初始合法签、一次命中、其他guard/致死/空中目标/同帧互击仍明确边界。
+- 正常入口真实两场（原合法受控CPU）：T116空地 F167，HP1000→960→910→840，原受击F932–939→F63→68–73→F1 y570；T82同窗平台受击后实际着地Y477.95，hold21结束直接待机下一回调恢复可击、不伪造fall。气27.2/12.8、128分，真原4 PCM、actor64/65/hurt105/impact33次绘制。独审指出原受击 early branch 耐力CD问题，补原每真实anim一次共享耐力；Node纯源旧RED cooldown不减→GREEN 2→1→0、原+.6解除超载，净J3 floor和L回归均真实EXIT0。净Node57/57，原资产3171行与顺序不变，4377→4378仅新增源core。净实机日志SHA db396cb375f8493f59d991fe9ca314e52877f208f162b9911e6e71eb746a9525。

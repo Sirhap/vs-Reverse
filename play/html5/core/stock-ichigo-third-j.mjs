@@ -5,6 +5,7 @@ import {stepStockJumpPhysics,createStockJump} from "./stock-jump.mjs";
 import {createStockWalk} from "./stock-walk.mjs";
 import {createJumpPreviewState,resumeJumpAfterDash} from "./jump-preview-state.mjs";
 const F=Object.freeze,HIT=F({id:"k3",power:70,hitType:6,hitx:7,hity:-7,hurtTime:600,hurtType:0,isBreakDef:false});
+export const readIchigoThirdJHitVO=()=>HIT;
 const thirdJTag=Symbol("Original #642 J3");
 export const hasIchigoThirdJDashGrant=a=>a?.[thirdJTag]===true&&a.active==="attack"&&a.actionLabel==="砍3"&&a.actionState===10&&Number.isInteger(a.frame)&&a.frame>=173&&a.frame<=183&&a.actionGrants?.dash==="瞬步";
 const none=F({}),grant=F({skill1:"砍技1",zhao3:"招3",zhao2:"招2",dash:"瞬步"});

@@ -28,6 +28,7 @@ export async function verifyArcadeJChain(page,owner){
  const media=await page.evaluate(()=>window.arcadeChainMedia());
  assert(media.cuts.includes(1)&&media.cuts.includes(167),"signed chain atlas was not painted at entry and hit");
  assert.equal(media.swings,2);assert(media.same,"J1 and J2 must start the same original swing buffer");
+ if(start.id==="sakura"){await key.down("w");await page.clock.runFor(100);await key.up("w");return;}
  await approach();await key.down("j");
  const stop=await until(g=>g.reason==="ichigo-j3","unimplemented granted J3 must not reroll");
  await key.up("j");
