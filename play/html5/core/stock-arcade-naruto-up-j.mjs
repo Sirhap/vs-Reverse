@@ -4,8 +4,7 @@ import {stockHitEffectFreezeFrames} from "./stock-hit-effect-freeze.mjs";
 // A clone has no body marker; it is neither a bullet nor a fighter target.
 import {isStockArcadeNarutoFirstStage} from "./stock-arcade-mission.mjs";
 import {isVerifiedOriginalMode40MuyecunPack} from "./original-mode40-muyecun-resources.mjs";
-import {advanceStockWalkPosition} from "./stock-walk.mjs";
-import {resolveStagePosition} from "./xianshi-stage.mjs";
+import {stockHitWallRecoil} from "./stock-guard.mjs";
 import {neutralActor,applyLocalStockHurt} from "./local-duel-actors.mjs";
 import {stepSteelStamina} from "./stock-naruto-zhao3-counter.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
@@ -110,8 +109,10 @@ export function createStockArcadeCpuNarutoUpJ({mission:m,map,pack,worldBody,play
   if(!a.grounded||a.inAir||a.y!==map.stage.playerBottom)return null;
   if(start)cpuRequests.delete(input.narutoUpJRequest);
   const camera={zoom:c.camera.zoom,autoZoomMin:1,screenRect:c.camera.targetRect},speedPlus=c.speedPlus??.5;
-  const moved=advanceStockWalkPosition(resolveStagePosition({...a,isFighter:true},{stage:c.stage,camera,speedPlus}),{speedPlus}),decay=x=>Math.sign(x)*Math.max(0,Math.abs(x)-(a.dampingX??0));
-  const v=advanceNarutoUpJ(pack,{...moved,actorSymbol:737,vecX:decay(moved.vecX),attackEvent:null,swingFrame:null},{enter:start,animation:c.animation});
+  // The original FighterHitModel gives a detached hit the main fighter
+  // as its HitVO owner. Both physical channels remain live for this cast.
+  const moved=stepStockJumpPhysics({vec2X:0,vec2Y:0,damping2X:0,damping2Y:0,...a,isFighter:true},{stage:c.stage,camera,speedPlus});
+  const v=advanceNarutoUpJ(pack,{...moved,actorSymbol:737,attackEvent:null,swingFrame:null},{enter:start,animation:c.animation});
   if(start)record({kind:"enter",symbol:737,frame:290,tick:c.outerTick});
   if(v.pose==="idle"){
     record({kind:"idle",symbol:737,frame:328,tick:c.outerTick});advanceClones(c);
@@ -147,24 +148,35 @@ export function createStockArcadeCpuNarutoUpJ({mission:m,map,pack,worldBody,play
   const h=hits[0];if(!h)return pair;
   const vo=h.vo,a=h.source;
   if(c.timeoutHpLocked)return stop("timeout",h);
-  if(p1.isTouchSide||p2.isTouchSide)return stop("wall",h);
-  if(p1.defending||p1.active==="guard")return stop("guard",h);
-  if(p1.hp<=vo.power)return stop("fatal",h);
-  if(!p1.grounded||p1.inAir||p1.y!==map.stage.playerBottom)return stop("airborne",h);
+
   const heavy=h.detached&&vo.hitType===3&&vo.hurtType===0&&vo.power===40&&vo.isBreakDef===false;
   const horizontal=heavy&&a.symbol===236&&[14,15].includes(a.frame)&&vo.id==="kj24"&&vo.hitx===5&&vo.hity===0&&vo.hurtTime===400;
   const lift=heavy&&a.symbol===249&&[15,16,17].includes(a.frame)&&vo.id==="kj25"&&vo.hitx===4&&vo.hity===-7&&vo.hurtTime===500;
+  // Narrow witnessed #236 F7 -> F14/15 ordinary grounded hurt at the true
+  // map edge. FighterAttacker.getHitModel obtains the fighter's HitVO, so
+  // FighterMcCtrler.beHit rebounds P2, never the detached sprite.
+  const previous=events.findLast(e=>e.kind==="hit");
+  const wallFollow=p1.isTouchSide&&!p2.isTouchSide&&horizontal&&active&&[320,321].includes(p2.frame)&&p2.cachedBodyFrame===p2.frame&&p2.facing===a.facing&&
+    p1.active==="hurt"&&p1.actionState===21&&p1.frame===784&&p1.cachedBodyFrame===784&&p1.hp===previous?.hpAfter&&
+    previous?.symbol===236&&[7,8].includes(previous.frame)&&previous.id==="kj23"&&previous.cloneId===h.id&&previous.tick<c.outerTick&&
+    (p2.facing===-1?p1.x<=c.stage.left+10&&p1.x<p2.x:p1.x>=c.stage.right-10&&p1.x>p2.x);
+  const recoil=wallFollow?stockHitWallRecoil(p2,p1,vo):null;
+  if((p1.isTouchSide||p2.isTouchSide)&&!recoil)return stop("wall",h);
+  if(p1.defending||p1.active==="guard")return stop("guard",h);
+  if(p1.hp<=vo.power)return stop("fatal",h);
+  if(!p1.grounded||p1.inAir||p1.y!==map.stage.playerBottom)return stop("airborne",h);
   if(!horizontal&&!lift&&(vo.hitType!==2||vo.hurtType!==0||vo.hity!==0))return stop(vo.hity<0?"lift":"heavy",h);
   if(p1.id!=="ichigo"||p1.slot!=="p1"||p1.actorSymbol!=null&&p1.actorSymbol!==642||p1.cachedBodyFrame!==p1.frame||p1.steel||p1.hurtOverride||p1.defenseRate!==1&&p1.defenseRate!==undefined||
      p1.flatDefense!==0&&p1.flatDefense!==undefined||!["move","hurt"].includes(p1.active)||p1.active==="move"&&!["idle","walk"].includes(p1.pose))return stop("target-state",h);
   const r=h.rect,hit=f({kind:"hit",id:vo.id,sourceAction:"naruto-cpu-up-j",attacker:"p2",target:"p1",sourceFrame:a.frame,hitVO:vo,hitType:vo.hitType,rawDamage:vo.power,hpBefore:p1.hp,hpAfter:p1.hp-vo.power,hpLost:vo.power,
-   hitRect:r,hitCenter:f({x:r.x+r.width/2,y:r.y+r.height/2}),hurtVelocity:f({x:vo.hitx*a.facing,y:lift?-13:0}),...(heavy?{effectClass:"XG_qdjx"}:{}),...(h.detached?{cloneSymbol:a.symbol,cloneId:h.id}:{})});
+   hitRect:r,hitCenter:f({x:r.x+r.width/2,y:r.y+r.height/2}),hurtVelocity:f({x:vo.hitx*a.facing,y:lift?-13:0}),...(recoil?{wall:true,recoil:recoil.x,recoilDamping:recoil.dampingX}:{}),...(heavy?{effectClass:"XG_qdjx"}:{}),...(h.detached?{cloneSymbol:a.symbol,cloneId:h.id}:{})});
   const hurt=lift?beginStockNarutoUpJCloneVictim(p1,hit):applyLocalStockHurt(p1,hit);
   if(!hurt)return stop("lift-owner",h);
   const victim={...hurt,actionGrants:f({})};
   if(lift){const token=f({});cpuLiftVictims.set(token,{m,map,pack});victim.arcadeCpuUpJVictim=token;}
-  record({kind:"hit",symbol:h.detached?a.symbol:737,frame:a.frame,id:vo.id,tick:c.outerTick});
-  return {p1:c.trackQi?qi(victim,vo.power*.08):victim,p2:c.trackQi?qi(p2,vo.power*(h.detached ? .13 : .17)):p2,freeze:stockHitEffectFreezeFrames(vo.hitType),contacts:[hit]};
+  record({kind:"hit",symbol:h.detached?a.symbol:737,frame:a.frame,id:vo.id,tick:c.outerTick,hpAfter:hit.hpAfter,...(h.detached?{cloneId:h.id}:{})});
+  const owner=recoil?{...p2,vec2X:recoil.x,vec2Y:0,damping2X:recoil.dampingX,damping2Y:0}:p2;
+  return {p1:c.trackQi?qi(victim,vo.power*.08):victim,p2:c.trackQi?qi(owner,vo.power*(h.detached ? .13 : .17)):owner,freeze:stockHitEffectFreezeFrames(vo.hitType),contacts:[hit]};
  }
  return f({step,contact,drawActor(ctx,a){return ownsStockArcadeCpuNarutoUpJ(a,m,map,pack)&&pack.draw(ctx,737,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing);},
   drawClones(ctx){for(const {sprite:s} of clones)pack.draw(ctx,s.symbol,s.frame,s.x,s.y,s.facing);},

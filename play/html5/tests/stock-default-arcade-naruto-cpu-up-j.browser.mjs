@@ -11,7 +11,7 @@ import {readStockFirstJFrame} from "../core/stock-first-j.mjs";
 const {chromium}=createRequire(import.meta.url)("playwright");
 const url=new URL(process.env.BVN_PREVIEW_URL);
 assert(!url.search&&!url.hash&&["127.0.0.1","localhost"].includes(url.hostname));
-const reportPath=process.env.BVN_ARCADE_UP_J_REPORT;
+const reportPath=process.env.BVN_ARCADE_UP_J_REPORT,wall=process.env.BVN_NARUTO_UP_J_WALL==="1";
 const save=async value=>{if(reportPath)await writeFile(reportPath,JSON.stringify(value,null,2)+"\n");console.log(JSON.stringify(value));};
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true});
 try{
@@ -25,7 +25,7 @@ try{
  const lines=readFileSync(new URL("../core/stock-arcade-level1-neutral.mjs",import.meta.url),"utf8").split("\n");
  const skillLine=lines.findIndex(l=>l.includes('sample(k,prob("skill"'))+1,moveLine=lines.findIndex(l=>l.includes('const pursue=moveFrame<60||sample("move"'))+1;
  assert(skillLine>0&&moveLine>0);
- await p.addInitScript(({skillLine,moveLine,marker,body})=>{
+ await p.addInitScript(({skillLine,moveLine,marker,body,wall})=>{
   Error.stackTraceLimit=50;
   const native=Math.random,control={mission:0,source:0,high:0,move:0,selected:null};
   let tick=-1,h=0;
@@ -41,14 +41,14 @@ try{
    if(stack.includes("stock-arcade-level1-neutral.mjs:"+skillLine+":")&&r){
     if(tick!==r.tick){tick=r.tick;h=0;}
     h++;
-    if(!control.selected&&r.sourceActionOpen&&r.round===1&&r.p1.pose==="walk"&&r.p2.pose==="walk"&&r.p1.actionState===0&&r.p2.actionState===0&&r.p1.facing===-1&&r.p2.facing===-1&&r.p1.x<r.p2.x&&r.p2.x-r.p1.x>=25&&r.p2.x-r.p1.x<=52&&r.p1.y===r.p2.y&&!r.p1.inAir&&!r.p2.inAir&&h===1&&overlaps(rect(marker,r.p2),rect(body,r.p1))){
+    if(!control.selected&&r.sourceActionOpen&&r.round===1&&r.p1.pose==="walk"&&r.p2.pose==="walk"&&r.p1.actionState===0&&r.p2.actionState===0&&r.p1.facing===-1&&r.p2.facing===-1&&r.p1.x<r.p2.x&&r.p2.x-r.p1.x>=25&&r.p2.x-r.p1.x<=52&&r.p1.y===r.p2.y&&!r.p1.inAir&&!r.p2.inAir&&(!wall||r.p1.x>=78&&r.p1.x<=91&&r.p2.x>=110&&r.p2.x<=125&&!r.p1.isTouchSide&&!r.p2.isTouchSide)&&h===1&&overlaps(rect(marker,r.p2),rect(body,r.p1))){
       control.selected={tick:r.tick,p1:r.p1,p2:r.p2,roll:.00391218334663479};return control.selected.roll;
     }
    }
    control.high++;return .95;
   };
   Object.defineProperty(window,"__cpuUpJControl",{get:()=>control});
- },{skillLine,moveLine,marker:readOriginalNarutoNeutralRange("skill2"),body:readStockFirstJFrame("ichigo",1).body});
+ },{skillLine,moveLine,marker:readOriginalNarutoNeutralRange("skill2"),body:readStockFirstJFrame("ichigo",1).body,wall});
  await p.addInitScript(()=>{
   const media={audio:[],fx:[],paintCount:0,p2Inputs:[],keys:[],upJPaint:[]},started=new WeakMap();
   const snap=()=>{
@@ -187,8 +187,10 @@ try{
  const control=await p.evaluate(()=>window.__cpuUpJControl),media=await p.evaluate(()=>window.__firstNaturalMedia);
  const witness=latest?.effects?.narutoUpJ;
  const summary=r=>r&&{tick:r.tick,round:r.round,clock:r.clockTime,p1:r.p1,p2:r.p2,command:r.cpu,contacts:r.contacts,fx:r.effects,narutoUpJ:r.effects?.narutoUpJ,frozen:r.frozen};
- const status=boundary(current)||sourceStop?"BOUNDARY":done?"PASS":"INCONCLUSIVE";
- const info={status,scope:"controlled legal Mode20 same-facing W+J, not unseeded natural run",settings,mission,control,decision:summary(decision),last:summary(latest),done:summary(done),contacts:[...contacts.values()],
+ const wallHit=[...contacts.values()].find(r=>r.h.sourceAction==="naruto-cpu-up-j"&&r.h.id==="kj24"&&r.h.wall===true);
+ const wallThaw=wallHit&&rows.find(r=>r.tick>wallHit.tick&&!r.frozen),wallThawComplete=wallThaw&&rows.some(r=>r.tick===wallThaw.tick+7);
+ const status=wall&&wallThawComplete?(done?"PASS":"PASS_WALL_SLICE_WITH_LATER_BOUNDARY"):boundary(current)||sourceStop?"BOUNDARY":done?"PASS":"INCONCLUSIVE";
+ const info={status,scope:wall?"controlled legal Mode20 initial W+J true left wall #236 F14/15 and main owner recoil only, not an unseeded natural run":"controlled legal Mode20 same-facing W+J, not unseeded natural run",settings,mission,control,decision:summary(decision),last:summary(latest),done:summary(done),contacts:[...contacts.values()],
   frames:[...new Set(rows.map(r=>r.p2.frame))],witness,rows:rows.map(summary),phase:current.a?.phase,sourceStop,notice:current.notice,
   media,errors,external};
  await save(info);
@@ -197,7 +199,25 @@ try{
  assert.equal(control.mission,1);assert(control.selected&&decision,"actual legal native skill2 decision required");
  const roll=decision.cpu.decision.draws.find(d=>d.id==="skill2");assert.equal(roll.roll,control.selected.roll);assert.equal(roll.threshold,.1);assert(roll.ok);
  assert.equal(control.selected.p1.facing,-1);assert.equal(control.selected.p2.facing,-1);
- if(status!=="PASS"){process.exitCode=status==="BOUNDARY"?2:3;}
+ if(wall&&wallThawComplete){
+  const h=wallHit.h,prior=[...contacts.values()].find(v=>v.tick<wallHit.tick&&v.h.id==="kj23"&&v.h.cloneId===h.cloneId);
+  assert(prior&&prior.h.cloneSymbol===236&&[7,8].includes(prior.h.sourceFrame));assert.equal(prior.p1.isTouchSide,false);
+  assert.equal(h.cloneSymbol,236);assert([14,15].includes(h.sourceFrame));assert.equal(h.rawDamage,40);assert.equal(h.hpBefore-h.hpAfter,40);
+  assert.deepEqual(h.hurtVelocity,{x:-5,y:0});assert(Math.abs(h.recoil-7)<1e-8&&Math.abs(h.recoilDamping-.9)<1e-8);
+  assert.equal(wallHit.p1.actionState,21);assert.equal(wallHit.p1.frame,777);assert.equal(wallHit.p1.isTouchSide,true);assert.equal(wallHit.p2.isTouchSide,false);
+  const first=rows.find(r=>r.tick===wallHit.tick);assert(first.frozen);
+  assert.equal(wallThaw.tick-wallHit.tick,24);
+  assert(rows.filter(r=>r.tick>=wallHit.tick&&r.tick<wallThaw.tick).every(r=>r.frozen&&r.p1.x===first.p1.x&&r.p2.x===first.p2.x&&r.p2.frame===first.p2.frame));
+  for(let n=0;n<8;n++){
+   const prior=n?rows.find(r=>r.tick===wallThaw.tick+n-1):first,next=rows.find(r=>r.tick===wallThaw.tick+n);
+   assert(prior&&next&&!next.frozen);assert(Math.abs(next.p2.x-prior.p2.x-Math.max(0,7-.9*n)*.5)<1e-6,"main owner original physical channel callback "+n);
+  }
+  assert.equal([...contacts.values()].filter(v=>v.h.id==="kj24"&&v.h.wall).length,1);
+  const sounds=media.audio.filter(v=>v.running&&!v.loop&&v.event==="start");
+  assert(sounds.some(v=>v.samples===8064&&v.rate===11025&&v.channels===1&&Math.abs(v.tick-wallHit.tick)<=1));
+  assert(media.fx.some(v=>v.symbol===651&&Math.abs(v.tick-wallHit.tick)<=1));assert(media.upJPaint.length>0);
+  assert(wallHit.p1.qi-prior.p1.qi>=3.2-1e-8&&wallHit.p2.qi-prior.p2.qi>=5.2-1e-8);
+ }else if(status!=="PASS"||wall){process.exitCode=status==="BOUNDARY"?2:3;}
  else{
   assert(rows.some(r=>r.p2.frame===290||r.p2.frame===291));assert(rows.some(r=>r.p2.frame===297));assert(rows.some(r=>r.p2.frame===303));
   const e=done.effects.narutoUpJ;

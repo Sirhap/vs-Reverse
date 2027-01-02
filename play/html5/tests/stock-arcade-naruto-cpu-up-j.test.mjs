@@ -41,11 +41,11 @@ test("missing or cloned signed content retains exact skill2 boundary",()=>{
 import {createStockArcadeCpuNarutoUpJ,ownsStockArcadeCpuNarutoUpJ,readStockArcadeCpuNarutoUpJBody,isStockArcadeCpuNarutoUpJRecovery,retireStockArcadeCpuNarutoUpJVictim} from "../core/stock-arcade-naruto-up-j.mjs";
 import {localStockWorldBody} from "../core/local-duel-contact.mjs";
 import {beginStockNarutoUpJCloneVictim,stepNarutoZhao3Victim,releaseNarutoZhao3HurtResume} from "../core/stock-naruto-zhao3-victim.mjs";
-function launch(dir=-1){
- const w=world(),p1={...w.p1,x:500+dir*38,renderX:500+dir*38,facing:dir},p2={...w.p2,x:500,renderX:500,facing:dir,vecX:dir*8};
+function launch(dir=-1,center=500){
+ const w=world(),p1={...w.p1,x:center+dir*38,renderX:center+dir*38,facing:dir},p2={...w.p2,x:center,renderX:center,facing:dir,vecX:dir*8};
  const {cpu}=selected(pack,{...w,p1,p2}),keys=cpu.next({enabled:true}),sounds=[];
  const host=createStockArcadeCpuNarutoUpJ({mission,map,pack,worldBody:localStockWorldBody,playSound:(...cue)=>sounds.push(cue)});assert(host);
- const c={mode:20,arcadeMission:mission,stage:map.stage,camera,animation:false,actionEnabled:true,trackQi:true,outerTick:665};
+ const c={mode:20,arcadeMission:mission,stage:map.stage,camera:center>800?{zoom:1,targetRect:{x:200,y:0,width:800,height:600}}:camera,animation:false,actionEnabled:true,trackQi:true,outerTick:665};
  assert.equal(host.step(p2,p1,{...keys,narutoUpJRequest:{...keys.narutoUpJRequest}},c),null);
  assert.equal(host.step({...p2,actorSymbol:642},p1,keys,c),null);
  assert.equal(host.step(p2,p1,keys,{...c,mode:22}),null);
@@ -143,5 +143,42 @@ test("both main light windows and exact detached light/heavy/lift pay source raw
    }
   }
   assert.deepEqual([...observed].sort(),["kj2","kj22","kj23","kj24","kj25"]);
+ }
+});
+
+test("signed #236 prior light to F14 world wall contact rebounds the original main owner, not detached clone",()=>{
+ for(const dir of [-1,1]){
+  const mirror=x=>dir===-1?x:1000-x;
+  let {p1,host,a,c}=launch(dir,mirror(115.15)),light=null,heavy=null;
+  for(let i=0;i<100&&!heavy;i++){
+   c={...c,animation:i%2===1,outerTick:c.outerTick+1};a=host.step(a,p1,{},c)??a;
+   if(!c.animation)continue;
+   const cl=frameOf(host,236);
+   if(cl?.frame===7){
+    const x=mirror(21.15);
+    const b={...createLocalStockActor("ichigo",{slot:"p1",x,y:570,facing:-dir}),actorSymbol:642,hp:410,qi:27.6,renderX:x,renderY:570,defenseRate:1,flatDefense:0};
+    const r=host.contact({p1:b,p2:a,contacts:[]},b,a,c);
+    assert.equal(r.contacts[0]?.id,"kj23",JSON.stringify({a,cl,contacts:r.contacts}));assert.equal(r.p1.hp,390);light=r;a=r.p2;
+   }
+   if(cl?.frame===14){
+    assert(light);const x=mirror(9.15);
+    const b={...light.p1,x,y:570,renderX:x,renderY:570,frame:784,cachedBodyFrame:784,hurtAge:7,hitGap:0,canBeHit:true,isAllowBeHit:true,isTouchSide:true,grounded:true,inAir:false};
+    const pair={p1:b,p2:a,contacts:[]};
+    for(const [bad,owner] of [[{...b,hp:b.hp-1},a],[{...b,frame:783,cachedBodyFrame:783},a],[b,{...a,arcadeCpuUpJ:{}}],[b,{...a,cachedBodyFrame:a.frame-1}]]){
+     const denied=host.contact({p1:bad,p2:owner,contacts:[]},bad,owner,c);assert.equal(denied.contacts[0]?.sourceAction,"naruto-up-j-wall");assert.equal(denied.p1.hp,bad.hp);
+    }
+    const r=host.contact(pair,b,a,c),h=r.contacts[0];
+    assert.equal(h?.kind,"hit",JSON.stringify({ownerX:a.x,cl,h}));assert.equal(h.id,"kj24");
+    assert.deepEqual([r.p1.hp,r.p1.frame,r.p1.actionState,r.p1.hurtHold,r.p1.hitGap,r.p1.vecX,r.p1.vecY,r.freeze],[350,777,21,15,4,5*dir,0,24]);
+    assert.equal(r.p2.vec2X,-7*dir);assert(Math.abs(r.p2.damping2X-.9)<1e-9);assert.equal(r.p2.qi,a.qi+5.2);
+    assert.equal(frameOf(host,236).x,cl.x,"recoil must go to original FighterHitModel owner");
+    assert.equal(host.contact(pair,b,a,c).contacts[0]?.sourceAction,"naruto-up-j-wall","spent same-clone prior light cannot re-admit the wall hit");
+    const frozen=host.contact({p1:r.p1,p2:r.p2,contacts:[]},r.p1,r.p2,{...c,animation:false});assert.equal(frozen.contacts.length,0);
+    // Actual world callback after freeze spends the original owner channel exactly once.
+    const next=host.step(r.p2,r.p1,{}, {...c,animation:false,outerTick:c.outerTick+24});assert(Math.abs(next.x-(r.p2.x-7*dir*.5))<1e-9);assert(Math.abs(next.vec2X-(-7*dir+.9*dir))<1e-9);
+    heavy=r;
+   }
+  }
+  assert(heavy);
  }
 });
