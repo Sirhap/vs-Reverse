@@ -6,14 +6,15 @@ import {createRequire} from "node:module";
 import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(!url.search&&!url.hash);
-const level=1,rival="uryuu";
-const code=readFileSync(new URL("../core/stock-arcade-candidate-ai.mjs",import.meta.url),"utf8").split("\n"),skillLine=code.findIndex(l=>l.includes("for(const k of available)if(sample(k,"))+1,dashLine=code.findIndex(l=>l.includes('sample("dash"'))+1;
-assert(skillLine>0&&dashLine>0);
+const level=1,rival="uryuu",recovery=process.env.BVN_SKILL2_RECOVERY??"none";
+assert(["none","jump"].includes(recovery));
+const code=readFileSync(new URL("../core/stock-arcade-candidate-ai.mjs",import.meta.url),"utf8").split("\n"),skillLine=code.findIndex(l=>l.includes("for(const k of available)if(sample(k,"))+1,dashLine=code.findIndex(l=>l.includes('sample("dash"'))+1,jumpLine=code.findIndex(l=>l.includes('const jump=sample("jump"'))+1;
+assert(skillLine>0&&dashLine>0&&jumpLine>0);
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true});
 try{
  const c=await b.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,serviceWorkers:"block"}),p=await c.newPage(),errors=[];
  p.on("pageerror",e=>errors.push(e.message));
- await c.addInitScript(({skillLine,dashLine})=>{
+ await c.addInitScript(({skillLine,dashLine,jumpLine,recovery})=>{
   const real=Math.random;
   const observed=window.uryuuSkill2Observed={roster:0,draws:[],castFrames:[],victimArt:[],audio:[],keys:[]};let skillIndex=0;
   Math.random=function(){
@@ -22,6 +23,7 @@ try{
     if(stack.includes("sampleArcadeBleachFirstNeutral")){
      const g=window.bvnStockBleachFirstIntro?.ground,caller=Number(stack.match(/at sampleNeutral[^\n]*stock-arcade-candidate-ai\.mjs:(\d+):\d+/)?.[1]);
      if(caller===dashLine)skillIndex=0;
+     if(recovery==="jump"&&caller===jumpLine&&g?.p2.active==="uryuu-arcade-skill2"&&g.p2.uryuuUpJ?.phase==="fall"&&g.p2.frame===63){observed.draws.push({tick:g.tick,key:"jump",roll:.0005});return .0005;}
      if(caller===skillLine){
        const n=skillIndex++;
        if(g&&!g.contacts.some(x=>x.id==="kj2")&&["idle","walk"].includes(g.p2.pose)&&g.p2.grounded&&g.p1.inAir&&n===(g.p2.pose==="idle"?1:0)&&Math.abs(g.p1.x-g.p2.x)<=70){observed.draws.push({tick:g.tick,key:"skill2",roll:.005});return .005;}
@@ -43,7 +45,7 @@ try{
   };
   addEventListener("keydown",e=>{if(e.isTrusted)observed.keys.push(["down",e.code]);},true);
   addEventListener("keyup",e=>{if(e.isTrusted)observed.keys.push(["up",e.code]);},true);
- },{skillLine,dashLine});
+ },{skillLine,dashLine,jumpLine,recovery});
  const now=Date.UTC(2026,0,1);await p.clock.install({time:now});await p.clock.pauseAt(now+1000);await p.goto(url.href);
  const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,a:window.bvnStockArcadeEvidence,s:window.bvnCharacterSelectEvidence,g:window.bvnStockBleachFirstIntro,notice:document.querySelector("#asset-status").textContent}));
  async function wait(f,why){for(let i=0;i<1100;i++){const r=await read();if(errors.length)throw Error(errors.join(";"));if(f(r))return r;await p.clock.runFor(20);await sleep(4);}throw Error(why+" "+JSON.stringify(await read()));}
@@ -65,10 +67,12 @@ try{
  w=await wait(r=>r.a?.mission,"true opposite faction");assert.deepEqual([w.a.mission.p1.fighter,w.a.mission.p2.fighter,w.a.mission.map,w.a.mission.aiLevel],["naruto",rival,"jianchang",level]);
  w=await wait(r=>["bleach-first-active","bleach-first-combat-boundary","bleach-first-loaded","loading-failed"].includes(r.a.phase),"actual source intro+round");
  assert.equal(w.a.phase,"bleach-first-active",JSON.stringify(w.a));assert.equal(w.a.loaded.jobs,6);
- let held=null,jumping=false,pressed=false,cast=null,hit=null,completed=false,attackAfter=false,rows=[],frames=new Set(),hurtFrames=new Set(),jumpFrames=new Set(),lastTick=-1;
+ let held=null,jumping=false,pressed=false,cast=null,hit=null,completed=false,attackAfter=false,rows=[],frames=new Set(),hurtFrames=new Set(),jumpFrames=new Set(),lastTick=-1,recoveryChoice=null,recoveryEvidence=[];
  for(let i=0;i<650;i++){
   w=await read();const g=w.g.ground;
   if(errors.length)throw Error(errors.join(";"));
+  for(const d of g.decisions)if(d.sourceFrame!==undefined&&!recoveryEvidence.some(r=>r.tick===d.tick))recoveryEvidence.push(d);
+  if(recovery==="jump"&&g.reason==="bleach-first-jump"){recoveryChoice=g.decisions.at(-1);break;}
   if(g.reason||w.a.phase!=="bleach-first-active")throw Error("skill2 boundary "+JSON.stringify({reason:g.reason,p1:g.p1,p2:g.p2,contacts:g.contacts,decisions:g.decisions.slice(-5)}));
   cast??=g.decisions.find(d=>d.action==="skill2"&&d.skill2Draw?.pass);
   if(g.p2.active==="uryuu-arcade-skill2")frames.add(g.p2.frame);
@@ -86,9 +90,12 @@ try{
  if(held)await p.keyboard.up(held);if(pressed)await p.keyboard.up("k");
  if(completed){await p.keyboard.down("j");for(let i=0;i<6;i++){await p.clock.runFor(17);const g=(await read()).g.ground;if(g.p1.active==="attack"){attackAfter=true;break;}}await p.keyboard.up("j");}
  w=await read();const g=w.g.ground,obs=await p.evaluate(()=>window.uryuuSkill2Observed);
- console.log(JSON.stringify({mission:w.a.mission,completed,attackAfter,cast,hit,frames:[...frames],jumpFrames:[...jumpFrames],hurtFrames:[...hurtFrames],rows,obs,final:{tick:g.tick,p1:g.p1,p2:g.p2,contacts:g.contacts}}));
+ console.log(JSON.stringify({mission:w.a.mission,recovery,recoveryChoice,recoveryEvidence,reason:g.reason,completed,attackAfter,cast,hit,frames:[...frames],jumpFrames:[...jumpFrames],hurtFrames:[...hurtFrames],rows,obs,final:{tick:g.tick,p1:g.p1,p2:g.p2,contacts:g.contacts}}));
  assert(cast&&cast.skill2Draw.roll===.005&&cast.skill2Draw.pass&&jumpFrames.size>0);
- assert(hit&&completed&&attackAfter);
+ assert(hit);
+ if(recovery==="jump"){assert.equal(g.reason,"bleach-first-jump");assert.equal(recoveryChoice?.sourceFrame,63);assert.equal(recoveryChoice.action,"jump");assert.equal(recoveryChoice.sourceSelection.key,"jump");assert(recoveryChoice.sourceSelection.pass&&recoveryChoice.sourceSelection.threshold>0&&recoveryChoice.sourceSelection.roll===.0005);assert(recoveryChoice.drawKeys.includes("skillAIR"));assert.equal(g.p2.frame,63);assert.equal(g.p1.hp,920);assert.equal(g.contacts.filter(h=>h.id==="kj2").length,1);assert.deepEqual(errors,[]);}
+ else {
+ assert(completed&&attackAfter);
  assert.deepEqual([hit.hitType,hit.hitVO.power,hit.hpBefore-hit.hpAfter,hit.hitVO.hity,hit.hurtVelocity.y,hit.hitVO.hurtType],[3,80,80,-8,-11,0]);assert([366,367].includes(hit.sourceFrame)&&hit.victimY<554&&hit.victimFrame>=54&&hit.victimFrame<=78);
  assert([362,364,366,367,371,379,63,68,69,70].every(f=>frames.has(f))&&[1033,1040,1].every(f=>hurtFrames.has(f)));
  assert(obs.castFrames.includes(366)&&obs.victimArt.some(a=>a[0]===1033)&&obs.victimArt.some(a=>a[0]===1040),"original actual caster and victim art");
@@ -96,4 +103,6 @@ try{
  assert(rows.some(r=>r[1]===24)&&rows.some(r=>r[4]===23.6)&&rows.every(r=>r[3]===920)&&g.p1.hp===920&&g.contacts.filter(h=>h.id==="kj2").length===1,"normal hurt freeze/qi/exact one hit");
  assert(obs.keys.some(k=>k.join()==="down,KeyK")&&obs.keys.some(k=>k.join()==="down,KeyJ"));
  assert.equal(obs.roster,1);assert.deepEqual(errors,[]);
+ assert(recoveryEvidence.some(d=>d.sourceFrame===63&&d.drawKeys.includes("skillAIR"))&&recoveryEvidence.some(d=>d.sourceFrame===68&&!d.drawKeys.includes("attack"))&&recoveryEvidence.some(d=>d.sourceFrame===69&&d.drawKeys.includes("attack")));
+ }
 }finally{await b.close();}
