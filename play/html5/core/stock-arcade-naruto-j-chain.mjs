@@ -9,7 +9,7 @@ import {advanceStockWalkPosition} from "./stock-walk.mjs";
 import {resolveStagePosition} from "./xianshi-stage.mjs";
 import {neutralActor} from "./local-duel-actors.mjs";
 import {stepSteelStamina} from "./stock-naruto-zhao3-counter.mjs";
-import {beginStockNarutoJ4Victim} from "./stock-naruto-zhao3-victim.mjs";
+import {beginStockNarutoJ4Victim,isStockNarutoOrdinaryHurtAirRecovery} from "./stock-naruto-zhao3-victim.mjs";
 import {stockHitEffectFreezeFrames} from "./stock-hit-effect-freeze.mjs";
 import {resolveNarutoGroundNormalContact} from "./stock-naruto-j.mjs";
 // First-form #737 source chain; the gameplay host alone owns actor, stage and collision.
@@ -134,9 +134,7 @@ export function ownsStockArcadeCpuNarutoJ4Victim(a,mission,map){
  return !!owner&&owner.mission===mission&&owner.map===map&&a.id==="ichigo"&&a.slot==="p1"&&a.alive===true;
 }
 export function isStockArcadeCpuNarutoJ4Recovery(a,mission,map){
- const j=a?.move?.jumpState;
- return ownsStockArcadeCpuNarutoJ4Victim(a,mission,map)&&a.active==="move"&&a.actionState===0&&j?.fighter==="ichigo"&&
-  j.frame===a.frame&&["fall","landing"].includes(j.phase)&&a.pose==="jump";
+ return ownsStockArcadeCpuNarutoJ4Victim(a,mission,map)&&isStockNarutoOrdinaryHurtAirRecovery(a);
 }
 export function retireStockArcadeCpuNarutoJ4Victim(a){
  return a?.arcadeNarutoJ4Victim&&a.active==="move"&&a.frame===1&&!a.inAir?{...a,arcadeNarutoJ4Victim:null}:a;

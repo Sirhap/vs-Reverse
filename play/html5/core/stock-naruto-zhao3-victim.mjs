@@ -40,6 +40,12 @@ function beginStockCandidateBishaVictim(encounter,a,hit,role){
 }
 const owns=new WeakSet(),empty=Object.freeze([]);
 export const ownsStockNarutoZhao3Victim=a=>owns.has(a?.zhao3Victim);
+// Both signed Naruto ordinary lift contacts leave hurt through the same native
+// fall/landing state. The action-specific receipt is checked by each owner.
+export function isStockNarutoOrdinaryHurtAirRecovery(a){
+ const j=a?.move?.jumpState;
+ return a?.active==="move"&&a.actionState===0&&j?.fighter==="ichigo"&&j.frame===a.frame&&["fall","landing"].includes(j.phase)&&a.pose==="jump";
+}
 const action=(phase,props={})=>{const s=Object.freeze({phase,...props});owns.add(s);return s;};
 // FighterMain.beHit records HitVO.getDamage() while in states 21/22; idle clears the chain.
 // Unknown prior hurt state must not grant a recovery on a guessed damage total.
@@ -60,6 +66,16 @@ export function beginStockNarutoJ4Victim(a,c){
      vo.hitx!==5||vo.hity!==-7||vo.hurtTime!==500||vo.hurtType!==0||vo.isBreakDef!==false||
      Math.abs(v?.x)!==5||v?.y!==-13)return null;
   return beginFly(a,c,false,false,true);
+}
+// Original #249 kj25 has the same grounded -7/hurtType0/500ms ordinary
+// #642 launch clock as k4, but different raw power, velocity and detached credit.
+export function beginStockNarutoUpJCloneVictim(a,c){
+ const vo=c?.hitVO,v=c?.hurtVelocity;
+ if(a?.id!=="ichigo"||a.slot!=="p1"||!a.alive||!a.grounded||a.inAir||
+    c?.kind!=="hit"||c.sourceAction!=="naruto-cpu-up-j"||c.attacker!=="p2"||c.target!=="p1"||c.cloneSymbol!==249||![15,16,17].includes(c.sourceFrame)||
+    c.hpBefore!==a.hp||c.hpAfter!==a.hp-40||c.hpAfter<=0||vo?.id!=="kj25"||vo.power!==40||vo.hitType!==3||
+    vo.hitx!==4||vo.hity!==-7||vo.hurtTime!==500||vo.hurtType!==0||vo.isBreakDef!==false||Math.abs(v?.x)!==4||v?.y!==-13)return null;
+ return beginFly(a,c,false,false,true);
 }
 function beginFly(a,c,lee,renji=false,ordinaryJ4=false){
   const frames=lee?leeFrames:renji?renjiFrames:F;

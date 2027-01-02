@@ -1,0 +1,147 @@
+// Source-level signed local bytes; browser renderer/decoder only mocked.
+// No claim of actual media playback or a live random trial from this test.
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+import {decodeOriginalArcadeMission,createStockSingleArcade} from "../core/stock-arcade-mission.mjs";
+import {loadOriginalMode40MuyecunPack} from "../core/original-mode40-muyecun-resources.mjs";
+import {loadOriginalNarutoUpJ} from "../core/original-naruto-up-j.mjs";
+import {createArcadeFirstStageContact} from "../core/stock-arcade-level1-neutral.mjs";
+import {createLocalStockActor,makeLocalStockStep} from "../core/local-duel-actors.mjs";
+const assets=new URL("../assets/",import.meta.url),catalog=await decodeOriginalArcadeMission(new Uint8Array(await readFile(new URL("stock-arcade/mission.json",assets))));
+const allowed=new Set(["muyecun/stage.json","muyecun/bg.png","muyecun/map.png","liuhunjie/village.mp3","naruto-up-j/manifest.json","naruto-up-j/move.png","effects/naruto-j-swing.wav","naruto-zhao3/sound-84.wav","naruto-zhao3/sound-115.wav","naruto-down-j/sound-75.wav"].map(p=>new URL(p,assets).href));
+const before=new Map(["fetch","location","createImageBitmap","OfflineAudioContext"].map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));let map,pack;
+try{
+ globalThis.location={origin:assets.origin};
+ globalThis.fetch=async url=>{assert(allowed.has(url.href),String(url));const data=await readFile(url),mime=url.pathname.endsWith(".json")?"application/json":url.pathname.endsWith(".png")?"image/png":url.pathname.endsWith(".wav")?"audio/wav":"audio/mpeg";const r=new Response(data,{headers:{"content-type":mime}});Object.defineProperty(r,"url",{value:url.href});return r;};
+ globalThis.createImageBitmap=async blob=>{const p=Buffer.from(await blob.arrayBuffer());return {width:p.readUInt32BE(16),height:p.readUInt32BE(20),close(){}};};
+ const pcm=(channels,length,rate)=>{const data=Array.from({length:channels},()=>new Float32Array(length));return {sampleRate:rate,numberOfChannels:channels,length,getChannelData:c=>data[c],copyToChannel:(src,c)=>data[c].set(src)};};
+ globalThis.OfflineAudioContext=class {async decodeAudioData(b){const a=Buffer.from(b);if(a.toString("ascii",0,4)!=="RIFF")return pcm(2,661248,22050);const channels=a.readUInt16LE(22);return pcm(channels,a.readUInt32LE(40)/2/channels,a.readUInt32LE(24));}createBuffer(c,n,r){return pcm(c,n,r);}};
+ map=await loadOriginalMode40MuyecunPack({id:"muyecun"});pack=await loadOriginalNarutoUpJ();assert(map&&pack);
+}finally{for(const [k,d] of before)d?Object.defineProperty(globalThis,k,d):delete globalThis[k];}
+const mission=createStockSingleArcade(catalog,{comicType:0,p1:"ichigo",assist:"kon",aiLevel:1,keyMode:1},()=>0);
+const camera={zoom:1,targetRect:{x:0,y:0,width:800,height:600}};
+function world(){
+ const actor=(id,slot,x)=>({...createLocalStockActor(id,{slot,x,y:570,facing:-1,hp:500}),renderX:x,renderY:570,qi:0,energy:100,energyMax:100,energyCooldown:0,energyOverLoad:false,isTouchBottom:true});
+ const a=actor("ichigo","p1",337.35),b=actor("naruto","p2",375.35);
+ return {mode:20,arcadeMission:mission,stage:map.stage,phase:"battle",animation:true,freeze:0,contacts:[],tick:664,outerTick:664,p1:{...a,pose:"walk",frame:21,cachedBodyFrame:21,vecX:-6.6,actionLabel:"走"},p2:{...b,pose:"walk",frame:18,cachedBodyFrame:18,vecX:-8,actionLabel:"走"},camera};
+}
+const selected=(upJ=pack,w=world())=>{let i=0;const rng=()=>[.291594,.633721,.003912,.576182,.272414,.637678,.610846,.951120,.181375,.818638,.638916,.142,.366725][i++]??.95;
+ const cpu=createArcadeFirstStageContact({mission,map,level:1,upJ,rng});cpu.afterWorld(w,{...w,tick:w.tick-1},true);return {cpu,w};};
+test("actual COM1 same-facing warm walk chose skill2 before ordinary move, no motion-key substitution",()=>{
+ const {cpu}=selected();assert.equal(cpu.read().reason,null);assert.equal(cpu.read().decision.action,"skill2");
+ const keys=cpu.next({enabled:true});assert(keys.up&&keys.attack&&!keys.left&&!keys.right&&keys.narutoUpJRequest);
+ assert.equal(cpu.read().decision.draws.find(d=>d.id==="skill2").threshold,.1);
+ assert(cpu.read().decision.draws.find(d=>d.id==="skill2").ok);
+});
+test("missing or cloned signed content retains exact skill2 boundary",()=>{
+ for(const p of [null,{...pack}])assert.equal(selected(p).cpu.read().reason,"skill2");
+});
+
+import {createStockArcadeCpuNarutoUpJ,ownsStockArcadeCpuNarutoUpJ,readStockArcadeCpuNarutoUpJBody,isStockArcadeCpuNarutoUpJRecovery,retireStockArcadeCpuNarutoUpJVictim} from "../core/stock-arcade-naruto-up-j.mjs";
+import {localStockWorldBody} from "../core/local-duel-contact.mjs";
+import {beginStockNarutoUpJCloneVictim,stepNarutoZhao3Victim,releaseNarutoZhao3HurtResume} from "../core/stock-naruto-zhao3-victim.mjs";
+function launch(dir=-1){
+ const w=world(),p1={...w.p1,x:500+dir*38,renderX:500+dir*38,facing:dir},p2={...w.p2,x:500,renderX:500,facing:dir,vecX:dir*8};
+ const {cpu}=selected(pack,{...w,p1,p2}),keys=cpu.next({enabled:true}),sounds=[];
+ const host=createStockArcadeCpuNarutoUpJ({mission,map,pack,worldBody:localStockWorldBody,playSound:(...cue)=>sounds.push(cue)});assert(host);
+ const c={mode:20,arcadeMission:mission,stage:map.stage,camera,animation:false,actionEnabled:true,trackQi:true,outerTick:665};
+ assert.equal(host.step(p2,p1,{...keys,narutoUpJRequest:{...keys.narutoUpJRequest}},c),null);
+ assert.equal(host.step({...p2,actorSymbol:642},p1,keys,c),null);
+ assert.equal(host.step(p2,p1,keys,{...c,mode:22}),null);
+ const a=host.step(p2,p1,keys,c);assert(a);
+ return {w,p1,p2,host,a,c,cpu,sounds};
+}
+const frameOf=(h,sym)=>h.read().clones.find(c=>c.symbol===sym);
+const wFromVictim=(a,b)=>({...world(),p1:{...a,renderX:a.x,renderY:a.y},p2:b});
+function poseTarget(a,vo,dir){
+ const own=pack.frame(a.symbol??737,a.frame)?.hit?.rect;assert(own&&vo);
+ const x=a.x+dir*(own.x+own.width/2);
+ const p=createLocalStockActor("ichigo",{slot:"p1",x,y:570,facing:-dir});
+ return {...p,actorSymbol:642,hp:500,hpMax:500,qi:0,renderX:x,renderY:570,hitGap:0,canBeHit:true,isAllowBeHit:true,defending:false,steel:false,hurtOverride:false,defenseRate:1,flatDefense:0};
+}
+test("signed P2 consumes once, both faces pay old walk before stopping and render complete main/detached release",()=>{
+ for(const dir of [-1,1]){
+  let {p1,p2,host,a,c,cpu,sounds}=launch(dir);assert.equal(a.x,p2.x+p2.vecX*.5);assert.deepEqual([a.frame,a.vecX,a.actionState],[290,0,11]);
+  assert(ownsStockArcadeCpuNarutoUpJ(a,mission,map,pack));assert(!ownsStockArcadeCpuNarutoUpJ({...a,arcadeCpuUpJ:{}},mission,map,pack));assert(!ownsStockArcadeCpuNarutoUpJ(a,{...mission},map,pack));
+  assert.equal(host.step({...a,arcadeCpuUpJ:{}},p1,{},c),null);
+  const counts=new Map(),spawned=new Map();let guard=0;
+  while(a.active==="naruto-up-j"&&guard++<50){
+   c={...c,animation:true,outerTick:c.outerTick+1};
+   a=host.step(a,p1,{},c);assert(a);counts.set(a.frame,(counts.get(a.frame)??0)+1);
+   if(a.frame===294)assert.equal(a.vecX,4*dir);if(a.frame===303)assert.equal(a.dampingX,.8);
+   if([308,313].includes(a.frame)){
+    const e=host.read().events.find(e=>e.kind==="spawn"&&e.ownerFrame===a.frame),pos=pack.spawn(a.frame,a.x,a.y,dir);
+    assert.deepEqual([e.symbol,e.x,e.y,e.facing],[pos.symbol,pos.x,pos.y,pos.d]);
+    assert.equal(frameOf(host,e.symbol).frame,2);spawned.set(e.symbol,e);
+   }
+  }
+  assert.deepEqual([a.frame,a.pose,a.active],[1,"idle","move"]);assert.equal(spawned.size,2);
+  assert.equal(readStockArcadeCpuNarutoUpJBody(a),null);assert(host.read().clones.length>0,"detached clone survives owner idle");
+  for(let i=0;i<50&&host.read().clones.length;i++){c={...c,outerTick:c.outerTick+1};assert.equal(host.step(a,p1,{},c),null);}
+  assert.equal(host.read().clones.length,0);
+  assert.deepEqual(host.read().events.filter(e=>e.kind==="remove").map(e=>[e.symbol,e.frame]),[[236,35],[249,41]]);
+  assert.deepEqual(sounds.map(s=>s.join(":")).sort(),["737:296","737:303","737:307","737:312","236:7","236:14","236:25","249:13","249:15","249:30"].sort());
+ }
+});
+test("both main light windows and exact detached light/heavy/lift pay source raw damage and credit separately",()=>{
+ for(const dir of [-1,1]){
+  let {p1,host,a,c}=launch(dir),observed=new Set();
+  for(let i=0;i<80&&(a.active==="naruto-up-j"||host.read().clones.length);i++){
+   c={...c,animation:true,outerTick:c.outerTick+1};a=host.step(a,p1,{},c)??a;
+   const cl=host.read().clones;
+   let source=[297,303].includes(a.frame)?a:cl.find(s=>s.symbol===236&&[7,14].includes(s.frame)||s.symbol===249&&s.frame===15);
+   if(!source)continue;
+   const vo=pack.frame(source.symbol??737,source.frame).hit.vo;if(observed.has(vo.id))continue;observed.add(vo.id);
+   const b=poseTarget(source,vo,dir),pair={p1:b,p2:a,contacts:[]},r=host.contact(pair,b,a,c),h=r.contacts[0];assert(h,vo.id);
+   assert.equal(h.id,vo.id);assert.equal(r.p1.hp,500-vo.power);assert.equal(r.freeze,vo.hitType===3?24:3);
+   if(vo.id==="kj25"){
+    assert.equal(r.p1.actionState,21);assert.equal(r.p1.active,"zhao3-hurt");assert.equal(r.p1.vecY,-13);assert.equal(r.p1.frame,777);
+    assert.equal(beginStockNarutoUpJCloneVictim(b,{...h,cloneSymbol:236}),null);
+    assert.equal(beginStockNarutoUpJCloneVictim(b,{...h,hurtVelocity:{...h.hurtVelocity,y:-7}}),null);
+    let hurt=r.p1,air=false;
+    for(let t=0;t<140&&hurt.active==="zhao3-hurt";t++){
+      hurt=stepNarutoZhao3Victim(hurt,{animation:t%2===0,stage:map.stage,camera});
+      assert(hurt);if(hurt.y<570&&hurt.active==="zhao3-hurt"){air=true;assert.equal(hurt.actionState,21);}
+      assert.notEqual(hurt.actionState,22);
+    }
+    assert(air);assert.equal(hurt.active,"move");assert.equal(hurt.hp,460);
+    const neutral={...createLocalStockActor("naruto",{slot:"p2",x:500,y:570,facing:dir}),renderX:500,renderY:570,energy:100,qi:0};
+    const cpu=createArcadeFirstStageContact({mission,map,level:1,upJ:pack,rng:()=>.95});
+    const airborne={...wFromVictim(hurt,neutral),tick:716,outerTick:716};
+    cpu.afterWorld(airborne,{...airborne,tick:715},true);
+    assert.equal(cpu.read().reason,null,"signed #249 ordinary post-lift F69 recovery must not terminate the stage");
+    assert.equal(cpu.read().decision.draws.find(d=>d.id==="jump").threshold,2,"retain original air-height jump lottery rather than suppressing AI");
+    assert(isStockArcadeCpuNarutoUpJRecovery(hurt,mission,map,pack));
+    assert(!isStockArcadeCpuNarutoUpJRecovery(hurt,{...mission},map,pack));
+    assert(!isStockArcadeCpuNarutoUpJRecovery(hurt,mission,{...map},pack));
+    assert(!isStockArcadeCpuNarutoUpJRecovery(hurt,mission,map,{...pack}));
+    const forged={...hurt,arcadeCpuUpJVictim:{...hurt.arcadeCpuUpJVictim}};
+    assert(!isStockArcadeCpuNarutoUpJRecovery(forged,mission,map,pack));
+    const reject=createArcadeFirstStageContact({mission,map,level:1,upJ:pack,rng:()=>.95});
+    reject.afterWorld({...airborne,p1:{...forged,renderX:forged.x,renderY:forged.y}},{...airborne,tick:715},true);
+    assert.equal(reject.read().reason,"actor-state");
+    const spentRecovery=hurt;
+    const base=makeLocalStockStep({capabilities:{p1:["walk","jump"],p2:["walk","jump"]}}),frames=new Set();
+    for(let t=0;t<180&&hurt.frame!==1;t++){
+      const animation=t%2===0;hurt=releaseNarutoZhao3HurtResume(hurt,animation);
+      hurt=retireStockArcadeCpuNarutoUpJVictim(base(hurt,neutral,{}, {...c,animation,tick:717+t}));
+      frames.add(hurt.frame);
+      if(animation&&hurt.frame!==1){assert(isStockArcadeCpuNarutoUpJRecovery(hurt,mission,map,pack));
+        const row={...wFromVictim(hurt,neutral),tick:717+t,outerTick:717+t};cpu.afterWorld(row,{...row,tick:row.tick-1},true);assert.equal(cpu.read().reason,null);}
+    }
+    assert(frames.has(74)||frames.has(75));assert.deepEqual([hurt.frame,hurt.grounded,hurt.inAir,hurt.hp,hurt.arcadeCpuUpJVictim],[1,true,false,460,null]);
+    assert(!isStockArcadeCpuNarutoUpJRecovery(hurt,mission,map,pack));
+    assert(!isStockArcadeCpuNarutoUpJRecovery(spentRecovery,mission,map,pack),"retired genuine receipt cannot be replayed");
+   }
+   else assert.equal(r.p1.hurtHold,Math.round(vo.hurtTime/1000*30)+3);assert.equal(r.p1.hitGap,4);assert.equal(r.p1.qi,vo.power*.08);
+   assert(Math.abs(r.p2.qi-a.qi-vo.power*(source.symbol ? .13 : .17))<1e-8);
+   const excluded={...b,hitGap:4};assert.equal(host.contact(pair,excluded,a,c),pair);
+   for(const [patch,reason] of [[{hp:vo.power},"fatal"],[{isTouchSide:true},"wall"],[{defending:true},"guard"]]){
+    const v={...b,...patch},blocked=host.contact({p1:v,p2:a,contacts:[]},v,a,c);
+    assert.equal(blocked.contacts[0].sourceAction,"naruto-up-j-"+reason);assert.equal(blocked.p1.hp,v.hp);
+   }
+  }
+  assert.deepEqual([...observed].sort(),["kj2","kj22","kj23","kj24","kj25"]);
+ }
+});

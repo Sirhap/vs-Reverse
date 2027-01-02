@@ -1,3 +1,4 @@
+import {readStockArcadeCpuNarutoUpJBody} from "./stock-arcade-naruto-up-j.mjs";
 import {readStockArcadeCpuNarutoChainBody,sampleStockArcadeCpuNarutoChain,sampleStockArcadeCpuNarutoChainCounter,applyStockArcadeCpuNarutoJ4} from "./stock-arcade-naruto-j-chain.mjs";
 import {ownsLocalNarutoGroundBisha,readLocalNarutoGroundBishaBody} from "./local-naruto-ground-bisha.mjs";
 import {readLocalNarutoAirJBody,ownsLocalNarutoAirJ} from "./local-naruto-air-j.mjs";
@@ -30,6 +31,7 @@ import { applyStockKonOwnerPower } from "./stock-kon-owner-power.mjs";
 
 function body(actor) {
   if (actor.cachedBodyFrame !== actor.frame) return null;
+  if(actor.active==="naruto-up-j")return readStockArcadeCpuNarutoUpJBody(actor);
   if(actor.active==="naruto-j-chain")return readStockArcadeCpuNarutoChainBody(actor);
   if(actor.active==="naruto-throw1")return narutoTrainingThrow1Body(actor);
   if(actor.active==="ichigo-throw")return ichigoThrowBody(actor);
