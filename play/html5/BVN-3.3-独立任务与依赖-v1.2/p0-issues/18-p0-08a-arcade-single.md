@@ -752,3 +752,15 @@
 - 真实复验 `BVN_SASUKE_GROUND_BISHA_REPLAY=1 BVN_ARCADE_SASUKE_U_REPORT=/tmp/08a-sasuke-bisha.json node tests/stock-default-arcade-sasuke-zhao1.browser.mjs`。本次是原随机分支受控、实际游戏输入和真实血气累积验证，不冒充自然完整首关。
 
 - 根最终保留协调方剑心投技2 master 06296c3a；相关Node26/26 日志 SHA256 `fe9d7f8d64d73ffe2bd394a483f5050fbe4c59ab959c09c90870d6d5ec8a4d6a`，库存 `931713d38b69b48d7415c85c9ba017aa21670a7f0de39609de0a49af8cafbea7` 双核验含 index。本片 Mode20 真实验收为同源路径，不假称训练重新实机。
+
+### 普通佐助地面 I：同一原必杀 F577 活体非墙 300 重击及飞伤（已验分片）
+
+- 旧 master 66e8924a 的此前 GREEN 起手在 T4574 真 F577 停于 `sasuke-bisha-contact-boundary`（HP830未支付）；源级重击 RED0/1，报告 SHA256 `32180d2f8e55adba5985c1bc42d0846c632215ad75cb3d4dbed41c815d4261d4`。原 #548 bsatm F577–585 raw300 Type9/hitx15/hity0/hurtType1、必杀攻击者不加气（FighterMain.as409–455、HitVO.as59），真实受者+min(20,300*.08)=20；非墙无攻击者副速、累计300>原受身240上限；P2击中不添加P1积分。
+- 用户授权原 ichigo.swf SHA256 `8c5f966b54c4f666b0faa193754e851079fcc6cc5ae67b332af7de17dfdddcb2` 的 #642 DefineSprite 原 F777–789 depth52 bdmn #16、F790–795已移除body：首击 gap4 后原窗口不能伪造重叠。新源私有 host 签名原真F577、检查器已过、相向暖F1、非墙普通活体；复用原飞伤状态22、原#701/#131/#11和 F578 #288，不借其它招式凭证。若再次真实合法几何，明确 rehit 边界；不宣称整 cast 一律去重。
+- 真实正常 Mode20 100%HP/60s COM1 受控原AI合法抽样，前三次 W+J 真实跨两轮攒气，P1物理键盘操作，无状态/HP/Qi/时钟/位置注入，第一轮左侧纯闲置阶段由真实时钟批量前进而非跳关。GREEN EXIT0 T4531 F538 Qi123.1→23.1；T4574 F577 真原伤 HP830→530，受者Qi54.4→74.4、caster保持23.1，无墙/反冲 null、速度−15/0，24次冻结，P1 #642 F777/state22/gap4/累计300，唯一重伤接触。
+- 真 T4598 解冻、F578 真实原 PCM11291@22050 起播（观测动画T4599）；T4574原#701/#131画/音11635与17792@22050一次，重击后102次原 shock画、31次原 tint；原F790 T4601、F795 T4627、F805 T4631/state24、F814 T4639、F823 T4669、F1 T4687，T4695两人暖F1/y570/HP530与1000/Qi74.4与23.1/score64。无错误/外部请求/真实P2人为输入。完整报告 SHA256 `7ae22851d965e24e6ca6bce9bdcd30901bddb3c6023f5e91c4acd233ade6496b`。
+- 源级 GREEN16/16，双镜向、原窗口累计300拒受身、原真实F578一次声、低气/伪签/guard/钢/墙/致死/锁/competing和再重叠反例；源证 SHA256 `ef2445cd9a71fae860d7d8dbb206c39983d561fedfcfeaca90afebd3f63ad8e6`，净补丁 SHA256 `69315b0c9b5cf1e129a0d8d09ca7f5d1c070b7751dcad42a1dbf5cf72480060d`。实机仅当前非墙活体方向；反向/受身拒为源级，不假称实机。相关Node26/26 SHA256 `c43a6783200dba15d2437f5f7dfbbc65811d85af11505b555d38ce30893e9ddd`；库存 `81de0c4be5822846f62f3304a3f07e8e6e7f20a9cc98e81322fb86e61d0e1297`。
+- 真实致死 Type9/KO、真墙反冲、守防、钢体、并发及其他帧命中仍未验，08a 保持认领中。复验 `BVN_SASUKE_GROUND_BISHA_HEAVY_REPLAY=1 BVN_ARCADE_SASUKE_U_REPORT=/tmp/08a-sasuke-bisha-heavy.json node tests/stock-default-arcade-sasuke-zhao1.browser.mjs`。本次是合法AI受控原输入，不是自然完整首关。
+
+- 根最终保留协调方 Konan 落地接砍 master fe5c035a（jump-preview-state仅新增 Konan 消费原授权，不更改本票路径），最终相关Node26/26 SHA256 `eaffe6f37b7c12f07f2cf98de9d0a1d88e7654ae3eb93ecdd3ca2e9c9ec1405a`，库存 `eb799c71b3dad2ad18615a11fbfd1431163b6a30ba1267ffdabdd2e633ac588b` 双核；不伪称 Konan 重新实机。
+- 下一自然致死分片只读原证：原 FightUI.as 315–360，真 F577 actionState12 需原专用 `snd_ko_bs` 与 `BGEffect("kobg",2)`，不能借普通KO声。仓 `decompiled/main/scripts/snd_ko_bs.as` 原Embed `/_assets/2217_snd_ko_bs.mp3`，主 SWF DefineSound #2217；已授权 `assets-original.zip` 无 main.swf，仓无已登记原 #2217，也无已登记 `kobg`。授权 effect.swf 内 #712 可核提取；已签 #642 原死亡声4及普通KO声2216不能代替2217。缺主 SWF 或该精确已授权原声音资源，致死保持明确未接边界，不伪造/外取，不改整票验收。

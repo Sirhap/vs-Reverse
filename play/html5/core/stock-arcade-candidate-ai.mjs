@@ -1,4 +1,4 @@
-import {ownsArcadeSasukeBisha} from "./stock-arcade-sasuke-bisha-host.mjs";
+import {ownsArcadeSasukeBisha,ownsArcadeSasukeBishaVictim} from "./stock-arcade-sasuke-bisha-host.mjs";
 import {ownsArcadeSakuraBisha,ownsArcadeSakuraBishaVictim} from "./stock-arcade-sakura-bisha-host.mjs";
 import {isArcadeSakuraIdleHurtResume,takeArcadeSakuraIdleHurtResume,isArcadeSakuraZhao1InterruptedHurt} from "./stock-arcade-candidate-hurt.mjs";
 const hurtResumeCommands=new WeakMap();
@@ -242,9 +242,9 @@ function sampleNeutral({mission,map,level,cpu,target,moveFrame,otherTargets,defe
   const interruptedHurt=!forest&&(interruptedResume||isArcadeSakuraZhao1InterruptedHurt(cpu,mission));
   const onVillageSurface=a=>villageDifficulty&&(waterfallJump(a)||readArcadeTieredSurface(a,map)||ownsArcadeIchigoAirDash(a,null,mission)||(ownsArcadeIchigoAirJ(a,null,mission)||ownsArcadeIchigoAirU(a,null,mission))||ownsArcadeIchigoAirJHurt(a,mission)||ownsArcadeIchigoAirUHurt(a,null,mission)||ownsArcadeIchigoBishaHurt(a,mission));
   const airJHurt=villageDifficulty&&(ownsArcadeIchigoAirJHurt(cpu,mission)||ownsArcadeIchigoBishaHurt(cpu,mission));
-  const sasukeBisha=!forest&&ownsArcadeSasukeBisha(cpu,mission),sakuraBisha=!forest&&ownsArcadeSakuraBisha(cpu,mission),sakuraBishaVictim=!forest&&ownsArcadeSakuraBishaVictim(target,mission);
+  const sasukeBisha=!forest&&ownsArcadeSasukeBisha(cpu,mission),sasukeBishaVictim=!forest&&ownsArcadeSasukeBishaVictim(target,mission),sakuraBisha=!forest&&ownsArcadeSakuraBisha(cpu,mission),sakuraBishaVictim=!forest&&ownsArcadeSakuraBishaVictim(target,mission);
   const uryuuSkill1=bleach&&isArcadeUryuuSkill1(cpu,mission),uryuuSkill2=bleach&&isArcadeUryuuSkill2(cpu,mission),sakuraSpecial=!forest&&ownsArcadeSakuraSpecial(cpu,mission),sakuraZhao2=sakuraSpecial&&cpu.active==="sakura-zhao2",sakuraZhao1=sakuraSpecial&&cpu.active==="sakura-zhao1",sakuraSkill2=sakuraSpecial&&!sakuraZhao2&&!sakuraZhao1,sakuraLift=!forest&&ownsArcadeSakuraLift(target,mission);
-  const sasukeUpJ=!forest&&ownsArcadeSasukeUpJ(cpu,mission),sasukeU=!forest&&ownsArcadeSasukeZhao1(cpu,mission),sasukeUFly=!forest&&(ownsArcadeSasukeZhao1Fly(target,mission)||ownsArcadeSasukeUpJFly(target,mission));
+  const sasukeUpJ=!forest&&ownsArcadeSasukeUpJ(cpu,mission),sasukeU=!forest&&ownsArcadeSasukeZhao1(cpu,mission),sasukeUFly=!forest&&(ownsArcadeSasukeZhao1Fly(target,mission)||ownsArcadeSasukeUpJFly(target,mission)||sasukeBishaVictim);
   const downJTarget=!forest&&ownsArcadeIchigoDownJStrike(target,mission),upJTarget=!forest&&ownsArcadeIchigoUpJStrike(target,mission),j3Target=!forest&&ownsArcadeIchigoJ3Strike(target,mission),j3Lift=!forest&&(ownsArcadeIchigoJ3Lift(cpu,mission)||ownsArcadeIchigoUpJHurt(cpu,mission)),j3Fall=j3Lift&&cpu.inAir&&cpu.frame===63,j3Landing=j3Lift&&cpu.frame>=69&&cpu.frame<74;
   const sakuraAirSkill=sakuraSkill2&&cpu.inAir&&cpu.frame>=336&&cpu.frame<347,sakuraFall=sakuraSkill2&&cpu.inAir&&cpu.frame===63,sakuraLanding=sakuraSkill2&&cpu.frame>=69&&cpu.frame<74;
   const role=roles.get(cpu?.id),bleachJump=bleach&&(isArcadeNarutoPlayerUryuuFly(target,mission)||isArcadeNarutoPlayerJump(target,mission)||ownsOneTailAirI(target,mission)||ownsOneTailAirDash(target,mission)||ownsOneTailAirJ(target,mission)||ownsOneTailAirU(target,mission)||isArcadeNarutoPlayerZhao3(target,mission)||isArcadeNarutoPlayerInterrupted(target,mission)||isArcadeNarutoPlayerOrdinaryAirHurt(target,mission)||isArcadeNarutoPlayerAirJ(target,mission)||isArcadeNarutoPlayerAirU(target,mission)||target.active==="naruto-sw-air-j"&&ownsFourTailAirJ(target,mission)||target.active==="naruto-sw-air-u"&&ownsFourTailAirU(target,mission)||target.active==="naruto-sw-hurt"&&target.formAirHurt&&target.inAir&&target.move?.jumpState?.fighter==="naruto_sw"||target.active==="naruto-yw-hurt"&&target.actorSymbol===1302&&target.formAirHurt&&target.inAir&&target.move?.jumpState?.fighter==="naruto_yw"),bleachFall=bleach&&(isArcadeBleachJ4Fall(cpu,mission)||isArcadeBleachNativeJump(cpu,mission));
@@ -298,7 +298,7 @@ function sampleNeutral({mission,map,level,cpu,target,moveFrame,otherTargets,defe
     if(sample(k,threshold)&&target.isAllowBeHit&&inRange[k])grants.add(k);
   }
   let catch1=false,catch2=false;
-  if(!targHurt&&!(sakuraBishaVictim&&[22,23].includes(target.actionState))){catch1=sample("catch1",prob("catch",targGuard?1:0))&&target.isAllowBeHit;catch2=sample("catch2",prob("catch",targGuard?1:0))&&target.isAllowBeHit;}sample("assist",prob("assist",0));
+  if(!targHurt&&!((sakuraBishaVictim||sasukeBishaVictim)&&[22,23].includes(target.actionState))){catch1=sample("catch1",prob("catch",targGuard?1:0))&&target.isAllowBeHit;catch2=sample("catch2",prob("catch",targGuard?1:0))&&target.isAllowBeHit;}sample("assist",prob("assist",0));
   // ContOrder removes lower-ranked catch flags when ordinary J was selected.
   if(attack||airAttack){catch1=false;catch2=false;}else if(catch1)catch2=false;
   let left=false,right=false,nextMoveFrame=moveFrame;
