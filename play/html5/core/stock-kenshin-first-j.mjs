@@ -25,8 +25,8 @@ const downClocks=new WeakMap(),downClock=(s,pack)=>{downClocks.set(s,pack);retur
 export const isKenshinDownJClock=(s,pack)=>isOriginalKenshinDownJ(pack)&&downClocks.get(s)===pack;
 const chainClocks=new WeakMap(),chain=(s,pack)=>{chainClocks.set(s,pack);return own(s);};
 export const hasKenshinJ3UpUGrant=(s,pack)=>isOriginalKenshinChain(pack)&&chainClocks.get(s)===pack&&s.actionLabel==="砍3"&&s.frame>=203&&s.frame<=210;
-const neutral=i=>![ "left","right","up","down","guard","catch","jump","dash","super","assist"].some(k=>i?.[k]);
-const attack=i=>i?.attack===true&&neutral(i)&&!i.skill;
+const neutral=i=>![ "left","right","up","down","guard","catch","jump","super","assist"].some(k=>i?.[k]);
+const attack=i=>i?.attack===true&&neutral(i); // native ordinary J precedes neutral U and L
 export function enterKenshinFirstJ(a,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false,fromLanding=false,actorSnapshot,roleEntry,mode}={}){
  const move=actorSnapshot?.move;
  const landing=fromLanding&&hasJumpLandingAttack(move)&&move.actor.id==="kenshin"&&a?.pose==="jump"&&

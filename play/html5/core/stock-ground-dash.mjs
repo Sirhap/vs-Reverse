@@ -1,3 +1,4 @@
+import {hasKenshinJ3UpUGrant} from "./stock-kenshin-first-j.mjs";
 import {hasKonanFirstJDashGrant} from "./stock-konan-first-j.mjs";
 import {ownsArcadeTieredJumpTrack} from "./stock-arcade-tiered-movement.mjs";
 import {hasToushirouChainGrant} from "./stock-toushirou-first-j.mjs";
@@ -142,6 +143,36 @@ export function stepToushirouAirDash(e,a,b,input,c){
  if(a.active==="dash"?(!a.airDash||toushirouAirDashReceipts.get(a.toushirouDash)!==pack||a.toushirouDash.frame!==a.frame):(!hasToushirouAirDashGrant(a.move)||input.up||input.skill||input.super))return null;
  const n=stepDash(a,b,input,c,{seat:2,cross:true,airOnly:true},{seat:2,entry:36,launch:37,stop:45,idle:48,fallFrom:48,speed:8,multiplier:3});
  if(!n)return null;toushirouAirDashReceipts.set(n.dash,pack);return {...n.actor,toushirouDash:n.dash};
+}
+// #618 original ground L and F203–210 J3 branch. The shared clock owns
+// old-velocity payment, stage clamping, energy, cross and the true F32 brake.
+const kenshinFloorDashRecords=new WeakMap(),kenshinBishaGrants=freeze(["normal","up","super"]);
+export const isKenshinFloorDashReceipt=(entry,r)=>!!entry&&kenshinFloorDashRecords.get(r)===entry;
+export const hasKenshinFloorDashBishaGrant=(entry,a)=>a?.id==="kenshin"&&a.slot==="p2"&&a.active==="dash"&&!a.airDash&&a.grounded&&!a.inAir&&isKenshinFloorDashReceipt(entry,a.kenshinFloorDash)&&a.frame===a.kenshinFloorDash.frame&&a.frame>=29&&a.frame<32&&a.isDashing===true;
+export function stepKenshinFloorDash(entry,a,b,i,c){
+ const art=entry?.dash,p={seat:2,entry:27,cue:28,launch:29,stop:32,idle:38,speed:12,multiplier:4.5},opts={seat:2,cross:true,candidateGround:true,airOnly:false};
+ if(!isOriginalArcadeCandidateDash(art,"kenshin")||art.first!==27||art.dustFrame!==28||art.launch!==29||art.brake!==32||art.idle!==38||art.rawSpeed!==54||c.mode!==40||c.stage!==XIANSHI_STAGE||a?.id!=="kenshin"||a.actorSymbol!==618||a.slot!=="p2"||!a.alive||!Number.isFinite(a.energy)||a.energy<0)return null;
+ let n,from=a.kenshinFloorDash?.from;
+ if(a.active==="dash"){
+  if(a.airDash||!isKenshinFloorDashReceipt(entry,a.kenshinFloorDash)||a.kenshinFloorDash.frame!==a.frame)return null;
+  n=stepDash(a,b,i,c,opts,p);
+ }else{
+  if(c.actionEnabled===false||!i.dash||i.down||i.up||i.assist||a.inAir||!a.grounded||a.hitGap||a.dashUsed||!canSpend(a,20))return null;
+  const j3=a.active==="candidate-j"&&a.frame===a.candidateJ?.frame&&a.actionLabel==="砍3"&&hasKenshinJ3UpUGrant(a.candidateJ,entry.kenshinChain);
+  if(j3){
+   from=a.frame;
+   const old=advanceStockWalkPosition(resolveXianshiStage({...a,isFighter:true},{camera:stageCamera(c.camera)}));if(old.inAir)return null;
+   const v={...old,facing:direction(a,i),active:"dash",pose:"dash",frame:p.entry,candidateJ:null,ichigoJSource:null,actionLabel:"瞬步",actionState:15,airDash:false,dashUsed:true,vecX:0,vecY:0,dampingX:0,dampingY:0,gravityEnabled:false,isApplyG:false,isDashing:false,isCross:false,canBeHit:false,isAllowBeHit:false,cachedBodyFrame:null,attackEvent:null,dashCrossProof:true,...spend(a,20)};
+   n=advanceTimeline(v,c,[event("dash-enter",p.entry,v,2)],p);
+  }else{
+   if(a.active!=="move"||a.move?.jumpState||!["idle","walk"].includes(a.pose)||a.actionState!==0||i.skill||i.super||i.attack&&!i.jump)return null;
+   from=a.pose;n=stepDash(a,b,{...i,jump:false,attack:false},c,opts,p);
+  }
+ }
+ if(!n)return null;
+ const f=n.dash.frame,r=freeze({...n.dash,from,phase:f<29?"startup":n.dash.phase,bishaGrants:f>=29&&f<32?kenshinBishaGrants:empty});
+ kenshinFloorDashRecords.delete(a.kenshinFloorDash);kenshinFloorDashRecords.set(r,entry);
+ return {...n.actor,airDash:false,dashUsed:!!i.dash,kenshinFloorDash:r};
 }
 // #618 全动作_1 F28 has a separate dust cue before the F29 velocity.
 const kenshinAirDashReceipts=new WeakMap();

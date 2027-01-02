@@ -1,4 +1,4 @@
-import {isKenshinAirDashReceipt} from "./stock-ground-dash.mjs";
+import {isKenshinAirDashReceipt,isKenshinFloorDashReceipt} from "./stock-ground-dash.mjs";
 import {createStockHitEffectTrack} from "./stock-hit-effect-track.mjs";
 import {createLocalRoundAudio} from "./local-round-audio.mjs";
 import {drawFirstFormLaunch} from "./stock-first-form-launch-draw.mjs";
@@ -49,6 +49,10 @@ export function createKenshinAirMedia(entry,{getSfxGain,magicAudio}={}){
     for(const e of dash.events)if(e.type==="dash-effect"&&e.airborne&&e.frame===28){
      track.mark({source:365,x:e.x,y:e.y,facing:e.facing,age:0});sound.play(18);track.cue(18);
     }
+   }
+   const floor=battle.p2.kenshinFloorDash;
+   if(receipt.worldRan&&isKenshinFloorDashReceipt(entry,floor)&&!seen.has(floor)){
+    seen.add(floor);for(const e of floor.events)if(e.type==="dash-effect"&&e.frame===28){track.mark({source:386,x:e.x,y:e.y,facing:e.facing,age:0});sound.play(18);track.cue(18);}
    }
    attached=stepStockAttachedFire(attached,animation,v);
    const loss=stockShineLoss(quality,animation);
