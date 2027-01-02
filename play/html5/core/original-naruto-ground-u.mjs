@@ -29,7 +29,7 @@ export async function loadOriginalNarutoGroundU({signal}={}){
      else{ctx.translate(ox,oy);ctx.scale(1,sy);ctx.translate(m.actorPlace[0]/20,m.actorPlace[1]/20);paint(ctx,r);}
     }finally{ctx.restore();}return true;
    },
-   spawn(x,y,d){return owned.has(pack)&&valid(x,y,d)?{x:x+ox+d*m.spawn[4]/20,y:y+oy+m.spawn[5]/20}:null;},
+   spawn(x,y,d,{sourceMirror=false}={}){return owned.has(pack)&&valid(x,y,d)?{x:x+(sourceMirror?d*ox:ox)+d*m.spawn[4]/20,y:y+oy+m.spawn[5]/20}:null;},
    bulletArea(x,y,d){return owned.has(pack)&&valid(x,y,d)?{left:x+(d===1?l:-l-w),top:y+t,right:x+(d===1?l+w:-l),bottom:y+t+h}:null;},
    dispose(){if(owned.delete(pack))image.close();}
   });owned.add(pack);return pack;

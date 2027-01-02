@@ -145,7 +145,8 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
   const groundU=initialCpu?play?.ichigoGroundU:null;
   const zhao3=initialCpu||initialArcade?play?.narutoZhao3:null;
   const arcadeZhao3Map=initialArcade&&zhao3?resources.map:null;
-  const narutoU=initialCpu&&play?.narutoGroundU?createLocalNarutoGroundU(play.narutoGroundU.pack,play.narutoGroundU.audio.play):null;
+  const narutoU=(initialCpu||initialArcade)&&play?.narutoGroundU?createLocalNarutoGroundU(play.narutoGroundU.pack,play.narutoGroundU.audio.play,initialArcade?{mission:resources.mission,map:resources.map}:undefined):null;
+  if(initialArcade&&play&&!narutoU)return false;
   if(narutoU)play.narutoGroundU.lane=narutoU;
   const cpuUpJ=initialArcade&&play?createStockArcadeCpuNarutoUpJ({mission:resources.mission,map:resources.map,pack:play.arcadeNarutoUpJ,worldBody:localStockWorldBody,
     playSound:(symbol,frame)=>play.arcadeNarutoUpJ.sounds(symbol,frame).forEach((_,i)=>play.arcadeNarutoUpJAudio.play(symbol+"-"+frame+"-"+i))}):null;
@@ -231,6 +232,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
       const bisha=narutoBisha?.step(a,b,k,c);if(bisha)return bisha;
       const airJ=narutoAirJ?.step(a,b,k,c);if(airJ)return airJ;
       const projectile=narutoU?.step(a,b,k,c);if(projectile)return projectile;
+      if(initialArcade&&a.slot==="p2"&&(a.active==="naruto-u"||c.actionEnabled!==false&&k.narutoGroundURequest)){actionAdmissionBoundary="naruto-ground-u-ownership";return a;}
       const dash=cpuDash?.step(a,b,k,c);if(dash)return dash;
       if(initialArcade&&a.slot==="p2"){
         const chain=stepStockArcadeCpuNarutoChain(a,b,k,c,{mission:resources.mission,map:resources.map,pack:play.arcadeNarutoChain,j4Pack:play.arcadeNarutoJ4});

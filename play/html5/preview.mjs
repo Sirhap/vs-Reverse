@@ -2034,8 +2034,12 @@ async function preview({carriedFinalMusic=null,carriedTitleAudio=null, returning
                   const light=byId.naruto.narutoBishaLightHit;
                   play.narutoBisha=light&&createLocalNarutoBishaPresentation(byId.naruto.narutoGroundBisha,byId.naruto.narutoCutIn,handoff.resources.kon,handoff.resources.garra,light,narutoEffect.audio.hit,getSfxGain);
                 }
-                if(initialCpu&&zhao3Pack&&byId.naruto.narutoGroundU){
-                  const pack=byId.naruto.narutoGroundU,audio=audioFactory.createLocalRoundAudio({296:pack.sound,27:effect.audio.hit},[296,27],{getSfxGain});
+                if((initialCpu&&zhao3Pack||initialArcade)&&byId.naruto.narutoGroundU){
+                  const pack=byId.naruto.narutoGroundU,raw=pack.sound;
+                  // SWF StartSound #296 inPoint 2800 is in 44.1kHz units.
+                  const cue=initialArcade?new OfflineAudioContext(1,1,raw.sampleRate).createBuffer(1,raw.length-1400,raw.sampleRate):raw;
+                  if(initialArcade)cue.copyToChannel(raw.getChannelData(0).subarray(1400),0);
+                  const audio=audioFactory.createLocalRoundAudio({296:cue,27:effect.audio.hit},[296,27],{getSfxGain});
                   play.narutoGroundU={pack,audio,fx:player.createFirstJFx({atlas:effect.atlas,frames:effect.frames,play:cue=>{if(cue==="hit")audio.play(27);}})};
                 }
                 if(zhao3Pack){
@@ -2054,7 +2058,7 @@ async function preview({carriedFinalMusic=null,carriedTitleAudio=null, returning
                   for(const id of play.arcadeIchigoHurtVoice.order)upJBuffers["voice-"+id]=play.arcadeIchigoHurtVoice.audio[id];
                   play.arcadeNarutoUpJAudio=audioFactory.createLocalRoundAudio(upJBuffers,Object.keys(upJBuffers),{getSfxGain});
                   play.cpuDash=stagedCpuDash.create({getSfxGain,resources:handoff.resources,receipts:handoff.loadingReceipts});
-                  play.cpuController=arcadeLevel1.createArcadeFirstStageContact({mission:handoff.resources.mission,map:handoff.resources.map,narutoZhao3:!!zhao3Pack,chain:play.arcadeNarutoChain,j4Pack:play.arcadeNarutoJ4,upJ:play.arcadeNarutoUpJ});
+                  play.cpuController=arcadeLevel1.createArcadeFirstStageContact({mission:handoff.resources.mission,map:handoff.resources.map,narutoZhao3:!!zhao3Pack,chain:play.arcadeNarutoChain,j4Pack:play.arcadeNarutoJ4,upJ:play.arcadeNarutoUpJ,groundU:play.narutoGroundU?.pack});
                   if(!play.cpuDash||!play.cpuController)return false;
                 }
                 if(initialCpu&&cpuFlowApi){if(sourceCpuLevel!==6)return false;play.cpuTrial=cpuFlowApi.createStockCpuOpeningTrial();}
