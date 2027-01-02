@@ -1,4 +1,5 @@
 // Kakashi base F2/#642. Authored callbacks in kakashi_fla/Timeline_1; not the 神威 fighter.
+import {consumeKakashiLandingAttack} from "./jump-preview-state.mjs";
 import {STOCK_WALK_SPEED_PLUS} from "./stock-walk.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
 import {stockSecondJIntersection,stockSecondJWorldRect} from "./stock-second-j.mjs";
@@ -6,10 +7,18 @@ import {isOriginalKakashiFirstJ} from "./original-stock-kakashi.mjs";
 const active=new WeakSet(),own=s=>{active.add(s);return Object.freeze(s);};
 const hitVO=Object.freeze({id:"k1",power:30,hitType:2,hitx:3,hity:0,hurtTime:300,hurtType:0,isBreakDef:false});
 const neutralAttack=i=>i?.attack===true&&!i.up&&!i.down&&!i.jump;
-export function enterKakashiFirstJ(w,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false}={}){
+export function enterKakashiFirstJ(w,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false,fromLanding=false,actorSnapshot,mode}={}){
  if(!enabled||preempted||alive!==true||grounded!==true||w?.id!=="kakashi"||w.actorSymbol!=null&&w.actorSymbol!==642||
-    !(w.pose==="idle"&&w.frame===1&&w.vecX===0||fromWalk===true&&w.pose==="walk"&&Number.isInteger(w.frame)&&w.frame>=10&&w.frame<=23&&w.vecX===10*w.facing)||w.vecY!==0||![1,-1].includes(w.facing)||![w.x,w.y].every(Number.isFinite)||
-    !neutralAttack(input)||["left","right","dash","super","skill","assist"].some(k=>input[k]))return null;
+    w.vecY!==0||![1,-1].includes(w.facing)||![w.x,w.y].every(Number.isFinite)||!neutralAttack(input))return null;
+ if(fromLanding===true){
+  // touchFloor grants only attack() after delay:1. Unlike regular neutral
+  // entry, horizontal input and ungranted skills cannot preempt that J.
+  const move=actorSnapshot?.move,source=move?.actor;
+  if(mode!==40||actorSnapshot?.id!=="kakashi"||actorSnapshot.slot!=="p2"||actorSnapshot.active!=="move"||actorSnapshot.cachedBodyFrame!==w.frame||
+     !source||w.pose!=="jump"||w.inAir||w.vecX!==0||w.frame!==source.frame||w.facing!==source.facing||
+     w.x!==source.x||w.y!==source.y||!consumeKakashiLandingAttack(move))return null;
+ }else if(!(w.pose==="idle"&&w.frame===1&&w.vecX===0||fromWalk===true&&w.pose==="walk"&&Number.isInteger(w.frame)&&w.frame>=10&&w.frame<=23&&w.vecX===10*w.facing)||
+    ["left","right","dash","super","skill","assist"].some(k=>input[k]))return null;
  return own({id:"kakashi",actorSymbol:642,frame:140,pose:"attack",actionLabel:"砍1",actionState:10,
    x:w.x,y:w.y,facing:w.facing,vecX:0,vecY:0,dampingX:0,soundFrame:null});
 }
