@@ -1,6 +1,7 @@
 // User-uploaded original ordinary Gaara, fighter.xml startFrame 1, outer F2/#500.
 // Sand is an authored separate depth-25/27 ColorTransform, not a recolor of the fighter.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
+import {loadGaaraAirUImpact,isOriginalGaaraAirUImpact} from "./stock-gaara-air-u-media.mjs";
 import {isOriginalAirDashClip,loadOriginalAirDashClip} from "./stock-ground-dash-fx.mjs";
 const pins=Object.freeze({motion:"a5f12a1b77ed428827f1e1b1a07af2a251c639e30eaf41b42075bdec02344595",
  j1:"72fc56d42f07bdbaf1e96d1ca055313b17037fd090f72932bb1e8b9ff0666857",
@@ -15,9 +16,9 @@ export const loadOriginalGaaraFirstJ=opts=>load("j1",opts);
 export const loadOriginalGaaraReactions=opts=>load("reactions",opts);
 export const loadOriginalGaaraAir=opts=>load("air",opts);
 export async function loadGaaraTrainingExtras(signal){
- const [gaaraAirDashClip,gaaraAir]=await Promise.all([loadOriginalAirDashClip({signal}),loadOriginalGaaraAir({signal})]),
-  ready=isOriginalAirDashClip(gaaraAirDashClip)&&isOriginalGaaraAir(gaaraAir);
- return {ready,fields:ready?{gaaraAirDashClip,gaaraAir}:{},dispose(){gaaraAirDashClip?.dispose();gaaraAir?.dispose();}};
+ const [gaaraAirDashClip,gaaraAir,gaaraAirUImpact]=await Promise.all([loadOriginalAirDashClip({signal}),loadOriginalGaaraAir({signal}),loadGaaraAirUImpact({signal})]),
+  ready=isOriginalAirDashClip(gaaraAirDashClip)&&isOriginalGaaraAir(gaaraAir)&&isOriginalGaaraAirUImpact(gaaraAirUImpact);
+ return {ready,fields:ready?{gaaraAirDashClip,gaaraAir,gaaraAirUImpact}:{},dispose(){gaaraAirDashClip?.dispose();gaaraAir?.dispose();gaaraAirUImpact?.dispose();}};
 }
 const freezeTree=x=>{if(x&&typeof x==="object"){for(const v of Object.values(x))freezeTree(v);Object.freeze(x);}return x;};
 
