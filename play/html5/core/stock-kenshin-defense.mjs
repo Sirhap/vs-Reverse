@@ -1,5 +1,5 @@
 // #618 own defense, source FighterMcCtrler idle()/setAllAct versus
-// setMoveAction and setDefenseAction; no unowned pose can grant down U.
+// setMoveAction and setDefenseAction; no unowned pose can grant down J/U.
 import {isOriginalKenshinEncounter,isOriginalKenshinDownU,isOriginalKenshinGuardMedia} from "./original-stock-kenshin.mjs";
 import {KENSHIN_GUARD_PROFILE,createStockGuard,pollStockGuard,stepStockGuardAnimation,stockGuardRearHit,stockLightGuardLoss,applyStockGuardContact} from "./stock-guard.mjs";
 import {advanceStockWalkPosition} from "./stock-walk.mjs";
@@ -19,9 +19,10 @@ export function stepKenshinDefense(e,a,input,c,fixed,clear){
   if(age>42)return {...clear(clearKenshinDefense(moved)),justDefenseFrames:6,canBeHit:false,isAllowBeHit:false,kenshinGuardResume:true};
   return {...moved,kenshinDefenseBreak:age,vecX:Math.sign(a.vecX)*Math.max(0,Math.abs(a.vecX)-.1),frame:845+Math.min(age,7),cachedBodyFrame:c.animation?845+Math.min(age,7):a.cachedBodyFrame,hitGap:gap,canBeHit:!gap,isAllowBeHit:!gap};
  }
- const guarding=current(e,a),lower=input.down&&input.skill&&!input.up&&!input.attack&&!input.jump&&!input.super;
- if(!guarding&&(c.actionEnabled===false||a.active!=="move"||a.move?.jumpState||!input.down||input.up||input.jump||input.super||input.assist||input.attack||lower&&a.pose!=="walk"))return null;
- if(guarding&&c.actionEnabled!==false&&hasKenshinDefenseGrant(e,a)&&lower)return {grant:"down-u"};
+ const guarding=current(e,a),lowerJ=input.down&&input.attack&&!input.up&&!input.jump&&!input.super,
+  lowerU=input.down&&input.skill&&!input.up&&!input.attack&&!input.jump&&!input.super,lower=lowerJ||lowerU;
+ if(!guarding&&(c.actionEnabled===false||a.active!=="move"||a.move?.jumpState||!input.down||input.up||input.jump||input.super||input.assist||input.attack&&!lowerJ||lower&&a.pose!=="walk"))return null;
+ if(guarding&&c.actionEnabled!==false&&hasKenshinDefenseGrant(e,a)&&lower)return {grant:lowerJ?"down-j":"down-u"};
  if(!guarding&&a.pose!=="idle"&&a.pose!=="walk")return null;
  const moved=advanceStockWalkPosition(fixed);
  let seed=guarding?moved:{...moved,...createStockGuard(moved,{profile:KENSHIN_GUARD_PROFILE}),justDefenseFrames:a.justDefenseFrames??0};

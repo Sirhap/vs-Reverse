@@ -1757,7 +1757,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   let j=a.candidateJ,dirStart=null;
   if(id==="kenshin"&&entry.kenshinDownU&&c.mode===40&&a.slot==="p2"){
    const g=stepKenshinDefense(entry,a,input,c,fixed,clear);
-   if(g?.grant==="down-u"){
+   if(g?.grant==="down-u"||g?.grant==="down-j"){
     const start=advanceStockWalkPosition(fixed);
     dirStart=enterKenshinFirstJ(start,input,{alive:a.alive,grounded:a.grounded,enabled:c.actionEnabled!==false,actorSnapshot:a,roleEntry:entry,mode:c.mode});
     if(!dirStart)throw Error("Original Kenshin defense grant was not admitted");

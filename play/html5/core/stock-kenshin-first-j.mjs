@@ -34,12 +34,13 @@ export function enterKenshinFirstJ(a,input,{alive,grounded,enabled=true,preempte
  const u=mode===40&&!landing&&isOriginalKenshinGroundU(roleEntry?.kenshinGroundU)&&input.skill===true&&!input.attack&&!input.up&&!input.down&&!input.super;
  const fromGuard=mode===40&&hasKenshinDefenseGrant(roleEntry,actorSnapshot)&&a?.pose===actorSnapshot.pose&&a.frame===actorSnapshot.frame&&a.facing===actorSnapshot.facing;
  const du=mode===40&&!landing&&isOriginalKenshinDownU(roleEntry?.kenshinDownU)&&input.skill===true&&input.down&&!input.up&&!input.attack&&!input.jump&&!input.super&&(fromGuard||a?.pose==="idle"&&a.frame===1&&!a.vecX);
- const pressed=du||u||up|| (landing?input?.attack===true&&!input.up&&!input.down&&!input.jump:attack(input));
+ const dj=mode===40&&!landing&&isOriginalKenshinDownJ(roleEntry?.kenshinDownJ)&&input.attack===true&&input.down&&!input.up&&!input.jump&&!input.super&&(fromGuard||a?.pose==="idle"&&a.frame===1&&!a.vecX);
+ const pressed=dj||du||u||up|| (landing?input?.attack===true&&!input.up&&!input.down&&!input.jump:attack(input));
  if(!enabled||preempted||alive!==true||grounded!==true||!pressed||a?.id!=="kenshin"||
    a.actorSymbol!=null&&a.actorSymbol!==618||![1,-1].includes(a.facing)||a.vecY!==0||![a.x,a.y].every(Number.isFinite)||
-   !(du&&fromGuard||landing||a.pose==="idle"&&a.frame===1&&a.vecX===0||fromWalk&&a.pose==="walk"&&Number.isInteger(a.frame)&&a.frame>=10&&a.frame<=20&&a.vecX===12*a.facing))return null;
- const seed={id:"kenshin",actorSymbol:618,pose:"attack",actionLabel:du?"招2":u?"招1":up?"砍技2":"砍1",actionState:du||u||up?11:10,frame:du?376:u?316:up?274:156,x:a.x,y:a.y,facing:a.facing,vecX:0,vecY:0,dampingX:0,soundFrame:null};
- return du?duClock(seed,roleEntry.kenshinDownU):u?uClock(seed,roleEntry.kenshinGroundU):up?upClock(seed,roleEntry.kenshinUpJ):own(seed);
+   !((dj||du)&&fromGuard||landing||a.pose==="idle"&&a.frame===1&&a.vecX===0||fromWalk&&a.pose==="walk"&&Number.isInteger(a.frame)&&a.frame>=10&&a.frame<=20&&a.vecX===12*a.facing))return null;
+ const seed={id:"kenshin",actorSymbol:618,pose:"attack",actionLabel:dj?"砍技1":du?"招2":u?"招1":up?"砍技2":"砍1",actionState:dj||du||u||up?11:10,frame:dj?221:du?376:u?316:up?274:156,x:a.x,y:a.y,facing:a.facing,vecX:0,vecY:0,dampingX:0,soundFrame:null};
+ return dj?downClock({...seed,shadow:false,checkArmed:false,qiDelta:0,earlyFrom:null,dashCue:false},roleEntry.kenshinDownJ):du?duClock(seed,roleEntry.kenshinDownU):u?uClock(seed,roleEntry.kenshinGroundU):up?upClock(seed,roleEntry.kenshinUpJ):own(seed);
 }
 const startJ3=(s,x,chainPack)=>chain({...s,x,frame:194,pose:"attack",actionLabel:"砍3",actionState:10,
  vecX:9.6*s.facing,dampingX:.96,soundFrame:null,shine:false,qiDelta:0,shadow:false,checkArmed:false,dashCue:false},chainPack);
