@@ -203,7 +203,7 @@ import {stockSecondJWorldRect,stockSecondJIntersection} from "./stock-second-j.m
 import {resolveStockVillageBodyPush,resolveStockForestBodyPush} from "./stock-body-push.mjs";
 import {applyLocalStockHurt,createLocalStockActor,makeLocalStockStep} from "./local-duel-actors.mjs";
 import {advanceStockWalkPosition,createStockWalk} from "./stock-walk.mjs";
-import {resolveStagePosition} from "./xianshi-stage.mjs";
+import {XIANSHI_STAGE,resolveStagePosition} from "./xianshi-stage.mjs";
 import {enterSasukeGroundBisha,stepSasukeGroundBisha,sampleSasukeGroundBishaHit,isSasukeGroundBishaClock} from "./stock-sasuke-ground-bisha.mjs";
 const F=Object.freeze;
 const kenArt=(e,g)=>g==="super-opening"?e?.kenpachiSuperOpen:g==="super-hit"?e?.kenpachiSuperHit:g==="upper-bisha"?e?.kenpachiUpperBisha:e?.kenpachiNeutralBisha;
@@ -1784,7 +1784,18 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   }
   let j=a.candidateJ,dirStart=null;
   if(id==="konan"&&isKonanDefenseEntry(entry)&&c.mode===40&&a.slot==="p2"&&(a.actorSymbol==null||a.actorSymbol===561)){
-   const g=stepKonanDefense(entry,a,input,c,fixed,clear);
+   // Native floor order: direction skills precede defense, then jumpDown.
+   // A new S+K begins defense and can consume its new jumpDown grant in the
+   // same callback. The signed guard grant and original stage still gate it.
+   const groundDrop=a.active==="move"&&!a.move?.jumpState&&["idle","walk"].includes(a.pose)&&a.alive&&a.grounded&&!fixed.inAir&&!a.hitGap&&c.actionEnabled!==false&&input.down&&input.jump&&!input.up&&!input.attack&&!input.skill&&!input.super&&!input.assist;
+   if(a.active==="move"&&!a.move?.jumpState&&a.grounded&&!fixed.inAir&&input.down&&!input.up&&input.attack&&input.jump)input={...input,jump:false};
+   const g=stepKonanDefense(entry,a,groundDrop?{...input,jump:false}:input,c,fixed,clear);
+   if(g?.grant==="roof-drop"||groundDrop&&g?.active==="konan-guard"&&c.stage===XIANSHI_STAGE&&!fixed.isTouchBottom&&XIANSHI_STAGE.floors.includes(fixed.platformContact)){
+    const walk={...createStockWalk(id,a),vecX:a.vecX,vecY:a.vecY,gravity:a.gravity,isTouchBottom:a.isTouchBottom,platformContact:a.platformContact,actionState:20};
+    const n=base({...leaveKonanDefense(a,clear),...walk,active:"move",move:createJumpPreviewState(walk)},b,input,{...c,konanGuardRoofDrop:true});
+    if(n.move?.evidence.event==="drop")return n;
+    return g.grant?stepKonanDefense(entry,a,{...input,jump:false},c,fixed,clear):g;
+   }
    if(g?.grant==="down-j"||g?.grant==="down-u"){
     const reset=leaveKonanDefense(a,clear),moved=advanceStockWalkPosition(fixed),lower=g.grant==="down-j";
     dirStart=enterKonanFirstJ({...reset,x:moved.x,y:moved.y},{down:true,attack:lower,skill:!lower},
@@ -1966,7 +1977,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   if(isKenshinAirDashReceipt(n.kenshinDash,entry)&&n.kenshinDash!==a.kenshinDash||isKenshinFloorDashReceipt(entry,n.kenshinFloorDash)&&n.kenshinFloorDash!==a.kenshinFloorDash)return n;
   if(id==="konan"&&entry.dash&&a.slot==="p2"&&c.mode===40&&(a.actorSymbol==null||a.actorSymbol===561)){
    if(n.active==="move"&&n.pose==="idle"&&isKonanDefenseEntry(entry))n={...n,justDefenseFrames:a.active!=="move"||a.pose!=="idle"?6:Math.max(0,(a.justDefenseFrames??0)-1)};
-   if(!c.animation||isKonanGroundDashReceipt(entry.dash,n.konanDash)&&n.konanDash!==a.konanDash||n.active==="konan-guard"||a.active==="konan-guard"&&n.active==="move")return n;
+   if(!c.animation||isKonanGroundDashReceipt(entry.dash,n.konanDash)&&n.konanDash!==a.konanDash||n.active==="konan-guard"||a.active==="konan-guard"&&n.active==="move"&&n.move?.evidence.event!=="drop")return n;
    const actionState=n.active==="move"&&a.active!=="move"?a.actionState:n.actionState;
    const e=stepStockGuardEnergyAnimation({...n,energyMax:n.energyMax??100,energyCooldown:n.energyCooldown??0,energyOverLoad:n.energyOverLoad===true,actionState});
    return {...n,energy:e.energy,energyMax:e.energyMax,energyCooldown:e.energyCooldown,energyOverLoad:e.energyOverLoad};
