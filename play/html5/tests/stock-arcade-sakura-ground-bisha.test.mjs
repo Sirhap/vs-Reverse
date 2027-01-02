@@ -43,3 +43,71 @@ test("signed Sakura F556→F560 caster-only freeze→F583 resume, original check
   assert.equal(miss.frame,1);assert(!miss.checker);
  }
 });
+test("real original checker branches to F603; follow-up preserves original 30+200 markers and clocks",()=>{
+ const a=seed(1,179.8), start=kernel.beginSakuraGroundBisha(pack,a,{action:"bisha"},{enabled:true});
+ let s=start;
+ for(let i=0;i<160&&s.frame!==588;i++)s=kernel.stepSakuraGroundBisha(pack,s,{worldRan:!s.casterOnly,animation:i%2===0});
+ const mark=pack.marker(s,"checker"),target={left:mark.left-80,right:mark.right+80,top:mark.top,bottom:mark.bottom};
+ s=kernel.stepSakuraGroundBisha(pack,s,{worldRan:true,animation:false,targetBody:target});
+ assert.equal(s.frame,603);assert(s.branch);
+ assert.equal(kernel.readSakuraBishaHit(pack,s,{animation:true,targetBody:target}),null,"cold branch has no current paid damage");
+ const frames=[],events=s.events.filter(e=>e!=="checker");
+ for(let i=0;i<35&&s.frame!==1;i++){
+  s=kernel.stepSakuraGroundBisha(pack,s,{worldRan:true,animation:true});assert(s);
+  frames.push(s);events.push(...s.events);
+ }
+ assert.deepEqual(events,["shine-white","shine-pink","cue-250"]);
+ assert.deepEqual([frames.find(s=>s.frame===616).vecX,frames.find(s=>s.frame===616).dampingX],[-12,.6]);
+ assert.equal(frames.at(-1).frame,1);
+ assert.equal(frames.at(-1).qi,start.qi);
+ const live=frames.find(s=>s.frame===604),heavy=frames.find(s=>s.frame===616);
+ const body=state=>{const box=pack.marker(state,state===heavy?"bs":"bs1");return {...box};};
+ const h=kernel.readSakuraBishaHit(pack,live,{animation:true,targetBody:body(live)});
+ assert.deepEqual(h.hitVO,{id:"bs1",power:30,hitType:4,hitx:0,hity:0,hurtTime:500,hurtType:0,isBreakDef:false});
+ const big=kernel.readSakuraBishaHit(pack,heavy,{animation:true,targetBody:body(heavy)});
+ assert.deepEqual(big.hitVO,{id:"bs",power:200,hitType:5,hitx:10,hity:-4,hurtTime:0,hurtType:1,isBreakDef:true});
+ assert.equal(kernel.readSakuraBishaHit(pack,{...live},{animation:true,targetBody:body(live)}),null);
+ assert.equal(kernel.readSakuraBishaHit(pack,live,{animation:false,targetBody:body(live)}),null);
+ assert.equal(kernel.readSakuraBishaHit(pack,live,{animation:true,targetBody:{left:-20,right:-10,top:550,bottom:570}}),null);
+ assert.equal(kernel.readSakuraBishaHit(pack,frames.find(s=>s.frame===620),{animation:true,targetBody:body(heavy)}),null);
+});
+test("source bs1/bs actual wall, Qi, ordinary fly and front/rear defense boundaries",async()=>{
+ const {stockHitEffectFreezeFrames}=await import("../core/stock-hit-effect-freeze.mjs");
+ const {beginStockSakuraBishaVictim,stepNarutoZhao3Victim}=await import("../core/stock-naruto-zhao3-victim.mjs");
+ const {XIANSHI_STAGE}=await import("../core/xianshi-stage.mjs");
+ let s=kernel.beginSakuraGroundBisha(pack,seed(1),{action:"bisha"},{enabled:true});
+ while(s.frame!==588)s=kernel.stepSakuraGroundBisha(pack,s,{worldRan:!s.casterOnly,animation:true});
+ const checker=pack.marker(s,"checker");
+ s=kernel.stepSakuraGroundBisha(pack,s,{targetBody:{left:checker.left-30,right:checker.right+30,top:checker.top,bottom:checker.bottom}});
+ s=kernel.stepSakuraGroundBisha(pack,s,{animation:true});
+ const target={id:"ichigo",actorSymbol:642,slot:"p1",alive:true,grounded:true,inAir:false,active:"move",pose:"idle",actionState:0,frame:1,cachedBodyFrame:1,x:s.x+20,y:570,
+   facing:1,isTouchSide:true,hp:500,qi:7,energy:100,energyMax:100};
+ const light=kernel.readSakuraBishaHit(pack,s,{animation:true,targetBody:pack.marker(s,"bs1")}).hitVO;
+ const ordinary=kernel.readSakuraBishaContactOutcome(s,target,light);
+ assert.deepEqual([ordinary.hpAfter,ordinary.victimQi,ordinary.ownerQi,ordinary.gap,ordinary.hold,ordinary.freeze],[470,2.4,0,4,18,3]);
+ assert.equal(Math.abs(ordinary.recoil.x),0);assert.equal(ordinary.recoil.dampingX,.8999999999999999);
+ const contact=(v,vo,o)=>({kind:"hit",sourceAction:"sakura-bisha",attacker:"p2",target:"p1",hitVO:vo,id:vo.id,hpBefore:v.hp,hpAfter:o.hpAfter,hurtVelocity:o.hurtVelocity});
+ let v=beginStockSakuraBishaVictim(target,contact(target,light,ordinary));
+ assert.equal(v.actionState,21);assert.equal(v.currentHurtDamage,30);assert.equal(v.hitGap,4);
+ for(let i=0;i<3;i++)v=stepNarutoZhao3Victim(v,{animation:true,stage:XIANSHI_STAGE});
+ assert.equal(v.hitGap,1);assert.equal(v.isAllowBeHit,false);
+ v=stepNarutoZhao3Victim(v,{animation:true,stage:XIANSHI_STAGE});
+ assert.equal(v.hitGap,0);assert.equal(v.isAllowBeHit,true);assert.equal(v.active,"zhao3-hurt");
+ const second=kernel.readSakuraBishaContactOutcome(s,v,light);
+ const v2=beginStockSakuraBishaVictim(v,contact(v,light,second));
+ assert(v2&&v2.currentHurtDamage===60&&v2.hp===440,"Repeated actual VO after the original gap; not one hit per cast");
+ while(s.frame!==616)s=kernel.stepSakuraGroundBisha(pack,s,{animation:true});
+ const big=kernel.readSakuraBishaHit(pack,s,{animation:true,targetBody:pack.marker(s,"bs")}).hitVO,heavy=kernel.readSakuraBishaContactOutcome(s,{...target,x:s.x+20},big);
+ assert.deepEqual([heavy.hpAfter,heavy.victimQi,heavy.ownerQi,heavy.freeze,heavy.hurtVelocity.x,heavy.hurtVelocity.y],[300,16,0,24,10,-10]);
+ assert(Math.abs(heavy.recoil.x+14)<1e-8);assert.equal(heavy.recoil.dampingX,.8999999999999999);
+ assert.equal(kernel.readSakuraBishaContactOutcome(s,{...target,isTouchSide:false},big).recoil,null);
+ const fly=beginStockSakuraBishaVictim(target,contact(target,big,heavy));assert(fly&&fly.actionState===22&&fly.zhao3Victim.flyLeft===15);
+ assert.equal(stockHitEffectFreezeFrames(big.hitType),24);
+ assert.equal(beginStockSakuraBishaVictim({...target,hp:190},contact({...target,hp:190},big,{...heavy,hpAfter:0})),null);
+ const guard={...target,active:"guard",defenseActive:true,facing:-1,x:s.x+20};
+ const block=kernel.readSakuraBishaContactOutcome(s,guard,light),front=kernel.readSakuraBishaContactOutcome(s,{...guard,energy:90},big),broken=kernel.readSakuraBishaContactOutcome(s,{...guard,energy:89},big);
+ assert.deepEqual([block.kind,block.chip,block.energyCost,block.hold,block.gap,block.freeze],["block",1.5,6,6,4,3]);
+ assert.deepEqual([front.kind,front.hpAfter,front.energyCost,front.energyAfter,front.gap],["block",490,90,0,8]);
+ assert.deepEqual([broken.kind,broken.hpAfter,broken.extraChip,broken.energyAfter,broken.hold,broken.gap,broken.freeze],["break",470,20,0,42,10,30]);
+ const rear=kernel.readSakuraBishaContactOutcome(s,{...guard,facing:1},big);assert.equal(rear.kind,"hit");
+});

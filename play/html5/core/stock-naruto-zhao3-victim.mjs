@@ -55,6 +55,16 @@ export function appendStockHurtDamage(a,hit){
   return Number.isFinite(prior)&&Number.isFinite(power)&&Number.isFinite(rate)?prior+Math.trunc(power*rate):null;
 }
 export function beginNarutoZhao3Victim(a,c){return beginFly(a,c,false);}
+// The live #629 I host must claim the real opposing-pair hit first. Same
+// original #642 ordinary 500ms hold and heavy hurtFly, but separate exact VO.
+export function beginStockSakuraBishaVictim(a,c){
+ const vo=c?.hitVO,v=c?.hurtVelocity;
+ if(a?.id!=="ichigo"||a.actorSymbol!==642||a.slot!=="p1"||!a.alive||!a.grounded||a.inAir||
+   c?.kind!=="hit"||c.sourceAction!=="sakura-bisha"||c.attacker!=="p2"||c.target!=="p1"||c.hpBefore!==a.hp||c.hpAfter!==a.hp-vo?.power||c.hpAfter<=0)return null;
+ const light=vo.id==="bs1"&&vo.power===30&&vo.hitType===4&&vo.hitx===0&&vo.hity===0&&vo.hurtType===0&&vo.hurtTime===500&&!vo.isBreakDef&&v?.x===0&&v?.y===0;
+ const heavy=vo.id==="bs"&&vo.power===200&&vo.hitType===5&&vo.hitx===10&&vo.hity===-4&&vo.hurtType===1&&vo.hurtTime===0&&vo.isBreakDef===true&&Math.abs(v?.x)===10&&v?.y===-10;
+ return light||heavy?beginFly(a,c,false,false,light):null;
+}
 // Original #737 k4 is hurtType0 even though its contact is Type3. The
 // grounded hity=-7 receives the source -6 offset and stays ordinary state21
 // for the original 500ms clock; living expiration uses idle/fall, not hurtFly.
