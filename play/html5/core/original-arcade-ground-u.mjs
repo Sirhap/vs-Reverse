@@ -1,6 +1,7 @@
 import {loadOriginalIchigoAirU,isOriginalIchigoAirU} from "./original-stock-ichigo-air-u.mjs";
 import {loadOriginalIchigoGroundBisha,isOriginalIchigoGroundBisha} from "./original-stock-ichigo-ground-bisha.mjs";
 import {loadOriginalStockBishaCutIn,isOriginalStockBishaCutIn} from "./original-stock-bisha-cut-in.mjs";
+import {loadOriginalIchigoDownJ,isOriginalIchigoDownJ} from "./original-stock-ichigo-down-j.mjs";
 import {loadOriginalIchigoUpJCombat,isOriginalIchigoUpJCombat} from "./stock-ichigo-up-j-media.mjs";
 import {loadOriginalIchigoAirJ} from "./original-stock-ichigo-air-j.mjs";
 import {loadOriginalStockGroundDashArt} from "./stock-ground-dash-art.mjs";
@@ -36,11 +37,11 @@ export async function loadOriginalArcadeGroundU({signal}={}){
 
 export async function loadOriginalArcadeIchigoPacks(job){
  if(job.id!=="ichigo"||job.seat!==1)return null;
- const [base,arcadeGroundU,arcadeJumpFx,arcadeDashArt,arcadeDashFx,ichigoJ3,arcadeAirJ,arcadeUpJ,arcadeAirU,arcadeBisha,arcadeBishaCutIn]=await Promise.all([loadOriginalMode21FighterPacks({...job,ichigoGuard:true}),loadOriginalArcadeGroundU(job),
+ const [base,arcadeGroundU,arcadeJumpFx,arcadeDashArt,arcadeDashFx,ichigoJ3,arcadeAirJ,arcadeUpJ,arcadeDownJ,arcadeAirU,arcadeBisha,arcadeBishaCutIn]=await Promise.all([loadOriginalMode21FighterPacks({...job,ichigoGuard:true}),loadOriginalArcadeGroundU(job),
   job.arcadeFourth===true||job.arcadeVillageJump===true?loadOriginalStockGroundJumpFx({air:true}):null,
   job.arcadeVillageJump===true?loadOriginalStockGroundDashArt(job):null,job.arcadeVillageJump===true?loadOriginalStockGroundDashFx():null,
-  job.arcadeVillageJ3===true?loadOriginalIchigoThirdJ({signal:job.signal}):null,job.arcadeVillageJump===true?loadOriginalIchigoAirJ(job):null,job.arcadeVillageUpJ===true?loadOriginalIchigoUpJCombat():null,
+  job.arcadeVillageJ3===true?loadOriginalIchigoThirdJ({signal:job.signal}):null,job.arcadeVillageJump===true?loadOriginalIchigoAirJ(job):null,job.arcadeVillageUpJ===true?loadOriginalIchigoUpJCombat():null,job.arcadeVillageDownJ===true?loadOriginalIchigoDownJ(job):null,
   job.arcadeVillageAirU===true?loadOriginalIchigoAirU(job):null,job.arcadeVillageJ3===true?loadOriginalIchigoGroundBisha(job):null,job.arcadeVillageJ3===true?loadOriginalStockBishaCutIn(job):null]);
- if(!base||job.arcadeVillageAirU===true&&!isOriginalIchigoAirU(arcadeAirU)||job.arcadeVillageJ3===true&&!isOriginalIchigoThirdJ(ichigoJ3)||job.arcadeVillageUpJ===true&&!isOriginalIchigoUpJCombat(arcadeUpJ)||job.arcadeVillageJ3===true&&(!isOriginalIchigoGroundBisha(arcadeBisha)||!isOriginalStockBishaCutIn(arcadeBishaCutIn))){for(const p of Object.values(base??{}))p.dispose?.();ichigoJ3?.dispose();arcadeGroundU?.dispose();arcadeJumpFx?.dispose();arcadeDashArt?.dispose();arcadeDashFx?.dispose();arcadeAirJ?.dispose();arcadeUpJ?.dispose();arcadeAirU?.dispose();arcadeBisha?.dispose();arcadeBishaCutIn?.dispose();return null;}
- return Object.freeze({...base,...(ichigoJ3?{ichigoJ3}:{}),...(arcadeGroundU?{arcadeGroundU}:{}),...(arcadeDashArt?{arcadeDashArt}:{}),...(arcadeDashFx?{arcadeDashFx}:{}),...(arcadeAirJ?{arcadeAirJ}:{}),...(arcadeUpJ?{arcadeUpJ}:{}),...(arcadeAirU?{arcadeAirU}:{}),...(arcadeBisha?{arcadeBisha}:{}),...(arcadeBishaCutIn?{arcadeBishaCutIn}:{}),...(isVerifiedOriginalStockAirJumpFx(arcadeJumpFx)?{arcadeJumpFx}:{})});
+ if(!base||job.arcadeVillageDownJ===true&&!isOriginalIchigoDownJ(arcadeDownJ)||job.arcadeVillageAirU===true&&!isOriginalIchigoAirU(arcadeAirU)||job.arcadeVillageJ3===true&&!isOriginalIchigoThirdJ(ichigoJ3)||job.arcadeVillageUpJ===true&&!isOriginalIchigoUpJCombat(arcadeUpJ)||job.arcadeVillageJ3===true&&(!isOriginalIchigoGroundBisha(arcadeBisha)||!isOriginalStockBishaCutIn(arcadeBishaCutIn))){for(const p of Object.values(base??{}))p.dispose?.();ichigoJ3?.dispose();arcadeGroundU?.dispose();arcadeJumpFx?.dispose();arcadeDashArt?.dispose();arcadeDashFx?.dispose();arcadeAirJ?.dispose();arcadeUpJ?.dispose();arcadeDownJ?.dispose();arcadeAirU?.dispose();arcadeBisha?.dispose();arcadeBishaCutIn?.dispose();return null;}
+ return Object.freeze({...base,...(ichigoJ3?{ichigoJ3}:{}),...(arcadeGroundU?{arcadeGroundU}:{}),...(arcadeDashArt?{arcadeDashArt}:{}),...(arcadeDashFx?{arcadeDashFx}:{}),...(arcadeAirJ?{arcadeAirJ}:{}),...(arcadeUpJ?{arcadeUpJ}:{}),...(arcadeDownJ?{arcadeDownJ}:{}),...(arcadeAirU?{arcadeAirU}:{}),...(arcadeBisha?{arcadeBisha}:{}),...(arcadeBishaCutIn?{arcadeBishaCutIn}:{}),...(isVerifiedOriginalStockAirJumpFx(arcadeJumpFx)?{arcadeJumpFx}:{})});
 }

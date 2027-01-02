@@ -1,3 +1,4 @@
+import {readIchigoDownJHitVO} from "./stock-ichigo-down-j.mjs";
 // Original living village/forest fighter reactions. FighterMC.renderHurtFly and each
 // fighter's original authored F2 recovery callbacks. No Naruto substitute.
 import {stepStockJumpPhysics} from "./stock-jump.mjs";
@@ -33,14 +34,25 @@ export function startArcadeIchigoAirUFly(v,h){
  return next&&{...next,vecX:vec.x,vecY:vec.y};
 }
 
-function start(v,hit,fatal){
+// Source-only first-stage Sakura #629 reaction from original #642 砍技1.
+// The Arcade host must claim its own exact contact before installation.
+// Type3's different HitVO/velocity stay distinct; FighterMC's original
+// hurtType1 fly/down/get-up clock is identical to the existing U route.
+export function startStockArcadeIchigoDownJFly(v,hit){
+ if(v?.id!=="sakura"||v.actorSymbol!==629||v.slot!=="p2"||v.alive!==true||v.grounded!==true||v.inAir!==false||v.isTouchBottom!==true||v.isTouchSide!==false||
+   v.active==="guard"||v.defending||v.steel!==false||v.hurtOverride!==false||v.defenseRate!==1||v.flatDefense!==0||v.hitGap!==0||v.isAllowBeHit!==true||
+   !Number.isFinite(v.hp)||v.hp<=80||hit?.sourceAction!=="ichigo-down-j"||hit.attacker!=="ichigo"||hit.target!==v.id||hit.wall!==false||hit.recoil!==null||
+   hit.hpBefore!==v.hp||hit.hpAfter!==v.hp-80||hit.power!==80||![197,198,201,202].includes(hit.frame)||![8,-8].includes(hit.pushX)||hit.hitVO!==readIchigoDownJHitVO(hit.frame))return null;
+ return start(v,{power:80,hitType:3,facing:Math.sign(hit.pushX)},false,{hitType:3,hitx:8});
+}
+function start(v,hit,fatal,{hitType=5,hitx=3}={}){
  const p=defs[v.id],alreadyHurt=v.pose==="hurt"&&v.actionState===21&&v.hurt&&["idle","walk","j1","dash"].includes(v.retainedGrant);
- if(!p||hit?.power!==80||hit.hitType!==5||![1,-1].includes(hit.facing)||!["idle","walk"].includes(v.pose)&&!alreadyHurt||
+ if(!p||hit?.power!==80||hit.hitType!==hitType||![1,-1].includes(hit.facing)||!["idle","walk"].includes(v.pose)&&!alreadyHurt||
     v.alive!==true||v.inAir||v.isTouchSide||!Number.isFinite(v.hp)||(fatal?!(v.hp>0&&v.hp<=hit.power):v.hp<=hit.power)||v.vec2X)return null;
  return {...v,alive:!fatal,hp:Math.max(0,v.hp-hit.power),qi:Math.min(300,v.qi+hit.power*.08),facing:-hit.facing,pose:"ground-u-fly",active:"ground-u-fly",
    actionState:22,actionLabel:"被打",frame:p.beaten,child:0,flyPhase:"beaten",flyLeft:15,downLeft:0,flyAge:0,frameCallbacks:0,
    flyFloor:v.platformContact??null,retainedGrant:alreadyHurt?v.retainedGrant:v.pose,retainedGrantFrame:alreadyHurt?v.retainedGrantFrame:v.frame,hurt:null,cachedBodyFrame:null,hitGap:4,isAllowBeHit:false,yMin:v.y,
-   vecX:3*hit.facing,vecY:0,vec2X:0,vec2Y:0,dampingX:0,dampingY:.5,damping2X:0,damping2Y:0,gravity:4,isApplyG:true};
+   vecX:hitx*hit.facing,vecY:0,vec2X:0,vec2Y:0,dampingX:0,dampingY:.5,damping2X:0,damping2Y:0,gravity:4,isApplyG:true};
 }
 export function advanceArcadeGroundUFly(a,t,stage,emit){
  if(a.actionState===30)return a;

@@ -584,6 +584,7 @@ try{
       return g?.p1.pose==="attack"&&g.p2.pose==="idle"&&!g.contacts.length&&stack.includes("stock-arcade-candidate-ai.mjs:"+line+":")?.04:.95;};},defenseLine);
    }else if(trial!=="natural-dash"&&(trial||seriesTrial))await p.evaluate(t=>{const normal=Math.random;let force=t==="dash",gtick=-1,roll=0,forcedCatch=false;Math.random=()=>{const stack=Error().stack;if(!stack.includes("stock-arcade-candidate-ai")||stack.includes("sampleArcadeForestNeutral")||stack.includes("sampleArcadeRooftopNeutral"))return normal();
      const g=window.bvnStockCandidateIntro?.ground;if(force){force=false;return 0;}
+     if(t==="ichigo-down-j"&&window.__bvnDownJSteelReady&&g&&["idle","walk"].includes(g.p2.pose)&&["idle","walk"].includes(g.p1.pose)){if(gtick!==g.tick){gtick=g.tick;roll=0;}return ++roll===2?.04:.95;}
      if((t==="guard"||t==="guard-catch-far"||t==="guard-break")&&g?.p1.defenseActive&&(t==="guard-break"||!g.contacts.length)&&["idle","walk"].includes(g.p2.pose)){
        if(gtick!==g.tick){gtick=g.tick;roll=0;}const draw=++roll,dx=Math.abs(g.p1.x-g.p2.x);
        if(t==="guard-catch-far"&&!forcedCatch&&g.p2.pose==="walk"&&dx>150&&draw===6){forcedCatch=true;return .09;}
@@ -839,6 +840,8 @@ try{
         const {verifyArcadeGroundU}=await import("./helpers/arcade-ground-u.mjs");
         await verifyArcadeGroundU(p,"bvnStockCandidateIntro");
         w=await wait(w=>w.a.phase==="candidate-combat-boundary","later village unsupported W boundary");
+      }else if(trial==="ichigo-down-j"){
+        const {verifyArcadeIchigoDownJ}=await import("./helpers/arcade-ichigo-down-j.mjs");await verifyArcadeIchigoDownJ(p,"bvnStockCandidateIntro");
       }else if(trial==="ichigo-up-j"){
         const {verifyArcadeIchigoUpJ}=await import("./helpers/arcade-ichigo-up-j.mjs");await verifyArcadeIchigoUpJ(p,"bvnStockCandidateIntro");
       }else if(trial==="ichigo-j3"){
