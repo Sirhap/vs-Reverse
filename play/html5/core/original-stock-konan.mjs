@@ -1,3 +1,4 @@
+import {loadOriginalStockLightMagicHit} from "./original-stock-light-magic-hit.mjs";
 import {loadOriginalIchigoZhao3Hurt,isVerifiedOriginalIchigoZhao3Hurt} from "./original-ichigo-zhao3-hurt.mjs";
 import {loadOriginalGroundKoArt,isVerifiedOriginalGroundKoArt} from "./original-ground-ko-art.mjs";
 import {loadOriginalTentenType6,isOriginalTentenType6} from "./original-tenten-type6.mjs";
@@ -8,6 +9,7 @@ const root=new URL("../assets/",import.meta.url),owned=new WeakMap(),pins=Object
  motion:"98c879c060570f8bc2223495c9cd3abeebca8bbd8118ffaf579bf7ab7217e938",
  dash:"0703b03ea2571e1f179c364e9cb3d9fd972a664030562b17412d1cc7c53372c0",
  "down-follow":"e382886d388dd97487f4718f072c592f2249ed7125d1f806acf168ca38804dea",
+ "up-j":"e9d3db3fbee77236f2546849993200bf09726dbcb30e8ad4e39ca85e401b2a4c",
  "down-j":"42b8dd58b75cc1ea6de058236f73e44207f99d31d5b20b1295161b2c3aa9ccdd",
  j3:"fd516b18716fa795fd36117d291997a4769f741ddbb9855bfd348da051798bc2",
  j2:"0e727ca7aed7761504e131894aeea53655ab2e7b78967d64672a444b395c914c",
@@ -102,6 +104,7 @@ export const isOriginalKonanSecondJ=p=>owned.get(p)==="j2";
 export const isOriginalKonanThirdJ=p=>owned.get(p)==="j3";
 export const isOriginalKonanDownJ=p=>owned.get(p)==="down-j";
 export const isOriginalKonanDownFollow=p=>owned.get(p)==="down-follow";
+export const isOriginalKonanUpJ=p=>owned.get(p)==="up-j";
 export async function loadKonanTrainingExtras(signal,firstJ){
  const konanJ2=await load("j2",{signal,firstJ});
  // A missing derivative must not disable verified motion / the original first attack.
@@ -111,5 +114,8 @@ export async function loadKonanTrainingExtras(signal,firstJ){
  const thirdReady=konanJ2&&isOriginalKonanThirdJ(konanJ3)&&impactReady,downReady=isOriginalKonanDownJ(konanDownJ)&&impactReady;
  const [konanDownFollow,fly,ko]=downReady?await Promise.all([load("down-follow",{signal,firstJ}),loadOriginalIchigoZhao3Hurt({signal}),loadOriginalGroundKoArt()]):[];
  const followReady=isOriginalKonanDownFollow(konanDownFollow)&&isVerifiedOriginalIchigoZhao3Hurt(fly)&&isVerifiedOriginalGroundKoArt(ko);
- return {fields:{...(konanJ2?{konanJ2}:{}),...(thirdReady?{konanJ3}:{}),...(downReady?{konanDownJ}:{}),...(followReady?{konanDownFollow,konanLaunch:Object.freeze({fly,ko,floor:konanType6.floor})}:{}),...(thirdReady||downReady?{konanType6,konanHurtVoice}:{})},dispose(){konanJ2?.dispose();konanJ3?.dispose();konanDownJ?.dispose();konanDownFollow?.dispose();konanType6?.dispose();konanHurtVoice?.dispose();fly?.dispose();for(const image of Object.values(ko?.images??{}))image.close();}};
+ const [konanUpJ,konanMagic]=await Promise.all([load("up-j",{signal}),loadOriginalStockLightMagicHit()]);
+ const upReady=isOriginalKonanUpJ(konanUpJ)&&!!konanMagic;
+
+ return {fields:{...(konanJ2?{konanJ2}:{}),...(thirdReady?{konanJ3}:{}),...(downReady?{konanDownJ}:{}),...(followReady?{konanDownFollow,konanLaunch:Object.freeze({fly,ko,floor:konanType6.floor})}:{}),...(thirdReady||downReady?{konanType6,konanHurtVoice}:{}),...(upReady?{konanUpJ,konanMagic}:{})},dispose(){konanJ2?.dispose();konanJ3?.dispose();konanDownJ?.dispose();konanDownFollow?.dispose();konanUpJ?.dispose();konanMagic?.dispose();konanType6?.dispose();konanHurtVoice?.dispose();fly?.dispose();for(const image of Object.values(ko?.images??{}))image.close();}};
 }

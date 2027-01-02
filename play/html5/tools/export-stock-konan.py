@@ -17,11 +17,14 @@ GROUPS={
  "j3":(set(range(225,256)),{227:89,231:138}),
  "down-j":(set(range(269,285)),{270:89,272:138}),
  "down-follow":(set(range(291,305)),{293:113}),
+ "up-j":(set(range(329,373)),{331:163,333:166}),
  "dash":(set(range(26,40)),{27:46}),
  "encounter":({*range(928,999),*range(1012,1019),*range(1117,1187),*range(1194,1219)},{1012:526,1120:536}),
 }
 NESTED={15:12}
 AUDIO={
+ 163:(22050,7472,1669,"5697ad6a8d39d6e484e99882dc3c5dcc1f1c4d6d82364f7e308c9da70dc97891",None),
+ 166:(22050,27264,1633,"2cc729ac7285ff7a7b4327a593e529cc1cc3ee64c27462c1e1b3990e4d6ca5ac",None),
  89:(22050,7267,1669,"65304ccf219c0549b79da1b18abaf22fb0680e93dd50e589d10a8d333fe1af25",None),
  138:(22050,8261,1633,"aa640383ff8f8cbe1cf42541a72e6825ffbd731531d7a307f536c7807b7a3302",None),
  1:(22050,13717,1669,"0c3aa40034db0805127204d72576e0a1baf04656eb9680c9701be3eec933979a",None),
@@ -61,15 +64,19 @@ def export(assets,jar,out,group):
   if k==1 and f in wanted:assert not special,(f,special)
   ts.append((k,b));f+=k==1
  assert actual==cues
- states=J["tracked_frames"](ts,wanted);rows={};leaves=set();children={}
+ states=J["tracked_frames"](ts,wanted);rows={};leaves=set();children={};rgbAdds={}
  for f,(label,layers) in states.items():
   paint=[];marks={}
   for depth,(sid,m,name,col) in sorted(layers.items()):
    assert m[1:3]==(0,0)
    if name:
-    assert name in ["AImain","bdmn",({"j2":"k2atm","j3":"k3atm","down-j":"kj1atm","down-follow":"kj12atm"}.get(group,"k1atm"))] and sid==(6 if name=="AImain" else 5)
+    assert name in ["AImain","bdmn",({"j2":"k2atm","j3":"k3atm","down-j":"kj1atm","down-follow":"kj12atm","up-j":"kj2atm"}.get(group,"k1atm"))] and sid==(6 if name=="AImain" else 5)
     marks[name]=m;continue
-   gain,add=col;assert gain[:3]==(256,256,256) and add==(0,0,0,0) and 0<=gain[3]<=256
+   gain,add=col;assert gain[:3]==(256,256,256) and 0<=gain[3]<=256
+   if group=="up-j" and sid in {165,168,170,172,174,176,178,180,182,184,186,188,190,192}:
+    assert depth==24 and add==(0,255,255,0) and sid not in NESTED and gain[3]==256
+    rgbAdds[sid]=add[:3]
+   else:assert add==(0,0,0,0)
    if sid in NESTED:
     clip=get(39,sid);n=NESTED[sid];assert W["u16"](clip,2)==n
     if sid not in children:
@@ -85,7 +92,10 @@ def export(assets,jar,out,group):
    else:leaves.add(sid)
    paint.append([depth,sid,m[0]/65536,m[3]/65536,m[4]/20,m[5]/20,gain[3]/256])
   assert len(paint)<=(4 if group=="j3" else 2) and (paint or group=="encounter" and f in [1217,1218] or group=="dash" and 30<=f<=34)
-  rows[f]={"paint":paint,"body":marks.get("bdmn"),"hit":marks.get({"j2":"k2atm","j3":"k3atm","down-j":"kj1atm","down-follow":"kj12atm"}.get(group,"k1atm")),**({"label":label} if label else {})}
+  rows[f]={"paint":paint,"body":marks.get("bdmn"),"hit":marks.get({"j2":"k2atm","j3":"k3atm","down-j":"kj1atm","down-follow":"kj12atm","up-j":"kj2atm"}.get(group,"k1atm")),**({"label":label} if label else {})}
+ if group=="up-j":
+  assert rows[329]["label"]=="砍技2" and [f for f,r in rows.items() if r["hit"]]==list(range(335,355))
+  assert rows[335]["hit"]==(73838,0,0,203902,-282,-2057) and rows[349]["hit"]==(132651,0,0,293768,618,-3167)
  if group=="down-follow":
   assert rows[291]["label"]=="砍技12" and [f for f,r in rows.items() if r["hit"]]==[291,292,293,294,295]
   assert all(rows[f]["hit"]==(64873,0,0,164176,-200,-2039) for f in [291,292,293,294,295])
@@ -126,6 +136,11 @@ def export(assets,jar,out,group):
    assert T["translated_origin"](next((t/"svg").rglob(f"{i}.svg")))==(-l/20,-top/20)
    im=Image.open(next((t/"png").rglob(f"{i}.png"))).convert("RGBA")
    assert im.size==(math.ceil((r-l)/20),math.ceil((bot-top)/20))
+   if i in rgbAdds:
+    # Source PlaceObject color adds green and blue by 255, leaving
+    # straight red and alpha intact. Bake the exact saturated channels.
+    red,green,blue,alpha=im.split()
+    im=Image.merge("RGBA",(red,green.point(lambda _:255),blue.point(lambda _:255),alpha))
    images[i]=(im,l/20,top/20)
   width=max(512,max(im.width+2 for im,_,_ in images.values()));x=y=h=0
   for i,(im,l,t0) in images.items():
@@ -177,6 +192,7 @@ def export(assets,jar,out,group):
    row["envelope"]=list(struct.unpack("<HH",tag[-4:]))
   audio[frame]=row
  m=dict(schema="konan-"+group+"/v1",source=PIN,actor=561,outer=OUTER,rows=rows,children=children,cells=cells,faces=faces,audio=audio,atlas=dict(path="actor.png",width=sheet.width,height=sheet.height,sha256=W["sha"](png)))
+ if rgbAdds:m["rgbAdds"]=rgbAdds
  b=(json.dumps(m,separators=(",",":"),ensure_ascii=False)+"\n").encode();(out/"manifest.json").write_bytes(b);print(group,W["sha"](b),len(rows),len(cells),len(png))
 if __name__=="__main__":
  p=argparse.ArgumentParser(description=__doc__)
