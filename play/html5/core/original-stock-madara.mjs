@@ -4,12 +4,14 @@ import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const pins=Object.freeze({dash:"762ae473cbd9fa69fb972095ad4f3b867f0cf72c731c819222b38c6f84d517a6",motion:"dbc279bc3fa892d9be60353c29e282194201eaf1afd78cd50ade3708051ecf4b",
  j1:"ee0e91954044b9c184c27f39a9ec3a6a8e94846c65e3864ced0ed6bd11c7215f",
  j2:"fd4ffa98ef5d79eb656781b6056525ced76769206403d659020507df4ecc76e6",
+ j3:"88626e99f797462710a7bd58f9383d3911b3f645370837550afb893e48c79d11",
  reactions:"89712b1e1177d9c6f4ddc38dd79afff3c4dda29596eae89929f3d7e36f2873ad"});
 const own=new WeakMap();
 export const loadOriginalMadaraDash=o=>load("dash",o);
 export const loadOriginalMadaraJ2=o=>load("j2",o),isOriginalMadaraJ2=p=>own.get(p)==="j2";
-// An absent new J2 pack must not disable the previously signed first strike.
-export async function loadMadaraTrainingExtras(signal,j){const j2=await loadOriginalMadaraJ2({signal});return {ready:isOriginalMadaraFirstJ(j),fields:j2?{madaraJ2:j2}:{},dispose(){j2?.dispose();}};}
+export const loadOriginalMadaraJ3=o=>load("j3",o),isOriginalMadaraJ3=p=>own.get(p)==="j3";
+// Absent later packs must not disable previously signed strikes.
+export async function loadMadaraTrainingExtras(signal,j){const j2=await loadOriginalMadaraJ2({signal}),j3=j2?await loadOriginalMadaraJ3({signal}):null;return {ready:isOriginalMadaraFirstJ(j),fields:{...(j2?{madaraJ2:j2}:{}),...(j3?{madaraJ3:j3}:{})},dispose(){j2?.dispose();j3?.dispose();}};}
 
 export const loadOriginalMadaraMotion=o=>load("motion",o),loadOriginalMadaraFirstJ=o=>load("j1",o),loadOriginalMadaraReactions=o=>load("reactions",o);
 export const isOriginalMadaraMotion=p=>own.get(p)==="motion",isOriginalMadaraDash=p=>own.get(p)==="dash",isOriginalMadaraFirstJ=p=>own.get(p)==="j1",isOriginalMadaraReactions=p=>own.get(p)==="reactions";
@@ -25,7 +27,7 @@ async function load(group,{signal}={}){
  try{
   const m=JSON.parse(new TextDecoder().decode(await bytes("manifest.json","application/json",20000,pins[group])));
   if(m.schema!=="madara-"+group+"/v1"||m.actor!==906||m.source!=="7f0d543386657aa5a36939b13f06b7e80fc213998994a5d74f641fc1b14dad4d"||m.outer.join()!=="52429,0,0,51922,-13,-344")throw Error("Madara identity");
-  if(group==="j2"&&(m.sourceCue?.join()!=="134,113,00,116"||Object.keys(m.audio).length))throw Error("Madara original shared #113 cue");
+  if(["j2","j3"].includes(group)&&(m.sourceCue?.join()!==(group==="j2"?"134,113,00,116":"154,113,00,116")||Object.keys(m.audio).length))throw Error("Madara original shared #113 cue");
   for(const [key,info] of Object.entries({actor:m.atlas,...m.faces})){
    const b=await bytes(info.path,"image/png",100000,info.sha256),im=await createImageBitmap(new Blob([b],{type:"image/png"}));
    image.set(key,im);if(im.width!==info.width||im.height!==info.height)throw Error("Madara image dimensions");
