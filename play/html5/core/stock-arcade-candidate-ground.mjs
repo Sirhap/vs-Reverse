@@ -375,11 +375,12 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
    const owner=one?a:b,victim=one?b:a,where=one?"p2":"p1";
    if(hit.sourceAction==="ichigo-down-j"){
      if(!one||!downJPack||t.timeoutHpLocked||victim.y!==battle.stage.playerBottom||!groundU||!sakuraHeavy){reason="ichigo-down-j-contact-boundary";return {p1:a,p2:b};}
-     const v=startStockArcadeIchigoDownJFly(victim,hit);
+     const interrupted=victim.strike?.sakuraJ1InterruptionState(victim,m);
+     const v=startStockArcadeIchigoDownJFly(victim,hit,interrupted);
      if(!v||!claimArcadeCandidateHit(hit,m,e,victim)){reason="ichigo-down-j-contact-boundary";return {p1:a,p2:b};}
      victim.hurt?.retire();victim.strike?.retire();command=f({action:"hurt",left:false,right:false});
      const o={...owner,qi:Math.min(300,owner.qi+Math.min(15,hit.power*.17))};
-     const row={round:clock.snapshot().round,tick:t.outerTick,sourceAction:hit.sourceAction,attacker:"p1",target:"p2",frame:hit.frame,hpAfter:v.hp,hitType:3,hitCenter:{x:hit.rect.x+hit.rect.width/2,y:hit.rect.y+hit.rect.height/2}};
+     const row={round:clock.snapshot().round,tick:t.outerTick,sourceAction:hit.sourceAction,attacker:"p1",target:"p2",frame:hit.frame,hpAfter:v.hp,hitType:3,...(interrupted?{interruptedAction:"sakura-j1",interruptedFrame:interrupted.frame}:{}),hitCenter:{x:hit.rect.x+hit.rect.width/2,y:hit.rect.y+hit.rect.height/2}};
      if(!isCandidateVoiceBusy())rng();
      sakuraHeavy.mark({source:651,...row.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});sakuraHeavy.flash(.2);sakuraHeavy.startShake(6,400);sakuraHeavy.cue(9);playBuffer(e.sakuraHeavy.audio[9]);
      score=addStockSingleArcadeHitScore(score,{mode:20,keyMode:m.keyMode,ownerTeam:1,ownerIsFighter:true,targetIsFighter:true,targetActionState:22,hitVO:hit.hitVO});

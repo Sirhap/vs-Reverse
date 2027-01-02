@@ -1,3 +1,4 @@
+import {ownsStockSakuraJ1InterruptionState} from "./stock-sakura-j1.mjs";
 import {readIchigoDownJHitVO} from "./stock-ichigo-down-j.mjs";
 // Original living village/forest fighter reactions. FighterMC.renderHurtFly and each
 // fighter's original authored F2 recovery callbacks. No Naruto substitute.
@@ -38,16 +39,20 @@ export function startArcadeIchigoAirUFly(v,h){
 // The Arcade host must claim its own exact contact before installation.
 // Type3's different HitVO/velocity stay distinct; FighterMC's original
 // hurtType1 fly/down/get-up clock is identical to the existing U route.
-export function startStockArcadeIchigoDownJFly(v,hit){
+export function startStockArcadeIchigoDownJFly(v,hit,j1Interruption=null){
  if(v?.id!=="sakura"||v.actorSymbol!==629||v.slot!=="p2"||v.alive!==true||v.grounded!==true||v.inAir!==false||v.isTouchBottom!==true||v.isTouchSide!==false||
    v.active==="guard"||v.defending||v.steel!==false||v.hurtOverride!==false||v.defenseRate!==1||v.flatDefense!==0||v.hitGap!==0||v.isAllowBeHit!==true||
    !Number.isFinite(v.hp)||v.hp<=80||hit?.sourceAction!=="ichigo-down-j"||hit.attacker!=="ichigo"||hit.target!==v.id||hit.wall!==false||hit.recoil!==null||
    hit.hpBefore!==v.hp||hit.hpAfter!==v.hp-80||hit.power!==80||![197,198,201,202].includes(hit.frame)||![8,-8].includes(hit.pushX)||hit.hitVO!==readIchigoDownJHitVO(hit.frame))return null;
- return start(v,{power:80,hitType:3,facing:Math.sign(hit.pushX)},false,{hitType:3,hitx:8});
+ const interrupted=[197,198].includes(hit.frame)&&ownsStockSakuraJ1InterruptionState(j1Interruption,v);
+ // Preserve the original neutral/hurt route; only the attested post-marker J1
+ // can enter here during an attack. The controller retires it after claim.
+ const fly=start(v,{power:80,hitType:3,facing:Math.sign(hit.pushX)},false,{hitType:3,hitx:8,interrupted});
+ return interrupted&&fly?{...fly,strike:null,cancelOpen:false,actionGrants:Object.freeze({})}:fly;
 }
-function start(v,hit,fatal,{hitType=5,hitx=3}={}){
+function start(v,hit,fatal,{hitType=5,hitx=3,interrupted=false}={}){
  const p=defs[v.id],alreadyHurt=v.pose==="hurt"&&v.actionState===21&&v.hurt&&["idle","walk","j1","dash"].includes(v.retainedGrant);
- if(!p||hit?.power!==80||hit.hitType!==hitType||![1,-1].includes(hit.facing)||!["idle","walk"].includes(v.pose)&&!alreadyHurt||
+ if(!p||hit?.power!==80||hit.hitType!==hitType||![1,-1].includes(hit.facing)||!["idle","walk"].includes(v.pose)&&!alreadyHurt&&!interrupted||
     v.alive!==true||v.inAir||v.isTouchSide||!Number.isFinite(v.hp)||(fatal?!(v.hp>0&&v.hp<=hit.power):v.hp<=hit.power)||v.vec2X)return null;
  return {...v,alive:!fatal,hp:Math.max(0,v.hp-hit.power),qi:Math.min(300,v.qi+hit.power*.08),facing:-hit.facing,pose:"ground-u-fly",active:"ground-u-fly",
    actionState:22,actionLabel:"被打",frame:p.beaten,child:0,flyPhase:"beaten",flyLeft:15,downLeft:0,flyAge:0,frameCallbacks:0,

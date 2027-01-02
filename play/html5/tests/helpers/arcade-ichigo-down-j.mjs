@@ -74,11 +74,38 @@ export async function verifyArcadeIchigoDownJ(page,owner){
  // the signed ordinary Type2 hit (#3) is 16128@22050, not either swing.
  for(const sig of ["8064,11025,1","16128,22050,1"])
   assert.equal(steelMedia.pcm.filter(p=>p.join()===sig).length,media.pcm.filter(p=>p.join()===sig).length,sig);
- // Record the next actual boundary without treating this one contact as a
- // full-round victory or forcing the next RNG/input branch.
- let later=restored;
- for(let i=0;i<240&&!later.reason&&later.p1.active==="ichigo-down-j";i++){
+ // Continue the exact same real S+J after the thaw. Its first original
+ // marker now interrupts the already-spent opposing J1 (not a trade).
+ const interruption=await until(g=>g.contacts.some(c=>c.interruptedAction==="sakura-j1"),"true S+J interrupts old Sakura J1");
+ const ih=interruption.contacts.at(-1),iv=interruption.p2,io=interruption.p1;
+ assert.equal(ih.sourceAction,"ichigo-down-j");assert.equal(ih.frame,197);assert.equal(ih.interruptedFrame,169);assert.equal(ih.hitType,3);
+ assert.deepEqual([iv.hp,iv.qi,io.hp,io.qi,iv.energy,interruption.score],[840,17.9,980.5,49.6,contact.p2.energy,768]);
+ assert.equal(io.active,"ichigo-down-j");assert.equal(io.frame,197);assert(io.steel);
+ assert.deepEqual([iv.frame,iv.active,iv.actionState,iv.flyLeft,iv.hitGap,iv.hittable,iv.vecX,iv.vecY,interruption.freeze],
+   [932,"ground-u-fly",22,15,4,false,8,0,24]);
+ const completed=await until(g=>g.p1.pose==="idle"&&g.p2.pose==="idle"&&g.p2.hittable,"S+J / interrupted J1 native recovery");
+ const window=rows.filter(r=>r.tick>=interruption.tick&&r.tick<=completed.tick);
+ assert([932,945,952,953,961,968,976,981,1].every(frame=>window.some(r=>r.p2.frame===frame)));
+ assert([22,24,23].every(state=>window.some(r=>r.p2.actionState===state)));
+ assert(![170,171,172,182,186].some(frame=>window.some(r=>r.p2.frame===frame)));
+ assert(window.some(r=>r.p2.y<570));assert(window.some(r=>r.p2.hitGap===0&&r.p2.hittable));
+ assert(window.some(r=>r.p1.frame===199&&r.p1.steel===false));
+ assert.equal(completed.p2.hp,840);assert.equal(completed.p1.hp,980.5);assert.equal(completed.score,768);
+ assert.equal(completed.contacts.length,interruption.contacts.length);assert.equal(completed.contacts.filter(c=>c.interruptedAction==="sakura-j1").length,1);
+ const interruptionMedia=await page.evaluate(()=>window.ichigoDownJMedia);
+ console.log(JSON.stringify({downJInterruption:{interruption,completed,rows:window,media:interruptionMedia}}));
+ assert(interruptionMedia.impact>steelMedia.impact&&interruptionMedia.hurt>steelMedia.hurt&&interruptionMedia.floor>steelMedia.floor&&interruptionMedia.lowFloor>steelMedia.lowFloor);
+ for(const sig of ["8064,11025,1","26262,22050,1","15296,22050,1"])
+   assert.equal(interruptionMedia.pcm.filter(p=>p.join()===sig).length,steelMedia.pcm.filter(p=>p.join()===sig).length+1,sig);
+ // No extra payment of previous steel or ordinary Sakura hit sound.
+ for(const sig of ["30848,22050,1","16128,22050,1"])
+   assert.equal(interruptionMedia.pcm.filter(p=>p.join()===sig).length,steelMedia.pcm.filter(p=>p.join()===sig).length,sig);
+ // Observe the next normal source event; do not inject another RNG choice or
+ // claim a full round just because both controllers recovered.
+ let later=completed;
+ for(let i=0;i<50&&!later.reason;i++){
    await page.clock.runFor(10);const next=await read();if(!next)break;later=next;
+   if(later.p2.pose==="j1"&&later.p2.frame>=158&&later.p2.frame<=163)break;
  }
- console.log(JSON.stringify({afterSakuraSteel:{tick:later.tick,reason:later.reason,p1:later.p1,p2:later.p2,score:later.score,lastContact:later.contacts.at(-1)}}));
+ console.log(JSON.stringify({afterDownJInterruption:{tick:later.tick,reason:later.reason,p1:later.p1,p2:later.p2,score:later.score,lastContact:later.contacts.at(-1)}}));
 }

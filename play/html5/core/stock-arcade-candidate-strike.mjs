@@ -35,7 +35,7 @@ import {isVerifiedOriginalSecondJPack} from "./original-second-j-pack.mjs";
 import {ICHIGO_GUARD_PROFILE,isStockArcadeEnemyGuard,readStockGuardBody} from "./stock-guard.mjs";
 import {readStockJChainAction,enterStockJChainAction,advanceStockJChainAction} from "./stock-j-chain-action.mjs";
 import {readIchigoSecondJFrame,readIchigoSecondJHitVO,stockSecondJWorldRect,stockSecondJIntersection} from "./stock-second-j.mjs";
-import {enterStockSakuraJ1,stepStockSakuraJ1,readStockSakuraJ1Hit,enterStockSakuraJ2,stepStockSakuraJ2,readStockSakuraJ2Hit,ownsStockSakuraJ2State} from "./stock-sakura-j1.mjs";
+import {enterStockSakuraJ1,stepStockSakuraJ1,readStockSakuraJ1Hit,enterStockSakuraJ2,stepStockSakuraJ2,readStockSakuraJ2Hit,ownsStockSakuraJ2State,ownsStockSakuraJ1InterruptionState} from "./stock-sakura-j1.mjs";
 import {enterSasukeFirstJ,stepSasukeFirstJ,readSasukeFirstJHit,readSasukeFirstJGeometry} from "./stock-sasuke-first-j.mjs";
 const f=Object.freeze,live=new WeakSet(), flat=a=>({x:a.left,y:a.top,width:a.right-a.left,height:a.bottom-a.top}),
   edges=a=>({left:a.x,top:a.y,right:a.x+a.width,bottom:a.y+a.height});
@@ -199,6 +199,12 @@ function openStrike({mission,entry,seat,attacker,input,enabled,preempted,resourc
     if(!s)return null;
     if(s.pose==="idle")live.delete(strike);
     return s.frame;
+  },
+  sakuraJ1InterruptionState(v,currentMission){
+    // Only the actual, still-live J1 that already consumed its one contact.
+    // Do not authorize a forged pose, a stale clone, another mission or J2.
+    return villageJump&&seat===2&&id==="sakura"&&entry.id==="sakura"&&currentMission===mission&&live.has(strike)&&owned(entry)&&
+      contacted&&animation&&v.strike===strike&&ownsStockSakuraJ1InterruptionState(s,v)?s:null;
   },
   downJWouldHit(v,attackerX){
     if(!live.has(strike)||!downJ()||!animation||alreadyContacted()||v.hitGap!==0||v.isAllowBeHit!==true)return false;

@@ -17,6 +17,13 @@ export function enterStockSakuraJ1(walk,input={},eligible={}){
   return make({id:"sakura",actorSymbol:629,pose:"j1",frame:158,x:walk.x,y:walk.y,facing:walk.facing,
     actionState:10,vecX:0,dampingX:0,cancelOpen:false,active:false,cue:null});
 }
+// The signed #629 post-marker interval has no current attack area but still
+// holds its old J1 continuation. A native hurt-fly clears, rather than resumes, it.
+export function ownsStockSakuraJ1InterruptionState(s,v){
+ return owned.has(s)&&s.pose==="j1"&&s.frame>=164&&s.frame<170&&s.active===false&&s.cancelOpen===true&&s.actionState===10&&
+   v?.id==="sakura"&&v.actorSymbol===629&&v.slot==="p2"&&v.pose==="j1"&&v.active==="attack"&&v.actionLabel==="砍1"&&
+   v.frame===s.frame&&v.cachedBodyFrame===s.frame&&v.facing===s.facing&&v.actionState===10&&v.strike!=null;
+}
 // World pays old velocity before input and the 30Hz timeline callback.
 // A cancel is a handoff only. No picture/continued simulation is authorized for that action.
 export function stepStockSakuraJ1(s,input={}, {animation=false,worldRan=true,constrainedX=s?.x}={}){
