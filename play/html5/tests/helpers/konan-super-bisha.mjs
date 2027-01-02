@@ -51,18 +51,33 @@ export async function verifyKonanSuperBisha({p,cdp,wait,read}){
  const snap=()=>p.evaluate(()=>({...superBishaProof,signs:superBishaProof.signs.length,sounds:superBishaProof.sounds.length,touch:superBishaProof.touch.length})),delta=m=>p.evaluate(({m,keys})=>({draw:keys.map(k=>superBishaProof[k]-m[k]),signs:[...new Set(superBishaProof.signs.slice(m.signs))],sounds:superBishaProof.sounds.slice(m.sounds),touch:superBishaProof.touch.slice(m.touch)}),{m,keys});
  const trace=t=>p.evaluate(t=>bvnStockTrainingFightEvidence.rows.filter(r=>r.tick>t),t),S="ArrowDown",L="Numpad3",wanted=process.env.BVN_KONAN_SUPER_BISHA_ROUTES?.split(",");
  async function superInput(t){if(t)await touch([S,I]);else{await p.keyboard.down(S);await p.keyboard.down(I);}await at(f=>f.p2.konanBisha?.kind==="super","source S+I at 300",4);if(t)await touch([]);else{await p.keyboard.up(I);await p.keyboard.up(S);}}
- for(const [route,face,dist,t] of [["left",-1,35,false],["right",1,55,true],["far",1,300,false],["dash",-1,100,false],["j2",-1,60,false],["downj",1,65,true]].filter(r=>!wanted||wanted.includes(r[0]))){
+ for(const [route,face,dist,t] of [["left",-1,35,false],["right",1,55,true],["far",1,300,false],["dash",-1,100,false],["j2",-1,60,false],["downj",1,65,true],["guard",-1,35,false],["guard-recovery",1,28,true],["walk-guard",-1,65,false]].filter(r=>!wanted||wanted.includes(r[0]))){
   await position(face,dist);
   const initial=(await read()).f,tick=initial.tick,m=await snap();
   if(route==="dash"){await hold(L,false);await at(f=>f.p2.konanDash?.frame===30,"source dash F30",4);await release(L,false);}
   if(route==="j2"){await hold(J,false);await at(f=>[161,162].includes(f.p2.frame),"J1",4);await release(J,false);await at(f=>f.p2.frame===169,"source J1→J2",4);await hold(J,false);await at(f=>[187,188].includes(f.p2.frame),"J2",4);await release(J,false);await at(f=>f.p2.frame===199,"source J2 F199",4);}
   if(route==="downj"){await touch([S,J]);await at(f=>[269,270].includes(f.p2.frame),"true touch down J",4);await touch([]);await at(f=>f.p2.frame===277,"source lower J F277",4);}
+  if(route==="guard"||route==="guard-recovery"){
+   await p.keyboard.down(S);await at(f=>f.p2.konanDefense?.active&&f.p2.frame===931,"original warm defense",4);
+   if(route==="guard-recovery"){
+    await p.keyboard.down("KeyJ");const hit=await at(f=>f.p2.konanDefense?.hiting&&f.p2.hp===998,"real P1 front guard contact",4);await p.keyboard.up("KeyJ");
+    await p.keyboard.down(I);await at(f=>f.worldRan&&f.p2.konanDefense?.hiting&&f.p2.konanSuperInput,"real fresh I in source defense hold",4);await p.keyboard.up(I);
+    await at(f=>f.p2.konanDefense&&!f.p2.konanDefense.hiting,"original guard hold clears",4);await p.keyboard.up(S);
+    await at(f=>f.p2.frame===934,"original F934 recovery grant",4);
+    const before=await trace(hit.tick-1);assert(before.some(r=>r.worldRan&&r.p2.konanDefense?.hiting&&r.p2.konanSuperInput));assert(before.every(r=>!r.p2.konanBisha&&r.p2.qi===300));
+    assert(before.flatMap(r=>r.contacts).some(x=>x.attacker==="p1"&&x.kind==="block"&&x.chip===2&&x.holdAnimation===5));
+   }
+  }
+  if(route==="walk-guard"){await p.keyboard.down(left);await at(f=>f.p2.pose==="walk"&&f.p2.frame>=10&&f.p2.frame<=22,"original walking before guard",4);}
   const source=(await read()).f;
   await superInput(t);
+  if(route==="walk-guard")await p.keyboard.up(left);
   await at(f=>f.p2.pose==="idle"&&!f.p2.konanBisha,"original real floor callback and stand",8);
   const rows=await trace(tick),cast=rows.filter(r=>r.p2.konanBisha?.kind==="super"),first=cast[0],exclusive=cast.filter(r=>r.p2.konanBisha.casterOnly&&!r.worldRan),prefix=cast.find(r=>r.p2.frame===824),land=cast.find(r=>r.p2.konanBisha.tailEvent==="floor"),dive=cast.find(r=>r.p2.frame===888),hits=rows.flatMap(r=>r.contacts).filter(h=>h.attacker==="p2"&&["cbs1","cbs"].includes(h.id)),out=await delta(m);
   console.log(JSON.stringify({route,face,source:[source.p2.frame,source.p2.x,source.p2.y,source.p2.qi],entry:[first?.p2.frame,first?.p2.qi,first?.p2.konanBisha.from],exclusive:exclusive.length,exclusiveFrames:[...new Set(exclusive.map(r=>r.p2.frame))],zoom:[...new Set(exclusive.map(r=>r.konanCamera?.zoom))],rise:prefix?.p2,landing:land?.p2,finalCamera:rows.at(-1)?.konanCamera,hits,media:out}));
-  assert(first&&first.p2.qi===0&&first.p2.actionState===13&&first.p2.konanBisha.from===({dash:"瞬步",j2:"砍2",downj:"砍技1"}[route]??"idle"));
+  assert(first&&first.p2.qi===0&&first.p2.actionState===13&&first.p2.konanBisha.from===({dash:"瞬步",j2:"砍2",downj:"砍技1",guard:"防御","guard-recovery":"防御","walk-guard":"防御"}[route]??"idle"));
+  if(route==="walk-guard"){const pre=rows.filter(r=>r.tick<first.tick);assert(pre.some(r=>r.p2.frame>=928&&r.p2.frame<=931&&r.p2.konanDefense&&r.p2.qi===300));}
+  if(["guard","guard-recovery","walk-guard"].includes(route))assert(!first.p2.konanDefense);
   assert(exclusive.length>=66&&exclusive.length<=68);assert.equal(new Set(exclusive.map(r=>r.world)).size,1);assert(exclusive.every(r=>r.konanCamera.zoom===3.5));assert.deepEqual([...new Set(exclusive.map(r=>r.p2.frame).filter(f=>f>=790))],Array.from({length:33},(_,i)=>790+i));assert.equal(exclusive.at(-1).p2.frame,822);
   assert(prefix.p2.vecY===-20&&prefix.p2.konanBisha.isApplyG===false&&cast.some(r=>r.p2.frame===882&&r.p2.y<460&&r.p2.vecY===0));
   assert(dive&&dive.p2.vecX===15*face&&dive.p2.vecY===25&&dive.p2.actionState===13&&dive.p2.konanBisha.isApplyG===false);
@@ -74,12 +89,29 @@ export async function verifyKonanSuperBisha({p,cdp,wait,read}){
   else{const low=hits.filter(x=>x.id==="cbs1"),end=hits.filter(x=>x.id==="cbs");assert(low.length>2&&low.every(h=>h.hpBefore-h.hpAfter===20&&h.hitType===1&&h.hurtVelocity.x===0));assert.equal(end.length,1);assert.equal(end[0].hpBefore-end[0].hpAfter,250);assert(out.draw[7]>0&&out.draw[8]>0);assert(out.sounds.filter(x=>x[0]===27).length>=low.length);assert.equal(out.sounds.filter(x=>x[0]===6).length,1);}
   await safe();
  }
- if(!wanted||wanted.includes("left")){
-  await position(-1,200);await p.keyboard.down(left);const before=await at(f=>f.p2.pose==="walk"&&f.p2.frame>=10&&f.p2.frame<=22,"original true walking before rejected S+I",4);
-  await p.keyboard.down(S);await p.keyboard.down(I);await p.clock.runFor(250);await p.keyboard.up(I);await p.keyboard.up(S);
-  await p.clock.runFor(160);await p.keyboard.up(left);await safe();
-  const refused=await trace(before.tick);assert(refused.length&&refused.every(r=>!r.p2.konanBisha&&r.p2.qi===300),"walking S+I must not consume 300 or release to neutral");
-  console.log(JSON.stringify({route:"real moving S+I refused",source:before.p2.frame,frames:[...new Set(refused.map(r=>r.p2.frame))],qi:[...new Set(refused.map(r=>r.p2.qi))]}));
+ if(!wanted||wanted.includes("walk-expired")||wanted.includes("left")){
+  await position(-1,200);await p.keyboard.down(left);const before=await at(f=>f.p2.pose==="walk"&&f.p2.frame>=10&&f.p2.frame<=22,"original walk before fresh S+I",4);
+  await p.keyboard.down(S);await p.keyboard.down(I);const guard=await at(f=>f.p2.konanDefense&&f.p2.frame>=928&&f.p2.frame<=931,"original guard must precede super grant",4);
+  await p.keyboard.up(S);await p.keyboard.up(left);await p.clock.runFor(180);await p.keyboard.down(S);
+  await at(f=>f.p2.konanDefense?.active&&f.p2.qi===300,"expired I can only guard",4);await p.clock.runFor(180);await p.keyboard.up(I);await p.keyboard.up(S);await safe();
+  const refused=await trace(before.tick);assert(refused.some(r=>r.p2.konanDefense&&r.p2.frame>=928&&r.p2.frame<=931)&&refused.every(r=>!r.p2.konanBisha&&r.p2.qi===300),"I released from S before grant, later expired I cannot consume 300 or release to neutral");
+  console.log(JSON.stringify({route:"real moving fresh I expires before guard grant",source:before.p2.frame,firstGuard:guard.p2.frame,frames:[...new Set(refused.map(r=>r.p2.frame))],qi:[...new Set(refused.map(r=>r.p2.qi))]}));
+ }
+ // The original moving floor authorizes normal I and W+I directly.
+ // These are not SUPER's walk→guard continuation. Use true same-direction
+ // held walking then fresh I; existing B/C routes establish their full media.
+ if(!wanted||wanted.includes("walk-normal-up"))for(const [kind,face,dist] of [["normal",-1,40],["upper",1,50]]){
+  await position(face,dist);const dir=face===1?right:left;await p.keyboard.down(dir);
+  const source=await at(f=>f.p2.pose==="walk"&&f.p2.frame>=10&&f.p2.frame<=22,"original walking before "+kind,4),m=await snap();
+  if(kind==="upper")await p.keyboard.down("ArrowUp");await p.keyboard.down(I);
+  const cast=await at(f=>f.p2.konanBisha?.kind===kind,"original moving "+kind+" I",4);
+  assert.equal(cast.p2.konanBisha.from,"walk");assert.equal(cast.p2.qi,200);assert(cast.p2.frame===(kind==="normal"?599:665)||cast.p2.frame===(kind==="normal"?600:666));
+  await p.keyboard.up(I);if(kind==="upper")await p.keyboard.up("ArrowUp");await p.keyboard.up(dir);
+  await at(f=>f.p2.pose==="idle"&&!f.p2.konanBisha,"original "+kind+" returns",8);
+  const rows=await trace(source.tick),frames=[...new Set(rows.filter(r=>r.p2.konanBisha?.kind===kind).map(r=>r.p2.frame))],out=await delta(m),hits=rows.flatMap(r=>r.contacts).filter(h=>h.attacker==="p2");
+  assert(!rows.some(r=>r.p2.konanDefense));assert(frames.includes(kind==="normal"?615:681));assert(frames.includes(kind==="normal"?627:729));
+  assert(rows.some(r=>r.p2.konanBisha?.casterOnly&&!r.worldRan));if(kind==="upper")assert(rows.some(r=>r.p2.konanUpperBishaChildren?.length));
+  console.log(JSON.stringify({route:"walk-"+kind,source:[source.p2.frame,source.p2.qi],entry:[cast.p2.frame,cast.p2.qi,cast.p2.konanBisha.from],frames,hits,sharedPCM:out.sounds}));await safe();
  }
  // Native runner follows with reverse J, counter and title. Reposition both
  // actors using the real controls; final fly movement can cross the caster.

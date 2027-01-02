@@ -1101,7 +1101,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
     const button=a.konanBishaButton,token=button.left>0?button.wall+button.left:null;
     // Air and directional edge reservations never become neutral ground I on release.
     const kind=a.konanBishaWanted?.kind,pressed=token!==null&&token!==a.konanDirectionToken&&["normal","upper","super"].includes(kind);
-    const n=stepKonanBisha(entry,a,{...input,up:kind==="upper",down:kind==="super",super:pressed},{...c,camera});
+    const n=stepKonanBisha(entry,a,{...input,up:kind==="upper",down:kind==="super",actualDown:input.down===true,super:pressed},{...c,camera});
     if(n){const next={...n,konanDirectionToken:token??a.konanDirectionToken};if(konanBishaEnded(next)){retireKonanBisha(entry,next);return clear(next);}return next;}
    }
    if(a.konanDash&&a.active!=="dash")a={...a,konanDash:null};
@@ -1940,7 +1940,11 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    // same callback. The signed guard grant and original stage still gate it.
    const groundDrop=a.active==="move"&&!a.move?.jumpState&&["idle","walk"].includes(a.pose)&&a.alive&&a.grounded&&!fixed.inAir&&!a.hitGap&&c.actionEnabled!==false&&input.down&&input.jump&&!input.up&&!input.attack&&!input.skill&&!input.super&&!input.assist;
    if(a.active==="move"&&!a.move?.jumpState&&a.grounded&&!fixed.inAir&&input.down&&!input.up&&input.attack&&input.jump)input={...input,jump:false};
-   const g=stepKonanDefense(entry,a,groundDrop?{...input,jump:false}:input,c,fixed,clear);
+   // The original moving floor grants defense, not SUPER. A rejected
+   // fresh S+I may enter a real guard first; its unconsumed mode-2 I window
+   // can then authorize SUPER on the next poll only while S remains held.
+   const guardFirst=a.active==="move"&&!a.move?.jumpState&&["idle","walk"].includes(a.pose)&&input.down&&input.super&&!input.up&&!input.attack&&!input.skill&&!input.jump&&!input.assist;
+   const g=stepKonanDefense(entry,a,groundDrop?{...input,jump:false}:guardFirst?{...input,super:false}:input,c,fixed,clear);
    if(g?.grant==="roof-drop"||groundDrop&&g?.active==="konan-guard"&&c.stage===XIANSHI_STAGE&&!fixed.isTouchBottom&&XIANSHI_STAGE.floors.includes(fixed.platformContact)){
     const walk={...createStockWalk(id,a),vecX:a.vecX,vecY:a.vecY,gravity:a.gravity,isTouchBottom:a.isTouchBottom,platformContact:a.platformContact,actionState:20};
     const n=base({...leaveKonanDefense(a,clear),...walk,active:"move",move:createJumpPreviewState(walk)},b,input,{...c,konanGuardRoofDrop:true});

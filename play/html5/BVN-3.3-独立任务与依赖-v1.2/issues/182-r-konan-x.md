@@ -4,14 +4,14 @@
 
 **阻塞任务：** [R-konan](179-r-konan.md)
 
-**状态：** 认领中（P1；普通 #561 特殊机制、原投技、必杀与派生）
+**状态：** 已完成（2/2；P1；普通 #561 特殊机制、原投技、必杀与派生；正式原 Mode40 实战验收）
 
-**认领方：** Dot-Direct（独立执行线；2027-01-02 20:40 UTC+08:00，181 已明确释放，官方 Codex Cloud GPT-6.3 Astra High 已发布 A/B，21:14 额度限制由普通 Dot 6.2 High 原生执行接续；当前仅本票）
+**认领方：** 已释放（原 Dot-Direct；2027-01-02 20:40 UTC+08:00 认领，官方 Codex Cloud GPT-6.3 Astra High 已发布 A/B，21:14 额度限制后普通 Dot 6.2 High 原生执行 C–F；全部本票验收完成，释放）
 
 ## 验收
 
-- [ ] 先列该形态的原版条目，再逐招验证 该形态实际拥有的必杀、投技、取消、变身或反制；验证资源门槛及起停状态；含实际音画及一个关键反例。
-- [ ] 过大则按单招再拆；原版没有的动作以出处标不适用，不能以缺代码代替不适用。
+- [x] 先列该形态的原版条目，再逐招验证 该形态实际拥有的必杀、投技、取消、变身或反制；验证资源门槛及起停状态；含实际音画及一个关键反例。
+- [x] 过大则按单招再拆；原版没有的动作以出处标不适用，不能以缺代码代替不适用。
 
 ## 执行登记
 
@@ -73,3 +73,14 @@
 - **整票暂保持 Dot-Direct 认领中，未勾验收。** E独立站立/瞬步/砍2/砍技1、走拒、双向/远距已真实验收。最后逐源审核发现公共原 FighterMcCtrler.setDefenseAction (AS3 1334–1350) 明确授 setBishaSUPER()；原 render() 防御受击hold提前return，原恢复F934则尚有授直到idle，当前小南lane既有真签名guard grant却fallback屏蔽S+I。因此剩余独立E2/F必须补原地面防御/恢复S+I、真实300门、受击hold/无效receipt拒及清理、真实键触原输入，不能用Mode40范围掩盖此原合法授权。F788字段Cbshit仅声明/赋false无反制，原 #561 标签无万解/独立变身/角色反制；共同 setWankai() 在 doWaiKaiAction 检查原帧标签，不能凭方法名伪造。#181鬼步原主音/混键遗留独立票，不跨入；非致死Mode40及未声明其他模式/任意混键限界照前。先发布已实证E，E2/F仍同一票，不提前勾完成。
 
 - 最终合 ee9d81a 后短验：同真实E签名14路+4缺件EXIT0、日志 a8a6c34ddb4b115d46d919312b0a871db78c8364fc8bede593c4068877025006 逐字同前验；斑G1真实host签名邻验EXIT0 5a9e8febfe86c5ce80f85f9eecf457a56dd20ae7b95e88d413e2582e12396081；只补原正式无参默认右向可信双指S+I音画/行为短验，实际F789–822逐帧/67快照同world/zoom3.5→2.5、15×20+250、原五声/15×#27/#6及原图，旧J/原标题全链EXIT0，日志 bdc08698a733f4115d86615a0ccec11c164d26c27f216ee11881a0d1cf6cef72；不机械重复已实际通过左/远/三原取消。E独立验收已齐，下一仅E2/F原防御S+I授予，整票182仍认领中。
+
+
+## F 原防御/恢复 S+I、真实走中授权与整票验收
+
+- 正式 E `d4bb8172159ee637190ee12482d13edfa00a2b07` 后补最后的原公共授权。Git 原源码 `FighterMcCtrler.as` e776f245…，`FighterKeyCtrl.as` 中普通控制器 `_justDown=2` 是输入模式2，非2拍。`GameInputer.as` 9b33dfcd… 的 `isJustDownDelay` 监听真实按键上升沿、设 `0.1*MainGame.I.getFPS()`，每主拍减1且查询不消费；源60Hz为6主拍。`renderFloorAction` 中 SUPER 在防御之前，`setMoveAction` 原走只授普通I、上I、防御和双摔等，不授SUPER；`defense()` 真实读 down0。故直接走中没有SUPER授权，但原合法走→守后，同一次鲜I尚在六拍且S仍按可消费；松S后旧I不可消费，过期重新S只守。这里纠正E旧直接走拒实现及其测试，历史E中的拒为当时实测，不再误写成原持续走S+I禁用。原 `setDefenseAction` 1334–1350 授 `Skill1/Zhao2/BishaSUPER/JumpDown`，受击hold从 `render()` 提前返回，不查必杀；原F934恢复仍保授权至idle。
+- RED 在原独占签名引擎真复现 F931/300 → S+I仍 `konan-guard,300,null` 而非原F787/0/防御，日志 SHA `dc3a615e54f72e311de2a356664680c7d1c26c63a4efbe595b3b9ff86ca6f881`。云机断连中断默认RED，恢复后仅启动失败（/tmp Chromium丢失），不声称默认RED通过/观察到产品失败。真实签名RED留存后实施；仅小南guard设置严格 receipt 生命周期，复制不能铸新，每主拍刷新淘汰前票、成功一次消费并清防，真F934继续授权。共用guard工厂其余角色默认不改；小南宿主保原六主拍token与实际S，走中先真正guard，不凭坐标、状态文字或映射假造直接SUPER。仍复用E原 F787/F888/F897媒体及碰撞，没有新原资产。
+- `node tests/stock-konan-super-defense.browser.mjs` EXIT0 两向14源路径（F931 guard、F934恢复、299气拒、走先守/同鲜I、松S、I过期、伪造），两向真实P1原J block/hold中S+I拒，原六拍都耗完仅守，F934新I再合法；真实receipt一次消费、旧票重放拒。另四签名原走F12普通/上I，两向 `100→0/from=walk`，真正F600/666而非guard；最终日志 `2a7acd16401cf9a1de9d83c862cf6309b90528b2c338628a05e1d3061a6504e7`。原G10签名守正背/破防、F934下J/U、2 guard媒体缺件与普通J回归 EXIT0 `2344c11d943f8aa708153d2d7348cdb189aaf74eedfbae79ee4c773ef350b111`；原E 14路线+4缺件 EXIT0 `efbad1185742b8d5f57432e9d2f4df957bea4a999c22734a96b21120a7231471`，C实际原签与3缺件 EXIT0 `0792e3041a0bf3f24d66ec1690f7b53a14adb6984cff4891e51dcbcd0e51d035`；相关Node7/7。
+- `BVN_ROOFTOP_FIGHTER=konan BVN_KONAN_SUPER_BISHA=1 BVN_KONAN_SUPER_BISHA_ROUTES=guard,guard-recovery,walk-guard,walk-expired node tests/stock-default-rooftop-rival-training.browser.mjs` 正式无查询入口整链 EXIT0，真实6/6原包、现世、一护/小南、原键盘与可信双指。左 F931 x432.1/570/300 → 物理 I `F787/0/from=防御`，67独占快照同world/完整原F790–822/zoom3.5；15×20+F892250至450HP，原根/尾/screen/脸2/逐像素加色/#841/白闪/Type1/Type5画实绘1280/133/35/71/69/25/22/165/33，PCM完整原4/410/357/27×15/197/6/476。反向实际原P1 J正面block2伤/hold=5，原 `konanSuperInput` 直接取真实本拍 I，hold内真I拒、气恒300、清hold后真实F934 x371.8/570/300 → 可信双指S+I（touch[1,2]），F787/0/防御，66快照同world、15×20+F899250，真原图/五PCM及真实Type1/Type5画音，非设坐标/气/命中。另真实走F10 x464.1/570/300 → 原928–931真守及六拍新I → F787/0/防御，66冻结快照、15×20+F892250至450，实画及原五PCM完整。真实负例走F11 S+I先原F928，松S、持I跨180ms过期，再按S只有928/929/930/931/934/1，无超必且气恒300。三正均原F824 -20/F882无重力上升、共用F888真尾、F897真floor复2/1、F904/F914正确收招，旧普通J/真实#642反击40、原画像/标题复回。完整日志 `f50e08eed9bf90c1bcd1259dd9acf2d0a40987a61bc101baf02438cb1b55a5c2`。
+- 末审原走授予的补充实际短验 `BVN_ROOFTOP_FIGHTER=konan BVN_KONAN_SUPER_BISHA=1 BVN_KONAN_SUPER_BISHA_ROUTES=walk-normal-up node tests/stock-default-rooftop-rival-training.browser.mjs` EXIT0：物理走F10→鲜I F600/200/from=walk，原F616 bs 300（HP1000→700）且原197/357及Type5音；反向物理走F11→W+I F665/200/from=walk，原#397独立F3/7/11三次10+F22 150，真实HP820及原PCM实际启动，未经过防御；普通J/反击40、portrait/title=true。B/C原媒体逐样本验收已有前文证据，本次只验证原走授权及真实输入。日志 `9a0cdc2c7c791ba715ea0af3d8d60ef5793fc17652e50362b8da5c98b4eda154`。
+- 串行合斑G2 `cfc594a` 原新两签资产/原宿主及独立佐助街机，原共享host三方无冲突并只加小南两个独立hunk，保原斑。小南签名重验 SHA `21d72816b2d4e69992d1735c4d13790a9abd28bd060558d5ff41e9507453f579`（与原F逐字同，随后追加四条原走签名另验）；斑 `tests/stock-madara-j3-host.browser.mjs` EXIT0 `49d4b6da91a5f6424793d404ceba470706913f67d338aab399c1a958df000627`，Node7/7。最终合 `5b2d83f` 独立佐助右墙追击仅七路径（与本片运行/测试不交叉），已验小南七非文档/清单文件逐字未改。父3310原资产逐条原库存记录+Git对象同一、新原资产0，4564 entries；核签5运行文件，增量release `97c8e392e13df5619e732d07dba2f8e27d662b41b6f92024b7fb982b10d91a5b`，增量重算/check通过。partial工作树未物化所有339MB旧资产，诚实区分此核签与完整离线 all-files `--check`/完整离线实机。
+- **整票2/2已完成，Dot-Direct 明确释放。** 原普通 #561 `卡卡西_1.as` 根源标签F556/575两投、F599/665/750/787及F888/897共用尾都按同一形态原Signed资源/真实默认入口验收；原地/走普通及上必、站立地超、实际瞬步F30–35三必、空J F102–107空必、J2 F199–206/J3 F239–246/下J F277–281/上J F355–363/下U F457–465各源授、F928/931及F934原超必，均有前述签名和实际证据，原无标签不能假做。原 `Cbshit` 在该源类声明且F788仅赋false，无角色专属反制引用；原#561标签无独立万解/变身/反制，共用 `setWankai` 仅检查实际原标签，不适用有独立变身/角色反制的形态。本验收严格限本票 #561 真原 Mode40 P2 非致死实际支持，**不声称未实现的其它模式/致死路径、181原鬼步主音缺失及任意fresh混键、他票或整个游戏均完成**。A–F每独立动作有原正/反、真媒体、原资源/起停，缺件签名拒绝；原无动作有源出处。不跨改181/P0或斑票。

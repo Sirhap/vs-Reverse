@@ -6,6 +6,7 @@ import {hasKonanSuperBishaGrant,retireKonanBishaSource} from "./stock-konan-firs
 import {isKonanGroundDashReceipt,retireKonanBishaDashReceipt} from "./stock-ground-dash.mjs";
 import {hasKonanAirUSkillGrant,retireKonanAirJ} from "./stock-konan-air-j.mjs";
 import {hasStockAirStrikeGrant,consumeKonanAirStrikeGrant} from "./jump-preview-state.mjs";
+import {isKonanDefenseEntry,hasKonanDefenseGrant,consumeKonanDefenseGrant,leaveKonanDefense} from "./stock-konan-defense.mjs";
 import {createStockJump,stepStockJumpPhysics} from "./stock-jump.mjs";
 import {stockSecondJIntersection} from "./stock-contact-geometry.mjs";
 import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
@@ -68,20 +69,21 @@ export function enterKonanAirBisha(e,a,input,c){
   horizontalAirGrant:false,landingGrant:false,dropGranted:false,floorGrant:false,childTick:0};
  return actor(a,advance(pack(e),s,c),a.qi-100);
 }
-// The caller consumes only the verified standing/dash/chain grant. Source
+// The caller consumes only the verified standing/dash/chain/guard grant. Source
 // doBisha(super=true) costs 300 and does not spend the ordinary air budget.
 export function enterKonanSuperBisha(e,a,input,c){
  const p=pack(e,"super");
- const from=a.active==="move"&&!a.move?.jumpState&&a.actionState===0&&a.pose==="idle"&&a.frame===1?"idle":
+ const guard=isKonanDefenseEntry(e)&&hasKonanDefenseGrant(a);
+ const from=guard&&input.actualDown!==false?"防御":a.active==="move"&&!a.move?.jumpState&&a.actionState===0&&a.pose==="idle"&&a.frame===1?"idle":
   a.active==="dash"&&!a.airDash&&isKonanGroundDashReceipt(e.dash,a.konanDash)&&a.konanDash.frame===a.frame&&a.konanDash.bishaGrants.includes("super")?"瞬步":
   a.active==="candidate-j"&&a.candidateJ?.frame===a.frame&&hasKonanSuperBishaGrant(e,a.candidateJ)?a.actionLabel:null;
  if(!p||!source(e,a,c)||!input.super||!input.down||!from||!a.grounded||a.inAir||a.hitGap||c.actionEnabled===false||c.worldRan===false||!Number.isFinite(a.qi)||a.qi<300)return null;
- const n=physics(createStockJump("konan",{...a,isFighter:true,isAlive:true}),a,c);
- if(n.inAir||a.active==="candidate-j"&&!retireKonanBishaSource(a.candidateJ)||a.active==="dash"&&!retireKonanBishaDashReceipt(e.dash,a))return null;
+ const base=guard?leaveKonanDefense(a,v=>v):a,n=physics(createStockJump("konan",{...base,isFighter:true,isAlive:true}),a,c);
+ if(n.inAir||guard&&!consumeKonanDefenseGrant(a)||a.active==="candidate-j"&&!retireKonanBishaSource(a.candidateJ)||a.active==="dash"&&!retireKonanBishaDashReceipt(e.dash,a))return null;
  const s={...n,kind:"super",frame:787,phase:"super-bisha",from,actionLabel:"超必杀",actionState:13,casterOnly:false,birthTick:c.tick,
   vecX:0,vecY:0,dampingX:0,dampingY:0,isApplyG:true,controllerOnFloor:true,jumping:false,falling:false,jumpGranted:false,quickJumpGranted:false,
   horizontalAirGrant:false,landingGrant:false,dropGranted:false,floorGrant:false,childTick:0,jumpTimes:2,airHitTimes:1};
- return actor(a,advance(p,s,c),a.qi-300);
+ return actor(base,advance(p,s,c),a.qi-300);
 }
 export function stepKonanDiveBisha(e,a,c){
  if(!ownsKonanDiveBisha(e,a))return null;

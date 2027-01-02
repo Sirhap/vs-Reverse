@@ -5,13 +5,15 @@ import {readStockFirstJFrame,readStockFirstJHitVO} from "./stock-first-j.mjs";
 import {stockSecondJWorldRect,stockSecondJIntersection} from "./stock-second-j.mjs";
 const F=Object.freeze;
 // Shared original Mode40 P2 guard versus first Ichigo J1. Type0 uses the blade guard effect.
-export function createTrainingLightGuard({profile,valid,hurt}){
+export function createTrainingLightGuard({profile,valid,hurt,strictReceipt=false}){
 const id=profile.fighterId,active=id+"-guard",brk=active+"-break",recovery=id+"DefenseResume",damage=id+"DefenseBreak",mark=id+"DefenseGrant",guardReceipts=new WeakSet();
 const leave=(a,clear)=>({...clear(a),[damage]:null,[mark]:null,guardProfile:null,defending:false,defenseActive:false,isDefensing:false,defenseHiting:false,defenseHold:0,defenseHit:null,hitGap:0,canBeHit:true,isAllowBeHit:true});
 
+function owns(a){return a?.id===id&&a.active===active&&a.actionState===20&&a.guardProfile===profile&&guardReceipts.has(a[mark])&&a[mark].frame===a.frame;}
 function hasGrant(a){
- return a?.id===id&&a.active===active&&a.actionState===20&&a.guardProfile===profile&&guardReceipts.has(a[mark])&&a[mark].frame===a.frame&&!a.defenseHiting&&(a.isDefensing||a.pose==="guard-recovery"&&a.frame===profile.recovery);
+ return owns(a)&&!a.defenseHiting&&(a.isDefensing||a.pose==="guard-recovery"&&a.frame===profile.recovery);
 }
+const consumeGrant=a=>hasGrant(a)&&guardReceipts.delete(a[mark]);
 function step(e,a,input,c,fixed,clear){
  if(!valid(e)||a.id!==id||a.slot!=="p2"||c.mode!==40||!a.alive||!a.grounded)return null;
  if(a[damage]!=null){
@@ -20,6 +22,7 @@ function step(e,a,input,c,fixed,clear){
   return {...moved,[damage]:age,vecX:Math.sign(a.vecX)*Math.max(0,Math.abs(a.vecX)-.1),frame:hurt+Math.min(age,7),cachedBodyFrame:c.animation?hurt+Math.min(age,7):a.cachedBodyFrame,hitGap:gap,canBeHit:!gap,isAllowBeHit:!gap};
  }
  const guarding=a.active===active,lower=input.down&&!(input.super&&a.qi>=300)&&!input.assist&&(input.attack||input.skill);
+ if(strictReceipt&&guarding&&!owns(a))return null;
  if(!guarding&&(c.actionEnabled===false||a.active!=="move"||a.move?.jumpState||!input.down||input.up||input.jump||input.super||input.assist||lower&&a.pose!=="walk"))return null;
  // Native setDefenseAction grants S+J/S+U/S+I/jumpDown; recovery clears
  // isDefensing only, not these grants, until the delayed idle callback.
@@ -33,6 +36,7 @@ function step(e,a,input,c,fixed,clear){
  seed={...seed,vecX:Math.sign(seed.vecX)*Math.max(0,Math.abs(seed.vecX)-(seed.dampingX??0))};
  let n=pollStockGuard(seed,input,{enabled:c.actionEnabled!==false});
  if(c.animation)n=stepStockGuardAnimation(n,input,{enabled:c.actionEnabled!==false});
+ if(strictReceipt&&guarding)guardReceipts.delete(a[mark]);
  if(n.pose==="idle")return {...leave(n,clear),justDefenseFrames:6};
  const grant=F({frame:n.frame});guardReceipts.add(grant);
  return {...n,active:active,[mark]:grant,defending:n.defenseActive,isAllowBeHit:n.canBeHit,cachedBodyFrame:c.animation?n.frame:a.cachedBodyFrame};
@@ -53,5 +57,5 @@ function resolve(e,s,p1,p2){
  const n=broken?{...p2,active:brk,pose:"hurt",frame:hurt,cachedBodyFrame:null,actionLabel:"被打",actionState:21,[damage]:0,hitGap:4,hp:h.hpAfter,energy:0,energyCooldown:24,energyOverLoad:false,qi:Math.min(300,p2.qi+3.2),vecX:x,vecY:0,dampingX:.1,dampingY:0,defenseActive:false,defending:false,isDefensing:false,defenseHiting:false,canBeHit:false}:applyStockGuardContact(p2,h);
  return n?{actor:{...n,isAllowBeHit:false},contact:h}:null;
 }
-return F({leave,step,sample,resolve,hasGrant});
+return F({leave,step,sample,resolve,hasGrant,consumeGrant});
 }
