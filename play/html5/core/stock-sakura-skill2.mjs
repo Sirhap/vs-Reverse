@@ -21,7 +21,7 @@ export function beginStockSakuraSkill2(a,command,{enabled=false}={}){
 }
 export function stepStockSakuraSkill2(s,{stage,camera,animation=false,worldRan=true,speedPlus=.5,position=null}={}){
  if(!isStockSakuraSkill2State(s)||!stage)return null;if(!worldRan)return s;
- let a={...stepStockJumpPhysics(position?{...s,x:position.x,y:position.y,vec2X:position.vec2X??s.vec2X}:s,{stage,camera,speedPlus,actorSpeedPlus:speedPlus}),qiDelta:0,sounds:f([])};a.grounded=!a.inAir;
+ let a={...stepStockJumpPhysics(position?{...s,x:position.x,y:position.y,vec2X:position.vec2X??s.vec2X,damping2X:position.damping2X??s.damping2X}:s,{stage,camera,speedPlus,actorSpeedPlus:speedPlus}),qiDelta:0,sounds:f([])};a.grounded=!a.inAir;
  const idle=()=>seal({...a,phase:"idle",active:"move",pose:"idle",frame:1,actionState:0,actionLabel:"站立",vecX:0,vecY:0,dampingX:0,dampingY:0,shadow:false,childFrame:3},s);
  if(a.phase==="fall"&&!a.inAir)return seal({...a,phase:"land",frame:J.land,actionLabel:"落地",vecX:0,vecY:0,dampingX:0,dampingY:0,childFrame:0},s);
  if(!animation)return seal(a,s);

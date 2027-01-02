@@ -42,7 +42,7 @@ import {drawCandidateRoundActor} from "./stock-arcade-candidate-round-actors.mjs
 import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
 import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
 import {sampleArcadeForestNeutral,sampleArcadeRooftopNeutral,sampleArcadeWaterfallNeutral,sampleArcadeUchihaNeutral,sampleArcadeHotSpringsNeutral,sampleArcadeFiveKageNeutral,sampleArcadeMadaraNeutral,sampleArcadeCandidateNeutral} from "./stock-arcade-candidate-ai.mjs";
-import {openArcadeSakuraSpecialStrike,readArcadeSakuraZhao1ShotContact,openArcadeSakuraLandingJStrike,ownsArcadeSakuraSkill2,ownsArcadeSakuraSpecial,ownsArcadeSakuraLift,beginArcadeSakuraLift,readArcadeIchigoAirJContact,readArcadeVillageKonOverlap,readArcadeVillageKonContact,openArcadeForestStrike,openArcadeCandidateStrike,claimArcadeCandidateHit,ownsArcadeIchigoDownJStrike,ownsArcadeSasukeJ2Strike,ownsArcadeSakuraJ3Strike} from "./stock-arcade-candidate-strike.mjs";
+import {openArcadeSakuraSpecialStrike,readArcadeSakuraZhao1ShotContact,openArcadeSakuraLandingJStrike,ownsArcadeSakuraSkill2,ownsArcadeSakuraSpecial,ownsArcadeSakuraLift,ownsArcadeSakuraSkill2FinalWallHit,beginArcadeSakuraLift,readArcadeIchigoAirJContact,readArcadeVillageKonOverlap,readArcadeVillageKonContact,openArcadeForestStrike,openArcadeCandidateStrike,claimArcadeCandidateHit,ownsArcadeIchigoDownJStrike,ownsArcadeSasukeJ2Strike,ownsArcadeSakuraJ3Strike} from "./stock-arcade-candidate-strike.mjs";
 import {beginArcadeForestHurt,beginArcadeCandidateHurt} from "./stock-arcade-candidate-hurt.mjs";
 import {isStockArcadeCandidateFirstStage} from "./stock-arcade-mission.mjs";
 import {isVerifiedOriginalMode40MuyecunPack} from "./original-mode40-muyecun-resources.mjs";
@@ -496,10 +496,11 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
      record(contacts,row,48);return {p1:v,p2:o,freeze:stockHitEffectFreezeFrames(hit.hitType),contacts:[row]};
    }
    if(hit.sourceAction==="sakura-skill2"||hit.sourceAction==="sakura-zhao2"){
-     if(victim.active==="guard"||hit.wall||hit.hpAfter===0||t.timeoutHpLocked){reason=hit.sourceAction+"-contact-boundary";return {p1:a,p2:b};}
+     const wallFollow=hit.wall&&ownsArcadeSakuraSkill2FinalWallHit(hit,m,e,victim,owner);
+     if(victim.active==="guard"||hit.wall&&!wallFollow||wallFollow&&(sakuraShots.length||groundU?.targets().length||bisha?.hasPending())||hit.hpAfter===0||t.timeoutHpLocked){reason=hit.sourceAction+"-contact-boundary";return {p1:a,p2:b};}
      const lift=beginArcadeSakuraLift({hit,mission:m,entry:e,victim});if(!lift){reason=hit.sourceAction+"-lift";return {p1:a,p2:b};}
-     victim.hurt?.retire();victim.strike?.retire();const v={...lift,qi:Math.min(300,victim.qi+Math.min(20,hit.power*.08))},o={...owner,qi:Math.min(300,owner.qi+Math.min(15,hit.power*.17))};
-     const row={round:clock.snapshot().round,tick:t.outerTick,sourceAction:hit.sourceAction,window:hit.window,attacker:"p2",target:"p1",frame:hit.frame,hpAfter:hit.hpAfter,hitType:hit.hitVO.hitType,hitCenter:{x:hit.rect.x+hit.rect.width/2,y:hit.rect.y+hit.rect.height/2}};
+     victim.hurt?.retire();victim.strike?.retire();const v={...lift,qi:Math.min(300,victim.qi+Math.min(20,hit.power*.08))},o={...owner,...(wallFollow?{vec2X:hit.recoil,vec2Y:0,damping2X:hit.recoilDamping,damping2Y:0}:{}),qi:Math.min(300,owner.qi+Math.min(15,hit.power*.17))};
+     const row={round:clock.snapshot().round,tick:t.outerTick,sourceAction:hit.sourceAction,window:hit.window,attacker:"p2",target:"p1",frame:hit.frame,hpAfter:hit.hpAfter,hitType:hit.hitVO.hitType,...(wallFollow?{wall:true,recoil:hit.recoil,recoilDamping:hit.recoilDamping,hitVO:hit.hitVO,hpBefore:hit.hpBefore,hurtVelocity:{x:v.vecX,y:v.vecY}}:{}),hitCenter:{x:hit.rect.x+hit.rect.width/2,y:hit.rect.y+hit.rect.height/2}};
      if(row.hitType===3&&!isCandidateVoiceBusy()&&rng()<=.5){const p=e.sakuraHurtVoice;playCandidateBuffer(p.audio[p.order[Math.floor(rng()*p.order.length)]],"hurt");}
      if(row.hitType===3){sakuraHeavy.mark({source:651,...row.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});sakuraHeavy.flash(.2);sakuraHeavy.startShake(6,400);sakuraHeavy.cue(9);playBuffer(e.sakuraHeavy.audio[9]);}
      record(contacts,row,48);return {p1:v,p2:o,freeze:row.hitType===3?24:3,contacts:[row]};
