@@ -29,7 +29,7 @@ export function beginSakuraZhao2FromHurt(a,command,{enabled=false,mission,entry}
 export function stepSakuraZhao2(s,{stage,camera,animation=false,worldRan=true,speedPlus=.5,position=s}={}){
  if(!isSakuraZhao2(s)||!stage)return null;
  if(!worldRan)return s;
- const moved=stepStockJumpPhysics({...s,x:position.x,y:position.y,vec2X:position.vec2X??0},
+ const moved=stepStockJumpPhysics({...s,x:position.x,y:position.y,vec2X:position.vec2X??0,damping2X:position.damping2X??s.damping2X},
    {stage,camera,speedPlus,actorSpeedPlus:speedPlus});
  const frame=s.frame+Number(animation);
  if(frame===436)return seal({...moved,active:"move",phase:"idle",pose:"idle",frame:1,actionLabel:"站立",actionState:0,

@@ -34,11 +34,11 @@ test("original final skill2 F329 actual warm air-hurt rectangle, left/right owne
 });
 
 test("a copied or fabricated final wall report cannot mint a new hurt receipt",async()=>{
- const {ownsArcadeSakuraSkill2FinalWallHit,beginArcadeSakuraLift}=await import("../core/stock-arcade-candidate-strike.mjs");
+ const {ownsArcadeSakuraSpecialWallHit,beginArcadeSakuraLift}=await import("../core/stock-arcade-candidate-strike.mjs");
  const mission={},entry={},owner={skill2:{}},v={id:"ichigo",actorSymbol:642,slot:"p1",sakuraLift:{},hp:440,frame:783,cachedBodyFrame:783,active:"suigetsu-hurt",pose:"hurt",actionState:21,hitGap:0,isTouchSide:true,inAir:true,grounded:false};
  const h={sourceAction:"sakura-skill2",window:329,frame:329,hpBefore:440,hpAfter:380,wall:true,recoil:5.6,recoilDamping:.9,hitVO:{id:"kj2",power:60,hitType:3,hitx:4,hity:-5,hurtTime:500,hurtType:0,isBreakDef:false}};
  for(const hit of [h,{...h,window:323},{...h,sourceAction:"sakura-zhao2"},{...h,hpAfter:0}]){
-   assert.equal(ownsArcadeSakuraSkill2FinalWallHit(hit,mission,entry,v,owner),false);
+   assert.equal(ownsArcadeSakuraSpecialWallHit(hit,mission,entry,v,owner),false);
    assert.equal(beginArcadeSakuraLift({hit,mission,entry,victim:v}),null);
  }
 });
