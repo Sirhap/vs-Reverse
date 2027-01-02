@@ -55,7 +55,8 @@ try{
   await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:r.x+r.width/2,y:r.y+r.height/2,id:4}]});
   await p.clock.runFor(ms);await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
  };
- if(process.env.BVN_NEJI_AIR_HURT==="1"){await (await import("./verify-neji-air-hurt.mjs")).verifyNejiAirHurt({p,cdp,read,wait});assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+ if(process.env.BVN_NEJI_AIR_SCOPE==="1"){await (await import("./verify-neji-air-scope.mjs")).verifyNejiAirScope({p,cdp,read,wait});assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+ }else if(process.env.BVN_NEJI_AIR_HURT==="1"){await (await import("./verify-neji-air-hurt.mjs")).verifyNejiAirHurt({p,cdp,read,wait});assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  }else if(process.env.BVN_NEJI_AIR_U==="1"){await (await import("./verify-neji-air-u.mjs")).verifyNejiAirU({p,cdp,read,wait});assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  }else if(process.env.BVN_NEJI_AIR_J==="1"){await (await import("./verify-neji-air-j.mjs")).verifyNejiAirJ({p,cdp,read,wait});assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  }else if(process.env.BVN_NEJI_AIR_DASH==="1"){await (await import("./verify-neji-air-dash.mjs")).verifyNejiAirDash({p,cdp,read,wait});assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
@@ -76,7 +77,7 @@ try{
  await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.pose==="idle","Neji source hurt recovery");
  }
  const d=await p.evaluate(()=>({rows:window.bvnStockTrainingFightEvidence.rows,hud:window.bvnStockTrainingFightEvidence.hud,obs:window.nejiObserved}));
- assert(d.hud.draws.some(r=>r.id==="portrait-neji"&&r.seat==="p2"));assert(d.obs.actor>0);if(process.env.BVN_NEJI_AIR_HURT!=="1"){const pair=process.env.BVN_NEJI_AIR_J==="1"||process.env.BVN_NEJI_AIR_U==="1"?5286:8064;assert(d.obs.sounds.includes(3304)&&d.obs.sounds.includes(pair));const n=d.obs.voices.findIndex((v,i)=>v[0]===3304&&d.obs.voices[i+1]?.[0]===pair);assert(n>=0&&d.obs.voices[n][1]===d.obs.voices[n+1][1]);}
+ assert(d.hud.draws.some(r=>r.id==="portrait-neji"&&r.seat==="p2"));assert(d.obs.actor>0);if(process.env.BVN_NEJI_AIR_HURT!=="1"){const pair=process.env.BVN_NEJI_AIR_J==="1"||process.env.BVN_NEJI_AIR_U==="1"||process.env.BVN_NEJI_AIR_SCOPE==="1"?5286:8064;assert(d.obs.sounds.includes(3304)&&d.obs.sounds.includes(pair));const n=d.obs.voices.findIndex((v,i)=>v[0]===3304&&d.obs.voices[i+1]?.[0]===pair);assert(n>=0&&d.obs.voices[n][1]===d.obs.voices[n+1][1]);}
  await p.keyboard.down("Escape");w=await wait(w=>w.pause?.open,"pause");await p.keyboard.up("Escape");
  const titleRow=w=>w.pause.paint.rows.find(r=>r.key==="game-title");
  await mid(titleRow(w));w=await wait(w=>w.pause?.paint?.focus==="game-title","title focus");await mid(titleRow(w));
