@@ -11,7 +11,7 @@ import {readStockFirstJFrame} from "../core/stock-first-j.mjs";
 const {chromium}=createRequire(import.meta.url)("playwright");
 const url=new URL(process.env.BVN_PREVIEW_URL);
 assert(!url.search&&!url.hash&&["127.0.0.1","localhost"].includes(url.hostname));
-const reportPath=process.env.BVN_ARCADE_UP_J_REPORT,wallLift=process.env.BVN_NARUTO_UP_J_WALL_LIFT==="1",wall=wallLift||process.env.BVN_NARUTO_UP_J_WALL==="1";
+const reportPath=process.env.BVN_ARCADE_UP_J_REPORT,jumpTrial=process.env.BVN_NARUTO_CPU_JUMP==="1",wallLift=process.env.BVN_NARUTO_UP_J_WALL_LIFT==="1",wall=wallLift||process.env.BVN_NARUTO_UP_J_WALL==="1";
 const save=async value=>{if(reportPath)await writeFile(reportPath,JSON.stringify(value,null,2)+"\n");console.log(JSON.stringify(value));};
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true});
 try{
@@ -23,9 +23,9 @@ try{
    external.push(r.request().url());return r.abort();
  });
  const lines=readFileSync(new URL("../core/stock-arcade-level1-neutral.mjs",import.meta.url),"utf8").split("\n");
- const skillLine=lines.findIndex(l=>l.includes('sample(k,prob("skill"'))+1,moveLine=lines.findIndex(l=>l.includes('const pursue=moveFrame<60||sample("move"'))+1;
- assert(skillLine>0&&moveLine>0);
- await p.addInitScript(({skillLine,moveLine,marker,body,wall})=>{
+ const skillLine=lines.findIndex(l=>l.includes('sample(k,prob("skill"'))+1,moveLine=lines.findIndex(l=>l.includes('const pursue=moveFrame<60||sample("move"'))+1,jumpLine=lines.findIndex(l=>l.includes('const jump=sample("jump"'))+1;
+ assert(skillLine>0&&moveLine>0&&jumpLine>0);
+ await p.addInitScript(({skillLine,moveLine,jumpLine,marker,body,wall,jumpTrial})=>{
   Error.stackTraceLimit=50;
   const native=Math.random,control={mission:0,source:0,high:0,move:0,selected:null};
   let tick=-1,h=0;
@@ -38,7 +38,13 @@ try{
    if(a?.phase!=="active"||a?.mission?.index!==0||a.mission.p2.fighter!=="naruto"||a.mission.aiLevel!==1||!stack.includes("stock-arcade-level1-neutral.mjs"))return native();
    control.source++;
    if(stack.includes("stock-arcade-level1-neutral.mjs:"+moveLine+":")&&!control.selected){control.move++;return .04;}
-   if(stack.includes("stock-arcade-level1-neutral.mjs:"+skillLine+":")&&r){
+   if(jumpTrial&&!control.selected&&stack.includes("stock-arcade-level1-neutral.mjs:"+jumpLine+":")&&r&&r.sourceActionOpen&&r.round===1&&
+      r.p1.pose==="walk"&&r.p2.pose==="walk"&&r.p1.actionState===0&&r.p2.actionState===0&&r.p1.facing===-1&&r.p2.facing===-1&&
+      r.p1.x>=130&&r.p1.x<=160&&r.p2.x>=155&&r.p2.x<=195&&r.p2.x-r.p1.x>=20&&r.p2.x-r.p1.x<=52&&
+      !r.p1.isTouchSide&&!r.p2.isTouchSide&&!r.p1.inAir&&!r.p2.inAir){
+    control.selected={tick:r.tick,p1:r.p1,p2:r.p2,roll:.0007039435480376};return control.selected.roll;
+   }
+   if(!jumpTrial&&stack.includes("stock-arcade-level1-neutral.mjs:"+skillLine+":")&&r){
     if(tick!==r.tick){tick=r.tick;h=0;}
     h++;
     if(!control.selected&&r.sourceActionOpen&&r.round===1&&r.p1.pose==="walk"&&r.p2.pose==="walk"&&r.p1.actionState===0&&r.p2.actionState===0&&r.p1.facing===-1&&r.p2.facing===-1&&r.p1.x<r.p2.x&&r.p2.x-r.p1.x>=25&&r.p2.x-r.p1.x<=52&&r.p1.y===r.p2.y&&!r.p1.inAir&&!r.p2.inAir&&(!wall||r.p1.x>=78&&r.p1.x<=91&&r.p2.x>=110&&r.p2.x<=125&&!r.p1.isTouchSide&&!r.p2.isTouchSide)&&h===1&&overlaps(rect(marker,r.p2),rect(body,r.p1))){
@@ -48,9 +54,9 @@ try{
    control.high++;return .95;
   };
   Object.defineProperty(window,"__cpuUpJControl",{get:()=>control});
- },{skillLine,moveLine,marker:readOriginalNarutoNeutralRange("skill2"),body:readStockFirstJFrame("ichigo",1).body,wall});
+ },{skillLine,moveLine,jumpLine,marker:readOriginalNarutoNeutralRange("skill2"),body:readStockFirstJFrame("ichigo",1).body,wall,jumpTrial});
  await p.addInitScript(()=>{
-  const media={audio:[],fx:[],paintCount:0,p2Inputs:[],keys:[],upJPaint:[]},started=new WeakMap();
+  const media={audio:[],fx:[],paintCount:0,p2Inputs:[],keys:[],upJPaint:[],normalJumpPaint:[],jumpMediaPaint:[]},started=new WeakMap();
   const snap=()=>{
    const a=window.bvnStockArcadeEvidence,c=window.bvnStockCandidateIntro?.ground,n=window.bvnLocalDuelEvidence?.rows?.at(-1),r=c??n;
    return {phase:a?.phase??null,tick:r?.tick??-1,round:r?.round??null};
@@ -61,6 +67,8 @@ try{
    if(this.canvas.id==="duel"){
     media.paintCount++;
     if(im.width===512&&im.height===160&&args.length===8&&media.upJPaint.length<3000)media.upJPaint.push({...snap(),source:args.slice(0,4)});
+    if(im.width===47&&im.height===519&&args.length===8)media.normalJumpPaint.push({...snap(),source:args.slice(0,4)});
+    if(args.length===8&&(im.width===342&&im.height===22||im.width===333&&im.height===17))media.jumpMediaPaint.push({...snap(),kind:im.width===342?"launch":"land",source:args.slice(0,4)});
     if(this.globalCompositeOperation==="lighter"&&args.length===8){
      const symbol=({"116x605":519,"59x184":662,"197x1773":651})[im.width+"x"+im.height];
      if(symbol&&media.fx.length<512)media.fx.push({...snap(),symbol,source:args.slice(0,4)});
@@ -164,11 +172,12 @@ try{
  let last=0,latest=null,held=null,retreat=false,current=w,decision=null,done=null;
  const rows=[],contacts=new Map();
  function ingest(r){for(const row of r.n?.rows??[]){if(row.tick<=last)continue;last=row.tick;latest=row;assert.equal(row.p2HumanInput,false);
-  if(row.cpu?.decision?.action==="skill2")decision??=row;
+  if(row.cpu?.decision?.action===(jumpTrial?"jump":"skill2"))decision??=row;
   for(const h of row.contacts??[]){const id=[row.tick,h.kind,h.sourceAction,h.id,h.sourceFrame].join(":");if(!contacts.has(id))contacts.set(id,{tick:row.tick,h,p1:row.p1,p2:row.p2});}
   if(decision||row.p2.frame>=290&&row.p2.frame<=327)rows.push(row);
   const e=row.effects?.narutoUpJ;
-  if(decision&&row.p2.pose==="idle"&&row.p1.pose==="idle"&&!row.p1.inAir&&row.p1.actionState===0&&e?.events.filter(x=>x.kind==="remove").length===2&&e.clones.length===0)done=row;
+  if(jumpTrial&&decision&&row.p2.pose==="idle"&&row.p2.frame===1&&row.p2.jumpEvidence?.event==="idle"&&rows.some(r=>r.p2.jumpEvidence?.event==="launch"))done=row;
+  if(!jumpTrial&&decision&&row.p2.pose==="idle"&&row.p1.pose==="idle"&&!row.p1.inAir&&row.p1.actionState===0&&e?.events.filter(x=>x.kind==="remove").length===2&&e.clones.length===0)done=row;
  }}
  async function update(ms){if(ms)await p.clock.runFor(ms);current=await read(last);check();ingest(current);}
  async function hold(key){if(held===key)return;if(held)await p.keyboard.up(held);held=key;if(key)await p.keyboard.down(key);}
@@ -191,17 +200,33 @@ try{
  const wallThaw=wallHit&&rows.find(r=>r.tick>wallHit.tick&&!r.frozen),wallThawComplete=wallThaw&&rows.some(r=>r.tick===wallThaw.tick+7);
  const lifted=[...contacts.values()].find(r=>r.h.sourceAction==="naruto-cpu-up-j"&&r.h.id==="kj25"&&r.h.wall===true);
  const liftThaw=lifted&&rows.find(r=>r.tick>lifted.tick&&!r.frozen),liftThawComplete=liftThaw&&rows.some(r=>r.tick===liftThaw.tick+6);
- const status=wallLift&&liftThawComplete?(done?"PASS":"PASS_WALL_LIFT_WITH_LATER_BOUNDARY"):wall&&!wallLift&&wallThawComplete?(done?"PASS":"PASS_WALL_SLICE_WITH_LATER_BOUNDARY"):boundary(current)||sourceStop?"BOUNDARY":done?"PASS":"INCONCLUSIVE";
- const info={status,scope:wallLift?"controlled legal Mode20 #236 true wall and subsequent same cast #249 true wall lift and full recovery, not an unseeded natural run":wall?"controlled legal Mode20 initial W+J true left wall #236 F14/15 and main owner recoil only, not an unseeded natural run":"controlled legal Mode20 same-facing W+J, not unseeded natural run",settings,mission,control,decision:summary(decision),last:summary(latest),done:summary(done),contacts:[...contacts.values()],
+ const status=jumpTrial&&done?(sourceStop?"PASS_JUMP_WITH_LATER_BOUNDARY":"PASS"):wallLift&&liftThawComplete?(done?"PASS":"PASS_WALL_LIFT_WITH_LATER_BOUNDARY"):wall&&!wallLift&&wallThawComplete?(done?"PASS":"PASS_WALL_SLICE_WITH_LATER_BOUNDARY"):boundary(current)||sourceStop?"BOUNDARY":done?"PASS":"INCONCLUSIVE";
+ const info={status,scope:jumpTrial?"controlled legal COM1 ordinary Naruto ground K, source air steering and single landing only, no natural RNG claim":wallLift?"controlled legal Mode20 #236 true wall and subsequent same cast #249 true wall lift and full recovery, not an unseeded natural run":wall?"controlled legal Mode20 initial W+J true left wall #236 F14/15 and main owner recoil only, not an unseeded natural run":"controlled legal Mode20 same-facing W+J, not unseeded natural run",settings,mission,control,decision:summary(decision),last:summary(latest),done:summary(done),contacts:[...contacts.values()],
   frames:[...new Set(rows.map(r=>r.p2.frame))],witness,rows:rows.map(summary),phase:current.a?.phase,sourceStop,notice:current.notice,
   media,errors,external};
  await save(info);
  if(process.env.BVN_ARCADE_COMPLETE_SHOT)await p.screenshot({path:process.env.BVN_ARCADE_COMPLETE_SHOT});
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);assert.deepEqual(media.p2Inputs,[]);
- assert.equal(control.mission,1);assert(control.selected&&decision,"actual legal native skill2 decision required");
- const roll=decision.cpu.decision.draws.find(d=>d.id==="skill2");assert.equal(roll.roll,control.selected.roll);assert.equal(roll.threshold,.1);assert(roll.ok);
+ assert.equal(control.mission,1);assert(control.selected&&decision,"actual legal native action decision required");
+ const roll=decision.cpu.decision.draws.find(d=>d.id===(jumpTrial?"jump":"skill2"));assert.equal(roll.roll,control.selected.roll);assert.equal(roll.threshold,jumpTrial?.01:.1);assert(roll.ok);
  assert.equal(control.selected.p1.facing,-1);assert.equal(control.selected.p2.facing,-1);
- if(wall&&wallThawComplete){
+ if(jumpTrial&&done){
+  const events=rows.filter(r=>["admit","launch","land","idle"].includes(r.p2.jumpEvidence?.event));
+  assert.deepEqual(events.map(r=>r.p2.jumpEvidence.event),["admit","launch","land","idle"]);
+  const [admit,launch,land,idle]=events;assert.equal(admit.p2.frame,54);assert.equal(launch.p2.frame,59);
+  assert.deepEqual([launch.p2.jumpEvidence.vecY,launch.p2.jumpEvidence.jumpTimes],[-15,1]);
+  assert(rows.some(r=>r.p2.frame===64&&r.p2.inAir));assert(rows.some(r=>r.p2.inAir&&r.p2.y<launch.p2.y));
+  assert([74,75].includes(land.p2.frame));assert.equal(land.p2.jumpEvidence.jumpTimes,2);
+  assert.equal(idle.p2.frame,1);assert.equal(idle.p2.inAir,false);assert.equal(idle.p2.hp,500);
+  assert(rows.filter(r=>r.p2.pose==="jump"&&r.p2.bodyFrame===r.p2.frame).length>0);
+  assert.equal([...contacts.values()].filter(v=>v.h.kind==="hit").length,0);
+  const sounds=media.audio.filter(v=>v.running&&!v.loop&&v.event==="start"&&v.tick>=decision.tick);
+  assert.equal(sounds.filter(v=>v.samples===8064&&v.rate===11025&&v.channels===1).length,1);
+  assert.equal(sounds.filter(v=>v.samples===3990&&v.rate===22050&&v.channels===1).length,1);
+  assert(media.normalJumpPaint.length>0&&media.jumpMediaPaint.some(x=>x.kind==="launch")&&media.jumpMediaPaint.some(x=>x.kind==="land"));
+  assert(!sourceStop||sourceStop==="naruto-jump-roof-neutral");
+ }else if(jumpTrial){process.exitCode=status==="BOUNDARY"?2:3;}
+ else if(wall&&wallThawComplete){
   const h=wallHit.h,prior=[...contacts.values()].find(v=>v.tick<wallHit.tick&&v.h.id==="kj23"&&v.h.cloneId===h.cloneId);
   assert(prior&&prior.h.cloneSymbol===236&&[7,8].includes(prior.h.sourceFrame));assert.equal(prior.p1.isTouchSide,false);
   assert.equal(h.cloneSymbol,236);assert([14,15].includes(h.sourceFrame));assert.equal(h.rawDamage,40);assert.equal(h.hpBefore-h.hpAfter,40);

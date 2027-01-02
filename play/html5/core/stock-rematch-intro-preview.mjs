@@ -1,3 +1,4 @@
+import {createStockGroundJumpFx} from "./stock-ground-jump-fx.mjs";
 import {isOriginalIchigoHurtVoice} from "./original-stock-ichigo-hurt-voice.mjs";
 import {createStockArcadeCpuNarutoUpJ,retireStockArcadeCpuNarutoUpJVictim} from "./stock-arcade-naruto-up-j.mjs";
 import {isOriginalNarutoUpJ} from "./original-naruto-up-j.mjs";
@@ -151,6 +152,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
   const cpuUpJ=initialArcade&&play?createStockArcadeCpuNarutoUpJ({mission:resources.mission,map:resources.map,pack:play.arcadeNarutoUpJ,worldBody:localStockWorldBody,
     playSound:(symbol,frame)=>play.arcadeNarutoUpJ.sounds(symbol,frame).forEach((_,i)=>play.arcadeNarutoUpJAudio.play(symbol+"-"+frame+"-"+i))}):null;
   if(initialArcade&&play&&!cpuUpJ)return false;
+  const arcadeJumpFx=initialArcade&&play?.arcadeNarutoJumpFx?createStockGroundJumpFx(play.arcadeNarutoJumpFx,play.arcadeNarutoJumpAudio,{seat:2}):null;
   if(cpuUpJ)play.drawArcadeNarutoUpJ=cpuUpJ.drawActor;
   const narutoAirJ=initialCpu&&play?.narutoAirJ?createLocalNarutoAirJ(play.narutoAirJ.pack,play.narutoAirJ.audio.play):null;
   if(narutoAirJ)play.narutoAirJ.lane=narutoAirJ;
@@ -267,7 +269,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
     introActors.dispose();music.dispose();
     if(preserveCues)roundUi.retire?.();else roundUi.destroy?.();
     play?.disposeAudio?.({preserveCues});play?.disposeResultAudio?.({preserveCues});play?.ko?.reset();
-    groundU?.audio.destroy();play?.arcadeNarutoChainAudio?.destroy();cpuUpJ?.clear();play?.arcadeNarutoUpJAudio?.destroy();play?.narutoGroundU?.audio.destroy();play?.narutoAirJ?.audio.destroy();play?.narutoBisha?.dispose();zhao3?.audio.destroy();zhao3?.fxAudio.destroy();zhao3?.floorAudio.destroy();
+    groundU?.audio.destroy();play?.arcadeNarutoChainAudio?.destroy();cpuUpJ?.clear();arcadeJumpFx?.clear();play?.arcadeNarutoJumpAudio?.destroy();play?.arcadeNarutoUpJAudio?.destroy();play?.narutoGroundU?.audio.destroy();play?.narutoAirJ?.audio.destroy();play?.narutoBisha?.dispose();zhao3?.audio.destroy();zhao3?.fxAudio.destroy();zhao3?.floorAudio.destroy();
     assistants?.konRuntime?.destroy();assistants?.garraRuntime?.destroy();cpuDash?.destroy();resources.dispose();
   }
   function render(){
@@ -291,7 +293,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
     const kon=assistants?.konRuntime,garra=assistants?.garraRuntime;
     draw(activeFight?(play?.result?.camera()??battle.camera):camera.camera,current().map((a,i)=>live?.seat===i+1?
       {...a,timeline:"intro",visualFrame:live.frame}:play?.result?play.result.drawable(a,i,localStockDrawable):localStockDrawable(a)),
-      world=>{play?.narutoBisha?.cinema.drawFlash(world);play?.narutoBisha?.fx.draw(world);narutoU?.drawShots(world,battle.phase==="battle"?battle.narutoGroundShots:[]);play?.narutoGroundU?.fx.draw(world);groundU?.painter.drawProjectiles(world,battle.ichigoGroundShots);kon?.draw(world);garra?.draw(world);cpuUpJ?.drawClones(world);play?.fx?.draw(world);play?.narutoFx?.draw(world);play?.mode22Chain?.draw(world);play?.mode22U?.draw(world);play?.mode22Dash?.drawDust(world);play?.ko?.drawWorld(world);getsugaFx?.draw(world);zhaoFx?.draw(world);zhaoFloor?.draw(world);cpuDash?.draw(world);},
+      world=>{play?.narutoBisha?.cinema.drawFlash(world);play?.narutoBisha?.fx.draw(world);narutoU?.drawShots(world,battle.phase==="battle"?battle.narutoGroundShots:[]);play?.narutoGroundU?.fx.draw(world);groundU?.painter.drawProjectiles(world,battle.ichigoGroundShots);kon?.draw(world);garra?.draw(world);cpuUpJ?.drawClones(world);arcadeJumpFx?.draw(world);play?.fx?.draw(world);play?.narutoFx?.draw(world);play?.mode22Chain?.draw(world);play?.mode22U?.draw(world);play?.mode22Dash?.drawDust(world);play?.ko?.drawWorld(world);getsugaFx?.draw(world);zhaoFx?.draw(world);zhaoFloor?.draw(world);cpuDash?.draw(world);},
       (kon?.mapVisible()??true)&&(garra?.mapVisible()??true)&&!play?.narutoBisha?.cinema.hidden(),(play?.ko?.shiftY()??0)+(garra?.shiftY()??0),play?.narutoBisha?.cinema.drawBack);
     play?.narutoBisha?.cinema.drawShine(canvas.getContext("2d"));
     groundU?.painter.shine.draw(canvas.getContext("2d"));
@@ -382,7 +384,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
       const human=input.sample(),previous=battle;
       const bishaOnly=narutoBisha?.owns(battle.p2)&&battle.p2.bishaState.casterOnly===true;
       play?.narutoBisha?.cinema.advance(world.animation);play?.narutoBisha?.fx.advance(world.animation);
-      cpuDash?.beforeWorld(world,battle.p2);play?.mode22Dash?.advance(world.animation,battle.p1);
+      arcadeJumpFx?.advanceEffectClock(world.animation);cpuDash?.beforeWorld(world,battle.p2);play?.mode22Dash?.advance(world.animation,battle.p1);
       const roundStart=play.result?.beforeWorld(world,battle);
       const cpuEnabled=activeFight&&battle.phase==="battle"&&roundStart?.starting!==true;
       if(initialArcade&&cpuEnabled&&battle.freeze<=1&&battle.p1.actionGrants?.attack==="砍3"&&
@@ -430,7 +432,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
       if(narutoBisha?.owns(battle.p2)&&battle.p2.bishaState!==previous.p2.bishaState)play.narutoBisha.cinema.consume(battle.p2,battle.p1,battle.camera);
       for(const h of battle.contacts)play?.narutoBisha?.contact(h);
       if(sasukePlayer){play.mode22Audio?.(battle,previous);play.mode22Chain?.advance(world.animation,battle.contacts);play.mode22U?.advance(world.animation,battle,previous);if(battle.tick!==previous.tick)play.mode22Dash?.consume(battle.p1.mode22Dash);}
-      cpuDash?.afterWorld(previous.p2,battle.p2);
+      cpuDash?.afterWorld(previous.p2,battle.p2);arcadeJumpFx?.observe(battle,previous);
       if(initialCpu||initialArcade){
         const assist=zhao3||groundU?.guardContact&&battle.p1.active==="ground-u"?kon?.witness():null;
         const otherAssist=zhao3?garra?.witness():null;
@@ -499,12 +501,13 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
       const sasukeFatal=sasukePlayer&&battle.ko?.mode22Entry&&previous.phase==="battle"?battle.contacts:null;
       if(play.result)battle=play.result.afterWorld(battle,world,battle.tick>previous.tick,previous);
       if(sasukeFatal)play.mode22Chain?.afterKo(sasukeFatal);
-      if(previous.phase==="battle"&&battle.phase!=="battle"){cpuDash?.clear();play.mode22Dash?.clear();play.narutoGroundU?.fx.clear();play.narutoBisha?.fx.reset();cpuUpJ?.clear();}
+      if(previous.phase==="battle"&&battle.phase!=="battle"){cpuDash?.clear();play.mode22Dash?.clear();play.narutoGroundU?.fx.clear();play.narutoBisha?.fx.reset();cpuUpJ?.clear();arcadeJumpFx?.clear();}
       if(garra&&previous.phase==="battle"&&battle.phase!=="battle"){garra.clearActor();if(independentAssists){kon.clearActor();independentOrder=[];}}
       updateGauges(world);
       const result=play.result?.read();
       const witness=(a,k)=>Object.freeze({id:a.id,x:a.x,y:a.y,facing:a.facing,hp:a.hp,frame:a.frame,pose:a.pose,actionState:a.actionState,inAir:a.inAir===true,alive:a.alive!==false,
         ...(initialArcade&&narutoU?{isTouchSide:a.isTouchSide===true,renderX:a.renderX,hitGap:a.hitGap??0}:{}),
+        ...(arcadeJumpFx&&a.slot==="p2"?{jumpEvidence:a.move?.evidence??null,bodyFrame:a.cachedBodyFrame}:{}),
         ...(zhao3?.breakfall&&a.id==="ichigo"?{l:!!k.dash,breakfall:a.breakfallWitness??null}:{}),
         ...(sasukePlayer&&a.id==="sasuke"?{l:!!k.dash,vecX:a.vecX,energyCooldown:a.energyCooldown,energyOverLoad:a.energyOverLoad,isCross:a.isCross===true,canBeHit:a.canBeHit}:{}),
         qi:a.qi??0,energy:a.energy??100,down:!!k.down,guarding:a.defenseActive===true,j:!!k.attack,k:!!k.jump,o:!!k.assist,...(groundU?{u:!!k.skill}:{}),left:!!k.left,right:!!k.right,admitted:a.attackEvent});
@@ -514,7 +517,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
         p1:witness(battle.p1,keys[0]),p2:witness(battle.p2,keys[1]),contacts:battle.contacts,
         ...((initialCpu||initialArcade)?{cpu:cpu.read(),p2HumanInput:Object.values(human[1]).some(Boolean),
           ...(["naruto-zhao3-terminal","naruto-zhao3-mid"].includes(play.ko?.witness()?.source)?{zhao3Ko:play.ko.witness()}:{}),
-          effects:Object.freeze({p1:play.fx?.witness()??null,p2:play.narutoFx?.witness()??null,...(cpuUpJ?{narutoUpJ:cpuUpJ.read()}:{}),...(play.mode22Chain?{mode22Chain:play.mode22Chain.witness()}:{}),...(play.mode22U?{mode22U:play.mode22U.witness()}:{}),...(play.mode22Dash?{mode22Dash:play.mode22Dash.witness()}:{}),...(zhaoFx?{zhao3:zhaoFx.witness(),zhao3Floor:zhaoFloor.read()}:{})})}:{}),
+          effects:Object.freeze({p1:play.fx?.witness()??null,p2:play.narutoFx?.witness()??null,...(cpuUpJ?{narutoUpJ:cpuUpJ.read()}:{}),...(arcadeJumpFx?{narutoJumpFx:arcadeJumpFx.read()}:{}),...(play.mode22Chain?{mode22Chain:play.mode22Chain.witness()}:{}),...(play.mode22U?{mode22U:play.mode22U.witness()}:{}),...(play.mode22Dash?{mode22Dash:play.mode22Dash.witness()}:{}),...(zhaoFx?{zhao3:zhaoFx.witness(),zhao3Floor:zhaoFloor.read()}:{})})}:{}),
         ...(cpuDash?{cpuDash:cpuDash.read(),cpuDashState:Object.freeze({energyCooldown:battle.p2.energyCooldown??0,vecX:battle.p2.vecX,canBeHit:battle.p2.canBeHit,isCross:battle.p2.isCross===true})}:{}),
         ...(narutoBisha?{narutoBisha: {casterOnly:battle.p2.bishaState?.casterOnly??false,cinema:play.narutoBisha.cinema.read(),boundary:battle.narutoBishaBoundary}}:{}),
         ...(narutoAirJ?{narutoAirJBoundary:battle.narutoAirJBoundary}:{}),
@@ -606,7 +609,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
   canvas.dataset.matchStage="rematch-intro";
   delete canvas.dataset.selectorStage;delete canvas.dataset.selectorPhase;delete canvas.dataset.selectorInputReady;
   canvas.setAttribute("aria-label",initialArcade?"BVN 3.3 木叶村闯关首战登场":initialLocal?"BVN 3.3 现世双人首战原版登场":"BVN 3.3 现世重新开战前的原版登场");
-  musicStarted=music.startNaruto(resources.bgm[1]);play?.arcadeNarutoChainAudio?.unlock();play?.arcadeNarutoUpJAudio?.unlock();play?.narutoGroundU?.audio.unlock();play?.narutoAirJ?.audio.unlock();play?.narutoBisha?.audio.unlock();zhao3?.audio.unlock();zhao3?.fxAudio.unlock();zhao3?.floorAudio.unlock();
+  musicStarted=music.startNaruto(resources.bgm[1]);play?.arcadeNarutoChainAudio?.unlock();play?.arcadeNarutoUpJAudio?.unlock();play?.arcadeNarutoJumpAudio?.unlock();play?.narutoGroundU?.audio.unlock();play?.narutoAirJ?.audio.unlock();play?.narutoBisha?.audio.unlock();zhao3?.audio.unlock();zhao3?.fxAudio.unlock();zhao3?.floorAudio.unlock();
   assistants?.konRuntime?.unlock();assistants?.garraRuntime?.unlock();cpuDash?.unlock();
   publishStockEvidenceGeneration(window,"bvnLocalDuelEvidence",()=>Object.freeze({
     scope:initialArcade?"stock-mode20-naruto-first-stage":postLocalSeries?"stock-mode21-post-series-fight":initialCpu?(cpuBout===1?"stock-mode22-initial-fight":"stock-mode22-post-series-fight"):initialLocal?"stock-mode21-initial-fight":"stock-rematch-intro",bout:initialCpu?cpuBout:postLocalSeries?2:initial?1:completedSeriesExit?3:2,mode,scene:resources.map.scene,musicStarted,playableRematch:activeFight,rows,...(initialArcade?{score:arcadeScore,clockOrigin:arcadeBuild.clockOrigin,clockHandoff,clockSnapshot:Object.freeze(battle.clock.snapshot()),

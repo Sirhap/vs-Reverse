@@ -2,9 +2,9 @@
 // AImain ranges are checked independently by the authentic live host.
 import {arcadeSourceDifficultyThreshold} from "./stock-arcade-difficulty-thresholds.mjs";
 const f=Object.freeze;
-export function traceStockNarutoAirJumpJ({cpu,target,moveFrame,rng,level=6,attackRange,skillRange,groundTarget}){
+export function traceStockNarutoAirJumpJ({cpu,target,moveFrame,rng,level=6,attackRange,skillRange,groundTarget,jumpGranted=true,launchPending=false}){
  if(!Number.isInteger(level)||level<1||level>6||!cpu||!target||
-    (level!==6&&(cpu.id!=="naruto"||target.id!=="ichigo"))||![0,14].includes(cpu.state)||!cpu.inAir||![0,14].includes(target.state)||!Number.isFinite(cpu.energy)||
+    (level!==6&&(cpu.id!=="naruto"||target.id!=="ichigo"))||![0,14].includes(cpu.state)||!cpu.inAir&&!launchPending||![0,14].includes(target.state)||!Number.isFinite(cpu.energy)||
     !Number.isInteger(moveFrame)||moveFrame<0||moveFrame>60||typeof rng!=="function")return null;
  const draws=[];let valid=true;
  function sample(id,threshold){const value=rng();valid=valid&&typeof value==="number"&&value>=0&&value<1;
@@ -28,7 +28,7 @@ export function traceStockNarutoAirJumpJ({cpu,target,moveFrame,rng,level=6,attac
  sample("jumpDown",prob("jumpDown"));sample("downJump",prob("downJump"));sample("defense",prob("defense"));
  if(!valid)return null;
  // Air J consumes the jump budget and clears the later AIR skill/dash grants.
- const boundary=attack?(groundTarget?null:"airborne-target-air-j"):skill?"skillAIR":jump?"air-jump":dash?"air-dash":null;
+ const boundary=attack?(groundTarget?null:"airborne-target-air-j"):skill?"skillAIR":jump&&jumpGranted?"air-jump":dash?"air-dash":null;
  return f({draws:f(draws),nextMoveFrame,boundary,commands:boundary?null:f({left,right,attack:false,...(attack?{airJ:true}:{})}),
   attackRange,skillRange,groundTarget});
 }

@@ -170,7 +170,7 @@ export async function loadOriginalMode21FighterPacks({id,seat,mode,signal,ichigo
   const uPromise=(magicGuardNeeded||arcadeCpuChain||narutoZhao3&&id==="naruto"&&seat===2)?loadOriginalNarutoGroundU({signal}):null;
   const magicGuard=magicGuardNeeded?loadOriginalStockLightMagicGuard({signal}):null;
   const guardBreak=magicGuardNeeded?loadOriginalStockGuardBreakEffects({signal}):null;
-  const jumpFx=magicGuardNeeded?loadOriginalStockGroundJumpFx({air:true}):null;
+  const jumpFx=magicGuardNeeded||arcadeCpuChain?loadOriginalStockGroundJumpFx({air:true}):null;
   const arcadeZhao3=mode===20&&isStockArcadeNarutoFirstStage(mission);
   const skill=(narutoZhao3||magicGuardNeeded||arcadeZhao3)&&id==="naruto"?loadOriginalNarutoZhao3({signal}):null;
   const floor=(narutoZhao3||arcadeZhao3)&&id==="ichigo"?loadNarutoZhao3FloorMedia({signal}):null;

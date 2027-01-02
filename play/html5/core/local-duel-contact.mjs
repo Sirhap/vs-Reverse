@@ -1,3 +1,4 @@
+import {isStockArcadeNarutoFirstStage} from "./stock-arcade-mission.mjs";
 import {readStockArcadeCpuNarutoUpJBody} from "./stock-arcade-naruto-up-j.mjs";
 import {readStockArcadeCpuNarutoChainBody,sampleStockArcadeCpuNarutoChain,sampleStockArcadeCpuNarutoChainCounter,applyStockArcadeCpuNarutoJ4} from "./stock-arcade-naruto-j-chain.mjs";
 import {ownsLocalNarutoGroundBisha,readLocalNarutoGroundBishaBody} from "./local-naruto-ground-bisha.mjs";
@@ -64,6 +65,10 @@ function body(actor) {
     return readStockFirstJFrame(actor.id, actor.frame)?.body ??
       (actor.pose === "walk" ? readStockFirstJFrame(actor.id, 1).body : null);
   }
+  // Original #737 bdmn depth32 remains the exact F1 matrix F54–78.
+  if(actor.id==="naruto"&&actor.active==="move"&&actor.pose==="jump"&&actor.move?.jumpState?.fighter==="naruto"&&
+     actor.move.jumpState.frame===actor.frame&&[54,59,64,69,74,75,76,77,78].includes(actor.frame))
+    return readStockFirstJFrame("naruto",1).body;
   // For original #737, bdmn placement F35–48 is identical to F1.
   if (actor.dashCrossProof===true&&actor.active==="dash"&&actor.frame>=35&&actor.frame<=48)
     return readStockFirstJFrame(actor.id,1).body;
@@ -179,6 +184,15 @@ function applySurvivingStrike(result, hit, attacker, trackQi) {
 }
 
 export function resolveLocalStockContacts(p1,p2,opts){
+  // The authentic jump body is now present for body-push; do not silently
+  // swallow an actual overlapping ground J whose aerial hurt is not admitted.
+  if(opts.mode===20&&opts.animation&&!opts.suppressContacts&&isStockArcadeNarutoFirstStage(opts.arcadeMission)&&
+     p2.id==="naruto"&&p2.slot==="p2"&&p2.active==="move"&&p2.pose==="jump"&&p2.move?.jumpState?.fighter==="naruto"&&
+     p2.alive&&p2.canBeHit!==false&&p2.isAllowBeHit!==false&&!(p2.hitGap>0)&&p1.id==="ichigo"&&p1.slot==="p1"&&p1.active==="attack"&&p1.cachedBodyFrame===p1.frame){
+    const marker=p1.actionLabel==="砍1"?readStockFirstJFrame("ichigo",p1.frame)?.attack:p1.actionLabel==="砍2"?readIchigoSecondJFrame(p1.frame)?.attack:null;
+    const hit=marker?intersectStockBodies({...marker,x:p1.x+(p1.facing===1?marker.x:-marker.x-marker.width),y:p1.y+marker.y},localStockWorldBody(p2)):null;
+    if(hit)return {p1,p2,contacts:[Object.freeze({kind:"boundary",sourceAction:"naruto-jump-incoming-j",attacker:"p1",target:"p2",sourceFrame:p1.frame})]};
+  }
   if(p2.active==="naruto-j-chain"){
     const a=sourceActor(p1),b=sourceActor(p2),hit=sampleStockArcadeCpuNarutoChain(b,a,opts),
       counter=sampleStockArcadeCpuNarutoChainCounter(a,b,opts),result={p1,p2,contacts:[]},source=b.actionLabel==="砍4"?"naruto-j4":b.actionLabel==="砍3"?"naruto-j3":"naruto-j2";

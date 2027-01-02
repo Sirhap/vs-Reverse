@@ -2051,6 +2051,8 @@ async function preview({carriedFinalMusic=null,carriedTitleAudio=null, returning
                   play.arcadeNarutoChain=byId.naruto.narutoChain;play.arcadeNarutoJ4=byId.naruto.narutoJ4;
                   const j3Sounds=play.arcadeNarutoChain?.sounds(167),j4Sounds=play.arcadeNarutoJ4?.sounds(200);if(j3Sounds?.length!==2||j4Sounds?.length!==2||[...j3Sounds,...j4Sounds].some(s=>!s))return false;
                   play.arcadeNarutoChainAudio=audioFactory.createLocalRoundAudio({84:j3Sounds[0],115:j3Sounds[1],20084:j4Sounds[0],200115:j4Sounds[1]},[84,115,20084,200115],{getSfxGain});
+                  play.arcadeNarutoJumpFx=byId.naruto.arcadeJumpFx;if(!play.arcadeNarutoJumpFx)return false;
+                  play.arcadeNarutoJumpAudio=audioFactory.createLocalRoundAudio(play.arcadeNarutoJumpFx.audio,[7,17],{getSfxGain});
                   play.arcadeNarutoUpJ=byId.naruto.narutoUpJ;play.arcadeIchigoHurtVoice=byId.ichigo.arcadeIchigoHurtVoice;if(!play.arcadeNarutoUpJ||!play.arcadeIchigoHurtVoice)return false;
                   const upJBuffers={};
                   for(const [symbol,first,last] of [[737,290,327],[236,1,34],[249,1,40]])for(let f=first;f<=last;f++)
@@ -2058,7 +2060,7 @@ async function preview({carriedFinalMusic=null,carriedTitleAudio=null, returning
                   for(const id of play.arcadeIchigoHurtVoice.order)upJBuffers["voice-"+id]=play.arcadeIchigoHurtVoice.audio[id];
                   play.arcadeNarutoUpJAudio=audioFactory.createLocalRoundAudio(upJBuffers,Object.keys(upJBuffers),{getSfxGain});
                   play.cpuDash=stagedCpuDash.create({getSfxGain,resources:handoff.resources,receipts:handoff.loadingReceipts});
-                  play.cpuController=arcadeLevel1.createArcadeFirstStageContact({mission:handoff.resources.mission,map:handoff.resources.map,narutoZhao3:!!zhao3Pack,chain:play.arcadeNarutoChain,j4Pack:play.arcadeNarutoJ4,upJ:play.arcadeNarutoUpJ,groundU:play.narutoGroundU?.pack});
+                  play.cpuController=arcadeLevel1.createArcadeFirstStageContact({mission:handoff.resources.mission,map:handoff.resources.map,narutoZhao3:!!zhao3Pack,chain:play.arcadeNarutoChain,j4Pack:play.arcadeNarutoJ4,upJ:play.arcadeNarutoUpJ,groundU:play.narutoGroundU?.pack,jumpPack:byId.naruto.jump,jumpFx:play.arcadeNarutoJumpFx});
                   if(!play.cpuDash||!play.cpuController)return false;
                 }
                 if(initialCpu&&cpuFlowApi){if(sourceCpuLevel!==6)return false;play.cpuTrial=cpuFlowApi.createStockCpuOpeningTrial();}
