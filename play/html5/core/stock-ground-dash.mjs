@@ -8,7 +8,7 @@ import {hasIkkakuChainGrant} from "./stock-ikkaku-first-j.mjs";
 import {createStockWalk,advanceStockWalkPosition,STOCK_WALK_PROFILES} from "./stock-walk.mjs";
 import {readRenjiGroundDashEntry} from "./stock-renji-ground-dash-entry.mjs";
 import {stepStockJumpPhysics} from "./stock-jump.mjs";
-import {createJumpPreviewState,resumeJumpAfterDash,hasKarinAirDashGrant,hasIkkakuAirDashGrant,hasYinAirDashGrant,hasKenshinAirDashGrant,hasKenpachiAirDashGrant,hasZeroAirDashGrant,hasSasukeAirDashGrant,hasSasukeXzAirDashGrant,hasChadAirDashGrant,hasToushirouAirDashGrant,hasItachiAirDashGrant,hasByakuyaAirDashGrant,hasJuggoAirDashGrant} from "./jump-preview-state.mjs";
+import {createJumpPreviewState,resumeJumpAfterDash,hasKarinAirDashGrant,hasIkkakuAirDashGrant,hasYinAirDashGrant,hasKenshinAirDashGrant,hasKenpachiAirDashGrant,hasZeroAirDashGrant,hasSasukeAirDashGrant,hasSasukeXzAirDashGrant,hasChadAirDashGrant,hasToushirouAirDashGrant,hasItachiAirDashGrant,hasByakuyaAirDashGrant,hasJuggoAirDashGrant,hasGaaraAirDashGrant} from "./jump-preview-state.mjs";
 import {resolveXianshiStage,XIANSHI_STAGE} from "./xianshi-stage.mjs";
 import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 
@@ -156,6 +156,18 @@ export function stepKenshinAirDash(e,a,b,input,c){
  if(!n)return null;
  kenshinAirDashReceipts.set(n.dash,e);
  return {...n.actor,kenshinDash:n.dash};
+}
+// Ordinary #500 F25–40: F26 effect (no shadow), F28 dash(3), F35 dashStop().
+const gaaraAirDashReceipts=new WeakMap();
+export const isGaaraAirDashReceipt=(pack,r)=>!!pack&&gaaraAirDashReceipts.get(r)===pack;
+export function stepGaaraAirDash(entry,a,b,input,c){
+ const p=entry?.dash;
+ if(!isOriginalArcadeCandidateDash(p,"gaara")||p.offset!==null||!isOriginalAirDashClip(entry.gaaraAirDashClip)||c.mode!==40||c.stage!==XIANSHI_STAGE||
+   entry.id!=="gaara"||a.id!=="gaara"||a.actorSymbol!==500||a.slot!=="p2"||!a.alive||!Number.isFinite(a.energy))return null;
+ if(a.active==="dash"?(!a.airDash||!isGaaraAirDashReceipt(p,a.gaaraDash)||a.gaaraDash.frame!==a.frame):
+   (a.active!=="move"||!a.inAir||a.grounded||a.move?.actor.frame!==a.frame||a.move.actor.facing!==a.facing||!hasGaaraAirDashGrant(a.move)||input.skill||input.super))return null;
+ const n=stepDash(a,b,input,c,{seat:2,cross:true,airOnly:true},{seat:2,entry:p.first,cue:p.cue,launch:p.launch,stop:p.brake,idle:p.idle,fallFrom:p.idle,speed:STOCK_WALK_PROFILES.gaara.speed,multiplier:3,deferLanding:true});
+ if(!n)return null;gaaraAirDashReceipts.set(n.dash,p);return {...n.actor,gaaraDash:n.dash};
 }
 // Ordinary #640 F30–40 uses dash(3), with no stopMove at F38.
 // doDashAir spends 30 and all remaining jumps without a new direction poll.

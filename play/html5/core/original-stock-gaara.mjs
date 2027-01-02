@@ -1,6 +1,7 @@
 // User-uploaded original ordinary Gaara, fighter.xml startFrame 1, outer F2/#500.
 // Sand is an authored separate depth-25/27 ColorTransform, not a recolor of the fighter.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
+import {isOriginalAirDashClip,loadOriginalAirDashClip} from "./stock-ground-dash-fx.mjs";
 const pins=Object.freeze({motion:"a5f12a1b77ed428827f1e1b1a07af2a251c639e30eaf41b42075bdec02344595",
  j1:"72fc56d42f07bdbaf1e96d1ca055313b17037fd090f72932bb1e8b9ff0666857",
  reactions:"a6cb31797f095684fea2bdb0d68b64f9888d47fd0369cf627ba458e6692cccaa"});
@@ -11,6 +12,10 @@ export const isOriginalGaaraReactions=p=>owned.get(p)==="reactions";
 export const loadOriginalGaaraMotion=opts=>load("motion",opts);
 export const loadOriginalGaaraFirstJ=opts=>load("j1",opts);
 export const loadOriginalGaaraReactions=opts=>load("reactions",opts);
+export async function loadGaaraTrainingExtras(signal){
+ const gaaraAirDashClip=await loadOriginalAirDashClip({signal}),ready=isOriginalAirDashClip(gaaraAirDashClip);
+ return {ready,fields:ready?{gaaraAirDashClip}:{},dispose(){gaaraAirDashClip?.dispose();}};
+}
 const freezeTree=x=>{if(x&&typeof x==="object"){for(const v of Object.values(x))freezeTree(v);Object.freeze(x);}return x;};
 
 function reactionPose(action,age){
