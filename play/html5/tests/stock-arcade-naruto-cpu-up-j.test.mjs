@@ -267,3 +267,56 @@ test("real main kj2→kj22 wall hurt clock: F297/F303 source, true wall, owner s
   assert(first&&second);
  }
 });
+
+// Exact natural Mode20 T796 → T804: both authentic AI lotteries won,
+// W+J took priority; ordinary physical J collides with #737 F294 before
+// any main strike or clone exists. Component, not a live browser replay.
+test("warm original Naruto W+J F294 startup is interrupted by signed Ichigo J1 F131 once and cannot spawn",()=>{
+ const w=world(),p1={...w.p1,x:117.15,renderX:117.15,facing:1,vecX:6,frame:16,cachedBodyFrame:16,hp:440,qi:18.4,actorSymbol:642},
+   p2={...w.p2,x:158.6,renderX:158.6,facing:-1,vecX:-8,frame:13,cachedBodyFrame:13,hp:420,qi:17.4,actorSymbol:737};
+ const draws=[.6281073568710117,.03279831860332649,.006594461081232517,.8287424995748497,.42112393567651407,.6617348885567157,.8711206846099948,.8871722078622606,.025351883007026288,.18249426370618682,.2596111536982102,.7222897228622642];
+ let i=0;const cpu=createArcadeFirstStageContact({mission,map,upJ:pack,rng:()=>draws[i++]??.95});
+ cpu.afterWorld({...w,p1,p2,tick:796,outerTick:796},{...w,tick:794},true);
+ assert.equal(cpu.read().decision.action,"skill2");assert(cpu.read().decision.draws.find(d=>d.id==="attack").ok);
+ const sounds=[],host=createStockArcadeCpuNarutoUpJ({mission,map,pack,worldBody:localStockWorldBody,playSound:(...cue)=>sounds.push(cue)}),
+  step=makeLocalStockStep({capabilities:{p1:["walk","jump","ground-j1","ground-j2"],p2:["walk","jump","ground-j1","guard"]}});
+ let a=p1,b=p2,c={...w,actionEnabled:true,trackQi:true,animation:false};
+ const old=[];
+ for(let tick=797;tick<=804;tick++){
+   c={...c,tick,outerTick:tick,animation:tick%2===0};
+   a=step(a,b,tick===797?{attack:true}:{},c);
+   b=host.step(b,a,tick===797?cpu.next({enabled:true}):{},c);
+   assert(b);old.push(b);
+ }
+ assert.deepEqual([a.frame,b.frame],[131,294]);
+ assert(Math.abs(a.x-123.15)<1e-9);assert(Math.abs(b.x-154.6)<1e-9);
+ assert.equal(pack.frame(737,294).hit,null);assert.equal(host.read().clones.length,0);
+ const noPay=(p=a,q=b,ctx=c,prior=[])=>assert(!host.contact({p1:p,p2:q,contacts:prior},p,q,ctx).contacts.some(h=>h.kind==="hit"));
+ for(const q of [{...b,arcadeCpuUpJ:{}},{...b,cachedBodyFrame:null},{...b,actorSymbol:1858},{...b,isTouchSide:true},{...b,hp:40},
+   {...b,steel:true},{...b,defending:true},{...b,hurtOverride:true},{...b,allowLoseHP:false},{...b,hitGap:1},{...b,inAir:true},{...b,x:400}])noPay(a,q);
+ for(const p of [{...a,actorSymbol:548},{...a,cachedBodyFrame:null},{...a,frame:132,cachedBodyFrame:132},{...a,powerRate:1.5},{...a,inAir:true},{...a,facing:-1}])noPay(p);
+ noPay(a,b,{...c,timeoutHpLocked:true});noPay(a,b,{...c,suppressContacts:true});noPay(a,b,{...c,animation:false});
+ noPay(a,b,{...c,arcadeMission:{...mission}});noPay(a,b,{...c,stage:{...map.stage}});noPay(a,b,{...c,konOwnerBuff:{finished:false}});
+ // Preexisting pair contacts keep their exact prior boundary, not an
+ // ordinary single hit. Preserve real pre-F294 frames as unadmitted too.
+ noPay(a,b,c,[{kind:"boundary"}]);noPay(a,old.find(v=>v.frame===293));
+ const r=host.contact({p1:a,p2:b,contacts:[]},a,b,c),h=r.contacts[0];
+ assert.equal(h.kind,"hit","warm exact original F294 single startup interruption");
+ assert.deepEqual([h.sourceFrame,h.rawDamage,h.hitType,h.hpBefore,h.hpAfter,r.freeze],[131,40,1,420,380,3]);
+ assert.deepEqual([r.p2.active,r.p2.frame,r.p2.hurtHold,r.p2.hitGap,r.p2.vecX,r.p2.vecY,r.p2.facing],["hurt",1033,12,4,3,0,-1]);
+ assert(Math.abs(r.p1.qi-25.2)<1e-9);assert(Math.abs(r.p2.qi-20.6)<1e-9);
+ assert(!ownsStockArcadeCpuNarutoUpJ(b,mission,map,pack));
+ for(const prior of old)assert(!ownsStockArcadeCpuNarutoUpJ(prior,mission,map,pack));
+ assert.equal(host.step(b,a,{},c),null);
+ a=r.p1;b=r.p2;const seen=new Set([b.frame]);
+ for(let tick=805;tick<875&&b.active==="hurt";tick++){
+   c={...c,tick,outerTick:tick,animation:tick%2===0};a=step(a,b,{},c);
+   assert.equal(host.step(b,a,{},c),null);b=step(b,a,{},c);seen.add(b.frame);
+   cpu.afterWorld({...w,p1:{...a,renderX:a.x,renderY:a.y},p2:{...b,renderX:b.x,renderY:b.y},tick,outerTick:tick},{tick:tick-1},true);
+   assert.equal(cpu.read().reason,null);
+ }
+ assert.equal(b.active,"move");assert.equal(b.frame,1);assert.equal(b.hp,380);assert(seen.has(1040));
+ assert.equal(host.read().clones.length,0);assert.deepEqual(sounds,[]);
+ assert.equal(host.read().events.filter(e=>e.kind==="spawn").length,0);
+ assert.deepEqual(host.read().events.filter(e=>e.kind==="interrupted").map(e=>[e.frame,e.id,e.hpAfter]),[[294,"k1",380]]);
+});

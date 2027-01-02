@@ -1768,6 +1768,9 @@ async function preview({carriedFinalMusic=null,carriedTitleAudio=null, returning
           const arcadeLevel1=prepareCpu?await import("./core/stock-arcade-level1-neutral.mjs"):null;
           const cpuContinuousApi=cpuContinuous?await import("./core/stock-cpu-live-neutral.mjs"):null;
           const cpuFlowAudio=cpuFlow?audioFactory.createLocalRoundAudio({58:narutoEffect.audio.swing,3:narutoEffect.audio.hit},[58,3],volumePrefs?{getSfxGain}:undefined):null;
+          const createArcadeJAudio=()=>audioFactory.createStockArcadeOrdinaryJAudio({ichigo:effect.audio,naruto:narutoEffect.audio,
+            guard:guard.audio.contact,getSfxGain});
+          const arcadeJAudio=prepareCpu&&cpuFlow?createArcadeJAudio():null;
           const thirdResults=params.get("rematch-third-results")==="original";
           let stagedResult=null,stagedKo=null,assembleResult=null;
           if(params.get("rematch-ko")==="original"){
@@ -1847,7 +1850,7 @@ async function preview({carriedFinalMusic=null,carriedTitleAudio=null, returning
               introActors:presenter.createStockLiveIntroActors(poses,takes,{getSfxGain}),
               music:runtime.createStockRematchMusic({getMusicGain}),
               roundSound:audioFactory.createLocalRoundAudio(roundBuffers,undefined,{getSfxGain}),
-              cpuAudio:audioFactory.createLocalRoundAudio({58:narutoEffect.audio.swing,3:narutoEffect.audio.hit},[58,3],{getSfxGain})};
+              cpuAudio:arcade?createArcadeJAudio():audioFactory.createLocalRoundAudio({58:narutoEffect.audio.swing,3:narutoEffect.audio.hit},[58,3],{getSfxGain})};
             owners.ko=cpuGroundJKo?{...stagedKo,audio:audioFactory.createLocalRoundAudio(stagedKo.fx.audio,[2218,2216,22,4,1],{getSfxGain})}:null;
             owners.result=assembleResult(owners.roundSound);
             owners.unlock=()=>{
@@ -1861,8 +1864,8 @@ async function preview({carriedFinalMusic=null,carriedTitleAudio=null, returning
             return owners;
           }
           rematch={script,freshArcade(){const fresh=newCpuBout(1,{arcade:true});return {...rematch.withClock(null,null,20,fresh),unlock:fresh.unlock,dispose:fresh.dispose};},
-          unlock(){introActors.unlock();music.unlock();roundSound.unlock();cpuFlowAudio?.unlock();void returnAudio?.unlock();void cpuReturnAudio?.unlock();stagedKo?.audio.unlock();stagedResult?.unlock();},
-          dispose(){introActors.dispose();music.dispose();roundSound.destroy();cpuFlowAudio?.destroy();cpuReturnAudio?.destroy();stagedKo?.audio.destroy();stagedResult?.dispose();ordinaryPause?.dispose();stagedCpuDash?.dispose();},
+          unlock({arcade=false}={}){introActors.unlock();music.unlock();roundSound.unlock();(arcade?arcadeJAudio:cpuFlowAudio)?.unlock();void returnAudio?.unlock();void cpuReturnAudio?.unlock();stagedKo?.audio.unlock();stagedResult?.unlock();},
+          dispose(){introActors.dispose();music.dispose();roundSound.destroy();cpuFlowAudio?.destroy();arcadeJAudio?.destroy();cpuReturnAudio?.destroy();stagedKo?.audio.destroy();stagedResult?.dispose();ordinaryPause?.dispose();stagedCpuDash?.dispose();},
           withClock(priorClock,thirdExit=null,entryMode=null,cpuBout=null){return {script,
             open(handoff){
               const initialArcade=entryMode===20,postLocalSeries=entryMode==="post21",initialLocal=entryMode===21,initialCpu=cpuFlow&&!initialLocal&&!postLocalSeries&&!initialArcade;
@@ -1875,7 +1878,7 @@ async function preview({carriedFinalMusic=null,carriedTitleAudio=null, returning
               if(thirdExit&&!completedSeriesExit)return false;
               const primary=thirdExit===null&&!postLocalSeries&&!cpuBout;
               const other=cpuBout??(postLocalSeries?postLocal:third);
-              const battleCpuAudio=cpuBout?.cpuAudio??cpuFlowAudio;
+              const battleCpuAudio=cpuBout?.cpuAudio??(initialArcade?arcadeJAudio:cpuFlowAudio);
               const nextCpuSelectAudio=initialCpu&&cpuSeriesReselect?(cpuBout?.returnAudio??cpuReturnAudio):null;
               if(!primary&&!other)return false;
               const fightIntro=primary?introActors:other.introActors,fightMusic=primary?music:other.music;
@@ -1997,16 +2000,17 @@ async function preview({carriedFinalMusic=null,carriedTitleAudio=null, returning
                 // Use the two already-verified media objects from this bout's loading handoff.
                 const breakArt=ichigoGuard&&guardBreakMedia?guardBreakMedia[0]:null;
                 const breakAudio=breakArt?{break:guardBreakMedia[1].getOriginalGarraHitAudioBuffer(handoff.resources.garra.hitAudio)}:{};
-                const p1=player.createFirstJAudio({...effect.audio,...freshGuard.audio,...breakAudio},waitInputs,ichigoGuard?["KeyJ","KeyS"]:["KeyJ"],volumePrefs?{getSfxGain}:undefined);
+                if(initialArcade&&!battleCpuAudio?.playIchigo)return false;
+                const p1=initialArcade?null:player.createFirstJAudio({...effect.audio,...freshGuard.audio,...breakAudio},waitInputs,ichigoGuard?["KeyJ","KeyS"]:["KeyJ"],volumePrefs?{getSfxGain}:undefined);
                 const p2=(initialCpu||initialArcade)&&battleCpuAudio?{
                   play(cue){battleCpuAudio.play(cue==="swing"?58:cue==="hit"?3:-1);},
                   retire:()=>battleCpuAudio.retire(),destroy:()=>battleCpuAudio.destroy(),
                 }:player.createFirstJAudio(narutoEffect.audio,waitInputs,["Numpad1"],volumePrefs?{getSfxGain}:undefined);
                 play={controls,ichigoGuard:!!ichigoGuard,guardBreak:!!breakArt,fx:player.createFirstJFx({atlas:effect.atlas,frames:effect.frames,
                   guardBreakFrame:breakArt?age=>breakArt.readOriginalGarraEffectFrame(handoff.resources.garra.effects,"hit-type5",age):null,
-                  guardFrames:freshGuard.layout.contact,guardAtlas:freshGuard.images.contact,play:p1.play}),
+                  guardFrames:freshGuard.layout.contact,guardAtlas:freshGuard.images.contact,play:initialArcade?battleCpuAudio.playIchigo:p1.play}),
                   narutoFx:player.createFirstJFx({atlas:narutoEffect.atlas,frames:narutoEffect.frames,play:p2.play,hitType:2}),
-                  disposeAudio({preserveCues=false}={}){if(preserveCues){p1.retire();p2.retire();}else{p1.destroy();p2.destroy();}}};
+                  disposeAudio({preserveCues=false}={}){if(preserveCues){p1?.retire();p2.retire();}else{p1?.destroy();p2.destroy();}}};
                 if(ordinaryPause&&!initialArcade)play.pause={assets:ordinaryPause,title:ordinaryTitleReturn,getMusicGain,getSfxGain,touch:true};
                 if(groundUPainter){
                   const floor=groundUPack.floor,garra=handoff.resources.garra;
@@ -2155,7 +2159,7 @@ async function preview({carriedFinalMusic=null,carriedTitleAudio=null, returning
           };}};
         }
         selection={contentsAudio:contents.audio,...(prepareCpu&&rematch?{arcadeIntro:{...rematch.withClock(null,null,20),
-          unlock:()=>rematch.unlock(),fresh:()=>rematch.freshArcade()}}:{}),unlock:()=>{void audio.unlock();void loading?.audio.unlock();rematch?.unlock();},
+          unlock:()=>rematch.unlock({arcade:true}),fresh:()=>rematch.freshArcade()}}:{}),unlock:()=>{void audio.unlock();void loading?.audio.unlock();rematch?.unlock();},
           dispose(){audio.destroy();loading?.audio.destroy();rematch?.dispose();},
           open:({priorClock,verifiedSeries,onBuiltBeforeAudio,requestedMode,preparedContext}={})=>{
             const mode=cpuCold&&requestedMode===21?21:cpuFlow?22:21;

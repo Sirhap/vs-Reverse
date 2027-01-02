@@ -68,3 +68,15 @@ export function createLocalRoundAudio(buffers, acceptedIds = [143, 150, 153, 156
     },
   };
 }
+
+// Mode20's ordinary #642 and #737 J cues already have a trusted round
+// entry. Both seats borrow one existing round transport rather than create
+// a late, separately gesture-gated AudioContext on the first player J.
+export function createStockArcadeOrdinaryJAudio({ichigo,naruto,guard,getSfxGain}={}){
+  const audio=createLocalRoundAudio({73:ichigo?.swing,27:ichigo?.hit,14:guard,58:naruto?.swing,3:naruto?.hit},
+    [73,27,14,58,3],{getSfxGain});
+  return Object.freeze({...audio,playIchigo(cue){
+    const id=cue==="swing"?73:cue==="hit"?27:cue==="contact"?14:-1;
+    audio.play(id);
+  }});
+}
