@@ -1,7 +1,7 @@
 import {isContinuedStockOppositeThirdStage,isContinuedStockOppositeSecondStage,isContinuedStockForest,isContinuedStockRooftop,isContinuedStockWaterfall,isContinuedStockUchiha,isContinuedStockHotSprings,isContinuedStockFiveKage,isContinuedStockMadara,resumeConfirmedForestChoice} from "./stock-arcade-continue-host.mjs";
 // SINGLE ACRADE resets the mission, shows #450, and only then constructs P1's selector.
 // The mission itself is initialized by P1's assist-F13 callback, never by a menu tap.
-import {isStockArcadeOppositeWinnerSecondStage,isStockArcadeOppositeWinnerThirdStage,isStockArcadeOppositeWinnerFourthStage,isStockArcadeOppositeWinnerFifthStage} from "./stock-arcade-winner-flow.mjs";
+import {isStockArcadeOppositeWinnerSecondStage,isStockArcadeOppositeWinnerThirdStage,isStockArcadeOppositeWinnerFourthStage,isStockArcadeOppositeWinnerFifthStage,isStockArcadeOppositeWinnerSixthStage} from "./stock-arcade-winner-flow.mjs";
 import {createHomeArcadeWinner} from "./stock-home-arcade-winner.mjs";
 import {createHomeArcadeContinue} from "./stock-home-arcade-continue.mjs";
 import {createStockArcadeFinalResult,mountStockArcadeFinalResult} from "./stock-arcade-final-result.mjs";
@@ -42,6 +42,12 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
     let selectedAudio=selectionAudio,laneLoading=loading,repeatBattle=null,nextAudio=null;
     function openForest(args,host){
       const {resources}=args,receipts=args.receipts??args.loadingReceipts;
+      if(isStockArcadeOppositeWinnerSixthStage(resources.mission)){
+        return host.open({...args,loadingReceipts:receipts,life:loadStockFighterLife(()=>globalThis.localStorage),audioContext:post.audioContext,
+          onBuilt(){args.onBuilt();phase="bleach-sixth-intro";loaded=Object.freeze({jobs:receipts.length,spawn:[resources.map.stage.p1pos,resources.map.stage.p2pos],floorCount:resources.map.stage.floors.length,hpRate:resources.mission.hpRate,enemyAttackRate:resources.mission.attackRate});notice("双殛第六关：鸣人与"+loading.catalog.fighterModel[resources.mission.p2.fighter].name+"登场。");},
+          onArcadeStageBuilt(fn){releaseBattle=fn;},onArcadeResult,onArcadeRoundOpen(active){phase=active?"bleach-sixth-active":"bleach-sixth-round-boundary";if(active)notice("双殛第六关：普通移动与攻击有限接入。");else boundary("双殛第六关已真实登场，实战尚未接入；对手未重抽。");},
+          onArcadeCombatBoundary(reason){phase="bleach-sixth-combat-boundary";boundary("双殛第六关：当前源动作尚未接入（"+reason+"），对手未重抽。");}});
+      }
       if(isStockArcadeOppositeWinnerFifthStage(resources.mission)){
         return host.open({...args,loadingReceipts:receipts,life:loadStockFighterLife(()=>globalThis.localStorage),audioContext:post.audioContext,
           onBuilt(){args.onBuilt();phase="bleach-fifth-intro";loaded=Object.freeze({jobs:receipts.length,spawn:[resources.map.stage.p1pos,resources.map.stage.p2pos],floorCount:resources.map.stage.floors.length,hpRate:resources.mission.hpRate,enemyAttackRate:resources.mission.attackRate});notice("尸魂界通道第五关：鸣人与完全虚化一护登场。");},

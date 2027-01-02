@@ -9,6 +9,7 @@ export function projectArcadeResultObservation(stage,target=globalThis.window){
   3:["r3","bvnStockBleachThirdIntro"],
   4:["r4","bvnStockBleachFourthIntro"],
   5:["r5","bvnStockBleachFifthIntro"],
+  6:["r6","bvnStockBleachSixthIntro"],
  };
  if(!Number.isInteger(stage)||!Object.hasOwn(channels,stage)||!target)throw TypeError("Known active ordinary arcade observation required");
  const a=target.bvnStockArcadeEvidence;

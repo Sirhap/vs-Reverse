@@ -4,14 +4,16 @@
 // RNG wrapper (WinnerFlow captures its random function at construction).
 import assert from 'node:assert/strict';
 
-export function installArcadeBleachThirdProbe({attackLine,moveLine=null,sourceSampler='sampleArcadeBleachThirdNeutral',evidenceKey='bvnStockBleachThirdIntro',resultControl=false}={}){
+export function installArcadeBleachThirdProbe({attackLine,moveLine=null,sourceSampler='sampleArcadeBleachThirdNeutral',evidenceKey='bvnStockBleachThirdIntro',resultControl=false,compact=false}={}){
  if(!Number.isInteger(attackLine)||attackLine<=0)throw Error('Exact source attackRoll call site required');
  const w=window,rows=[],winnerChildren=new Set(),draw={narutoIntro:0,bankaiIntro:0,narutoJ:0,narutoHurt:0,bankaiJ:0,bankaiHurt:0,ko:0,time:0,narutoWin:0,bankaiWin:0},audio=[],keys=[];
  const evidence=()=>w[evidenceKey];
  const observe=()=>JSON.parse(JSON.stringify({rows,draw,audio,keys,winnerChildren:[...winnerChildren]}));
  const a=CanvasRenderingContext2D.prototype.drawImage;
  CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
-  const result=Reflect.apply(a,this,[image,...args]),e=evidence();
+  const result=Reflect.apply(a,this,[image,...args]);
+  if(compact&&(w.missionDraws!==3||this.canvas.id!=="duel"||args.length!==8||![[172,2737],[306,3641],[54,223],[52,160],[102,325],[137,5024],[1518,160],[42,628],[1961,1334]].some(([x,y])=>image.width===x&&image.height===y)))return result;
+  const e=evidence();
   if(!e||this.canvas.id!=='duel'||args.length!==8)return result;
   const [x,y]=[image.width,image.height],g=e.ground;
   if(!g){
@@ -30,8 +32,8 @@ export function installArcadeBleachThirdProbe({attackLine,moveLine=null,sourceSa
   return result;
  };
  const start=AudioBufferSourceNode.prototype.start;
- AudioBufferSourceNode.prototype.start=function(...args){if(evidence()&&this.buffer&&!this.loop)audio.push([this.buffer.length,this.buffer.sampleRate,this.buffer.numberOfChannels]);return Reflect.apply(start,this,args);};
- for(const type of ['keydown','keyup'])addEventListener(type,e=>{if(e.isTrusted&&evidence()?.playable&&['KeyA','KeyD','KeyJ'].includes(e.code))keys.push([type,e.code]);});
+ AudioBufferSourceNode.prototype.start=function(...args){if((!compact||w.missionDraws===3)&&evidence()&&this.buffer&&!this.loop)audio.push([this.buffer.length,this.buffer.sampleRate,this.buffer.numberOfChannels]);return Reflect.apply(start,this,args);};
+ for(const type of ['keydown','keyup'])addEventListener(type,e=>{if(e.isTrusted&&(!compact||w.missionDraws===3)&&evidence()?.playable&&['KeyA','KeyD','KeyJ'].includes(e.code))keys.push([type,e.code]);});
  function controlledRoll({stack,missionDraws}){
   if(typeof stack!=='string'||!Number.isInteger(missionDraws))return null;
   if(stack.includes('initSingle')){

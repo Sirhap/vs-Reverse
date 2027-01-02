@@ -3,15 +3,16 @@
 // and the original source random for the single fifth draw.
 import assert from "node:assert/strict";
 
-export function installArcadeBleachFifthProbe({attackLine=null}={}){
+export function installArcadeBleachFifthProbe({attackLine=null,compact=false}={}){
  const paint=CanvasRenderingContext2D.prototype.drawImage,shift=CanvasRenderingContext2D.prototype.translate,start=AudioBufferSourceNode.prototype.start;
  const draw={naruto:0,full:0,winnerFace:0,narutoJ:0,narutoHurt:0,fullJ:0,fullHurt:0,ko:0,narutoWin:0},audio=[],shifts=[],rows=[],keys=[];
  CanvasRenderingContext2D.prototype.drawImage=function(im,...a){
   const value=Reflect.apply(paint,this,[im,...a]);if(this.canvas.id!=="duel")return value;
-  const [w,h]=[im.width,im.height];
+  const [w,h]=[im.width,im.height],mission=window.missionDraws;
+  if(compact&&!(mission===4&&w===300&&h===250||mission===5))return value;
   if(w===300&&h===250){
    const ar=window.bvnStockArcadeEvidence;if(ar?.mission?.index===3&&ar.phase==="winner")draw.winnerFace++;
-  }else if(a.length===8&&[[172,2737],[466,2445],[54,223],[52,160],[95,340],[329,2509],[1518,160],[42,628]].some(([x,y])=>x===w&&y===h)){
+  }else if((!compact||mission===5)&&a.length===8&&[[172,2737],[466,2445],[54,223],[52,160],[95,340],[329,2509],[1518,160],[42,628]].some(([x,y])=>x===w&&y===h)){
    const e=window.bvnStockBleachFifthIntro;
    if(e?.cast[0].actionState===60&&w===172&&h===2737)draw.naruto++;
    if(e?.cast[1].actionState===60&&w===466&&h===2445)draw.full++;
@@ -27,17 +28,17 @@ export function installArcadeBleachFifthProbe({attackLine=null}={}){
   return value;
  };
  CanvasRenderingContext2D.prototype.translate=function(x,y){
-  if(this.canvas.id==="duel"&&x===0&&Number.isFinite(y)&&y!==0&&Math.abs(y)<=6){
+  if((!compact||window.missionDraws===5)&&this.canvas.id==="duel"&&x===0&&Number.isFinite(y)&&y!==0&&Math.abs(y)<=6){
    const e=window.bvnStockBleachFifthIntro;
    if(e?.cast[1].actionState===60&&e.cast[1].frame>=989&&e.cast[1].frame<1040)shifts.push({frame:e.cast[1].frame,x,y});
   }
   return Reflect.apply(shift,this,[x,y]);
  };
  AudioBufferSourceNode.prototype.start=function(...args){
-  const b=this.buffer;if(b&&window.bvnStockBleachFifthIntro)audio.push([b.length,b.sampleRate,b.numberOfChannels,this.loop]);
+  const b=this.buffer;if(b&&(!compact||window.missionDraws===5)&&window.bvnStockBleachFifthIntro)audio.push([b.length,b.sampleRate,b.numberOfChannels,this.loop]);
   return Reflect.apply(start,this,args);
  };
- for(const type of ["keydown","keyup"])addEventListener(type,e=>{if(e.isTrusted&&["KeyA","KeyD","KeyJ"].includes(e.code)&&window.bvnStockBleachFifthIntro?.playable)keys.push([type,e.code]);});
+ for(const type of ["keydown","keyup"])addEventListener(type,e=>{if(e.isTrusted&&(!compact||window.missionDraws===5)&&["KeyA","KeyD","KeyJ"].includes(e.code)&&window.bvnStockBleachFifthIntro?.playable)keys.push([type,e.code]);});
  Object.defineProperty(window,"__bvnR5Witness",{value:()=>({draw:{...draw},audio:audio.slice(),shifts:shifts.slice(),rows:rows.slice(),keys:keys.slice()})});
  Object.defineProperty(window,"__bvnR5Control",{value:({stack,missionDraws})=>{
   if(!attackLine||missionDraws!==5)return null;

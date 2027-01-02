@@ -19,6 +19,11 @@ import {ICHIGO_XUHUA_SOURCE,isOriginalIchigoXuhuaEncounter} from "./original-sto
 import {isVerifiedOriginalMode40ShihunjietongdaoPack} from "./original-mode40-shihunjietongdao-resources.mjs";
 import {isOriginalArcadeOrihime} from "./original-arcade-orihime-resources.mjs";
 import {enterIchigoXuhuaFirstJ,stepIchigoXuhuaFirstJ} from "./stock-ichigo-xuhua-first-j.mjs";
+import {isStockArcadeOppositeWinnerSixthStage} from "./stock-arcade-winner-flow.mjs";
+import {isOriginalToushirouWanjieReactions} from "./original-stock-toushirou-wanjie.mjs";
+import {isVerifiedOriginalMode40ShuangjiPack} from "./original-mode40-shuangji-resources.mjs";
+import {isTrainingKenpachiAssistResources} from "./original-training-kenpachi-assist-resources.mjs";
+import {enterToushirouWanjieFirstJ,stepToushirouWanjieFirstJ} from "./stock-toushirou-wanjie-first-j.mjs";
 import {readStockFirstJHitVO} from "./stock-first-j.mjs";
 const f=Object.freeze;
 const k1=(power,hurtTime,first,hitx=2)=>f({frames:f([first,first+1]),vo:f({id:"k1",power,hitType:1,hitx,hity:0,hurtTime,hurtType:0,isBreakDef:false})});
@@ -46,7 +51,14 @@ function sourceRoles(){
    death:f({actorSymbol:h.actor,heavy:h.heavy,hurt:h.hurt.first,hurtShape:f([2252,2252,2254,2254,2256,2256,2256,2256]),bounce:h.hurt.bounce,bounceShape:2270,down:h.hurt.down,downShape:2272,
      deathVoiceId:4,win:f({first:h.win.start,stop:h.win.stop})}),
    winner:f({start:h.win.start,stop:h.win.stop,sound:null,children:36,childrenFrom:h.win.stop})});
- return roles=f({renji,[bankai.id]:bankai,kenpachi,[full.id]:full});
+ const ice=f({id:"toushirou_wanjie",index:5,map:"shuangji",assist:"kenpachi",
+   k1:f({...k1(30,400,152,3),frames:f([152,153,154,155])}),
+   motion:f({symbol:894,hurt:1039,heavy:4,energy:100,enter:enterToushirouWanjieFirstJ,step:stepToushirouWanjieFirstJ,
+     neutral:f([15,150,158,163,167,f([]),f([])]),dash:f([20,21,27,30])}),
+   death:f({actorSymbol:894,heavy:4,hurt:1039,hurtShape:f([870,870,872,872,874,874,874,874]),bounce:1067,bounceShape:493,down:1076,downShape:506,
+     deathVoiceId:2,win:f({first:1206,stop:1230})}),
+   winner:f({start:1206,stop:1230,sound:1212,children:6,childrenFrom:1212})});
+ return roles=f({renji,[bankai.id]:bankai,kenpachi,[full.id]:full,[ice.id]:ice});
 }
 export const readStockArcadeBleachOrdinaryRoundSource=id=>Object.hasOwn(sourceRoles(),id)?sourceRoles()[id]:null;
 
@@ -62,8 +74,22 @@ export function isStockArcadeFullHollowFifthStage(mission){
    mission.map==="shihunjietongdao"&&mission.attackRate===1&&mission.hpRate===1&&!!readStockArcadeOppositeWinnerSource(mission);
 }
 
+export function isStockArcadeToushirouSixthStage(mission){
+ return isStockArcadeOppositeWinnerSixthStage(mission)&&mission.mode===20&&mission.phase==="ready"&&
+   mission.p1.fighter==="naruto"&&mission.p1.assister==="kon"&&mission.p2.fighter==="toushirou_wanjie"&&mission.p2.assister==="kenpachi"&&
+   mission.map==="shuangji"&&mission.attackRate===1&&mission.hpRate===1&&!!readStockArcadeOppositeWinnerSource(mission);
+}
 export function readStockArcadeBleachOrdinaryRoundRole({mission,entry,resources,receipts}={}){
  if(isArcadeRenjiSecondRoundEnrollment(mission,entry,resources,receipts))return sourceRoles().renji;
+ if(isStockArcadeToushirouSixthStage(mission)){
+  if(resources?.mode!==20||resources.mission!==mission||resources.p2?.stageTwo!==entry||
+    !isOriginalArcadeSecondFighter(entry,"toushirou_wanjie")||!isOriginalToushirouWanjieReactions(entry.reactions)||
+    !isVerifiedOriginalMode40ShuangjiPack(resources.map)||resources.map.scene!=="shuangji"||resources.map.stage.id!=="shuangji"||
+    !ownsStockBattleLoadingReceipts(resources,receipts)||receipts[3]?.id!=="kenpachi"||receipts[3].seat!==2||
+    !isTrainingKenpachiAssistResources(resources.enemyKenpachi)||!resources.kon?.actor||!resources.enemyKenpachi.actor||
+    resources.kon.actor===resources.enemyKenpachi.actor)return null;
+  return sourceRoles().toushirou_wanjie;
+ }
  if(isStockArcadeFullHollowFifthStage(mission)){
   if(resources?.mode!==20||resources.mission!==mission||resources.p2?.stageTwo!==entry||
     !isOriginalArcadeSecondFighter(entry,ICHIGO_XUHUA_SOURCE.id)||!isOriginalIchigoXuhuaEncounter(entry.reactions)||

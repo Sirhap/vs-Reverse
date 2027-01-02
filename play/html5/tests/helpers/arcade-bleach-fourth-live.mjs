@@ -1,13 +1,15 @@
 // Browser proof only: source draws counted by the existing native fixture.
 import assert from "node:assert/strict";
 
-export function installArcadeBleachFourthProbe({attackLine=null}={}){
+export function installArcadeBleachFourthProbe({attackLine=null,compact=false}={}){
  const canvas=CanvasRenderingContext2D.prototype.drawImage,start=AudioBufferSourceNode.prototype.start;
  const draw={naruto:0,kenpachi:0,winnerFace:0,narutoJ:0,narutoHurt:0,kenpachiJ:0,kenpachiHurt:0,ko:0,narutoWin:0},audio=[],rows=[],keys=[];
  CanvasRenderingContext2D.prototype.drawImage=function(im,...a){
   const value=Reflect.apply(canvas,this,[im,...a]);
   if(this.canvas.id!=="duel")return value;
-  const ar=window.bvnStockArcadeEvidence,e=window.bvnStockBleachFourthIntro;
+  const mission=window.missionDraws,face=im.width===300&&im.height===250;
+  if(compact&&!(mission===3&&face||mission===4&&a.length===8&&[[172,2737],[102,2092],[54,223],[52,160],[152,1058],[152,1084],[1518,160],[42,628]].some(([x,y])=>im.width===x&&im.height===y)))return value;
+  const ar=!compact||face?window.bvnStockArcadeEvidence:null,e=!compact||mission===4?window.bvnStockBleachFourthIntro:null;
   if(ar?.mission?.index===2&&ar.phase==="winner"&&im.width===300&&im.height===250)draw.winnerFace++;
   if(e&&a.length===8){
    if(e.cast[0].actionState===60&&im.width===172&&im.height===2737)draw.naruto++;
@@ -24,10 +26,10 @@ export function installArcadeBleachFourthProbe({attackLine=null}={}){
   return value;
  };
  AudioBufferSourceNode.prototype.start=function(...args){
-  const b=this.buffer;if(window.bvnStockBleachFourthIntro&&b)audio.push([b.length,b.sampleRate,b.numberOfChannels,this.loop]);
+  const b=this.buffer;if((!compact||window.missionDraws===4)&&window.bvnStockBleachFourthIntro&&b)audio.push([b.length,b.sampleRate,b.numberOfChannels,this.loop]);
   return Reflect.apply(start,this,args);
  };
- for(const type of ["keydown","keyup"])addEventListener(type,e=>{if(e.isTrusted&&window.bvnStockBleachFourthIntro?.playable&&["KeyA","KeyD","KeyJ"].includes(e.code))keys.push([type,e.code]);});
+ for(const type of ["keydown","keyup"])addEventListener(type,e=>{if(e.isTrusted&&(!compact||window.missionDraws===4)&&window.bvnStockBleachFourthIntro?.playable&&["KeyA","KeyD","KeyJ"].includes(e.code))keys.push([type,e.code]);});
  Object.defineProperty(window,"__bvnR4Witness",{value:()=>({draw:{...draw},audio:audio.slice(),rows:rows.slice(),keys:keys.slice()})});
  Object.defineProperty(window,"__bvnR4Control",{value:({stack,missionDraws})=>{
   const a=window.bvnStockArcadeEvidence,e=window.bvnStockBleachFourthIntro,g=e?.ground;
