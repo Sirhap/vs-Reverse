@@ -15,9 +15,9 @@ OUTER = (52429, 0, 0, 51922, -13, -344)
 # Guard F917–934 contains blend/filter layers and is deliberately a separate
 # source export; these groups never delete/simplify a selected visual layer.
 GROUPS = {'dash':set(range(27,36)), 'motion':{1,*range(10,17),*range(41,66),*range(1020,1095)},
-          'j1':set(range(115,127)),
+          'j1':set(range(115,127)), 'j2':set(range(132,150)),
           'reactions':{*range(935,988),*range(997,1008),*range(1114,1149),*range(1156,1177)}}
-CUES = {'dash':{},'motion':{1022:798},'j1':{116:113},'reactions':{1116:800}}
+CUES = {'dash':{},'motion':{1022:798},'j1':{116:113},'j2':{134:113},'reactions':{1116:800}}
 VOICES = {'hurt1':1,'hurt2':2,'die':3}
 NESTED={17:8,40:4,45:4,771:10,799:15}
 def decode_sound(g,i,path,clip=None):
@@ -33,7 +33,7 @@ def decode_sound(g,i,path,clip=None):
     with wave.open(str(path),'wb') as file:
         file.setparams((1,2,hz,0,'NONE','not compressed'));file.writeframes(pcm[seek*2:(seek+count)*2])
     return dict(id=i,path=path.name,bytes=path.stat().st_size,hz=hz,count=count,sourceCount=count0,seek=seek,sha256=W['sha'](path.read_bytes()))
-def export(assets,jar,out):
+def export(assets,jar,out,only=None):
     source=assets/'fighter/madara.swf'; raw=source.read_bytes()
     assert W['sha'](raw)==SHA and W['sha'](jar.read_bytes())==T['FFDEC_SHA']
     cfg=(assets/'config/fighter.xml').read_bytes()
@@ -44,7 +44,7 @@ def export(assets,jar,out):
     assert W['frame_states'](t,2)[1][1]=={1:(906,OUTER,'mc')}
     assert W['frame_states'](W['tags'](g(39,7),4),1)[0][1]=={1:(6,W['IDENTITY'],None)}
     assert W['rect'](g(32,6),2)[0]==(0,1319,0,810)
-    wanted=set.union(*GROUPS.values()); cues={};tags=[];f=1; filtered=set()
+    groups={k:v for k,v in GROUPS.items() if only is None or k==only}; wanted=set.union(*groups.values()); cues={};tags=[];f=1; filtered=set()
     for k,b in W['tags'](g(39,906),4):
         if k in (26,70):
             flag=b[0];dep=W['u16'](b,1 if k==26 else 2);n=3 if k==26 else 4
@@ -69,13 +69,13 @@ def export(assets,jar,out):
             assert f not in wanted or not filtered
             f+=1
     assert f==1349
-    assert cues=={f:i for c in CUES.values() for f,i in c.items()}
+    assert cues=={f:i for k in groups for f,i in CUES[k].items()}
     states=J['tracked_frames'](tags,wanted);symbols={};rows={};children={}; leaves=set()
     for f,(label,slots) in states.items():
         visual=[];markers={}
         for dep,(sym,mat,name,color) in sorted(slots.items()):
             if name:
-                assert name in ('AImain','bdmn','k1atm') and (name=='AImain' or sym==7)
+                assert name in ('AImain','bdmn','k1atm','k2atm') and (name=='AImain' or sym==7)
                 if name!='AImain':markers[name]=mat
                 continue
             assert color[0][:3]==(256,256,256) and color[1]==(0,0,0,0) and 0<=color[0][3]<=256
@@ -91,9 +91,10 @@ def export(assets,jar,out):
                 else:anim=[[sym,W['IDENTITY']]]
                 children[sym]=anim;leaves.update(leaf for leaf,_ in anim)
         assert visual or 29<=f<=31
-        rows[f]=[visual,markers.get('bdmn'),markers.get('k1atm')]
-    assert sorted(f for f in wanted if rows[f][2] is not None)==[117,118]
-    assert rows[117][2]==(38532,0,0,49224,-88,-703)
+        rows[f]=[visual,markers.get('bdmn'),markers.get('k1atm') or markers.get('k2atm')]
+    assert sorted(f for f in wanted if rows[f][2] is not None)==sorted([f for f in (117,118,135,136) if f in wanted])
+    if 'j1' in groups: assert rows[117][2]==(38532,0,0,49224,-88,-703)
+    if 'j2' in groups: assert rows[135][2]==(59649,0,0,49188,-234,-208) and rows[136][2]==rows[135][2]
     rasters={}
     with TemporaryDirectory() as tmp:
         tmp=Path(tmp); ids=','.join(map(str,sorted(leaves)))
@@ -107,7 +108,7 @@ def export(assets,jar,out):
             im=Image.open(next((tmp/'png').rglob(f'{leaf}.png'))).convert('RGBA')
             assert im.size==(math.ceil((r-l)/20),math.ceil((bot-top)/20))
             rasters[leaf]=(*im.size,im.tobytes(),None,(l,top))
-    for group,frames in GROUPS.items():
+    for group,frames in groups.items():
         dest=out/('stock-madara-'+group);dest.mkdir(parents=True,exist_ok=True)
         used={s for f in frames for s,_,_ in rows[f][0]}
         used_leaves={l for s in used for l,_ in children[s]};tiles={l:rasters[l] for l in sorted(used_leaves)}
@@ -120,16 +121,20 @@ def export(assets,jar,out):
                 path=Path(name).name.replace('_','-');(dest/path).write_bytes(buf)
                 faces[role]=dict(path=path,width=im.width,height=im.height,sha256=W['sha'](buf),source=name)
         for sf,i in CUES[group].items():
-            audio[sf]=decode_sound(g,i,dest/f'sound-{i}.wav')
+            # F134 and ordinary F116 both StartSound #113 with SoundInfo 00.
+            # The signed J1 PCM is reused, not duplicated into the J2 pack.
+            if group!='j2': audio[sf]=decode_sound(g,i,dest/f'sound-{i}.wav')
         voices={}
         if group=='reactions':
             for key,i in VOICES.items():voices[key]=decode_sound(g,i,dest/f'sound-{i}.wav')
         m=dict(schema='madara-'+group+'/v1',actor=906,source=SHA,outer=OUTER,rows={f:rows[f] for f in sorted(frames)},
                children={s:children[s] for s in sorted(used)},cells=cells,faces=faces,audio=audio,voices=voices,
                atlas=dict(path='actor.png',width=w,height=h,sha256=W['sha'](png)))
+        if group=='j2': m['sourceCue']=[134,113,'00',116]
         doc=(json.dumps(m,separators=(',',':'))+'\n').encode();(dest/'manifest.json').write_bytes(doc)
         print(group,W['sha'](doc),len(doc),len(png),flush=True)
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     for arg in ('assets','jar','out'):p.add_argument(arg,type=Path)
-    a=p.parse_args();export(a.assets,a.jar,a.out)
+    p.add_argument('--group',choices=GROUPS)
+    a=p.parse_args();export(a.assets,a.jar,a.out,a.group)

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {enterMadaraFirstJ,stepMadaraFirstJ,readMadaraFirstJHitVO} from "../core/stock-madara-first-j.mjs";
+import {enterMadaraFirstJ,stepMadaraFirstJ,readMadaraFirstJHitVO,hasMadaraJ2Grant} from "../core/stock-madara-first-j.mjs";
 const base={id:"madara",actorSymbol:906,x:200,y:570,facing:1,pose:"idle",frame:1,vecX:0,vecY:0};
 const go=(a=base,more={})=>enterMadaraFirstJ(a,{attack:true},{alive:true,grounded:true,...more});
 const near=(a,b)=>assert(Math.abs(a-b)<1e-8);
@@ -20,6 +20,7 @@ test("Madara J2 handoff F121 only; reject other figure and airborne or non-neutr
  assert.equal(go({...base,pose:"walk",vecX:14,frame:17},{fromWalk:true}),null);
  let a=go({...base,facing:-1,pose:"walk",vecX:-14,frame:16},{fromWalk:true});
  while(a.frame<121)a=stepMadaraFirstJ(a,{animation:true,input:{attack:true}});
- const hand=stepMadaraFirstJ(a,{input:{attack:true}});assert.deepEqual([hand.frame,hand.pose,hand.actionLabel],[132,"handoff","砍2"]);
+ assert(hasMadaraJ2Grant(a));const hand=stepMadaraFirstJ(a,{input:{attack:true}});assert.deepEqual([hand.frame,hand.pose,hand.actionLabel],[121,"attack","砍1"]); // no signed J2 art: fail closed
+ const fake=stepMadaraFirstJ(a,{input:{attack:true},chainPack:{}});assert.equal(fake.frame,121);
  assert.equal(enterMadaraFirstJ(base,{attack:true,up:true},{alive:true,grounded:true}),null);
 });
