@@ -150,7 +150,7 @@ export function stepKenshinAirDash(e,a,b,input,c){
  if(!isOriginalArcadeCandidateDash(p,"kenshin")||!isOriginalAirDashClip(e.kenshinAirDashClip)||c.mode!==40||c.stage!==XIANSHI_STAGE||
     a.id!=="kenshin"||a.actorSymbol!==618||a.slot!=="p2"||!a.alive||!Number.isFinite(a.energy))return null;
  if(a.active==="dash"?(!a.airDash||!isKenshinAirDashReceipt(a.kenshinDash,e)||a.kenshinDash.frame!==a.frame):
-    (a.active!=="move"||!hasKenshinAirDashGrant(a.move)||a.frame!==a.move.actor.frame||input.skill||input.up))return null;
+    (a.active!=="move"||!hasKenshinAirDashGrant(a.move)||a.frame!==a.move.actor.frame||input.skill))return null;
  const n=stepDash(a,b,input,c,{seat:2,cross:true,airOnly:true},{
   seat:2,entry:p.first,cue:p.dustFrame,launch:p.launch,stop:p.brake,idle:p.idle,fallFrom:p.idle,speed:p.rawSpeed,multiplier:1,deferLanding:true});
  if(!n)return null;

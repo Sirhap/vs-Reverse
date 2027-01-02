@@ -4,7 +4,7 @@ import {createLocalStockActor} from "../core/local-duel-actors.mjs";
 import {stepJumpPreview} from "../core/jump-preview-state.mjs";
 import {XIANSHI_STAGE as stage} from "../core/xianshi-stage.mjs";
 import {createBattleCamera} from "../core/game-camera.mjs";
-import {stepKenshinFreeAirGhost as step} from "../core/stock-kenshin-air.mjs";
+import {stepKenshinAirGhost as step} from "../core/stock-kenshin-air.mjs";
 const camera=createBattleCamera({stageWidth:stage.stageWidth,stageHeight:stage.stageHeight,mapBottom:stage.bottom,playerBottom:stage.playerBottom});
 const opts={stage,camera,canStart:true,animation:false},target={x:100},up={up:true,dash:true},down={down:true,dash:true};
 function jumping(twice=false){
@@ -30,4 +30,12 @@ test("down spends 80 alone, exact Qi, cannot start from a copied grant, alternat
  assert.deepEqual([g.frame,g.vecY,g.ghostStep.dashCost,g.ghostStep.jumpTimes,g.qi,g.energy],[58,15,0,1,0,0]);
  for(const x of [{qi:59},{energy:79,energyOverLoad:true},{move:{...a.move}},{actorSymbol:1411},{slot:"p1"},{hitGap:1},{alive:false},{grounded:true},{frame:1}])assert.equal(play(x),null);
  assert.equal(play({}, {dash:true}),null);assert.equal(step(a,target,down,{...opts,canStart:false}),null);
+});
+test("the source floor callback wins the last airborne poll, even with remaining Qi and a real move",()=>{
+ const a=createLocalStockActor("kenshin",{...stage.p2pos,y:stage.playerBottom,facing:-1,slot:"p2"});let move=a.move;
+ for(let i=1;i<=71;i++)move=stepJumpPreview(move,{jump:i===1},{world:i,animation:i%2===0,airJumpEnabled:true});
+ assert.equal(move.actor.y,562.25);assert(move.jumpState.inAir);
+ const next=stepJumpPreview(move,{},{world:72,animation:true,airJumpEnabled:true});
+ assert.equal(next.actor.y,570);assert.equal(next.jumpState.phase,"landing");
+ assert.equal(step({...a,...move.actor,actorSymbol:618,move,grounded:false,qi:300,energy:100},target,down,opts),null);
 });

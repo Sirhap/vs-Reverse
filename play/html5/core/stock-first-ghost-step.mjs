@@ -107,6 +107,7 @@ export function stepStockGhost(actor,target,input,{stage,camera,animation=false,
     return {...base,x:a.x,y:a.y,pose:"walk",actionState:20,actionLabel:"走",frame:walk.walkStart+elapsed,vecX:8*dir,vecY:0};
   }
   const physical=stepStockJumpPhysics(vertical?.physics?vertical.physics(actor):jumpPhysics(actor),{stage,camera:viewCamera(camera)});
+  if(vertical?.requireAir&&!physical.inAir)return null; // native floor callback already preempted the air poll
   if(airborne&&!paidDash&&j.horizontalAirGrant)physical.x+=(Number(!!input.right)-Number(!!input.left))*(vertical?.speed??STOCK_WALK_PROFILES.ichigo.speed)*.5;
   const frames=vertical?.frames??STOCK_JUMP_FRAMES,root=type==="up"?frames.launch:frames.fall;
   const ghostPhysics={...physical,frame:root,facing:dir,vecX:0,vecY:type==="up"?-12:15,dampingX:0,dampingY:type==="up"?.1:0,
