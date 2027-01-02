@@ -1,10 +1,12 @@
+import {representativeFixtureConfig,installArcadeRepresentativeObserver,selectRepresentativeProfile,assertRepresentativeTerminal} from "./helpers/arcade-representative-route-observer.mjs";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {createRequire} from "node:module";
 import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["localhost","127.0.0.1"].includes(url.hostname)&&!url.search&&!url.hash);
-const sample=process.env.BVN_ARCADE_TEST_DRAW;
+const representative=process.env.BVN_ARCADE_PROFILE==="representative";
+const sample=representative?undefined:process.env.BVN_ARCADE_TEST_DRAW;
 const stageClockTrial=process.env.BVN_ARCADE_STAGE_CLOCK==="1";
 const seriesTrial=process.env.BVN_CANDIDATE_SERIES;
 const combat=process.env.BVN_ARCADE_COMBAT??"live";
@@ -14,7 +16,12 @@ const bad=process.env.BVN_ARCADE_BAD??"",ninja=process.env.BVN_ARCADE_NINJA==="1
 try{
  let homeReturned=false,postResult=false,forestTrialCompleted=false,priorStageClock=null;
  const c=await browser.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,serviceWorkers:"block"}),p=await c.newPage(),errors=[];
- p.on("pageerror",e=>errors.push(e.message));if(badForest)await c.route("**/assets/senlin/stage.json",r=>r.abort());if(bad)await c.route("**/assets/"+({chunk:"stock-arcade-tutorial/frames-068.json",manifest:"stock-arcade-tutorial/manifest.json",mission:"stock-arcade/mission.json",village:"muyecun/stage.json",sai:"stock-sai-speed/manifest.json",continue:"stock-arcade-continue/gameover.wav",winner:"stock-arcade-winner/win.mp3",candidate:"*sakura-arcade-actor/manifest.json",candidatebgm:"fight-bgm/sasuke.mp3",candidatefoot:"footsteps/step3.mp3",candidatedash:"candidate-dash/sasuke/shadow.png"}[bad]),r=>r.abort());
+ p.on("pageerror",e=>errors.push(e.message));
+ if(representative){
+  assert(!ninja&&!bad&&!badForest&&seriesTrial==="player"&&process.env.BVN_MADARA_TRIAL==="series");
+  await c.addInitScript(installArcadeRepresentativeObserver,representativeFixtureConfig(0));
+  await c.addInitScript(()=>{const native=Math.random;Math.random=()=>{if(Error().stack.includes("initSingle"))window.__bvnRepresentativeRoute.nativeMissionRoll();return native();};});
+ }if(badForest)await c.route("**/assets/senlin/stage.json",r=>r.abort());if(bad)await c.route("**/assets/"+({chunk:"stock-arcade-tutorial/frames-068.json",manifest:"stock-arcade-tutorial/manifest.json",mission:"stock-arcade/mission.json",village:"muyecun/stage.json",sai:"stock-sai-speed/manifest.json",continue:"stock-arcade-continue/gameover.wav",winner:"stock-arcade-winner/win.mp3",candidate:"*sakura-arcade-actor/manifest.json",candidatebgm:"fight-bgm/sasuke.mp3",candidatefoot:"footsteps/step3.mp3",candidatedash:"candidate-dash/sasuke/shadow.png"}[bad]),r=>r.abort());
  await c.addInitScript(()=>{Error.stackTraceLimit=50;window.arcSound=[];window.winCues=[];const start=AudioBufferSourceNode.prototype.start,stop=AudioBufferSourceNode.prototype.stop;
   AudioBufferSourceNode.prototype.start=function(...a){if([107712,459072].includes(this.buffer?.length))window.winCues.push([this.buffer.length,this.loop,performance.now()]);if(this.loop)window.arcSound.push(["start",this.buffer.sampleRate,this.buffer.length]);return start.apply(this,a);};
   AudioBufferSourceNode.prototype.stop=function(...a){if(this.loop)window.arcSound.push(["stop",this.buffer.sampleRate,this.buffer.length]);return stop.apply(this,a);};
@@ -26,7 +33,7 @@ try{
   AudioBufferSourceNode.prototype.start=function(...a){capture(this,"start");return starts.apply(this,a);};
   AudioBufferSourceNode.prototype.stop=function(...a){capture(this,"stop");return stops.apply(this,a);};
  });
- if(process.env.BVN_ARCADE_NEXT_DRAW!=null)await c.addInitScript(draws=>{const random=Math.random;let i=0;Math.random=()=>Error().stack.includes("advanceStockArcadeStage")&&Error().stack.includes("initSingle")?draws[Math.min(i++,draws.length-1)]:random();},
+ if(!representative&&process.env.BVN_ARCADE_NEXT_DRAW!=null)await c.addInitScript(draws=>{const random=Math.random;let i=0;Math.random=()=>Error().stack.includes("advanceStockArcadeStage")&&Error().stack.includes("initSingle")?draws[Math.min(i++,draws.length-1)]:random();},
    [Number(process.env.BVN_ARCADE_NEXT_DRAW),Number(process.env.BVN_ARCADE_THIRD_DRAW??process.env.BVN_ARCADE_NEXT_DRAW),Number(process.env.BVN_ARCADE_FOURTH_DRAW??process.env.BVN_ARCADE_THIRD_DRAW??process.env.BVN_ARCADE_NEXT_DRAW),.5,Number(process.env.BVN_ARCADE_SIXTH_DRAW??process.env.BVN_ARCADE_FOURTH_DRAW??process.env.BVN_ARCADE_THIRD_DRAW??process.env.BVN_ARCADE_NEXT_DRAW),Number(process.env.BVN_ARCADE_SEVENTH_DRAW??.5)]);
  if(["p1","cpu","dash","direction-j","walk-time","j-chain","ground-u","ground-u-ko","j-u","walk-u","guard","guard-break","cpu-guard"].includes(process.env.BVN_FOREST_TRIAL))await c.addInitScript(({kind,clockTrial})=>{const prev=Math.random;let force=kind==="dash",gtick=-1,roll=0;Math.random=()=>{if(!Error().stack.includes("sampleArcadeForestNeutral"))return prev();if(force){force=false;return 0;}
    const g=window.bvnStockForestIntro?.ground;
@@ -57,7 +64,7 @@ try{
  if(process.env.BVN_HOT_SPRINGS_TRIAL||process.env.BVN_UCHIHA_TRIAL==="series")await c.addInitScript(()=>{const prev=Math.random;Math.random=()=>Error().stack.includes("sampleArcadeHotSpringsNeutral")?.95:prev();});
  if(process.env.BVN_FIVE_KAGE_TRIAL||process.env.BVN_HOT_SPRINGS_TRIAL==="series")await c.addInitScript(()=>{const prev=Math.random;Math.random=()=>Error().stack.includes("sampleArcadeFiveKageNeutral")?.95:prev();});
  if(process.env.BVN_MADARA_TRIAL)await c.addInitScript(()=>{const prev=Math.random;Math.random=()=>Error().stack.includes("sampleArcadeMadaraNeutral")?.95:prev();});
- const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,a:window.bvnStockArcadeEvidence,s:window.bvnCharacterSelectEvidence,notice:document.querySelector("#asset-status").textContent}));
+ const read=()=>p.evaluate(()=>{window.__bvnRepresentativeRoute?.observe();return {t:window.bvnStockTitleEvidence,a:window.bvnStockArcadeEvidence,s:window.bvnCharacterSelectEvidence,notice:document.querySelector("#asset-status").textContent};});
  async function wait(f,why){for(let i=0;i<1000;i++){const w=await read();if(errors.length)throw Error(errors.join(";"));if(f(w))return w;await p.clock.runFor(20);await sleep(3);}const w=await read();throw Error(why+" "+JSON.stringify({t:w.t?.phase,a:w.a,s:w.s?.phase,notice:w.notice}));}
  const tap=async(x,y)=>{const r=await p.locator("#duel").boundingBox();await p.touchscreen.tap(r.x+x*r.width/800,r.y+y*r.height/600);};const mid=z=>tap(z.x+z.width/2,z.y+z.height/2);
  async function uchiha(score){
@@ -391,7 +398,7 @@ try{
   assert.deepEqual(s.events.filter(e=>e.type==="actor-intro").map(e=>[e.id,e.startFrame,e.idleFrame]),[["ichigo",861,922],[id,def[0],def[1]]]);
   assert.deepEqual(s.events.filter(e=>e.type==="intro-idle").map(e=>[e.id,e.sourceFrame,e.idleChildFrame]),[["ichigo",922,3],[id,def[1],3]]);
   assert.deepEqual(s.events.filter(e=>e.type==="intro-sound").map(e=>e.frame),[871,def[2]]);assert.equal(arc.winner.loading.completed,6);assert.equal(arc.winner.loading.total,6);assert.equal(arc.winner.loading.reason,null);assert.equal(arc.winner.loading.overlay,26);
-  assert.deepEqual(arc.winner.loading.panels,["ichigo","kon",id,"tenten"]);assert.equal(arc.loaded.floorCount,3);assert(m.enemyPool.includes(id));if(process.env.BVN_ARCADE_NEXT_DRAW!=null)assert.equal(id,m.enemyPool[Math.floor(+process.env.BVN_ARCADE_NEXT_DRAW*3)]);
+  assert.deepEqual(arc.winner.loading.panels,["ichigo","kon",id,"tenten"]);assert.equal(arc.loaded.floorCount,3);assert(m.enemyPool.includes(id));if(!representative&&process.env.BVN_ARCADE_NEXT_DRAW!=null)assert.equal(id,m.enemyPool[Math.floor(+process.env.BVN_ARCADE_NEXT_DRAW*3)]);
   assert([id,"map"].includes(s.music));
   const forestTrial=process.env.BVN_FOREST_TRIAL;if(forestTrial){
    if(forestTrial==="guard"){
@@ -530,6 +537,7 @@ try{
    w=await wait(w=>w.a?.phase==="unavailable","corrupted frames rejected");assert(!w.s);assert(w.a.frame<1211);assert(!w.a.mission);
   }else{
    w=await wait(w=>w.s?.mode===20&&w.s.stage==="fighter"&&w.s.inputReady,"only P1 fighter");
+   if(representative)await selectRepresentativeProfile(p);
    assert.equal(w.a.frame,1211);assert.equal(w.a.skipping,!natural);assert(w.s.seats[1].hidden);
    const x=ninja?750:40;await tap(x,125);if(ninja)await tap(x,125);
    w=await wait(w=>w.s.stage==="assist"&&w.s.inputReady,"only P1 assist");const id=ninja?"naruto":"ichigo";assert.deepEqual(w.s.fighterChoices,[id]);assert(w.s.seats[1].hidden);
@@ -644,7 +652,7 @@ try{
                 await wait(w=>w.t?.generation>1&&w.t.phase==="title","YES returns to menu without loading stage 2");
                 homeReturned=true;console.log(JSON.stringify({winnerExit:true,advanced:false,score:before}));
               }else{
-              const sample=process.env.BVN_ARCADE_NEXT_DRAW;
+              const sample=representative?undefined:process.env.BVN_ARCADE_NEXT_DRAW;
 
               if(stageClockTrial)priorStageClock=w.a.seriesClock;
               await tap(398,550);w=await forest();
@@ -852,4 +860,5 @@ try{
   if(!homeReturned&&!forestTrialCompleted){await p.getByRole("button",{name:"返回标题"}).click();await wait(v=>v.t?.generation>1&&v.t.phase==="title","return title");}
  }
  assert.equal(p.url(),url.href);assert.deepEqual(errors,[]);
+ if(representative)await assertRepresentativeTerminal(p);
 }finally{await browser.close();}

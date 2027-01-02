@@ -69,7 +69,7 @@ export function installArcadeBleachThirdProbe({attackLine,moveLine=null,sourceSa
 // These are assertions on the live browser's public witness, not a resource
 // authority. Future R3 intro must expose its exact-resource ownership witness
 // just as R2 exposes independent Kon, without leaking raw owner objects.
-export function assertArcadeBleachThirdOpening(previous,arcade,intro,observed,missionDraws,{playable=true}={}){
+export function assertArcadeBleachThirdOpening(previous,arcade,intro,observed,missionDraws,{playable=true,representative=false}={}){
  assert.equal(previous.mission.index,1);assert.equal(previous.mission.p1.fighter,'naruto');
  assert.equal(previous.mission.p2.fighter,'renji');assert.equal(previous.series.winner,1);assert.equal(previous.series.p1Wins,2);
  assert(['ko','time-over'].includes(previous.series.cause));assert.equal(previous.seriesClock.sourceIndex,1);
@@ -78,7 +78,7 @@ export function assertArcadeBleachThirdOpening(previous,arcade,intro,observed,mi
  assert.deepEqual(arcade.mission.p2,{fighter:'ichigo_wanjie',assister:'uryuu'});assert.equal(arcade.mission.map,'liuhunjie');
  assert.deepEqual(arcade.mission.enemyPool,['ichigo_wanjie','rukia_shijie','byakuya']);
  assert.equal(arcade.mission.score,previous.mission.score+4000);assert.equal(missionDraws,3);
- assert.deepEqual(observed.rows.filter(x=>x.kind==='mission'),[{kind:'mission',index:2,draw:3,roll:0}]);
+ assert.deepEqual(observed.rows.filter(x=>x.kind==='mission'),representative?[]:[{kind:'mission',index:2,draw:3,roll:0}]);
  assert.equal(arcade.loaded.jobs,6);assert.equal(arcade.loaded.floorCount,6);assert.deepEqual([arcade.loaded.hpRate,arcade.loaded.enemyAttackRate],[1,1]);
  assert.equal(intro.index,2);assert.equal(intro.id,'ichigo_wanjie');assert.equal(intro.map,'liuhunjie');assert.equal(intro.playable,playable);assert.equal(intro.finished,true);
  assert.deepEqual(intro.loading.map(r=>[r.id,r.seat]),[['naruto',1],['ichigo_wanjie',2],['kon',1],['uryuu',2],['liuhunjie',null],[null,null]]);
