@@ -81,6 +81,7 @@ export function stepUryuuUpJ(pack,a,{animation=false,worldRan=true,stage,camera,
  }
  return own(pack,q);
 }
+export const ownsUryuuUpJState=(pack,a)=>isOriginalUryuuUpJ(pack)&&states.get(a)===pack&&a.id==="uryuu"&&a.actorSymbol===387&&((a.phase==="attack"&&a.actionLabel==="砍技2"&&a.frame>=361&&a.frame<385)||(a.phase==="fall"&&a.frame===63)||(a.phase==="land"&&a.frame>=68&&a.frame<71));
 export function sampleUryuuUpJ(pack,a,actor,target){
  if(!isOriginalUryuuUpJ(pack)||states.get(a)!==pack||a.phase!=="attack"||![366,367].includes(a.frame)||!target)return null;
  const marker=pack.attackArea(a.frame,actor.x,actor.y,actor.facing);

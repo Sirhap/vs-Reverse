@@ -79,6 +79,19 @@ export function startStockNarutoOrdinaryAirHurt(a,{hitVO:v,hurtVelocity:h}={}){
     a.defenseActive===true||!j||j.fighter!=="naruto"||j.frame!==a.frame||!["rise","midair","descent","fall","drop"].includes(j.phase)||
     !(a.hp>70)||v?.id!=="tk"||v.power!==70||v.hitType!==3||v.hitx!==3||v.hity!==3||v.hurtTime!==800||v.hurtType!==0||v.isBreakDef!==false||
     Math.abs(h?.x)!==3||h.y!==3)return null;
+ return beginOrdinaryNarutoAirHurt(a,j,v,h);
+}
+// Real first-form K jump and original Type3 kj2: no fly-down, no made-up grants.
+export function startStockNarutoUryuuSkill2Hurt(a,{hitVO:v,hurtVelocity:h}={}){
+ const j=a?.move?.jumpState;
+ if(a?.id!=="naruto"||a.actorSymbol!==737||a.slot!=="p1"||!a.alive||a.active!=="move"||a.pose!=="jump"||
+    !a.inAir||a.grounded||a.cachedBodyFrame!==a.frame||a.canBeHit!==true||a.isAllowBeHit===false||(a.hitGap??0)>0||a.steel===true||
+    a.defenseActive===true||!j||j.fighter!=="naruto"||j.frame!==a.frame||!["rise","midair","descent","fall","drop"].includes(j.phase)||
+    !(a.hp>80)||v?.id!=="kj2"||v.power!==80||v.hitType!==3||v.hitx!==10||v.hity!==-8||v.hurtTime!==600||v.hurtType!==0||v.isBreakDef!==false||
+    Math.abs(h?.x)!==10||h.y!==-11)return null;
+ return beginOrdinaryNarutoAirHurt(a,j,v,h);
+}
+function beginOrdinaryNarutoAirHurt(a,j,v,h){
  const tag={};ordinaryAirHurt.set(tag,{jumpTimes:j.jumpTimes,airHitTimes:j.airHitTimes});
  return {...beginNarutoAirHurt(a,{x:h.x,y:h.y,hurtTime:v.hurtTime},tag,"naruto-ordinary-air-hurt"),
    hitGap:4,canBeHit:false,isAllowBeHit:false};

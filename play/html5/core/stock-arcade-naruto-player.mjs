@@ -45,7 +45,7 @@ import {isOriginalNarutoAirU} from "./original-naruto-air-u.mjs";
 import {ownsArcadeNarutoAirU,canEnterArcadeNarutoAirU,stepArcadeNarutoAirU} from "./stock-arcade-naruto-air-u.mjs";
 import {isOriginalNarutoAirJ} from "./original-naruto-air-j.mjs";
 import {ownsArcadeNarutoAirJ,canEnterArcadeNarutoAirJ,stepArcadeNarutoAirJ} from "./stock-arcade-naruto-air-j.mjs";
-import {startZhao3InterruptedHurt,stepInterruptedZhao3,ownsZhao3InterruptedHurt,startStockNarutoOrdinaryAirHurt,stepStockNarutoOrdinaryAirHurt,ownsStockNarutoOrdinaryAirHurt} from "./stock-naruto-zhao3-counter.mjs";
+import {startZhao3InterruptedHurt,stepInterruptedZhao3,ownsZhao3InterruptedHurt,startStockNarutoOrdinaryAirHurt,stepStockNarutoOrdinaryAirHurt,ownsStockNarutoOrdinaryAirHurt,startStockNarutoUryuuSkill2Hurt} from "./stock-naruto-zhao3-counter.mjs";
 import {releaseNarutoZhao3HurtResume} from "./stock-naruto-zhao3-victim.mjs";
 import {isOriginalNarutoZhao3} from "./original-naruto-zhao3.mjs";
 import {canEnterArcadeNarutoZhao3,stepArcadeNarutoZhao3,isArcadeNarutoZhao3Motion} from "./stock-arcade-naruto-zhao3.mjs";
@@ -71,7 +71,7 @@ import {readNarutoSecondJTargetBody,stockSecondJWorldRect,stockSecondJIntersecti
 import {readStockGuardBody,stockGuardRearHit,applyStockGuardContact,stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
 import {isOriginalUryuuArrowCombat} from "./original-uryuu-arrow-combat.mjs";
-import {ownsBleachArcadeTarget,readOwnedBleachArcadeTargetBody,isArcadeUryuuSkill1} from "./stock-arcade-bleach-naruto-strike.mjs";
+import {ownsBleachArcadeTarget,readOwnedBleachArcadeTargetBody,isArcadeUryuuSkill1,isArcadeUryuuSkill2} from "./stock-arcade-bleach-naruto-strike.mjs";
 import {isStockArcadeKenpachiFourthStage,isStockArcadeFullHollowFifthStage,isStockArcadeToushirouSixthStage,isStockArcadeYinSeventhStage,isStockArcadeAizenEighthStage} from "./stock-arcade-bleach-ordinary-round-role.mjs";
 import {readKenpachiFirstJHitVO} from "./stock-kenpachi-first-j.mjs";
 import {isStockArcadeBankaiThirdStage} from "./stock-arcade-bleach-third-ordinary.mjs";
@@ -81,12 +81,12 @@ import {readRenjiFirstJHitVO} from "./stock-renji-first-j.mjs";
 import {readChadFirstJHitVO} from "./stock-chad-first-j.mjs";
 import {readIchigoZeroFirstJHitVO} from "./stock-ichigo-zero-first-j.mjs";
 import {sampleUryuuFirstArrow} from "./stock-uryuu-first-j.mjs";
-import {sampleUryuuDownJ} from "./stock-uryuu-ground.mjs";
-import {isOriginalUryuuGroundArrow,isOriginalUryuuDownJ} from "./original-stock-uryuu.mjs";
+import {sampleUryuuDownJ,sampleUryuuUpJ} from "./stock-uryuu-ground.mjs";
+import {isOriginalUryuuGroundArrow,isOriginalUryuuDownJ,isOriginalUryuuUpJ} from "./original-stock-uryuu.mjs";
 import {beginStockNarutoArcadeUryuuFly,moveStockNarutoArcadeUryuuFly,stepStockNarutoGroundUFly,isStockNarutoGroundUFlyState} from "./stock-naruto-ground-u-fly.mjs";
 import {isStockArcadeBleachFirstStage} from "./stock-arcade-mission.mjs";
 const f=Object.freeze,step=makeLocalStockStep({narutoJ,capabilities:f({p1:f(["ground-j1","guard","jump"])})});
-const owned=new WeakMap(),terminal=new WeakMap(),renjiWallMelee=new WeakMap(),uryuuZhao1Hits=new WeakMap(),uryuuSkill1Hits=new WeakMap(),uryuuSkill1Credits=new WeakMap(),uryuuSkill1Spent=new WeakSet();
+const owned=new WeakMap(),terminal=new WeakMap(),renjiWallMelee=new WeakMap(),uryuuZhao1Hits=new WeakMap(),uryuuSkill1Hits=new WeakMap(),uryuuMeleeCredits=new WeakMap(),uryuuMeleeSpent=new WeakSet();
 export function claimArcadeRenjiSecondCpuWallMelee(result,{mission,entry,resources,receipts,attacker,victim}={}){
  const v=renjiWallMelee.get(result);
  if(!v||v.mission!==mission||v.entry!==entry||v.attacker!==attacker||v.victim!==victim||!ownsBleachArcadeTarget(attacker,{mission,entry,resources,receipts}))return false;
@@ -509,15 +509,17 @@ export function moveArcadeNarutoPush(a,m,x){
 // Ground skill1 uses original melee marker kj1, not a zhao1 arrow. Separate
 // receipt/credit authority keeps every cast single-hit; shared #737 hurt-fly
 // consumes the exact original raw vector (-2 becomes -8 on ground).
-export function claimArcadeUryuuSkill1Credit(hit,attacker,mission,entry){
- const r=uryuuSkill1Credits.get(hit);
+export const claimArcadeUryuuSkill1Credit=(hit,attacker,mission,entry)=>hit?.sourceAction==="uryuu-arcade-skill1"&&claimArcadeUryuuMeleeCredit(hit,attacker,mission,entry);
+export const claimArcadeUryuuSkill2Credit=(hit,attacker,mission,entry)=>hit?.sourceAction==="uryuu-arcade-skill2"&&claimArcadeUryuuMeleeCredit(hit,attacker,mission,entry);
+function claimArcadeUryuuMeleeCredit(hit,attacker,mission,entry){
+ const r=uryuuMeleeCredits.get(hit);
  if(!r||r.attacker!==attacker||r.mission!==mission||r.entry!==entry||!ownsBleachArcadeTarget(attacker,r))return false;
- uryuuSkill1Credits.delete(hit);return true;
+ uryuuMeleeCredits.delete(hit);return true;
 }
 export function receiveArcadeNarutoUryuuSkill1(a,m,entry,attacker,{animation=false,resources=null,receipts=null}={}){
  if(!source(a,m)||!isStockArcadeBleachFirstStage(m)||entry?.id!=="uryuu"||!isOriginalArcadeSecondFighter(entry,"uryuu")||
    !isOriginalUryuuDownJ(entry.uryuuDownJ)||!animation||!a.canBeHit||a.hitGap>0||!isArcadeUryuuSkill1(attacker,m)||
-   attacker.uryuuSkill1Hit||uryuuSkill1Spent.has(attacker)||attacker.cachedBodyFrame!==attacker.frame)return null;
+   attacker.uryuuSkill1Hit||uryuuMeleeSpent.has(attacker)||attacker.cachedBodyFrame!==attacker.frame)return null;
  const r=readArcadeNarutoPlayerBody(a,m);if(!r)return null;
  const c=sampleUryuuDownJ(entry.uryuuDownJ,attacker.uryuuDownJ,attacker,{x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top});if(!c)return null;
  if(!resources?.map?.stage||resources.mission!==m||!ownsBleachArcadeTarget(attacker,{mission:m,entry,resources,receipts}))return f({boundary:"uryuu-skill1-owner"});
@@ -527,9 +529,25 @@ export function receiveArcadeNarutoUryuuSkill1(a,m,entry,attacker,{animation=fal
   hurtVelocity:f({x:8*attacker.facing,y:-8})});
  const record={mission:m,entry,resources,receipts,attacker,victim:a,stage:resources.map.stage};uryuuSkill1Hits.set(h,record);
  const fly=beginStockNarutoArcadeUryuuFly(a,h,resources.map.stage);if(!fly)return f({boundary:"uryuu-skill1-fly"});
- uryuuSkill1Spent.add(attacker);uryuuSkill1Credits.set(h,record);
+ uryuuMeleeSpent.add(attacker);uryuuMeleeCredits.set(h,record);
  return f({actor:seal({...a,...fly.state,active:"naruto-uryuu-skill1-fly",pose:"ground-u-fly",groundUFly:fly.state,groundUFlyEvents:fly.receipt.events,
   qi:Math.min(300,a.qi+10.4),defenseActive:false,isDefensing:false,defending:false,isAllowBeHit:false,move:null},m),hit:h});
+}
+export function receiveArcadeNarutoUryuuSkill2(a,m,entry,attacker,{animation=false,resources=null,receipts=null}={}){
+ if(!source(a,m)||!isStockArcadeBleachFirstStage(m)||entry?.id!=="uryuu"||!isOriginalArcadeSecondFighter(entry,"uryuu")||
+   !isOriginalUryuuUpJ(entry.uryuuUpJ)||!animation||!a.canBeHit||a.hitGap>0||!isArcadeUryuuSkill2(attacker,m)||
+   attacker.uryuuSkill2Hit||uryuuMeleeSpent.has(attacker)||attacker.cachedBodyFrame!==attacker.frame)return null;
+ const r=readArcadeNarutoPlayerBody(a,m);if(!r)return null;
+ const c=sampleUryuuUpJ(entry.uryuuUpJ,attacker.uryuuUpJ,attacker,{x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top});if(!c)return null;
+ if(!resources?.map?.stage||resources.mission!==m||!ownsBleachArcadeTarget(attacker,{mission:m,entry,resources,receipts}))return f({boundary:"uryuu-skill2-owner"});
+ if(a.actorSymbol!==737||a.isTouchSide||a.hp<=80||!isArcadeNarutoPlayerJump(a,m)||!a.inAir)return f({boundary:"uryuu-skill2-victim"});
+ const velocity=f({x:10*attacker.facing,y:-11}),hurt=startStockNarutoUryuuSkill2Hurt(a,{hitVO:c.hitVO,hurtVelocity:velocity});
+ if(!hurt)return f({boundary:"uryuu-skill2-air-hurt"});
+ const h=f({kind:"hit",attacker:"p2",target:"p1",id:"kj2",sourceAction:"uryuu-arcade-skill2",sourceFrame:attacker.frame,frame:attacker.frame,
+  hitVO:c.hitVO,hitType:3,hpBefore:a.hp,hpAfter:a.hp-80,hitRect:c.rect,hitCenter:f({x:c.rect.x+c.rect.width/2,y:c.rect.y+c.rect.height/2}),hurtVelocity:velocity,
+  victimFrame:a.frame,victimY:a.y,jumpTimes:a.move.jumpState.jumpTimes,airHitTimes:a.move.jumpState.airHitTimes});
+ const record={mission:m,entry,resources,receipts,attacker};uryuuMeleeSpent.add(attacker);uryuuMeleeCredits.set(h,record);
+ return f({actor:seal({...hurt,hp:h.hpAfter,qi:Math.min(300,a.qi+6.4)},m),hit:h});
 }
 export function receiveArcadeNarutoArrow(a,m,entry,arrow,{animation=false,attacker=null,resources=null,receipts=null}={}){
  if(arrow?.kind==="zh1"){
