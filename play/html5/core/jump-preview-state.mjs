@@ -120,6 +120,8 @@ export const hasYinAirDashGrant=move=>yinAirDashGrants.has(move);
 export const hasKarinAirDashGrant=move=>karinAirDashGrants.has(move);
 export const hasIkkakuAirDashGrant=move=>ikkakuAirDashGrants.has(move);
 export const hasDidalaAirDashGrant=move=>didalaAirDashGrants.has(move);
+const kenshinAirDashGrants=new WeakSet();
+export const hasKenshinAirDashGrant=move=>kenshinAirDashGrants.has(move);
 const kenpachiAirDashGrants=new WeakSet();
 export const hasKenpachiAirDashGrant=move=>kenpachiAirDashGrants.has(move);
 const landingAttacks=new WeakSet(),zeroAirDashGrants=new WeakSet(),sasukeAirDashGrants=new WeakSet(),sasukeXzAirDashGrants=new WeakSet(),chadAirDashGrants=new WeakSet(),bankaiAirDashGrants=new WeakSet(),bankaiNeutralAir=new WeakSet();
@@ -155,6 +157,7 @@ function seal(actor, jumpState, releaseRequired, row) {
   if(actor.id==="ikkaku"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)ikkakuAirDashGrants.add(sealed);
   if(actor.id==="yin"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)yinAirDashGrants.add(sealed);
   if(actor.id==="karin"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)karinAirDashGrants.add(sealed);
+  if(actor.id==="kenshin"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)kenshinAirDashGrants.add(sealed);
   if(actor.id==="kenpachi"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)kenpachiAirDashGrants.add(sealed);
   if(actor.id==="ichigo_zero"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)zeroAirDashGrants.add(sealed);
   if(actor.id==="sasuke"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)sasukeAirDashGrants.add(sealed);

@@ -1,3 +1,4 @@
+import {isKenshinAirDashReceipt} from "./stock-ground-dash.mjs";
 import {createStockHitEffectTrack} from "./stock-hit-effect-track.mjs";
 import {createLocalRoundAudio} from "./local-round-audio.mjs";
 import {drawFirstFormLaunch} from "./stock-first-form-launch-draw.mjs";
@@ -12,10 +13,11 @@ export function createKenshinAirMedia(entry,{getSfxGain}){
  if(!isOriginalKenshinAir(entry?.kenshinAir))return null;
  const {kenshinFire:fire,kenshinLaunch:launch}=entry;
  if(!isOriginalStockFireImpact(fire)||!isOriginalLaunchImpactMedia(launch))return null;
- const track=createStockHitEffectTrack(e=>e.source===825?fire.read(825,Math.max(0,e.age-1)):
+ const track=createStockHitEffectTrack(e=>e.source===365?entry.kenshinAirDashClip.read(e.age):e.source===825?fire.read(825,Math.max(0,e.age-1)):
   launch.floor.readFloor(e.source===543?"normal-floor":"low-floor",e.age));
- const sound=createLocalRoundAudio({15:fire.voice,16:launch.floor.audio[16],22:launch.floor.audio[22],23:launch.fly.audio[2]},[15,16,22,23],{getSfxGain});
+ const sound=createLocalRoundAudio({18:entry.dash.audio,15:fire.voice,16:launch.floor.audio[16],22:launch.floor.audio[22],23:launch.fly.audio[2]},[15,16,18,22,23],{getSfxGain});
  const quality=stockQualityProfile(loadStockQuality());
+ const seen=new WeakSet();
  let attached=null,flashes=[],previous=null;
  const flash=(color,alpha)=>flashes.push({color,alpha});
  return Object.freeze({
@@ -23,6 +25,13 @@ export function createKenshinAirMedia(entry,{getSfxGain}){
   step(animation,receipt,battle){
    const v=battle.p1,s=battle.p2.kenshinAir;
    track.advance(animation);
+   const dash=battle.p2.kenshinDash;
+   if(receipt.worldRan&&isKenshinAirDashReceipt(dash,entry)&&!seen.has(dash)){
+    seen.add(dash);
+    for(const e of dash.events)if(e.type==="dash-effect"&&e.airborne&&e.frame===28){
+     track.mark({source:365,x:e.x,y:e.y,facing:e.facing,age:0});sound.play(18);track.cue(18);
+    }
+   }
    attached=stepStockAttachedFire(attached,animation,v);
    const loss=stockShineLoss(quality,animation);
    if(loss)flashes=flashes.map(f=>({...f,alpha:f.alpha-loss})).filter(f=>f.alpha>5);

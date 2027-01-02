@@ -8,7 +8,7 @@ import {hasIkkakuChainGrant} from "./stock-ikkaku-first-j.mjs";
 import {createStockWalk,advanceStockWalkPosition,STOCK_WALK_PROFILES} from "./stock-walk.mjs";
 import {readRenjiGroundDashEntry} from "./stock-renji-ground-dash-entry.mjs";
 import {stepStockJumpPhysics} from "./stock-jump.mjs";
-import {createJumpPreviewState,resumeJumpAfterDash,hasKarinAirDashGrant,hasIkkakuAirDashGrant,hasYinAirDashGrant,hasKenpachiAirDashGrant,hasZeroAirDashGrant,hasSasukeAirDashGrant,hasSasukeXzAirDashGrant,hasChadAirDashGrant,hasToushirouAirDashGrant,hasItachiAirDashGrant,hasByakuyaAirDashGrant,hasJuggoAirDashGrant} from "./jump-preview-state.mjs";
+import {createJumpPreviewState,resumeJumpAfterDash,hasKarinAirDashGrant,hasIkkakuAirDashGrant,hasYinAirDashGrant,hasKenshinAirDashGrant,hasKenpachiAirDashGrant,hasZeroAirDashGrant,hasSasukeAirDashGrant,hasSasukeXzAirDashGrant,hasChadAirDashGrant,hasToushirouAirDashGrant,hasItachiAirDashGrant,hasByakuyaAirDashGrant,hasJuggoAirDashGrant} from "./jump-preview-state.mjs";
 import {resolveXianshiStage,XIANSHI_STAGE} from "./xianshi-stage.mjs";
 import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 
@@ -141,6 +141,21 @@ export function stepToushirouAirDash(e,a,b,input,c){
  if(a.active==="dash"?(!a.airDash||toushirouAirDashReceipts.get(a.toushirouDash)!==pack||a.toushirouDash.frame!==a.frame):(!hasToushirouAirDashGrant(a.move)||input.up||input.skill||input.super))return null;
  const n=stepDash(a,b,input,c,{seat:2,cross:true,airOnly:true},{seat:2,entry:36,launch:37,stop:45,idle:48,fallFrom:48,speed:8,multiplier:3});
  if(!n)return null;toushirouAirDashReceipts.set(n.dash,pack);return {...n.actor,toushirouDash:n.dash};
+}
+// #618 全动作_1 F28 has a separate dust cue before the F29 velocity.
+const kenshinAirDashReceipts=new WeakMap();
+export const isKenshinAirDashReceipt=(r,e)=>!!e&&kenshinAirDashReceipts.get(r)===e;
+export function stepKenshinAirDash(e,a,b,input,c){
+ const p=e?.dash;
+ if(!isOriginalArcadeCandidateDash(p,"kenshin")||!isOriginalAirDashClip(e.kenshinAirDashClip)||c.mode!==40||c.stage!==XIANSHI_STAGE||
+    a.id!=="kenshin"||a.actorSymbol!==618||a.slot!=="p2"||!a.alive||!Number.isFinite(a.energy))return null;
+ if(a.active==="dash"?(!a.airDash||!isKenshinAirDashReceipt(a.kenshinDash,e)||a.kenshinDash.frame!==a.frame):
+    (a.active!=="move"||!hasKenshinAirDashGrant(a.move)||a.frame!==a.move.actor.frame||input.skill||input.up))return null;
+ const n=stepDash(a,b,input,c,{seat:2,cross:true,airOnly:true},{
+  seat:2,entry:p.first,cue:p.dustFrame,launch:p.launch,stop:p.brake,idle:p.idle,fallFrom:p.idle,speed:p.rawSpeed,multiplier:1,deferLanding:true});
+ if(!n)return null;
+ kenshinAirDashReceipts.set(n.dash,e);
+ return {...n.actor,kenshinDash:n.dash};
 }
 // Ordinary #640 F30–40 uses dash(3), with no stopMove at F38.
 // doDashAir spends 30 and all remaining jumps without a new direction poll.

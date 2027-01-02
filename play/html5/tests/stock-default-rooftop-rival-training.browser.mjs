@@ -120,7 +120,7 @@ try{
  if(fighter==="itachi")assert.deepEqual(w.s.events.find(e=>e.type==="load-complete"&&e.job.kind==="fight-bgm").job.tracks[1],{id:"itachi",url:"assets/bgm/sasuke.mp3",rate:.7});
  if(fighter==="kenshin")assert.deepEqual(w.s.events.find(e=>e.type==="load-complete"&&e.job.kind==="fight-bgm").job.tracks[1],{id:"kenshin",url:"assets/bgm/bleachboss.mp3",rate:1});
  w=await wait(w=>w.f?.actionEnabled&&w.f.overlayFrame===null,"original training");assert.equal(w.f.p2.id,fighter);assert.equal(w.f.p2.frame,1);
- assert.equal(await p.locator('#local-duel-controls [data-key="Numpad3"]').isHidden(),!["didala","obito","renji","chad","sasuke_xz","ichigo_zero","ichigo_neixu"].includes(fighter));
+ assert.equal(await p.locator('#local-duel-controls [data-key="Numpad3"]').isHidden(),!["kenshin","didala","obito","renji","chad","sasuke_xz","ichigo_zero","ichigo_neixu"].includes(fighter));
  await p.keyboard.down("ArrowLeft");await wait(w=>w.f?.p2.pose==="walk","keyboard rooftop rival walk");await p.keyboard.up("ArrowLeft");
  await wait(w=>w.f.p2.pose==="idle","settled after walk");
  const start=(await read()).f.p2.x;

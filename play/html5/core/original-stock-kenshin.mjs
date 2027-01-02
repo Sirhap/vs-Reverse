@@ -1,3 +1,4 @@
+import {loadOriginalAirDashClip,isOriginalAirDashClip} from "./stock-ground-dash-fx.mjs";
 // Original ordinary Kenshin outer F2 #618; Battousai F3 #1411 is not the selectable entry.
 import {loadOriginalLaunchImpactMedia,isOriginalLaunchImpactMedia} from "./original-stock-renji-direction-media.mjs";
 import {loadOriginalStockFireImpact,isOriginalStockFireImpact} from "./original-stock-fire-impact.mjs";
@@ -91,8 +92,8 @@ export const loadOriginalKenshinFirstJ=o=>load("j1",o),isOriginalKenshinFirstJ=p
 export const loadOriginalKenshinEncounter=o=>load("encounter",o),isOriginalKenshinEncounter=p=>own.get(p)==="encounter";
 export const isOriginalKenshinAir=p=>own.get(p)==="air";
 export async function loadKenshinTrainingExtras(signal){
- const [kenshinAir,kenshinLaunch,kenshinFire]=await Promise.all([
-  load("air",{signal}),loadOriginalLaunchImpactMedia({signal}),loadOriginalStockFireImpact({signal})]);
- return {ready:isOriginalKenshinAir(kenshinAir)&&isOriginalLaunchImpactMedia(kenshinLaunch)&&isOriginalStockFireImpact(kenshinFire),
-  fields:{kenshinAir,kenshinLaunch,kenshinFire},dispose(){kenshinAir?.dispose();kenshinLaunch?.dispose();kenshinFire?.dispose();}};
+ const [kenshinAir,kenshinLaunch,kenshinFire,kenshinAirDashClip]=await Promise.all([
+  load("air",{signal}),loadOriginalLaunchImpactMedia({signal}),loadOriginalStockFireImpact({signal}),loadOriginalAirDashClip({signal})]);
+ return {ready:isOriginalAirDashClip(kenshinAirDashClip)&&isOriginalKenshinAir(kenshinAir)&&isOriginalLaunchImpactMedia(kenshinLaunch)&&isOriginalStockFireImpact(kenshinFire),
+  fields:{kenshinAir,kenshinLaunch,kenshinFire,kenshinAirDashClip},dispose(){kenshinAir?.dispose();kenshinLaunch?.dispose();kenshinFire?.dispose();kenshinAirDashClip?.dispose();}};
 }

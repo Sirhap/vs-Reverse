@@ -23,10 +23,11 @@ export async function verifyKenshinAir({p,hold,read,wait}){
  await idle();
  await p.evaluate(()=>{
   const draw=CanvasRenderingContext2D.prototype.drawImage;
-  window.airProof={paints:0,keys:[]};
+  window.airProof={paints:0,dust:0,keys:[]};
   document.addEventListener("touchstart",e=>{if(e.isTrusted)airProof.keys.push(e.target.closest?.("[data-key]")?.dataset.key);},true);
   CanvasRenderingContext2D.prototype.drawImage=function(im,...args){
    if(this.canvas.id==="duel"&&im.width===257&&im.height===3702)airProof.paints++;
+   if(this.canvas.id==="duel"&&im.width===69&&im.height===1028)airProof.dust++;
    return draw.call(this,im,...args);
   };
  });
@@ -89,5 +90,31 @@ export async function verifyKenshinAir({p,hold,read,wait}){
    assert.equal(contacts[0].id,"tz");assert.equal(contacts[0].hitType,7);assert.equal(contacts[0].hpAfter,920);
   }
   await idle();
+ }
+ for(const mode of ["spent","keyboard","touch"]){
+  await idle();
+  await wait(w=>w.f.p2.energy===100,"dash energy restored");
+  const t=(await read()).f.tick,before=await proof();
+  await launch(true);
+  await p.keyboard.down("Numpad5");await p.clock.runFor(66);await p.keyboard.up("Numpad5");
+  if(mode==="spent")await hold("Numpad2",150);
+  if(mode==="touch")await hold("Numpad3",100);
+  else{await p.keyboard.down("Numpad3");await p.clock.runFor(100);await p.keyboard.up("Numpad3");}
+  await p.clock.runFor(1550);
+  const trace=await rows(t),after=await proof(),sounds=after.sounds.slice(before.sounds.length);
+  const dash=trace.filter(r=>r.p2.active==="dash").map(r=>r.p2);
+  const frames=[...new Set(trace.map(r=>r.p2.frame))];
+  console.log(JSON.stringify({mode,frames,energy:dash[0]?.energy,sounds,dust:after.dust-before.dust,vel:dash.find(r=>r.frame===29)?.vecX}));
+  assert(!frames.some(n=>n>=520));assert(trace.some(r=>r.p2.dashHeld));
+  assert(frames.includes(64)&&frames.includes(67)&&frames.includes(1)&&sounds.includes(3990));
+  if(mode==="spent"){assert.equal(dash.length,0);assert(!sounds.includes(17952));continue;}
+  if(mode==="touch")assert(after.keys.includes("Numpad3"));
+  assert.equal(dash[0].energy,70);
+  assert.equal(Math.abs(dash.find(r=>r.frame===29).vecX),54);
+  assert(dash.every(r=>r.allowBeHit===(r.frame>=32)));
+  assert(dash.every(r=>!!r.dashBody===(r.frame>=34)));
+  assert(frames.includes(37)&&frames.includes(58));
+  assert.equal(sounds.filter(n=>n===17952).length,1);
+  assert(after.dust>before.dust);
  }
 }

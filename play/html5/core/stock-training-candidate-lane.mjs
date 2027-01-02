@@ -168,7 +168,7 @@ import {enterNarutoXianrenFirstJ,stepNarutoXianrenFirstJ,readNarutoXianrenFirstJ
 import * as juggoTrainingProfile from "./stock-training-juggo.mjs";
 import {stockContactEffectFreezeFrames,stockLastContactEffectFreezeFrames,stockOrdinaryBodyEffectSample} from "./stock-hit-effect-freeze.mjs";
 import {enterSasukeXzFirstJ,stepSasukeXzFirstJ,readSasukeXzFirstJHitVO,readSasukeXzChainHitVO,readSasukeXzJ4HitVO} from "./stock-sasuke-xz-first-j.mjs";
-import {stepKenpachiDash,isKenpachiDashReceipt,stepSasukeXzAirDash,isSasukeXzAirDashReceipt,stepSasukeAirDash,isSasukeAirDashReceipt,hasSasukeGroundDashBishaGrant,stopSasukeGroundDashForBisha} from "./stock-ground-dash.mjs";
+import {stepKenshinAirDash,isKenshinAirDashReceipt,stepKenpachiDash,isKenpachiDashReceipt,stepSasukeXzAirDash,isSasukeXzAirDashReceipt,stepSasukeAirDash,isSasukeAirDashReceipt,hasSasukeGroundDashBishaGrant,stopSasukeGroundDashForBisha} from "./stock-ground-dash.mjs";
 import {getOriginalStockFootstepBuffers} from "./original-stock-footsteps.mjs";
 // Signed ordinary-form candidate practice receiver: source neutral walk/jump/J1.
 // No invented AI, later combo or guard. Mode12 may separately admit a signed
@@ -431,6 +431,7 @@ export function drawTrainingCandidateActor(entry,ctx,a){
  if(id==="sasuke_zy"&&a.active==="zy-ground-u")return entry.zyGroundU?.draw(ctx,a.frame,x,y,a.facing);
  if(a.active==="kenpachi-throw"){const s=a.kenpachiThrow,p=s.kind===1?entry.kenpachiThrow1:entry.kenpachiThrow2;return p.draw(ctx,a.frame,x,y,a.facing,s.childTick);}
  if(a.active==='kenpachi-bisha'&&a.kenpachiBisha)return kenArt(entry,a.kenpachiBisha.group).draw(ctx,a.frame,x,y,a.facing,a.kenpachiBisha.childTick??Math.max(0,a.frame-673));
+ if(a.active==="dash"&&id==="kenshin"&&isKenshinAirDashReceipt(a.kenshinDash,entry))return entry.dash.draw(ctx,{frame:a.frame,x,y,facing:a.facing});
  if(a.active==="dash"&&id==="kenpachi"&&isKenpachiDashReceipt(a.kenpachiDash,entry))return entry.dash.draw(ctx,{frame:a.frame,x,y,facing:a.facing});
  if(id==="didala"&&entry.didalaGuard&&["didala-guard","didala-guard-break"].includes(a.active))return entry.reactions.draw(ctx,a.frame,x,y,a.facing);
  if(a.active==="didala-throw")return didalaThrowPack(entry,a.didalaThrow).draw(ctx,a.frame,x,y,a.facing);
@@ -1148,6 +1149,8 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    }
   }
   if(c.mode===40&&entry.kenshinAir&&a.slot==="p2"){
+   const dash=stepKenshinAirDash(entry,{...a,actorSymbol:symbol},b,input,c);
+   if(dash)return dash;
    const next=stepKenshinAir(entry.kenshinAir,{...a,actorSymbol:symbol},input,{...c,camera});
    if(next)return next.active==="idle"?clear(next):next;
   }
@@ -1799,6 +1802,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    const spawn=n.xzGroundU!==a.xzGroundU&&spawnSasukeXzGroundUChild(entry.xzGroundU,n.xzGroundU,c.tick);if(spawn)shots.push(spawn);
    n={...n,xzGroundUShots:F(shots)};
   }
+  if(isKenshinAirDashReceipt(n.kenshinDash,entry)&&n.kenshinDash!==a.kenshinDash)return n;
   if(isKenpachiDashReceipt(n.kenpachiDash,entry)&&n.kenpachiDash!==a.kenpachiDash)return n;
   if(ground?.ownsDefenseEnergy?.(a,n))return n;
   if(isKarinGroundDashReceipt(n.karinDash)&&n.karinDash!==a.karinDash)return n;
@@ -1810,7 +1814,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   }
   if(a.slot==="p2"&&entry.renjiDownU&&c.mode===40)n={...n,renjiDownUShots:stepRenjiDownUAttackers(entry.renjiDownU,a,n,b,{animation:c.animation,stage:c.stage,camera:{zoom:c.camera.zoom,autoZoomMin:1,screenRect:c.camera.targetRect}})};
   if(a.slot==="p2"&&id==="renji"&&c.mode===40&&(n.active==="dash"||a.active==="dash"&&n.active==="move"||a.active==="guard"&&n.move?.evidence?.event!=="drop"||n.active==="guard"))return n; // dash kernel owns this animation's energy tick
-  if(a.slot==="p2"&&(id==="ichigo_neixu"&&entry.neixuGuardFx||ground?.directions(entry,c.mode)||id==="didala"||id==="uryuu"&&entry.uryuuGroundBisha&&c.mode===40||id==="kenpachi"&&entry.kenpachiLaunch&&c.mode===40||id==="sasuke_zy"&&entry.zyUpJ&&c.mode===40||id==="ichigo_zero"&&entry.zeroDownU||id==="sasuke_xz"&&entry.xzAirDashFx&&c.mode===40||id==="sasuke"&&entry.downJ||(id==="renji"&&entry.renjiDirection||id==="chad"&&entry.chadGroundU||id==="ulquiorra"&&entry.ulquiorraGuard)&&c.mode===40)){
+  if(a.slot==="p2"&&(entry.kenshinAirDashClip&&c.mode===40||id==="ichigo_neixu"&&entry.neixuGuardFx||ground?.directions(entry,c.mode)||id==="didala"||id==="uryuu"&&entry.uryuuGroundBisha&&c.mode===40||id==="kenpachi"&&entry.kenpachiLaunch&&c.mode===40||id==="sasuke_zy"&&entry.zyUpJ&&c.mode===40||id==="ichigo_zero"&&entry.zeroDownU||id==="sasuke_xz"&&entry.xzAirDashFx&&c.mode===40||id==="sasuke"&&entry.downJ||(id==="renji"&&entry.renjiDirection||id==="chad"&&entry.chadGroundU||id==="ulquiorra"&&entry.ulquiorraGuard)&&c.mode===40)){
    if(!c.animation||ground?.ownsEnergyTick?.(a,n)||isSasukeAirDashReceipt(n.sasukeDash)&&n.sasukeDash!==a.sasukeDash||isSasukeXzAirDashReceipt(n.xzAirDash)&&n.xzAirDash!==a.xzAirDash||id!=="didala"&&n.active==="candidate-dash"&&a.active!=="candidate-dash")return n;
    // Didala doDash/doDashAir consume energy on render, then FighterMain.renderEnergy
    // runs before the frame callback on that same animation wall (F30 already means 23).
@@ -1859,6 +1863,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    if(a.active==="candidate-hurt")return reaction.body({...pose,child:0});
    return entry.movement.body(pose);
   }
+  if(id==="kenshin"&&a.active==="dash"&&isKenshinAirDashReceipt(a.kenshinDash,entry))return entry.dash.body(a);
   if(id==="kenpachi"&&a.active==="dash"&&isKenpachiDashReceipt(a.kenpachiDash,entry))return entry.dash.body(a);
   if(id==="sasuke"&&a.active==="dash"&&isSasukeAirDashReceipt(a.sasukeDash))return entry.dash.body(a);
   if(a.active==="sasuke-air-u"&&id==="sasuke"&&entry.airU){const r=flat(readSasukeAirUGeometry(entry.airU,a.sasukeAirU)?.body);return r?{...r,x:r.x+a.x-a.sasukeAirU.x,y:r.y+a.y-a.sasukeAirU.y}:null;}
