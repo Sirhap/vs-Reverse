@@ -1063,3 +1063,91 @@ test("same signed walking Sasuke W+U pays the real F468 nonwall airborne termina
  lane.retire();
  }
 },"sasuke"));
+
+test("same signed walking Sasuke W+U F460 hits a true nonwall same-direction retreat without turning victim",async()=>withSignedResources(async({resources,receipts,mission})=>{
+ const entry=resources.p2.candidate,stage=resources.map.stage,camera={zoom:2.5,targetRect:{x:0,y:0,width:320,height:240}},module=await import(origin+"/core/stock-arcade-sasuke-zhao1.mjs");
+ const {sampleArcadeCandidateNeutral}=await import(origin+"/core/stock-arcade-candidate-ai.mjs");
+ const {beginArcadeSakuraLift,ownsArcadeSakuraLift,ownsArcadeSasukeZhao3FirstLift}=await import(origin+"/core/stock-arcade-candidate-strike.mjs");
+ const {resolveStockVillageBodyPush}=await import(origin+"/core/stock-body-push.mjs");
+ const {stockHitEffectFreezeFrames}=await import(origin+"/core/stock-hit-effect-freeze.mjs");
+ const actor=(id,x,slot,frame,vecX)=>({id,actorSymbol:id==="sasuke"?548:642,slot,x,y:570,facing:-1,alive:true,grounded:true,inAir:false,isTouchBottom:true,isTouchSide:false,vecX,vecY:0,vec2X:0,vec2Y:0,dampingX:0,dampingY:0,damping2X:0,damping2Y:0,frame,child:0,cachedBodyFrame:frame,pose:"walk",active:"move",actionLabel:"走",actionState:0,hp:id==="sasuke"?340:400,hpMax:500,hitGap:0,isAllowBeHit:true,defending:false,steel:false,hurtOverride:false,defenseRate:1,flatDefense:0,gravity:4,isFighter:true,isApplyG:true,qi:id==="sasuke"?34.8:35.2,energy:100});
+ for(const walking of [true,false]){
+ const src=walking?actor("sasuke",179.8,"p2",18,-8):{...actor("sasuke",175.8,"p2",1,0),pose:"idle",actionLabel:"站立"},target=actor("ichigo",131.85,"p1",22,-6);
+ let draw=0;const command=walking?sampleArcadeCandidateNeutral({mission,map:resources.map,level:1,cpu:src,target,moveFrame:0,otherTargets:0,defenseWasHeld:false,rng:()=>++draw===5?.001:.999}):{action:"zhao3"};assert.equal(command.action,"zhao3");
+ let v={...target,x:128.85};
+ const lane=module.openArcadeSasukeZhao3({resources,receipts,mission,entry,attacker:src,target:v,command,enabled:true,camera});assert(lane);
+ let a={...src,...lane.read(),active:"sasuke-zhao3",sasukeZhao3:lane,cachedBodyFrame:src.frame};
+ const body=v=>{const r=stockSecondJWorldRect(readIchigoNarutoJ1TargetBody(v.frame),v);return r&&{x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top};};
+ const push=()=>{const r=lane.body(),s=lane.read(),q=body(v),b=r&&{x:r.left+a.x-s.x,y:r.top+a.y-s.y,width:r.right-r.left,height:r.bottom-r.top};
+  const props=(x,b,heavy)=>({...x,body:x.cachedBodyFrame===x.frame?b:null,heavy,fighterId:x.id,destroyed:false,isCross:false,speedPlus:.5});
+  const p=resolveStockVillageBodyPush(props(v,q,3),props(a,b,3),{renderHit:true,gameSpeedPlus:.5},entry);if(p){v={...v,x:p.xA};a={...a,x:p.xB};}};
+ const t=animation=>({stage,camera,animation,actionEnabled:true,speedPlus:.5});
+ for(let i=0;a.frame<460;i++){
+  const animation=i%2===0,frame=animation?(v.frame===25?10:v.frame+1):v.frame;
+  v={...v,x:v.x-3,frame,cachedBodyFrame:animation?frame:v.cachedBodyFrame};
+  const n=lane.step(a,t(animation));assert(n);a={...a,...n,active:"sasuke-zhao3",cachedBodyFrame:animation?n.frame:a.cachedBodyFrame,grounded:!n.inAir};push();
+ }
+ assert.deepEqual([a.frame,a.facing,a.inAir,a.isTouchSide,v.frame,v.facing,v.isTouchSide],[460,-1,true,false,12,-1,false]);
+ const hit=lane.sample(a,v,body(v));if(!walking){assert.equal(hit?.boundary,"sasuke-zhao3-contact-boundary");lane.retire();continue;}assert.equal(hit?.hitVO?.id,"zh3","same direction authentic walking target marker must be paid");
+ assert.deepEqual([hit.frame,hit.hpAfter,hit.wall,hit.recoil,hit.hurtVelocity.x,hit.hurtVelocity.y],[460,350,false,null,-7,-13]);
+ for(const [badOwner,badVictim] of [[{...a,isTouchSide:true},v],[{...a,facing:1},v],[a,{...v,isTouchSide:true}],[a,{...v,vecX:0}],[a,{...v,pose:"idle",frame:1,cachedBodyFrame:1,vecX:0}],[a,{...v,hp:50}],[a,{...v,steel:true}],[a,{...v,isAllowBeHit:false}],[a,{...v,hitGap:1}]]){const bad=lane.sample(badOwner,badVictim,body(badVictim));assert(!bad||bad.boundary,"wrong surface/state should not mint same-direction hit");}
+ assert.equal(stockHitEffectFreezeFrames(hit.hitVO.hitType),24);
+ assert.equal(beginArcadeSakuraLift({hit:{...hit},mission,entry,victim:v}),null);
+ const hurt=beginArcadeSakuraLift({hit,mission,entry,victim:v});assert(hurt);
+ assert.deepEqual([hurt.hp,hurt.facing,hurt.frame,hurt.actionState,hurt.vecX,hurt.vecY,hurt.suigetsuHurtHold,hurt.hitGap,hurt.currentHurtDamage],[350,-1,777,21,-7,-13,24,4,50]);
+ assert(ownsArcadeSakuraLift(hurt,mission));assert(ownsArcadeSasukeZhao3FirstLift(hurt,mission,entry,a));
+ assert.equal(beginArcadeSakuraLift({hit,mission,entry,victim:v}),null);
+ assert.equal(lane.sample(a,v,body(v)),null);lane.retire();
+ }
+},"sasuke"));
+
+test("same signed leftward retreat W+U first hurt authorizes F468 true open fly with original forced facing",async()=>withSignedResources(async({resources,receipts,mission})=>{
+ const entry=resources.p2.candidate,stage=resources.map.stage,camera={zoom:2.5,targetRect:{x:0,y:0,width:320,height:240}},module=await import(origin+"/core/stock-arcade-sasuke-zhao1.mjs");
+ const {sampleArcadeCandidateNeutral}=await import(origin+"/core/stock-arcade-candidate-ai.mjs");
+ const {beginArcadeSakuraLift,ownsArcadeSakuraLift,ownsArcadeSasukeZhao3FirstLift}=await import(origin+"/core/stock-arcade-candidate-strike.mjs");
+ const {resolveStockVillageBodyPush}=await import(origin+"/core/stock-body-push.mjs");
+ const {stepSuigetsuVictim}=await import(origin+"/core/stock-suigetsu-clock.mjs");
+ const {stockHitEffectFreezeFrames}=await import(origin+"/core/stock-hit-effect-freeze.mjs");
+ const actor=(id,x,slot,frame,vecX)=>({id,actorSymbol:id==="sasuke"?548:642,slot,x,y:570,facing:-1,alive:true,grounded:true,inAir:false,isTouchBottom:true,isTouchSide:false,vecX,vecY:0,vec2X:0,vec2Y:0,dampingX:0,dampingY:0,damping2X:0,damping2Y:0,frame,child:0,cachedBodyFrame:frame,pose:"walk",active:"move",actionLabel:"走",actionState:0,hp:id==="sasuke"?420:480,hpMax:500,hitGap:0,isAllowBeHit:true,defending:false,steel:false,hurtOverride:false,defenseRate:1,flatDefense:0,gravity:4,isFighter:true,isApplyG:true,qi:id==="sasuke"?9.8:15.2,energy:100});
+ const src=actor("sasuke",236.2,"p2",14,-8),target=actor("ichigo",197.35,"p1",11,-6);
+ let draw=0;const command=sampleArcadeCandidateNeutral({mission,map:resources.map,level:1,cpu:src,target,moveFrame:0,otherTargets:0,defenseWasHeld:false,rng:()=>++draw===5?.001:.999});assert.equal(command.action,"zhao3");
+ let v={...target,x:194.35};
+ const lane=module.openArcadeSasukeZhao3({resources,receipts,mission,entry,attacker:src,target:v,command,enabled:true,camera});assert(lane);
+ let a={...src,...lane.read(),active:"sasuke-zhao3",sasukeZhao3:lane,cachedBodyFrame:src.frame};
+ const body=v=>{const r=stockSecondJWorldRect(readIchigoNarutoJ1TargetBody(v.frame),v);return r&&{x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top};};
+ const push=()=>{const r=lane.body(),s=lane.read(),q=body(v),b=r&&{x:r.left+a.x-s.x,y:r.top+a.y-s.y,width:r.right-r.left,height:r.bottom-r.top};
+  const props=(x,b,heavy)=>({...x,body:x.cachedBodyFrame===x.frame?b:null,heavy,fighterId:x.id,destroyed:false,isCross:false,speedPlus:.5});
+  const p=resolveStockVillageBodyPush(props(v,q,3),props(a,b,3),{renderHit:true,gameSpeedPlus:.5},entry);if(p){v={...v,x:p.xA};a={...a,x:p.xB};}};
+ const t=animation=>({stage,camera,animation,actionEnabled:true,speedPlus:.5});
+ let first=null,second=null;
+ const cues=[];
+ for(let i=0;a.frame<468;i++){
+  const animation=i%2===0;
+  if(first)v=stepSuigetsuVictim(v,t(animation));
+  else{const frame=animation?(v.frame===25?10:v.frame+1):v.frame;v={...v,x:v.x-3,frame,cachedBodyFrame:animation?frame:v.cachedBodyFrame};}
+  const n=lane.step(a,t(animation));assert(n);a={...a,...n,active:"sasuke-zhao3",cachedBodyFrame:animation?n.frame:a.cachedBodyFrame,grounded:!n.inAir};push();if(animation)cues.push(...n.soundIds);
+  const sample=lane.sample(a,v,body(v));if(!sample)continue;
+  if(first){second=sample;break;}
+  assert.equal(sample.hitVO?.id,"zh3");assert.deepEqual([sample.frame,sample.hpAfter,sample.wall,sample.hurtVelocity.x,sample.hurtVelocity.y],[460,430,false,-7,-13]);
+  first=sample;v=beginArcadeSakuraLift({hit:first,mission,entry,victim:v});assert(v);assert.equal(v.facing,-1);
+ }
+ assert(first);assert(second,"actual source F468 signed rectangle");
+ assert.deepEqual([v.frame,v.hurtAge,v.suigetsuHurtHold,v.hitGap,v.inAir,v.isTouchSide,v.hp,v.facing,a.facing,a.inAir],[784,8,24,0,true,false,430,-1,-1,true]);
+ assert.equal(second?.hitVO?.id,"zh31","same paid leftward rear and true open F468 must admit terminal fly");
+ assert.deepEqual([second.hpAfter,second.wall,second.recoil,second.recoilDamping,second.hurtVelocity.x,second.hurtVelocity.y],[370,false,null,undefined,-10,-8]);
+ assert.equal(stockHitEffectFreezeFrames(second.hitVO.hitType),24);assert.deepEqual(cues,[155,53,62,53]);
+ for(const [badOwner,badVictim] of [[{...a,isTouchSide:true},v],[{...a,facing:1},v],[a,{...v,isTouchSide:true}],[a,{...v,facing:1}],[a,{...v,hurtAge:7}],[a,{...v,hitGap:1}],[a,{...v,hp:60}],[a,{...v,currentHurtDamage:0}],[a,{...v,sakuraLift:{}}]]){
+  const result=lane.sample(badOwner,badVictim,body(badVictim));assert(!result||result.boundary,"invalid current source/wall/direction cannot pay terminal");
+ }
+ const args={hit:second,mission,entry,victim:v,attacker:a};
+ for(const bad of [{...args,hit:{...second}},{...args,victim:{...v}},{...args,attacker:{...a}},{...args,mission:{...mission}},{...args,victim:{...v,sakuraLift:{}}},{...args,attacker:{...a,sasukeZhao3:{}}}])assert.equal(module.beginArcadeSasukeZhao3Fly(bad),null);
+ assert(ownsArcadeSasukeZhao3FirstLift(v,mission,entry,a));
+ assert(!ownsArcadeSasukeZhao3FirstLift({...v,facing:1},mission,entry,a));
+ const q=module.beginArcadeSasukeZhao3Fly(args);assert(q);assert(module.ownsArcadeSasukeZhao1Fly(q,mission));assert.deepEqual([q.hp,q.frame,q.actionState,q.facing,q.vecX,q.vecY,q.currentHurtDamage,q.hitGap],[370,777,22,1,-10,-8,110,4]);assert.equal(q.zhao3Events[0].soundId,2);
+ assert.equal(module.beginArcadeSasukeZhao3Fly(args),null);assert.equal(lane.sample(a,v,body(v)),null);assert(!ownsArcadeSakuraLift(v,mission));
+ let fly=q;const seen=new Set(),events=[];
+ for(let i=0;i<360&&module.ownsArcadeSasukeZhao1Fly(fly,mission);i++){fly=module.stepArcadeSasukeZhao1Fly(fly,t(i%2===1));assert(fly);seen.add(fly.frame);if(i%2===1)events.push(...(fly.zhao3Events??[]));}
+ assert.deepEqual([790,795,805,814,823,1].map(f=>seen.has(f)),[true,true,true,true,true,true]);assert.deepEqual([fly.hp,fly.currentHurtDamage,fly.active],[370,0,"move"]);
+ assert.equal(events.filter(e=>e.type==="normal-floor"&&e.soundId===16).length,1);assert.equal(events.filter(e=>e.type==="low-floor"&&e.soundId===22).length,1);
+ lane.retire();
+},"sasuke"));

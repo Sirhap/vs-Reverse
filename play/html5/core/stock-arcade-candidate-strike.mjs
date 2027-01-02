@@ -563,7 +563,7 @@ export function ownsArcadeSasukeZhao3FirstLift(v,mission,entry,owner){
  const o=liftAuthority.get(v?.sakuraLift);
  return !!o&&o.mission===mission&&o.entry===entry&&o.sourceAction==="sasuke-zhao3"&&o.window===460&&o.firstFrame===460&&o.wall===false&&
   o.strike===owner?.sasukeZhao3&&ownsArcadeSasukeZhao3(owner,mission)&&ownsArcadeSakuraLift(v,mission)&&
-  v.active==="suigetsu-hurt"&&v.currentHurtDamage===50&&v.hp===o.hpAfter;
+  v.active==="suigetsu-hurt"&&v.currentHurtDamage===50&&v.hp===o.hpAfter&&v.facing===o.firstFacing;
 }
 export function retireArcadeSasukeZhao3FirstLift(v,mission,entry,owner){
  return ownsArcadeSasukeZhao3FirstLift(v,mission,entry,owner)&&liftAuthority.delete(v.sakuraLift);
@@ -578,7 +578,7 @@ export function beginArcadeSakuraLift({hit,mission,entry,victim}){
  if(!paid)return null;
  if(hit.sourceAction==="sakura-skill2"&&hit.window===329)sakuraSpecialAuthority.get(record?.strike)?.markFinalPaid();
  const {hitVO:vo}=hit,token=f({});liftAuthority.set(token,{mission,entry,sourceAction:hit.sourceAction,window:hit.window,strike:sasuke3?paid:record?.strike,
-   ...(sasuke3?{firstFrame:hit.frame,hpAfter:hit.hpAfter,wall:hit.wall}: {})});
+   ...(sasuke3?{firstFrame:hit.frame,firstFacing:victim.facing,hpAfter:hit.hpAfter,wall:hit.wall}: {})});
  if(wallFollow)liftAuthority.delete(victim.sakuraLift);
  return {...victim,sakuraLift:token,hp:hit.hpAfter,active:"suigetsu-hurt",pose:"hurt",actionState:21,actionLabel:"被打",frame:777,cachedBodyFrame:null,
   ...(sasuke||sasuke3?{currentHurtDamage:hit.power}:{}),hurt:null,strike:null,hurtAge:0,suigetsuHurtHold:Math.round(vo.hurtTime/1000*30)+3,hitGap:4,canBeHit:false,isAllowBeHit:false,
