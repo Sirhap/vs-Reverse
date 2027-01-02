@@ -13,6 +13,7 @@ OUTER=(47078,0,0,47078,-8,-312)
 GROUPS={
  "motion":({1,*range(10,23),*range(53,78),*range(1037,1082)},{1041:46,1060:529}),
  "air-j":(set(range(90,110)),{}),
+ "air-u":(set(range(122,151)),{124:89,127:96}),
  "j1":(set(range(161,178)),{163:113}),
  "j2":(set(range(187,210)),{191:113}),
  "j3":(set(range(225,256)),{227:89,231:138}),
@@ -32,6 +33,7 @@ AUDIO={
  197:(22050,10939,1669,"d29b14aaf922d9fa64379b7b7ee33e0ab53802d691c3be37909b358a2f617010",None),
  163:(22050,7472,1669,"5697ad6a8d39d6e484e99882dc3c5dcc1f1c4d6d82364f7e308c9da70dc97891",None),
  166:(22050,27264,1633,"2cc729ac7285ff7a7b4327a593e529cc1cc3ee64c27462c1e1b3990e4d6ca5ac",None),
+ 96:(22050,29144,1633,"e8dffd4ac58990d8389e128b22fcaaea27caf699cdf861e86494edf839c04cb4",None),
  89:(22050,7267,1669,"65304ccf219c0549b79da1b18abaf22fb0680e93dd50e589d10a8d333fe1af25",None),
  138:(22050,8261,1633,"aa640383ff8f8cbe1cf42541a72e6825ffbd731531d7a307f536c7807b7a3302",None),
  1:(22050,13717,1669,"0c3aa40034db0805127204d72576e0a1baf04656eb9680c9701be3eec933979a",None),
@@ -168,6 +170,8 @@ def export(assets,jar,out,group):
      assert 450<=f<=452 and depth==24 and sid==282 and m==(65536,0,0,65536,1913,-529) and col==J["COLOR_IDENTITY"];continue
     if group=="air-j" and name in ("tk1atm","tkatm"):
      assert depth==24 and sid==5 and col==J["COLOR_IDENTITY"];marks[name]=m;continue
+    if group=="air-u" and name in ("tzatm","tz2atm","tz3atm","tz4atm"):
+     assert depth=={"tzatm":28,"tz2atm":30,"tz3atm":32,"tz4atm":34}[name] and sid==5 and col==J["COLOR_IDENTITY"];marks[name]=m;continue
     assert name in ["AImain","bdmn",({"j2":"k2atm","j3":"k3atm","down-j":"kj1atm","down-follow":"kj12atm","up-j":"kj2atm","ground-u":"zh1atm"}.get(group,"k1atm"))] and sid==(6 if name=="AImain" else 5)
     marks[name]=m;continue
    gain,add=col;assert gain[:3]==(256,256,256) and 0<=gain[3]<=256
@@ -189,8 +193,18 @@ def export(assets,jar,out,group):
      children[sid]=bank
    else:leaves.add(sid)
    paint.append([depth,sid,m[0]/65536,m[3]/65536,m[4]/20,m[5]/20,gain[3]/256])
-  assert len(paint)<=(4 if group=="j3" else 2) and (paint or group=="encounter" and f in [1217,1218] or group=="dash" and 30<=f<=34)
+  assert len(paint)<=(5 if group=="air-u" else 4 if group=="j3" else 2) and (paint or group=="encounter" and f in [1217,1218] or group=="dash" and 30<=f<=34)
   rows[f]={"paint":paint,"body":marks.get("bdmn"),"hit":marks.get({"j2":"k2atm","j3":"k3atm","down-j":"kj1atm","down-follow":"kj12atm","up-j":"kj2atm","ground-u":"zh1atm"}.get(group,"k1atm")),**({"label":label} if label else {})}
+ if group=="air-u":
+  for f,(label,layers) in states.items():
+   rows[f]["hits"]=[(n[:-3],m) for _,(sid,m,n,col) in sorted(layers.items()) if n in ("tzatm","tz2atm","tz3atm","tz4atm")]
+  assert rows[122]["label"]=="跳招" and all(r["body"]==(28581,0,0,121791,-331,-1043) for r in rows.values())
+  assert [f for f,r in rows.items() if r["hits"]]==list(range(126,138))
+  assert rows[126]["hits"]==rows[127]["hits"]==[("tz4",(97132,0,0,125660,-639,-897))]
+  assert rows[128]["hits"]==rows[129]["hits"]==[("tz4",(132700,0,0,186939,-921,-1329))]
+  assert all([i for i,m in rows[f]["hits"]]==["tz","tz2","tz3","tz4"] for f in range(130,138))
+  assert all(rows[f]["hits"]==rows[f+1]["hits"] for f in (130,132,134,136))
+  assert all(len(rows[f]["paint"])==5 for f in range(126,137)) and leaves=={86,88,91,93,95,98,100,102,104,106,108}
  if group=="air-j":
   for f,(label,layers) in states.items():
    hits=[(n,m) for _,(sid,m,n,col) in layers.items() if n in ("tk1atm","tkatm")]
@@ -302,7 +316,7 @@ def export(assets,jar,out,group):
   elif group in ("j2","down-follow"):
    assert (out.parent/"j1"/file).read_bytes()==wav_bytes
    file="../stock-konan-j1/"+file
-  elif group=="down-j" or group=="ground-u" and frame==398 or group=="down-u" and frame==444 or group=="up-u" and frame==500:
+  elif group=="down-j" or group=="ground-u" and frame==398 or group=="down-u" and frame==444 or group=="up-u" and frame==500 or group=="air-u" and frame==124:
    assert (out.parent/"j3"/file).read_bytes()==wav_bytes
    file="../stock-konan-j3/"+file
   else:(out/file).write_bytes(wav_bytes)

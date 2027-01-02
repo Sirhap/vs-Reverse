@@ -3,7 +3,7 @@ import {startStockAttachedFire,stepStockAttachedFire,drawStockAttachedFire} from
 import {isOriginalKenshinChain} from "./original-stock-kenshin.mjs";
 import {isOriginalStockGuardBreakEffects} from "./original-stock-guard-break-effects.mjs";
 import {drawFirstFormLaunch} from "./stock-first-form-launch-draw.mjs";
-import {isOriginalKonanThirdJ,isOriginalKonanDownJ,isOriginalKonanUpJ,isOriginalKonanGroundU,isOriginalKonanDownU,isOriginalKonanUpU} from "./original-stock-konan.mjs";
+import {isOriginalKonanThirdJ,isOriginalKonanDownJ,isOriginalKonanUpJ,isOriginalKonanGroundU,isOriginalKonanDownU,isOriginalKonanUpU,isOriginalKonanAirU} from "./original-stock-konan.mjs";
 import {withByakuyaDirectionMedia} from "./stock-byakuya-direction-media.mjs";
 import {isOriginalByakuyaChain} from "./original-stock-byakuya.mjs";
 import {isOriginalIkkakuChain} from "./original-stock-ikkaku.mjs";
@@ -33,12 +33,12 @@ export function createKenshinJ3Media(entry,{getSfxGain}={}){
 }
 export function createKonanJ3Media(entry,{getSfxGain,magicAudio}={}){
  if(entry?.id!=="konan")return null;
- const heavyReady=(isOriginalKonanThirdJ(entry.konanJ3)||isOriginalKonanDownJ(entry.konanDownJ)||isOriginalKonanGroundU(entry.konanGroundU)||isOriginalKonanDownU(entry.konanDownU)||isOriginalKonanUpU(entry.konanUpU))&&isOriginalTentenType6(entry.konanType6)&&isOriginalIchigoHurtVoice(entry.konanHurtVoice);
+ const heavyReady=(isOriginalKonanThirdJ(entry.konanJ3)||isOriginalKonanDownJ(entry.konanDownJ)||isOriginalKonanGroundU(entry.konanGroundU)||isOriginalKonanDownU(entry.konanDownU)||isOriginalKonanUpU(entry.konanUpU)||isOriginalKonanAirU(entry.konanAirU))&&isOriginalTentenType6(entry.konanType6)&&isOriginalIchigoHurtVoice(entry.konanHurtVoice);
  const lightReady=isOriginalKonanUpJ(entry.konanUpJ)&&entry.konanMagic&&magicAudio;
  const uReady=isOriginalKonanGroundU(entry.konanGroundU)&&isOriginalStockGuardBreakEffects(entry.konanType5),duReady=isOriginalKonanDownU(entry.konanDownU),uuReady=isOriginalKonanUpU(entry.konanUpU)&&entry.konanCatchFx&&entry.konanFire;
  const guardReady=isVerifiedOriginalNarutoGuardPack(entry.konanGuard)&&isOriginalStockGuardBreakEffects(entry.konanType5);
  if(!heavyReady&&!lightReady&&!guardReady)return null;
- const heavy=heavyReady?createHeavyMedia(entry.konanType6,entry.konanHurtVoice.audio,["k3","kj1","zh2"],{getSfxGain}):null,launch=entry.konanLaunch;
+ const heavy=heavyReady?createHeavyMedia(entry.konanType6,entry.konanHurtVoice.audio,["k3","kj1","zh2","tz","tz2","tz3","tz4"],{getSfxGain}):null,launch=entry.konanLaunch;
  if(!launch&&!lightReady&&!uReady&&!duReady&&!uuReady&&!guardReady)return heavy;
  const floor=launch?createStockHitEffectTrack(e=>launch.floor.readFloor(e.source===543?"normal-floor":"low-floor",e.age),{spliceOnExpiry:true}):null;
  const magic=lightReady?createStockHitEffectTrack(e=>{const cell=entry.konanMagic.frames[Math.max(0,e.age-1)];return cell?{image:entry.konanMagic.image,cell}:null;}):null;
