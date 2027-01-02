@@ -1,7 +1,7 @@
 // Signed first-form Naruto Mode22 and Arcade Mode20 P2 招1. The detached source #318 belongs
 // to the world snapshot, never to the owner/current action.
 import {isOriginalNarutoGroundU} from "./original-naruto-ground-u.mjs";
-import {narutoUAction,spawnNarutoGroundShot,advanceNarutoGroundShot,sampleNarutoGroundShot,isStockArcadeCpuNarutoGroundUScope,consumeStockArcadeCpuNarutoGroundU,markStockArcadeCpuNarutoGroundU,ownsStockArcadeCpuNarutoGroundU} from "./stock-arcade-naruto-ground-u.mjs";
+import {narutoUAction,spawnNarutoGroundShot,advanceNarutoGroundShot,sampleNarutoGroundShot,isStockArcadeCpuNarutoGroundUScope,consumeStockArcadeCpuNarutoGroundU,markStockArcadeCpuNarutoGroundU,ownsStockArcadeCpuNarutoGroundU,readNarutoGroundUStageWall} from "./stock-arcade-naruto-ground-u.mjs";
 import {createLocalStockActor,applyLocalStockHurt,neutralActor} from "./local-duel-actors.mjs";
 import {localStockWorldBody} from "./local-duel-contact.mjs";
 import {resolveStagePosition} from "./xianshi-stage.mjs";
@@ -67,16 +67,17 @@ export function createLocalNarutoGroundU(pack,playSound,{mission=null,map=null}=
    if(arcade&&shot.phase==="flight"&&c.animation&&pair.contacts?.length&&pair.ko)boundary="naruto-ground-u-round-transition";
    const overlap=shot.phase==="flight"&&stockSecondJIntersection(pack.bulletArea(shot.x,shot.y,shot.facing),rect);
    if(overlap&&c.animation&&t.alive&&t.canBeHit!==false&&(!arcade||t.isAllowBeHit!==false)&&(t.hitGap??0)===0){
-    const known=t.id==="ichigo"&&t.slot==="p1"&&t.grounded&&!t.inAir&&t.y===570&&!t.isTouchSide&&t.hp>20&&
+    const wall=arcade&&readNarutoGroundUStageWall(t,map)===shot.facing;
+    const known=t.id==="ichigo"&&t.slot==="p1"&&t.grounded&&!t.inAir&&t.y===570&&(!t.isTouchSide||wall)&&t.hp>20&&
       ((t.active==="move"&&["idle","walk"].includes(t.pose))||t.active==="hurt")&&(arcade?t.cachedBodyFrame===t.frame&&!t.steelBody&&!t.hurtOverride&&(t.defenseRate===undefined||t.defenseRate===1)&&(t.flatDefense===undefined||t.flatDefense===0):t.facing===-shot.facing);
     if(!known||result!==pair||pair.contacts?.length||pair.ko||c.suppressContacts||c.timeoutHpLocked){
       blocked.add(shot);boundary="naruto-ground-u-contact";
     }else if(!blocked.has(old)){
-      const found=sampleNarutoGroundShot(pack,shot,rect),vo=pack.hitVO;
+      const found=sampleNarutoGroundShot(pack,shot,rect,{wall}),vo=pack.hitVO;
       if(found){
        const hitRect=found.contact,hit=f({id:vo.id,hitVO:vo,kind:"hit",hitType:vo.hitType,sourceAction:"naruto-ground-u",
         attacker:"p2",target:"p1",sourceFrame:408,bulletFrame:shot.frame,hpBefore:t.hp,hpAfter:t.hp-vo.power,
-        hpLost:vo.power,rawDamage:vo.power,hitRect,hitCenter:f({x:hitRect.x+hitRect.width/2,y:hitRect.y+hitRect.height/2}),
+        hpLost:vo.power,rawDamage:vo.power,...(wall?{wall:true,bulletHitSpeedBefore:shot.hitSpeedX,bulletHitSpeedAfter:found.updated.hitSpeedX}:{}),hitRect,hitCenter:f({x:hitRect.x+hitRect.width/2,y:hitRect.y+hitRect.height/2}),
         hurtVelocity:f({x:vo.hitx*shot.facing,y:0}),effectSoundId:27});
        const victim=applyLocalStockHurt(pair.p1,hit);
        result={...pair,p1:c.trackQi?credit(victim,vo.power*.08):victim,p2:c.trackQi?credit(pair.p2,vo.power*.1):pair.p2,

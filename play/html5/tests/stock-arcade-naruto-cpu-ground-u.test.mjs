@@ -36,7 +36,7 @@ test("real same-facing COM1 original winning zhao1 issues exact neutral request,
  for(const invalid of [null,{...pack}])assert.equal(selected(invalid).cpu.read().reason,"zhao1");
 });
 import {createLocalNarutoGroundU} from "../core/local-naruto-ground-u.mjs";
-import {ownsStockArcadeCpuNarutoGroundU,advanceNarutoGroundShot} from "../core/stock-arcade-naruto-ground-u.mjs";
+import {ownsStockArcadeCpuNarutoGroundU,advanceNarutoGroundShot,sampleNarutoGroundShot} from "../core/stock-arcade-naruto-ground-u.mjs";
 const flat=(b)=>({left:b.x,right:b.x+b.width,top:b.y,bottom:b.y+b.height});
 test("actual signed U admission, exact source actor/sound/shot lifetime, old grant cannot replay",()=>{
  for(const dir of [-1,1]){
@@ -79,4 +79,50 @@ test("detached original projectile credits same-facing live P1 vs P2, exactly th
    const stale=host.projectiles(old,{p2:owner},{p1:target,p2:owner},pair,c);assert.equal(stale.narutoGroundShots.length,0);
  }
  assert.equal(projectiles[0].phase,"hit");
+});
+
+// T810 authentic original draw, stage-right clamp before old movement (mirror is source-only).
+const naturalWallRolls=[.3876073011873302,.6940121126347479,.2705930472550415,.009784989812688272,.7381845620779984,.3011250566498599,.484008226348112,.12489858795265718,.36179752524459363,.47410763172449755,.4928414606190491,.8526964005096898,.30453596556917095];
+function wallWorld(d){
+ const w=world(),edge=d===1?map.stage.right-10:map.stage.left+10;
+ return {...w,tick:810,outerTick:810,p1:{...w.p1,x:edge+3*d,renderX:edge+3*d,frame:19,cachedBodyFrame:19,hp:500,vecX:6*d,facing:d,isTouchSide:true,qi:13.6},
+    p2:{...w.p2,x:edge-13.45*d,renderX:edge-13.45*d,frame:22,cachedBodyFrame:22,vecX:8*d,facing:d,qi:6.4,hp:420,isTouchSide:false}};
+}
+function wallDecision(w,p=pack){let i=0;
+ const cpu=createArcadeFirstStageContact({mission,map,level:1,groundU:p,rng:()=>naturalWallRolls[i++]??.95});
+ cpu.afterWorld(w,{...w,tick:w.tick-1},true);return cpu;
+}
+test("actual original wall zhao1 grant, signed target wall only, mirrored original persistent bullet hitSpeed on three contacts",()=>{
+ for(const d of [-1,1]){
+  const w=wallWorld(d),cpu=wallDecision(w),k=cpu.next({enabled:true});assert.equal(cpu.read().reason,null);assert.equal(cpu.read().decision.action,"zhao1");assert(k.narutoGroundURequest);
+  for(const bad of [{...w,p1:{...w.p1,x:400,renderX:400}},{...w,p1:{...w.p1,alive:false}},{...w,p1:{...w.p1,actorSymbol:548}},{...w,p2:{...w.p2,isTouchSide:true}},{...w,p1:{...w.p1,cachedBodyFrame:18}}])assert(!wallDecision(bad).next({enabled:true}).narutoGroundURequest);
+  assert.equal(wallDecision(w,{...pack}).read().reason,"zhao1");
+  const host=createLocalNarutoGroundU(pack,()=>{},{mission,map}),c={mode:20,arcadeMission:mission,stage:map.stage,camera:{zoom:1,targetRect:{x:d===1?200:0,y:0,width:800,height:600}},animation:true,actionEnabled:true,trackQi:true,outerTick:811};
+  assert.equal(host.step(w.p2,w.p1,{...k,narutoGroundURequest:{}},c),null);
+  let a=host.step(w.p2,w.p1,k,{...c,animation:false});assert(a&&a.frame===401);assert.equal(host.step(w.p2,w.p1,k,c),null);
+  while(a.frame!==408)a=host.step(a,w.p1,{},c);
+  const s=a.uShot;assert(s);
+  const box=pack.bulletArea(s.x,s.y,d),w1=sampleNarutoGroundShot(pack,s,box,{wall:true}).updated,w2=sampleNarutoGroundShot(pack,w1,box).updated;
+  assert.equal(w2.vecX,1.5*d,"wall mutates hitSpeed, later nonwall hit does not restore 3");assert.equal(sampleNarutoGroundShot(pack,{...s},box,{wall:true}),null);
+  const owner={...a,qi:a.qi},edge=d===1?map.stage.right-10:map.stage.left+10;
+  let target={...w.p1,x:edge,renderX:edge,pose:"idle",frame:1,cachedBodyFrame:1,vecX:0,canBeHit:true,isAllowBeHit:true,hitGap:0};
+  let shots=[],p2=owner,p1=target;
+  // Move the real signed projectile until it meets the edge. Between contacts emulate
+  // source re-open via the actor's normal hurt controller callbacks (below).
+  let ticks=0,hitCount=0;
+  for(;ticks<100&&hitCount<3;ticks++){
+   const old=shots,prior=p1,pair={p1,p2,contacts:[]};
+   const n=host.projectiles(old,{p2:ticks===0?a:p2},{p1,p2},pair,c);shots=n.narutoGroundShots??[];
+   if(n.contacts?.length){
+    const h=n.contacts[0];assert.equal(h.kind,"hit");assert.equal(h.wall,true);assert.equal(h.hurtVelocity.x,3*d);assert.equal(h.hpAfter,480-hitCount*20);assert.equal(n.freeze,3);
+    assert.equal(shots[0].vecX,([1.5,.75,0][hitCount]*d||0));assert.equal(shots[0].left,2-hitCount);assert.equal(n.p2.qi,owner.qi+2*(hitCount+1));hitCount++;
+    p1=n.p1;p2=n.p2;
+    const stale=host.projectiles(old,{p2},{p1:prior,p2},pair,c);assert(!stale?.contacts?.length);
+   }else if(p1.active==="hurt"){
+    const step=makeLocalStockStep({capabilities:{p1:[],p2:[]}});
+    p1=step(p1,p2,{},c);p1={...p1,renderX:p1.x,renderY:p1.y};
+   }
+  }
+  assert.equal(hitCount,3);assert.equal(p1.hp,440);assert.equal(shots[0].phase,"hit");
+ }
 });

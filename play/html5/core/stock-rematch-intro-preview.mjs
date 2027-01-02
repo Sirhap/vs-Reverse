@@ -503,6 +503,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
       updateGauges(world);
       const result=play.result?.read();
       const witness=(a,k)=>Object.freeze({id:a.id,x:a.x,y:a.y,facing:a.facing,hp:a.hp,frame:a.frame,pose:a.pose,actionState:a.actionState,inAir:a.inAir===true,alive:a.alive!==false,
+        ...(initialArcade&&narutoU?{isTouchSide:a.isTouchSide===true,renderX:a.renderX,hitGap:a.hitGap??0}:{}),
         ...(zhao3?.breakfall&&a.id==="ichigo"?{l:!!k.dash,breakfall:a.breakfallWitness??null}:{}),
         ...(sasukePlayer&&a.id==="sasuke"?{l:!!k.dash,vecX:a.vecX,energyCooldown:a.energyCooldown,energyOverLoad:a.energyOverLoad,isCross:a.isCross===true,canBeHit:a.canBeHit}:{}),
         qi:a.qi??0,energy:a.energy??100,down:!!k.down,guarding:a.defenseActive===true,j:!!k.attack,k:!!k.jump,o:!!k.assist,...(groundU?{u:!!k.skill}:{}),left:!!k.left,right:!!k.right,admitted:a.attackEvent});
@@ -516,7 +517,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
         ...(cpuDash?{cpuDash:cpuDash.read(),cpuDashState:Object.freeze({energyCooldown:battle.p2.energyCooldown??0,vecX:battle.p2.vecX,canBeHit:battle.p2.canBeHit,isCross:battle.p2.isCross===true})}:{}),
         ...(narutoBisha?{narutoBisha: {casterOnly:battle.p2.bishaState?.casterOnly??false,cinema:play.narutoBisha.cinema.read(),boundary:battle.narutoBishaBoundary}}:{}),
         ...(narutoAirJ?{narutoAirJBoundary:battle.narutoAirJBoundary}:{}),
-        ...(narutoU?{narutoGroundUShots:battle.narutoGroundShots?.map(s=>({frame:s.frame,phase:s.phase,x:s.x,left:s.left,hold:s.hold}))??[],narutoGroundUBoundary:battle.narutoGroundUBoundary,narutoGroundUFx:play.narutoGroundU.fx.witness()}:{}),
+        ...(narutoU?{narutoGroundUShots:battle.narutoGroundShots?.map(s=>({frame:s.frame,phase:s.phase,x:s.x,left:s.left,hold:s.hold,...(initialArcade?{vecX:s.vecX,hitSpeedX:s.hitSpeedX}:{})}))??[],narutoGroundUBoundary:battle.narutoGroundUBoundary,narutoGroundUFx:play.narutoGroundU.fx.witness()}:{}),
         ...(groundU?{groundUShots:battle.ichigoGroundShots?.map(s=>({id:s.id,frame:s.frame,phase:s.phase,x:s.x}))??[]}:{}),
         ...(shared?{...(kon?{kon:kon.witness()}:{}),...(garra?{garra:garra.witness()}:{}),assistPauseAtWorldStart:shared.registered,
           assistPause:Object.freeze([...(kon?.witness().paused?[1]:[]),...(garra?.witness().paused?[2]:[])])}:{}),
