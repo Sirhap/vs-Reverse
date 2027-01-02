@@ -383,12 +383,13 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
        command=f({action:n.pose==="handoff"?"jump-motion":"idle",left:false,right:false});
      }else if(!existing)command=f({action:"sasuke-zhao3-active",left:false,right:false});
    }else if(!landingStrike&&!jumpStepped&&i===2&&!forest&&e.id==="sasuke"&&(ownsArcadeSasukeUpJ(a,m)||key.action==="skill2"&&["idle","walk"].includes(a.pose))){
-     const existing=ownsArcadeSasukeUpJ(a,m),lane=existing?a.sasukeUpJ:openArcadeSasukeUpJStrike({resources,receipts,mission:m,entry:e,attacker:a,command:key,enabled:t.actionEnabled});
+     const existing=ownsArcadeSasukeUpJ(a,m),lane=existing?a.sasukeUpJ:openArcadeSasukeUpJStrike({resources,receipts,mission:m,entry:e,attacker:a,position:fixed,target:other,command:key,enabled:t.actionEnabled});
      if(!lane||existing&&t.actionEnabled!==false&&key.action!=="sasuke-up-j-active"&&!(a.frame===306&&key.action==="skill2")){reason=existing?key.action:"sasuke-up-j-entry";return a;}
      const n=existing?lane.step(a,t,fixed.x):lane.read();if(!n){reason="sasuke-up-j-state";return a;}
      v={...fixed,...n,active:"sasuke-up-j",sasukeUpJ:lane,strike:null,child:0,cachedBodyFrame:anim?n.frame:a.cachedBodyFrame,qi:Math.min(300,a.qi+n.qiDelta)};
      for(const id of n.soundIds)playBuffer(e.arcadeSasukeUpJ.sound(id));if(n.shine)sasukeUpJShine=20;
      if(n.pose==="idle"){lane.retire();v={...v,active:"move",sasukeUpJ:null,child:3,idleFacingTicks:1};command=f({action:"idle",left:false,right:false});}
+     else if(!existing&&a.pose==="walk")command=f({action:"sasuke-up-j-active",left:false,right:false});
    }else if(!landingStrike&&!jumpStepped&&i===2&&!forest&&e.id==="sasuke"&&(ownsArcadeSasukeZhao1(a,m)||key.action==="zhao1"&&["idle","walk"].includes(a.pose))){
      const existing=ownsArcadeSasukeZhao1(a,m),lane=existing?a.sasukeU:openArcadeSasukeZhao1({resources,receipts,mission:m,entry:e,attacker:a,command:key,enabled:t.actionEnabled,camera:t.camera});
      if(!lane||existing&&t.actionEnabled!==false&&key.action!=="sasuke-zhao1-active"&&!(a.frame===360&&key.action==="zhao1")){reason=existing?key.action:"sasuke-zhao1-entry";return a;}

@@ -3,7 +3,21 @@ import {ownsArcadeSakuraBisha,ownsArcadeSakuraBishaVictim} from "./stock-arcade-
 import {isArcadeSakuraIdleHurtResume,takeArcadeSakuraIdleHurtResume,isArcadeSakuraInterruptedHurt} from "./stock-arcade-candidate-hurt.mjs";
 import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
 import {isOriginalStockSakuraGuard} from "./original-stock-sakura-guard.mjs";
-const hurtResumeCommands=new WeakMap(),guardZhao2Commands=new WeakMap();
+const hurtResumeCommands=new WeakMap(),guardZhao2Commands=new WeakMap(),sasukeWalkUpJCommands=new WeakMap();
+function warmWalk(a,id,slot,symbol,speed,loopFrame,map){
+ return a?.id===id&&a.actorSymbol===symbol&&a.slot===slot&&a.active==="move"&&a.pose==="walk"&&a.actionState===0&&
+   a.frame>=10&&a.frame<loopFrame&&a.cachedBodyFrame===a.frame&&a.alive===true&&a.grounded===true&&!a.inAir&&a.isTouchBottom===true&&a.isTouchSide===false&&
+   a.y===map.stage.playerBottom&&[1,-1].includes(a.facing)&&a.vecX===speed*a.facing&&a.vecY===0&&!(a.vec2X??0)&&!(a.vec2Y??0)&&
+   a.hitGap===0&&a.isAllowBeHit===true&&!a.defending&&!a.steel&&!a.hurtOverride&&[a.x,a.hp].every(Number.isFinite);
+}
+function sameWalkPursuit(a,v,map){return warmWalk(a,"sasuke","p2",548,8,23,map)&&warmWalk(v,"ichigo","p1",642,6,26,map)&&
+   a.facing===v.facing&&Math.sign(v.x-a.x)===a.facing;}
+export function takeArcadeSasukeWalkUpJ(a,v,command,mission,map){
+ const r=sasukeWalkUpJCommands.get(command);if(!r||r.mission!==mission||r.map!==map||command.action!=="skill2"||!sameWalkPursuit(a,v,map)||
+   a.x!==r.x||a.frame!==r.frame||a.facing!==r.facing||a.hp!==r.hp||a.qi!==r.qi||a.energy!==r.energy||v.hp!==r.targetHp||
+   Math.abs(v.x-(r.targetX+3*a.facing))>1e-8)return false;
+ sasukeWalkUpJCommands.delete(command);return true;
+}
 function warmSakuraGuardZhao2(a,map){
  return a?.id==="sakura"&&a.actorSymbol===629&&a.slot==="p2"&&isStockArcadeEnemyGuard(a)&&a.pose==="guard"&&
    a.frame===ARCADE_ENEMY_GUARD_PROFILES.sakura.hold&&a.cachedBodyFrame===a.frame&&a.alive===true&&a.grounded===true&&!a.inAir&&
@@ -177,6 +191,10 @@ export function sampleArcadeCandidateNeutral(args={}){
    target.facing===-cpu.facing&&Math.sign(target.x-cpu.x)===cpu.facing){
    guardZhao2Commands.set(command,{mission,map,x:cpu.x,y:cpu.y,facing:cpu.facing,energy:cpu.energy,qi:cpu.qi,hp:cpu.hp});
  }
+ // Source setMoveAction installs skill2. Keep this walking admission
+ // tied to the actual sampled command, not a synthetic state/action pair.
+ if(level===1&&command?.action==="skill2"&&command.inRange.skill2&&command.draws.some(r=>r.key==="skill2"&&r.pass)&&sameWalkPursuit(cpu,target,map))
+   sasukeWalkUpJCommands.set(command,{mission,map,x:cpu.x,frame:cpu.frame,facing:cpu.facing,energy:cpu.energy,qi:cpu.qi,hp:cpu.hp,targetX:target.x,targetHp:target.hp});
  return command;
 }
 export function sampleArcadeBleachFirstNeutral(args={}){

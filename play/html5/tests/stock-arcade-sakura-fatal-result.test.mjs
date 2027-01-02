@@ -943,3 +943,34 @@ test("real signed Sakura W+J receipt enters F63 air J and pays original tk rear 
  assert.equal(lane.contact(target,realOwner),null);lane.retire();
  }
 }));
+
+test("same-direction warm walking Sasuke accepts only his real sampled W+J after old velocity once",async()=>withSignedResources(async({resources,receipts,mission})=>{
+ const stage=resources.map.stage,entry=resources.p2.candidate;
+ const {sampleArcadeCandidateNeutral}=await import(origin+"/core/stock-arcade-candidate-ai.mjs");
+ const {openArcadeSasukeUpJStrike,ownsArcadeSasukeUpJ}=await import(origin+"/core/stock-arcade-candidate-strike.mjs");
+ const {stockHitEffectFreezeFrames}=await import(origin+"/core/stock-hit-effect-freeze.mjs");
+ const camera={zoom:2.5,targetRect:{x:0,y:0,width:320,height:240}};
+ const actor=(id,x,facing,slot,frame,vecX)=>({id,actorSymbol:id==="sasuke"?548:642,slot,x,y:570,facing,alive:true,grounded:true,inAir:false,isTouchBottom:true,isTouchSide:false,vecX,vecY:0,vec2X:0,vec2Y:0,frame,child:0,cachedBodyFrame:frame,pose:"walk",active:"move",actionLabel:"走",actionState:0,hp:id==="sasuke"?420:480,hpMax:500,hitGap:0,isAllowBeHit:true,defending:false,steel:false,hurtOverride:false,defenseRate:1,flatDefense:0,qi:id==="sasuke"?9.8:15.2,energy:100});
+ for(const d of [1,-1]){
+   const orient=x=>d===1?x:1000-x;
+   const a=actor("sasuke",orient(634.975),d,"p2",15,8*d),target=actor("ichigo",orient(685.175),d,"p1",12,6*d);
+   const draw=(cpu=a,v=target)=>{let i=0;return sampleArcadeCandidateNeutral({mission,map:resources.map,level:1,cpu,target:v,moveFrame:0,otherTargets:0,defenseWasHeld:false,rng:()=>++i===3?.001:.999});};
+   const command=draw();assert.equal(command.action,"skill2");assert.equal(command.inRange.skill2,true);assert(command.draws.find(r=>r.key==="skill2")?.pass);
+   const currentTarget={...target,x:target.x+3*d};
+   const options={resources,receipts,mission,entry,attacker:a,position:a,target:currentTarget,command,enabled:true};
+   for(const bad of [{...options,command:{...command}},{...options,command:{action:"skill2"}},{...options,enabled:false},{...options,attacker:{...a,cachedBodyFrame:null}},{...options,attacker:{...a,frame:23}},{...options,attacker:{...a,actorSymbol:602}},{...options,attacker:{...a,x:a.x+d}},{...options,attacker:{...a,vecX:0}},{...options,attacker:{...a,vec2X:1}},{...options,target:{...currentTarget,facing:-d}},{...options,target:{...currentTarget,x:a.x-d*50}},{...options,target:{...currentTarget,cachedBodyFrame:null}}])assert.equal(openArcadeSasukeUpJStrike(bad),null);
+   const lane=openArcadeSasukeUpJStrike(options);assert(lane,"true stock CPU walk grant was rejected");
+   const init=lane.read();assert.deepEqual([init.frame,init.actionState,init.vecX,init.vecY,init.dampingX,init.x],[306,11,0,0,0,a.x+4*d]);
+   assert.equal(openArcadeSasukeUpJStrike(options),null);
+   const current=()=>({...a,...lane.read(),active:"sasuke-up-j",sasukeUpJ:lane,cachedBodyFrame:lane.read().frame});
+   assert(ownsArcadeSasukeUpJ(current(),mission));
+   const t=animation=>({stage,camera,animation,actionEnabled:true});
+   const cues=[],frames=[],gains=[];let x=lane.read().x;
+   for(let i=0;i<120&&lane.read().frame!==1;i++){
+      const old=lane.read(),n=lane.step(current(),t(i%2===1),old.x);assert(n);frames.push(n.frame);cues.push(...n.soundIds);if(n.qiDelta)gains.push(n.qiDelta);
+      if(n.frame>=306&&n.frame<309)assert.equal(n.x,x,"old walk cannot be charged again after original F306");
+   }
+   assert.deepEqual(gains,[10]);assert.deepEqual(cues,[155,53,50,53,155,53,115,118]);
+   assert(frames.includes(312)&&frames.includes(341)&&frames.includes(355));assert.equal(lane.read().frame,1);lane.retire();
+ }
+},"sasuke"));

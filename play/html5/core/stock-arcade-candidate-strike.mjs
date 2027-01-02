@@ -33,7 +33,8 @@ import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.m
 import {enterLeeFirstJ,stepLeeFirstJ,readLeeFirstJHitVO} from "./stock-lee-first-j.mjs";
 import {enterKakashiFirstJ,stepKakashiFirstJ,readKakashiFirstJHitVO} from "./stock-kakashi-first-j.mjs";
 import {enterNejiFirstJ,stepNejiFirstJ,readNejiFirstJHitVO} from "./stock-neji-first-j.mjs";
-import {STOCK_WALK_PROFILES} from "./stock-walk.mjs";
+import {STOCK_WALK_PROFILES,advanceStockWalkPosition} from "./stock-walk.mjs";
+import {takeArcadeSasukeWalkUpJ} from "./stock-arcade-candidate-ai.mjs";
 import {isVerifiedOriginalMode40MuyecunPack} from "./original-mode40-muyecun-resources.mjs";
 import {isStockArcadeCandidateFirstStage} from "./stock-arcade-mission.mjs";
 import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
@@ -189,14 +190,21 @@ export function readArcadeIchigoAirJContact({attacker:a,victim:v,mission,entry,r
 }
 // Original first-stage P2 ordinary ground W+J. The native source clock
 // and signed marker/media are shared with the established training actor.
-export function openArcadeSasukeUpJStrike({resources,receipts,mission,entry,attacker:a,command,enabled}={}){
+export function openArcadeSasukeUpJStrike({resources,receipts,mission,entry,attacker:a,position=a,target,command,enabled}={}){
  const pack=entry?.arcadeSasukeUpJ,valid=()=>resources?.mode===20&&resources.mission===mission&&resources.p2?.candidate===entry&&
    isStockArcadeCandidateFirstStage(mission)&&mission.p2.fighter==="sasuke"&&isOriginalArcadeCandidateEntry(entry,"sasuke")&&
    ownsStockBattleLoadingReceipts(resources,receipts)&&isVerifiedOriginalMode40MuyecunPack(resources.map)&&isOriginalSasukeUpJ(pack);
- if(!valid()||enabled!==true||command?.action!=="skill2"||a?.slot!=="p2"||a.active!=="move"||a.pose!=="idle"||a.frame!==1||
-   a.actionState!==0||a.cachedBodyFrame!==1||a.hitGap!==0||a.isAllowBeHit!==true||!a.alive||!a.grounded||a.inAir||!a.isTouchBottom||
+ if(!valid()||enabled!==true||command?.action!=="skill2"||a?.slot!=="p2"||a.active!=="move"||!(a.pose==="idle"&&a.frame===1||a.pose==="walk"&&a.frame>=10&&a.frame<23)||
+   a.actionState!==0||a.cachedBodyFrame!==a.frame||a.hitGap!==0||a.isAllowBeHit!==true||!a.alive||!a.grounded||a.inAir||!a.isTouchBottom||
    a.y!==resources.map.stage.playerBottom||a.vec2X||a.vec2Y)return null;
- let s=enterSasukeUpJ(pack,a,{attack:true,up:true},{enabled,alive:true,grounded:true}),animation=false;
+ const walking=a.pose==="walk";
+ if(walking&&(!position||position.id!==a.id||position.actorSymbol!==a.actorSymbol||position.slot!==a.slot||position.frame!==a.frame||
+    position.x!==a.x||position.y!==a.y||position.facing!==a.facing||position.isTouchSide!==false||position.vecX!==a.vecX||position.vecY!==a.vecY||
+    !takeArcadeSasukeWalkUpJ(a,target,command,mission,resources.map)))return null;
+ // BaseGameSprite.renderVelocity has already owed this world its old
+ // walk vector. Only then does doSkill -> doAction clear primary velocity.
+ const start=walking?advanceStockWalkPosition(position):a;
+ let s=enterSasukeUpJ(pack,start,{attack:true,up:true},{enabled,alive:true,grounded:true}),animation=false;
  if(!s)return null;
  const spent=new Set(),live=()=>sasukeUpJAuthorities.has(lane)&&valid();
  const lane=f({read:()=>s,body(){return live()?readSasukeUpJGeometry(pack,s)?.body:null;},
