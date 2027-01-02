@@ -71,14 +71,15 @@ export function resumeArcadeSasukeZhao1Fall(a,t,{sourceFrame=389,event="ground-u
 const zhao3Owners=new WeakMap(),zhao3Payments=new WeakMap();
 // Recoil belongs to the actual victim wall flag, never the caster facing
 // or the fact that the cast previously hit. Retain the original witnessed
-// left-wall route and the two separately witnessed walking-origin open routes.
-function zhao3TerminalSurface(owner,v,vo,stage,fromWalk){
+// left-wall route and separately witnessed walking-origin open routes.
+function zhao3TerminalSurface(owner,v,vo,stage,fromWalk,fromOpposingWalk){
  const recoil=stockHitWallRecoil(owner,v,vo);
  if(owner.facing===-1&&v.facing===1&&v.isTouchSide===true&&owner.x>v.x&&Math.abs(v.x-(stage.left+10))<=5&&recoil?.x===14)
    return {wall:true,recoil};
  const openRight=owner.facing===1&&v.facing===-1&&v.x>owner.x;
  const openLeftRear=owner.facing===-1&&v.facing===-1&&v.x<owner.x;
- if(fromWalk&&owner.isTouchSide===false&&v.isTouchSide===false&&!recoil&&(openRight||openLeftRear))
+ const openLeftOpposite=fromOpposingWalk&&owner.facing===-1&&v.facing===1&&v.x<owner.x;
+ if(fromWalk&&owner.isTouchSide===false&&v.isTouchSide===false&&!recoil&&(openRight||openLeftRear||openLeftOpposite))
    return {wall:false,recoil:null};
  return null;
 }
@@ -99,7 +100,7 @@ export function openArcadeSasukeZhao3({resources,receipts,mission,entry,attacker
  let moved=phys(a,stage,camera),raw=enterSasukeUpU(p,{...a,x:moved.x,y:moved.y},{skill:true,up:true},{alive:true,grounded:true,enabled});
  if(!raw)return null;
  let s=seal(p,raw,moved),animation=false;
- const spent=new Set(),fromWalk=a.pose==="walk",valid=()=>zhao3Owners.has(lane)&&inside();
+ const spent=new Set(),fromWalk=a.pose==="walk",fromOpposingWalk=fromWalk&&target.facing===-a.facing,valid=()=>zhao3Owners.has(lane)&&inside();
  const lane=f({
   read:()=>s,body(){return valid()?readSasukeUpUGeometry(p,raw)?.body:null;},
   step(position,t){if(!valid()||!ownsArcadeSasukeZhao3(position,mission))return null;animation=t.animation;
@@ -119,13 +120,13 @@ export function openArcadeSasukeZhao3({resources,receipts,mission,entry,attacker
        v.hurtAge!==8||v.suigetsuHurtHold!==24||v.steel!==false||v.defending!==false||v.hurtOverride!==false||v.defenseRate!==1||v.flatDefense!==0||
        v.hp<=60||v.inAir!==true||v.grounded!==false||v.isTouchBottom!==false||
        owner.inAir!==true||owner.grounded!==false||owner.isTouchBottom!==false||owner.actionState!==11)return f({boundary:"sasuke-zhao3-followup-boundary",frame:s.frame});
-    const surface=zhao3TerminalSurface(owner,v,vo,stage,fromWalk);
+    const surface=zhao3TerminalSurface(owner,v,vo,stage,fromWalk,fromOpposingWalk);
     if(!surface)return f({boundary:"sasuke-zhao3-followup-boundary",frame:s.frame});
     const {wall,recoil}=surface;
     const hit=f({kind:"hit",sourceAction:"sasuke-zhao3",id:vo.id,attacker:"p2",target:"p1",frame:s.frame,window:468,power:vo.power,hitVO:vo,hitType:vo.hitType,
       hpBefore:v.hp,hpAfter:v.hp-vo.power,pushX:vo.hitx*s.facing,hurtTime:vo.hurtTime,wall,recoil:recoil?.x??null,...(recoil?{recoilDamping:recoil.dampingX}:{}),
       rect:f({...h.rect,x:h.rect.x+dx,y:h.rect.y+dy}),hurtVelocity:f({x:vo.hitx*s.facing,y:vo.hity-3})});
-    zhao3Payments.set(hit,{mission,entry,v,owner,stage,fromWalk,claim:()=>{if(!valid()||spent.has(vo.id)||s.frame!==hit.frame)return false;spent.add(vo.id);return true;}});
+    zhao3Payments.set(hit,{mission,entry,v,owner,stage,fromWalk,fromOpposingWalk,claim:()=>{if(!valid()||spent.has(vo.id)||s.frame!==hit.frame)return false;spent.add(vo.id);return true;}});
     return hit;
    }
    // The original marker checks a real body intersection, not relative
@@ -154,7 +155,7 @@ export function claimArcadeSasukeZhao3Hit(hit,mission,entry,victim){
 }
 export function beginArcadeSasukeZhao3Fly({hit,mission,entry,victim:v,attacker:a}={}){
  const vo=hit?.hitVO,r=zhao3Payments.get(hit);
- const surface=r&&r.stage&&r.owner===a&&r.v===v&&zhao3TerminalSurface(a,v,vo,r.stage,r.fromWalk);
+ const surface=r&&r.stage&&r.owner===a&&r.v===v&&zhao3TerminalSurface(a,v,vo,r.stage,r.fromWalk,r.fromOpposingWalk);
  if(!surface||!isVerifiedOriginalIchigoZhao3Hurt(entry?.arcadeSasukeUFly)||!r||r.owner!==a||r.v!==v||
     !ownsArcadeSasukeZhao3FirstLift(v,mission,entry,a)||hit.sourceAction!=="sasuke-zhao3"||hit.id!=="zh31"||hit.window!==468||hit.frame!==468||
     vo?.power!==60||vo.hitType!==3||vo.hurtType!==1||vo.hitx!==10||vo.hity!==-5||vo.hurtTime!==0||vo.isBreakDef!==false||
