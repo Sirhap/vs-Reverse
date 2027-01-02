@@ -426,7 +426,7 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
      v=a.pose==="dash"?dash.step(fixed,anim):dash.enter(fixed,key,anim);if(!v){reason="dash-entry";return a;}
    }else if(a.hurt){
      const r=a.hurt.step({worldRan:true,animation:anim,constrainedX:fixed.x});if(!r){reason="hurt-state";return a;}
-     v={...v,...r,pose:r.actionState===21?"hurt":"idle",active:r.actionState===21?"hurt":"move",actionLabel:r.actionState===21?"被打":"站立",...(["sakura-zhao1-prethrow","sakura-zhao2-guard-startup"].includes(a.retainedGrant)?{canBeHit:r.isAllowBeHit}: {})};
+     v={...v,...r,pose:r.actionState===21?"hurt":"idle",active:r.actionState===21?"hurt":"move",actionLabel:r.actionState===21?"被打":"站立",...(["sakura-zhao1-prethrow","sakura-zhao2-guard-startup","sakura-skill2-startup"].includes(a.retainedGrant)?{canBeHit:r.isAllowBeHit}: {})};
      if(r.finished){a.hurt.retire();v.hurt=null;delete v.guardBreakHold;v.idleFacingTicks=1;}
    }else if(i===2&&enemyGuard?.accepts(a,key,t)){
      if(!["guard","defense"].includes(key.action)&&t.actionEnabled!==false){reason=key.action;return a;}
@@ -567,8 +567,8 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
    const twoSkill=skill?b.skill2.contact(a,b):null;
    let interruption=null;
    if(skill&&a.strike?.unsupportedSakuraSpecial(b,a.x)){
-     if(!twoSkill&&["sakura-zhao1","sakura-zhao2"].includes(b.active)&&!t.timeoutHpLocked&&!konOverlap&&!airOverlap&&!sakuraShots.length&&!groundU?.targets().length&&!bisha?.hasPending()&&!ownsArcadeVillageKonBuff(kon?.buff(),resources,receipts))
-       interruption=a.strike.contact(b,{...flags,attackerX:a.x,sakuraZhao1Interruption:b.active==="sakura-zhao1",sakuraZhao2Interruption:b.active==="sakura-zhao2"});
+     if(!twoSkill&&["sakura-zhao1","sakura-zhao2","sakura-skill2"].includes(b.active)&&!t.timeoutHpLocked&&!konOverlap&&!airOverlap&&!sakuraShots.length&&!groundU?.targets().length&&!bisha?.hasPending()&&!ownsArcadeVillageKonBuff(kon?.buff(),resources,receipts))
+       interruption=a.strike.contact(b,{...flags,attackerX:a.x,sakuraZhao1Interruption:b.active==="sakura-zhao1",sakuraZhao2Interruption:b.active==="sakura-zhao2",sakuraSkill2Interruption:b.active==="sakura-skill2"});
      if(!interruption){reason=twoSkill?b.active+"-trade":b.active+"-interruption";return {p1:a,p2:b};}
    }
    if(airOverlap&&ownsArcadeVillageKonBuff(kon?.buff(),resources,receipts)){reason="kon-power-air-j";return {p1:a,p2:b};}
@@ -740,12 +740,12 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
    }
    const h=(forest?beginArcadeForestHurt:beginArcadeCandidateHurt)({resources,receipts,hit,entry:e,mission:m,victim,attacker:owner,sampleWall:t.outerTick});if(!h){reason="hurt-boundary";return {p1:a,p2:b};}
    if(interruption){
-     if(!(hit.sourceAction==="sakura-zhao2-interruption"?victim.skill2.retireGuardStartup():victim.skill2.retireBeforeThrow())){reason=hit.sourceAction+"-retire";return {p1:a,p2:b};}
+     if(!(hit.sourceAction==="sakura-skill2-interruption"?victim.skill2.retireSkill2Startup():hit.sourceAction==="sakura-zhao2-interruption"?victim.skill2.retireGuardStartup():victim.skill2.retireBeforeThrow())){reason=hit.sourceAction+"-retire";return {p1:a,p2:b};}
      command=f({action:"hurt",left:false,right:false});
    }
    victim.hurt?.retire();victim.strike?.retire();const r=h.read();
    const v={...victim,...r,guardBreakHold:undefined,pose:"hurt",active:"hurt",actionLabel:"被打",strike:null,hurt:h,defending:false,defenseActive:false,isDefensing:false,defenseHiting:false,retainedGrant:victim.pose==="hurt"?victim.retainedGrant:victim.pose,retainedGrantFrame:victim.pose==="hurt"?victim.retainedGrantFrame:victim.frame,
-     qi:Math.min(300,victim.qi+Math.min(20,hit.power*.08)),...(interruption?{skill2:null,retainedGrant:hit.sourceAction==="sakura-zhao2-interruption"?"sakura-zhao2-guard-startup":"sakura-zhao1-prethrow",retainedGrantFrame:hit.interruptedFrame,canBeHit:false,vec2X:0,vec2Y:0,damping2X:0,damping2Y:0}: {})},o={...owner,...(hit.recoil===null?{}:{vec2X:hit.recoil}),...(sasukeUpperBodyHit&&hit.wall?{damping2X:hit.recoilDamping,vec2Y:0,damping2Y:0}:sasukeJ3Wall?{damping2X:sasukeJ3Wall.dampingX,vec2Y:0,damping2Y:0}:interruption&&hit.wall?{damping2X:hit.recoilDamping,vec2Y:0,damping2Y:0}:{}),qi:Math.min(300,owner.qi+Math.min(15,hit.power*.17))};
+     qi:Math.min(300,victim.qi+Math.min(20,hit.power*.08)),...(interruption?{skill2:null,retainedGrant:hit.sourceAction==="sakura-skill2-interruption"?"sakura-skill2-startup":hit.sourceAction==="sakura-zhao2-interruption"?"sakura-zhao2-guard-startup":"sakura-zhao1-prethrow",retainedGrantFrame:hit.interruptedFrame,canBeHit:false,vec2X:0,vec2Y:0,damping2X:0,damping2Y:0}: {})},o={...owner,...(hit.recoil===null?{}:{vec2X:hit.recoil}),...(sasukeUpperBodyHit&&hit.wall?{damping2X:hit.recoilDamping,vec2Y:0,damping2Y:0}:sasukeJ3Wall?{damping2X:sasukeJ3Wall.dampingX,vec2Y:0,damping2Y:0}:interruption&&hit.wall?{damping2X:hit.recoilDamping,vec2Y:0,damping2Y:0}:{}),qi:Math.min(300,owner.qi+Math.min(15,hit.power*.17))};
    if(one)score+=hit.power*(m.keyMode===0?1:.8);
    const row={round:clock.snapshot().round,tick:t.outerTick,...(interruption?{sourceAction:hit.sourceAction,interruptedFrame:hit.interruptedFrame,recoilDamping:hit.recoilDamping,hitVO:hit.hitVO,hpBefore:hit.hpBefore,hurtVelocity:{x:hit.pushX,y:0}}:{}),...(hit.sourceAction==="ichigo-up-j"||hit.sourceAction==="sasuke-j2"||sakuraJ3Hit||sasukeJ3Hit?{sourceAction:hit.sourceAction,...(hit.sourceAction==="sasuke-j2"?{window:hit.window}: {}),...(sakuraJ3Hit||sasukeJ3Hit?{hitVO:hit.hitVO,hpBefore:hit.hpBefore,hurtVelocity:{x:hit.pushX,y:0}}:{})}:{}),wall:hit.wall,recoil:hit.recoil,...(sasukeUpperBodyHit?{sourceAction:hit.sourceAction,window:hit.window,hitVO:hit.hitVO,hpBefore:hit.hpBefore,hurtVelocity:{x:hit.pushX,y:0},...(hit.wall?{recoilDamping:hit.recoilDamping}:{})}:{}),...(sasukeJ3Wall?{recoilDamping:sasukeJ3Wall.dampingX}:{}),attacker:owner.slot,target:where,frame:hit.frame,hpAfter:hit.hpAfter,hitType:hit.hitVO.hitType,
      hitCenter:{x:hit.rect.x+hit.rect.width/2,y:hit.rect.y+hit.rect.height/2},...(hit.ownerAttackRate?{ownerAttackRate:hit.ownerAttackRate,damage:hit.damage}:{})};

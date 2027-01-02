@@ -842,3 +842,46 @@ test("same signed ordinary Sasuke W+U first contact admits the real F468 warm ai
  assert.equal(events.filter(e=>e.type==="normal-floor"&&e.soundId===16).length,1);
  assert.equal(events.filter(e=>e.type==="low-floor"&&e.soundId===22).length,1);
 } ,"sasuke"));
+
+test("original warm Sakura W+J F313 startup is interrupted by the genuine nonwall Ichigo F131 J1",async()=>withSignedResources(async({resources,receipts,mission})=>{
+ const e=resources.p2.candidate,stage=resources.map.stage;
+ const {sampleArcadeCandidateNeutral}=await import(origin+"/core/stock-arcade-candidate-ai.mjs");
+ const {openArcadeSakuraSpecialStrike,openArcadeCandidateStrike,ownsArcadeSakuraSpecial}=await import(origin+"/core/stock-arcade-candidate-strike.mjs");
+ const {beginArcadeCandidateHurt,isArcadeSakuraInterruptedHurt}=await import(origin+"/core/stock-arcade-candidate-hurt.mjs");
+ const actor=(id,x,d,slot,hp)=>({id,actorSymbol:id==="sakura"?629:642,slot,x,y:570,facing:d,alive:true,grounded:true,inAir:false,isTouchBottom:true,isTouchSide:false,
+  vecX:0,vecY:0,vec2X:0,vec2Y:0,dampingX:0,dampingY:0,damping2X:0,damping2Y:0,frame:1,child:3,cachedBodyFrame:1,pose:"idle",active:"move",actionState:0,actionLabel:"站立",
+  hp,hpMax:500,hitGap:0,isAllowBeHit:true,canBeHit:true,defending:false,steel:false,hurtOverride:false,defenseRate:1,flatDefense:0,qi:0,energy:80,energyMax:100,energyCooldown:0,energyOverLoad:false,attackRate:1});
+ const t={mode:20,arcadeMission:mission,stage,actionEnabled:true,animation:true,speedPlus:.5,camera:{zoom:2.5,targetRect:{x:0,y:0,width:320,height:240}}};
+ const player=actor("ichigo",58.3,1,"p1",230),defender=actor("sakura",96.15,-1,"p2",220);
+ const special=openArcadeSakuraSpecialStrike({resources,receipts,mission,entry:e,attacker:defender,command:{action:"skill2"},enabled:true});assert(special);
+ const j=openArcadeCandidateStrike({resources,receipts,mission,entry:e,seat:1,attacker:player,input:{attack:true},enabled:true,preempted:false});assert(j);
+ let p=j.read(),s=special.read(),qi=0;
+ for(let i=0;i<4;i++){assert(j.step({worldRan:true,animationTick:true}));p=j.read();s=special.step({...s,skill2:special,cachedBodyFrame:s.frame},t);qi+=s.qiDelta;}
+ assert.deepEqual([p.frame,s.frame,s.steel,s.shadow,s.vecX,qi],[131,313,false,true,-6,10]);
+ const owner={...player,...p,active:"attack",pose:"attack",strike:j,cachedBodyFrame:131};
+ const victim={...defender,...s,skill2:special,cachedBodyFrame:313,qi:10};
+ assert(ownsArcadeSakuraSpecial(victim,mission));assert(j.unsupportedSakuraSpecial(victim,owner.x));assert.equal(special.contact(owner,victim),null);
+ const flags={hitEnabled:true,simultaneous:false,earlierContact:false,attackerX:owner.x,sampleWall:702,sakuraSkill2Interruption:true};
+ for(const bad of [{...victim,skill2:{}},{...victim,frame:312,cachedBodyFrame:312},{...victim,frame:315,cachedBodyFrame:315},{...victim,isTouchSide:true},
+   {...victim,hp:40},{...victim,cachedBodyFrame:null},{...victim,facing:owner.facing},{...victim,defending:true},{...victim,steel:true},{...victim,vecX:0}])assert.equal(j.contact(bad,flags),null);
+ assert.equal(j.contact(victim,{...flags,simultaneous:true}),null);assert.equal(j.contact(victim,{...flags,earlierContact:true}),null);
+ assert.equal(j.contact(victim,{...flags,sakuraZhao2Interruption:true}),null);assert.equal(j.contact(victim,{...flags,sakuraSkill2Interruption:false}),null);
+ const hit=j.contact(victim,flags);assert(hit,"original F131 J1 must settle the actual nonwall F313 body overlap");
+ assert.deepEqual([hit.sourceAction,hit.interruptedFrame,hit.frame,hit.hpBefore,hit.hpAfter,hit.wall,hit.recoil,hit.hitVO.id,hit.hitVO.hitType,hit.power],["sakura-skill2-interruption",313,131,220,180,false,null,"k1",1,40]);
+ assert.equal(hit.pushX,3);assert.equal(hit.hurtTime,300);
+ const args={resources,receipts,mission,entry:e,victim,attacker:owner};
+ assert.equal(beginArcadeCandidateHurt({...args,hit:{...hit}}),null);
+ const hurt=beginArcadeCandidateHurt({...args,hit});assert(hurt);assert.equal(beginArcadeCandidateHurt({...args,hit}),null);
+ assert(special.retireSkill2Startup());assert(!special.retireSkill2Startup());assert(!ownsArcadeSakuraSpecial(victim,mission));
+ assert.equal(special.step(victim,t),null);
+ let h=hurt.read(),v={...victim,...h,skill2:null,hurt,retainedGrant:"sakura-skill2-startup",retainedGrantFrame:313,pose:"hurt",active:"hurt",actionLabel:"被打",canBeHit:false};
+ assert.deepEqual([h.frame,h.hp,h.hitGap,h.cachedBodyFrame,h.vecX],[932,180,4,null,3]);
+ assert(isArcadeSakuraInterruptedHurt(v,mission));assert(!isArcadeSakuraInterruptedHurt({...v,hurt:{}},mission));
+ const choose=(cpu,prior)=>sampleArcadeCandidateNeutral({mission,map:resources.map,cpu,target:player,level:1,moveFrame:0,otherTargets:0,defenseWasHeld:false,resumePrior:prior,rng:()=>.95});
+ const frames=new Set();for(let i=0;i<13;i++){
+   const prior=v;h=hurt.step({animation:true,worldRan:true});v={...prior,...h,pose:h.actionState===21?"hurt":"idle",active:h.actionState===21?"hurt":"move",canBeHit:h.isAllowBeHit};frames.add(h.frame);
+   assert(isArcadeSakuraInterruptedHurt(v,mission));const c=choose(v,prior);assert(c);assert.equal(c.action,"hurt");assert(!c.draws.some(q=>["skill1","skill2","zhao1","zhao2","zhao3","attack"].includes(q.key)));
+ }
+ assert.deepEqual([v.frame,v.cachedBodyFrame,v.isAllowBeHit,v.justHurtResume],[1,null,false,true]);assert(frames.has(939));
+ h=hurt.step({animation:true,worldRan:true});assert.deepEqual([h.frame,h.cachedBodyFrame,h.finished,h.isAllowBeHit],[1,1,true,true]);hurt.retire();assert(!isArcadeSakuraInterruptedHurt(v,mission));
+},"sakura"));

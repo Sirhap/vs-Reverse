@@ -15,6 +15,17 @@ const k=vo("kj21",30,2,6,-1,400),z=vo("kj2",60,3,4,-5,500);
 const windows=f([f({on:315,vo:k,m:[59651,44072,-218,-416]}),f({on:323,vo:k,m:[59651,51418,-108,-516]}),f({on:329,vo:z,m:[41574,94899,-96,-690]})]);
 const rect=([a,d,x,y])=>f({x:(-11+x)/20,y:(-464+sy*y)/20,width:a*1319/65536/20,height:sy*d*810/65536/20});
 export const isStockSakuraSkill2State=a=>states.has(a)&&a.active==="sakura-skill2"&&(a.phase==="attack"&&a.frame>=309&&a.frame<347||a.phase==="fall"&&a.frame===63||a.phase==="land"&&a.frame>=68&&a.frame<74);
+// The source F313 has only movement and shadow; its first HIT marker is F315.
+export function canInterruptStockSakuraSkill2Startup(s){
+ const r=landingReceipts.get(s);
+ return isStockSakuraSkill2State(s)&&r?.head===s&&!r.spent&&s.phase==="attack"&&s.frame===313&&
+  s.actionState===11&&s.alive===true&&s.grounded===true&&s.inAir===false&&s.isTouchBottom===true&&s.isTouchSide===false&&
+  s.steel===false&&s.shadow===true&&s.vecX===6*s.facing&&s.vecY===0;
+}
+export function retireStockSakuraSkill2Startup(s){
+ if(!canInterruptStockSakuraSkill2Startup(s))return false;
+ landingReceipts.get(s).spent=true;states.delete(s);return true;
+}
 export function beginStockSakuraSkill2(a,command,{enabled=false}={}){
  if(!enabled||a?.id!=="sakura"||a.actorSymbol!==629||a.slot!=="p2"||!a.alive||!a.grounded||a.inAir||a.active!=="move"||a.actionState!==0||!(a.pose==="idle"&&a.frame===1||a.pose==="walk"&&a.frame>=10&&a.frame<=23)||command?.action!=="skill2"||![a.x,a.y].every(Number.isFinite)||![1,-1].includes(a.facing))return null;
  return seal({...a,frame:309,pose:"attack",phase:"attack",active:"sakura-skill2",actionLabel:"砍技2",actionState:11,vecX:0,vecY:0,dampingX:0,dampingY:0,vec2X:a.vec2X??0,vec2Y:a.vec2Y??0,damping2X:a.damping2X??0,damping2Y:a.damping2Y??0,gravity:a.gravity??4,isApplyG:true,isFighter:true,qiDelta:0,sounds:f([]),shadow:false,childFrame:0});
