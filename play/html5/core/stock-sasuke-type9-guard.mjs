@@ -39,7 +39,7 @@ function ownsKenshinGuardSample(e,s,a,b){
  let hit;
  if(a.active==="kenshin-air")hit=sampleKenshinAir(e.kenshinAir,a,body);
  else if(a.active==="candidate-j"&&a.candidateJ?.frame===a.frame){
-  const pack=a.actionLabel==="砍技2"?e.kenshinUpJ:["砍技1","砍技12"].includes(a.actionLabel)?e.kenshinDownJ:a.actionLabel==="砍1"?e.firstJ:e.kenshinChain;
+  const pack=a.actionLabel==="招1"?e.kenshinGroundU:a.actionLabel==="砍技2"?e.kenshinUpJ:["砍技1","砍技12"].includes(a.actionLabel)?e.kenshinDownJ:a.actionLabel==="砍1"?e.firstJ:e.kenshinChain;
   const vo=readKenshinFirstJHitVO(pack,a.candidateJ),m=pack?.attackArea(a.frame,a.x,a.y,a.facing);
   const r=m&&stockSecondJIntersection({left:m.x,top:m.y,right:m.x+m.width,bottom:m.y+m.height},rect);
   if(vo&&r)hit={hitVO:vo,rect:r};

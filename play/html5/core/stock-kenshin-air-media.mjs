@@ -11,7 +11,7 @@ import {findOriginalStockIchigoGuardCell} from "./original-stock-ichigo-guard.mj
 import {isOriginalKenshinAir,isOriginalKenshinDownJ,isOriginalKenshinGuardMedia} from "./original-stock-kenshin.mjs";
 
 // The landing shines are authored even on a miss. Only tz contact starts fire.
-export function createKenshinAirMedia(entry,{getSfxGain}){
+export function createKenshinAirMedia(entry,{getSfxGain,magicAudio}={}){
  if(!isOriginalKenshinAir(entry?.kenshinAir))return null;
  const {kenshinFire:fire,kenshinLaunch:launch}=entry;
  if(!isOriginalStockFireImpact(fire)||!isOriginalLaunchImpactMedia(launch))return null;
@@ -24,10 +24,11 @@ export function createKenshinAirMedia(entry,{getSfxGain}){
   if(e.source===602)return guard.heavySlash.read(e.age);
   if(e.source===802)return guard.fire.read(e.age);
   if(e.source===679)return guard.breakDef.read(e.age);
+  if(e.source===690){const cell=entry.kenshinMagic?.frames[Math.max(0,e.age-1)];return cell?{image:entry.kenshinMagic.image,cell}:null;}
   if(e.source===651){const cell=guard.impact.frames[Math.max(0,e.age-1)];return cell?{image:guard.impact.image,cell}:null;}
   return guard.fist.frame(e.guardType,e.age);
  }):null;
- const guardAudio=guard?createLocalRoundAudio({2:guard.slash.audio,...guard.fist.audio,28:guard.heavySlash.audio,6:guard.breakDef.audio,9:guard.impact.audio[9]},[2,14,26,28,6,9],{getSfxGain}):null;
+ const guardAudio=guard?createLocalRoundAudio({2:guard.slash.audio,...guard.fist.audio,28:guard.heavySlash.audio,6:guard.breakDef.audio,9:guard.impact.audio[9],...(magicAudio?{3:magicAudio}:{})},[2,14,26,28,6,9,...(magicAudio?[3]:[])],{getSfxGain}):null;
  const hurtVoice=guard?createLocalRoundAudio(entry.kenshinHurtVoice.audio,[2,3],{getSfxGain}):null;
  const quality=stockQualityProfile(loadStockQuality());
  const seen=new WeakSet();
@@ -61,11 +62,14 @@ export function createKenshinAirMedia(entry,{getSfxGain}){
    for(const h of receipt.contacts??[]){
     if(guard&&h.attacker==="p2"&&h.target==="p1"){
      if(["block","break"].includes(h.kind)){
-      const type=h.effectType??h.hitType,source={1:603,2:571,3:554,6:602,7:802}[type],cue={1:2,2:14,3:26,6:28,7:26}[type];
+      const type=h.effectType??h.hitType,source={1:603,2:571,3:554,4:678,6:602,7:802}[type],cue={1:2,2:14,3:26,4:14,6:28,7:26}[type];
       if(source){guardTrack.mark({source,guardType:type,...h.hitCenter,age:0,facing:type===3?1:h.facing,add:true});guardAudio.play(cue);guardTrack.cue(cue);}
       if(type===3||type===6||type===7){guardTrack.startShake(6,400);flash(type===7?16777063:0xffffff,type===7?20:10);}
       if(h.kind==="break"){guardTrack.mark({source:679,...h.hitCenter,age:0,facing:v.facing,add:true});guardAudio.play(6);guardTrack.cue(6);guardTrack.startShakeX(6,400);}
       continue;
+     }
+     if(h.kind==="hit"&&h.id==="zh1"&&h.hitType===4&&entry.kenshinMagic&&magicAudio){
+      guardTrack.mark({source:690,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});guardAudio.play(3);guardTrack.cue(3);
      }
      if(h.kind==="hit"&&h.id==="kj2"&&h.hitType===3){
       guardTrack.mark({source:651,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});guardAudio.play(9);guardTrack.cue(9);guardTrack.flash();guardTrack.startShake(6,400);
