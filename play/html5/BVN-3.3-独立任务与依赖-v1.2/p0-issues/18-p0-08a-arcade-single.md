@@ -774,3 +774,13 @@
 - **原必杀播报缺件**：真实公共 witness `{soundId:2217,status:"unavailable",scheduled:true}`，未播放普通2216的19264 PCM；源 main.swf SHA256 `5ddf9410af93872c2b988af81e2580d466cc0f87d5e885198687f129cc00ba3e` 不在授权ZIP，等待用户提供原件，仅功能已验，不勾原音频或全票。无外取或替换。GREEN SHA256 `6acb56577c95867b6c8c4ca381fe04756f471085d1c75f408be26c0d1ec314a7`，错误/外部请求/真实P2人为输入均0。
 - 源级真正致死 RED→GREEN 及旧receipt退役 RED→GREEN，源18/18（原state30真实源测试、背景61拍、伪背景/复制/旧receipt等拒），源证 SHA256 `224ead5d4d520c614e68c3a90f1dd87e53c9dad7db2254bbe8ab6a5eae78ebbb`，净补丁 `820b55b0927d671ef7eebdbd37a1153bffa671478ae37af10945d2092d66eee6`。根相关Node39/39，日志 SHA256 `dcad1e67a98651aefab6b4f7691ddfebf0d9869f585031a051d87dde3d50e59e`，库存 `c07d47221b98a193809f76edf94821e5e5a11d739d93e09de51376983e865b26`。实机只验当前原普通非墙相向致死；墙反冲、防守/钢体、并发、其他原帧、末轮最终局未验；08a保持认领中。
 - 真实复验 `BVN_SASUKE_GROUND_BISHA_FATAL_REPLAY=1 BVN_ARCADE_SASUKE_U_REPORT=/tmp/08a-sasuke-bisha-fatal.json node tests/stock-default-arcade-sasuke-zhao1.browser.mjs`。
+
+### 普通鸣人：原 J1 暖普通受伤 F784 后招3 授权与两命中恢复（已验分片）
+
+- 新真实不干预随机首关 50%HP/30s COM1（原抽鸣人）；T1028 P1#642暖普通受伤 F784/state21/gap0/x64.075 HP340/Qi46.8 非墙相向，P2#737 F1 idle/x96.975 HP300/Qi44.8，真13前接触（T1006 J1 Type2 20），原招3彩票 .0010314195261095227 通过 .1 却拒动作，真实报告 SHA256 `6f553f52469938c796493c7cfeb62a080d4f26f32ad446d437881c64798afc71`。
+- 原 FighterAILogic getSkillAI 默认 target-state 列包含普通state21；旧 `stock-arcade-level1-neutral.mjs` 已真实采样原范围和 .1 但末尾只准 `active=move/actionState0`。仅扩普通#642 真F784/J1类20累计、原hurtHold12与warmage、gap0、正本#737 F1 idle相向非墙地面，保留原阈值、原6种技能/跳過catch与正版授权；冷帧/错帧/累伤/守防/钢体/墙/伪签/同向/空中/致死阈值拒。原招3 source motion、F496/504真实几何、重击/音频模块不修改；源级 RED→GREEN 现有签名真F132 20伤→F784 后合法招3→两击30/60。
+- 真实正常Mode20同原配置，受控仅原合法CPU抽签，P1真实方向输入（无人工P2、无HP/位置/气/时间注入）；旧 RED T555 原 J1 lottery，T564 500→480，T583 P1暖F784/480、x463.775相向非墙、P2 F1 x498.225，T584 招3 .001/.1 原合法抽签却暂停。报告 SHA256 `45a172b54b8a19fd11f0adb761453d1c8fce4c770acd811a1639e5e32dc593f9`。
+- 同路线 GREEN EXIT0 T584 原合法招3、F490/T585 起手；T596 F496 zh3 480→450 Type1、双方气4/13.5；T614 F504 zh32 450→390 Type3、双方气8.8/23.7；T727双恢复，P1 HP390、P2 HP500，鸣人完整原490–510→69→74–78→F1，真实 actor69/hurt50画、#519 19/#651 33画，原 PCM#84 两次、#115一次、原重伤声一次。实际两次合法碰撞，错误/外部请求/真实P2输入0。GREEN报告 SHA256 `62f94ab2241d917f6ad49eefb231eba54b70d9021d8b650bb8cc46c71f79cae6`。
+- 源级相关29/29，根相关33/33；原图音不改，新非墙暖普通伤是具体原证，不外推墙/同向/受身/累伤、守防或死亡路径。保持 P0-08a 认领中；复验 `BVN_ARCADE_ZHAO3_WARM_HURT=1 BVN_ARCADE_ZHAO3_REPORT=/tmp/08a-naruto-zhao3-warm.json node tests/stock-default-arcade-naruto-zhao3.browser.mjs`，本次受控不冒称自然完整首关。
+
+- 最终根保留同伴剑心必杀及云端卡卡西认领 master efde46b5，相关33/33 SHA256 `b901019ffd4f3fa724774d5e4b781a8408422c8cccabb36561266b90dfa9877f`，库存 `337f1420fc5a81cb6c2b6c277e8c5a760a7dd75882d15ad137b80682699103e7` 双核；不伪称同伴场景重新实机。

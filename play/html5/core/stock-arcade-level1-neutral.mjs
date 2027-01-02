@@ -11,7 +11,7 @@ import {ownsStockArcadeCpuNarutoChain,ownsStockArcadeCpuNarutoJ4Victim,isStockAr
 // never coerce an unsupported roll into another attack, nor use the VS CPU level-six AI.
 import {readOriginalNarutoNeutralRange} from "./stock-cpu-opening-trial.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
-import {readIchigoNarutoJ1TargetBody} from "./stock-naruto-j.mjs";
+import {readIchigoNarutoJ1TargetBody,STOCK_NARUTO_J1_ICHIGO_HURT} from "./stock-naruto-j.mjs";
 import {intersectStockBodies} from "./stock-body-push.mjs";
 import {isStockArcadeNarutoFirstStage} from "./stock-arcade-mission.mjs";
 import {isVerifiedOriginalMode40MuyecunPack} from "./original-mode40-muyecun-resources.mjs";
@@ -217,7 +217,18 @@ function create(rng,level=1,mission=null,map=null,narutoZhao3=false,chain=null,j
       decision=Object.freeze({tick:s.outerTick,moveFrame,inAttackRange:inRange("attack"),draws:Object.freeze(draws),action:"skill2"});
       return;
     }
-    const zhao3Grant=narutoZhao3&&blocked==="zhao3"&&ready&&a.active==="move"&&a.actionState===0&&
+    // Original getSkillAI applies the default target-state column to ordinary
+    // state21. Only the observed warm #642 J1-class F784 cohort is added;
+    // the signed zhao3 motion and subsequent hit sampling remain unchanged.
+    const warmOrdinaryHurt=signedDash&&level===1&&a.active==="hurt"&&a.pose==="hurt"&&a.actionState===21&&
+      a.actionLabel===STOCK_NARUTO_J1_ICHIGO_HURT.label&&a.frame===STOCK_NARUTO_J1_ICHIGO_HURT.lastFrame&&
+      Number.isInteger(a.hurtAge)&&a.hurtAge>=STOCK_NARUTO_J1_ICHIGO_HURT.advanceCount&&a.hurtAge<=a.hurtHold&&
+      a.hurtHold===STOCK_NARUTO_J1_ICHIGO_HURT.initialHold&&a.currentHurtDamage===20&&a.hitGap===0&&
+      (a.actorSymbol==null||a.actorSymbol===642)&&(b.actorSymbol==null||b.actorSymbol===737)&&
+      a.isTouchBottom===true&&b.isTouchBottom===true&&!a.steel&&!a.hurtOverride&&!a.defenseActive&&!a.defending&&
+      !a.downJGuardBreak&&!a.bankaiBishaGuardBreak&&a.vecY===0&&!a.inAir&&!b.inAir&&
+      b.pose==="idle"&&b.frame===1&&a.facing===-b.facing&&Math.sign(a.renderX-b.renderX)===b.facing;
+    const zhao3Grant=narutoZhao3&&blocked==="zhao3"&&ready&&(a.active==="move"&&a.actionState===0||warmOrdinaryHurt)&&
       a.grounded&&b.grounded&&a.y===map.stage.playerBottom&&b.y===a.y&&
       (a.facing===-b.facing||level===1&&a.pose==="walk"&&b.pose==="walk"&&a.facing===b.facing&&b.facing===Math.sign(a.renderX-b.renderX))&&
       a.hp>90&&b.hp>80&&a.canBeHit!==false&&a.isAllowBeHit!==false&&!(a.hitGap>0)&&!a.isTouchSide&&!b.isTouchSide&&a.cachedBodyFrame===a.frame&&b.cachedBodyFrame===b.frame;

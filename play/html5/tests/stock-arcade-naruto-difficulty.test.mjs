@@ -398,3 +398,57 @@ test("original COM1 Naruto zhao3 on same-directed warm walk and authentic forwar
  }
  assert.notEqual(decide(-1,{}, {pack:false}).next({enabled:true}).zhao3,true);
 });
+
+// Exact original first-stage ordinary J1 -> F784 warm hurt -> AI zhao3. A
+// real source J1 controller and signed BDMN collision precede the AI decision;
+// this is a source component, not a browser replay.
+test("signed Level1 original J1 warm F784 permits original zhao3 without stale or other hurt admission",async()=>{
+ const {resolveLocalStockContacts}=await import("../core/local-duel-contact.mjs");
+ const {resetStockFighterLife}=await import("../core/stock-fighter-life.mjs");
+ const run=mission(1),w=world(run,{distance:32}),ctx={...w,arcadeZhao3Map:map,actionEnabled:true,trackQi:true,cpuP2CatchVerified:true};
+ const pack=await signedZhao3(),cues=[],base=makeLocalStockStep({narutoJ,capabilities:{p1:["walk","jump","ground-j1","ground-j2"],p2:["walk","jump","ground-j1","guard"]}});
+ const step=wrapNarutoZhao3Actor(base,pack,id=>cues.push(id),null,map),resolve=makeNarutoZhao3ContactResolver(pack,{ownsAction:ownsCpuNarutoZhao3});
+ // Use exact naturally observed geometry to drive the source J1 clock.
+ let a={...resetStockFighterLife(w.p1,.5),x:75.95,renderX:75.95,hp:360,qi:45.2},b={...resetStockFighterLife(w.p2,.5),x:111.6,renderX:111.6,hp:300,qi:41.4};
+ let hit=null;
+ for(let i=0;i<45;i++){
+   const c={...ctx,animation:i%2===0,tick:i+3,outerTick:i+3};
+   a=step(a,b,{},c);b=step(b,a,i===0?{attack:true}:{},c);
+   const next=resolveLocalStockContacts(a,b,c);
+   if(next.contacts.length){assert(!hit,"one source J1 hit");hit=next.contacts[0];a=next.p1;b=next.p2;}
+   a={...a,renderX:a.x,renderY:a.y};b={...b,renderX:b.x,renderY:b.y};
+   if(a.active==="hurt"&&a.frame===784&&a.hurtAge>=7&&b.active==="move"&&b.frame===1)break;
+ }
+ assert.deepEqual([hit?.sourceFrame,hit?.hitVO?.power,hit?.hpBefore,hit?.hpAfter],[132,20,360,340]);
+ assert.equal(a.actionState,21);assert.equal(a.frame,784);assert.equal(a.currentHurtDamage,20);assert.equal(a.hurtHold,12);assert.equal(a.hitGap,0);
+ assert.equal(b.actionState,0);assert.equal(b.frame,1);
+ const rolls=Array(16).fill(.95);rolls[6]=.0010314195261095227;
+ const decide=(av=a,bv=b,options={})=>{
+   let i=0;const cpu=make({mission:run,map,narutoZhao3:true,rng:()=>rolls[i++]??.95});assert(cpu);
+   cpu.afterWorld({...w,p1:av,p2:bv,...options},{tick:1},true);return cpu;
+ };
+ const chosen=decide();assert.equal(chosen.read().reason,null);assert.equal(chosen.next({enabled:true}).zhao3,true);
+ assert.deepEqual(chosen.read().decision.draws.map(d=>d.id).slice(0,8),["dash","attack","skill1","skill2","zhao1","zhao2","zhao3","assist"]);
+ assert.equal(threshold(chosen,"zhao3"),.1);
+ // Every variant retains original source restrictions; no new movement/KO
+ // grant, no warm body fabrication, no wrong-facing or wall escalation.
+ for(const bad of [{...a,hurtAge:6},{...a,hurtAge:13},{...a,hurtHold:18},{...a,currentHurtDamage:40},{...a,downJGuardBreak:true},{...a,cachedBodyFrame:null},{...a,isTouchSide:true},{...a,facing:b.facing},{...a,vecY:-1},{...a,steel:true},{...a,actorSymbol:548}])assert.notEqual(decide(bad).next({enabled:true}).zhao3,true);
+ assert.notEqual(decide(a,{...b,isTouchSide:true}).next({enabled:true}).zhao3,true);
+ assert.notEqual(decide({...a,hp:90}).next({enabled:true}).zhao3,true);
+ assert.notEqual(decide(a,{...b,hp:80}).next({enabled:true}).zhao3,true);
+ for(const bad of [{...a,hitGap:1},{...a,isAllowBeHit:false}])assert.notEqual(decide(bad).next({enabled:true}).zhao3,true);
+ // Invoke the same existing actor/reducer with the authentic grant. The
+ // victim may finish ordinary hurt during startup; no body or damage is forced.
+ b=step(b,a,chosen.next({enabled:true}),{...ctx,animation:false});assert.equal(b.frame,490);
+ const hits=[];
+ for(let i=0;i<350;i++){
+   const c={...ctx,tick:i+60,outerTick:i+60,animation:i%2===1};
+   a=step(a,b,{},c);b=step(b,a,{},c);
+   const pair=resolve(a,b,c);if(pair?.contacts?.length){hits.push(...pair.contacts);a=pair.p1;b=pair.p2;}
+   if(a.active==="move"&&b.active==="move")break;
+ }
+ assert.equal(a.active,"move");assert.equal(b.active,"move");assert.deepEqual(cues,[84,58,84,115]);
+ assert.deepEqual(hits.map(h=>[h.id,h.rawDamage]),[["zh3",30],["zh32",60]]);
+ assert.equal(a.hp,250);
+ pack.dispose();
+});

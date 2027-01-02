@@ -7,10 +7,11 @@ import {setTimeout as sleep} from "node:timers/promises";
 import {writeFile} from "node:fs/promises";
 import {readFileSync} from "node:fs";
 import {readOriginalNarutoNeutralRange} from "../core/stock-cpu-opening-trial.mjs";
+import {readIchigoNarutoJ1TargetBody} from "../core/stock-naruto-j.mjs";
 import {readStockFirstJFrame} from "../core/stock-first-j.mjs";
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(!url.search&&!url.hash&&["127.0.0.1","localhost"].includes(url.hostname));
-const reportPath=process.env.BVN_ARCADE_ZHAO3_REPORT,sameFacing=process.env.BVN_ARCADE_ZHAO3_SAME_FACING==="1";
+const reportPath=process.env.BVN_ARCADE_ZHAO3_REPORT,sameFacing=process.env.BVN_ARCADE_ZHAO3_SAME_FACING==="1",warmHurt=process.env.BVN_ARCADE_ZHAO3_WARM_HURT==="1";
 const save=async value=>{
  if(reportPath)await writeFile(reportPath,JSON.stringify(value,null,2)+"\n");
  console.log(JSON.stringify(value));
@@ -25,24 +26,30 @@ try{
    external.push(r.request().url());return r.abort();
  });
  const source=readFileSync(new URL("../core/stock-arcade-level1-neutral.mjs",import.meta.url),"utf8").split("\n");
- const skillLine=source.findIndex(l=>l.includes('sample(k,prob("skill"'))+1,moveLine=source.findIndex(l=>l.includes('const pursue=moveFrame<60||sample("move"'))+1;
- assert(skillLine>0&&moveLine>0);
- await p.addInitScript(({sameFacing,skillLine,moveLine,marker,body})=>{
+ const skillLine=source.findIndex(l=>l.includes('sample(k,prob("skill"'))+1,moveLine=source.findIndex(l=>l.includes('const pursue=moveFrame<60||sample("move"'))+1,attackLine=source.findIndex(l=>l.includes('sample("attack"'))+1;
+ assert(skillLine>0&&moveLine>0&&attackLine>0);
+ await p.addInitScript(({sameFacing,warmHurt,skillLine,moveLine,attackLine,marker,attackRange,body,warmBody})=>{
    Error.stackTraceLimit=50;
    const original=Math.random;let calls=0,sourceTick=-1,n=0;
-   const control={selected:null,source:0};
+   const control={selected:null,first:null,source:0};
    const rect=(b,a)=>({left:a.x+(a.facing===1?b.x:-b.x-b.width),right:a.x+(a.facing===1?b.x+b.width:-b.x),top:a.y+b.y,bottom:a.y+b.y+b.height});
    const overlap=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
    Math.random=()=>{
      const stack=Error().stack??"";
-     if(stack.includes("initSingle")&&!calls){calls++;if(!sameFacing)Math.random=original;return .1;}
+     if(stack.includes("initSingle")&&!calls){calls++;if(!sameFacing&&!warmHurt)Math.random=original;return .1;}
      const a=window.bvnStockArcadeEvidence,r=window.bvnLocalDuelEvidence?.rows?.at(-1);
-     if(!sameFacing||!r||a?.phase!=="active"||a?.mission?.index!==0||a.mission.p2.fighter!=="naruto"||a.mission.aiLevel!==1||!stack.includes("stock-arcade-level1-neutral.mjs"))return original();
+     if(!sameFacing&&!warmHurt||!r||a?.phase!=="active"||a?.mission?.index!==0||a.mission.p2.fighter!=="naruto"||a.mission.aiLevel!==1||!stack.includes("stock-arcade-level1-neutral.mjs"))return original();
      control.source++;
      if(!control.selected&&stack.includes("stock-arcade-level1-neutral.mjs:"+moveLine+":"))return .04;
+     if(warmHurt&&!control.first&&stack.includes("stock-arcade-level1-neutral.mjs:"+attackLine+":")&&r.sourceActionOpen&&r.round===1&&r.p1.actionState===0&&r.p2.actionState===0&&r.p1.x>50&&r.p1.x<800&&r.p1.facing===1&&r.p2.facing===-1&&r.p1.x<r.p2.x&&r.p1.y===570&&r.p2.y===570&&!r.p1.inAir&&!r.p2.inAir&&!r.p1.isTouchSide&&!r.p2.isTouchSide&&overlap(rect(attackRange,r.p2),rect(body,r.p1))){
+       control.first={tick:r.tick,p1:r.p1,p2:r.p2,roll:.001};return .001;
+     }
      if(stack.includes("stock-arcade-level1-neutral.mjs:"+skillLine+":")){
        if(sourceTick!==r.tick){sourceTick=r.tick;n=0;}n++;
-       if(!control.selected&&n===3&&r.sourceActionOpen&&r.round===1&&r.p1.pose==="walk"&&r.p2.pose==="walk"&&r.p1.actionState===0&&r.p2.actionState===0&&
+       if(warmHurt&&control.first&&!control.selected&&n===5&&r.sourceActionOpen&&r.round===1&&r.p1.pose==="hurt"&&r.p1.frame===784&&r.p1.actionState===21&&r.p1.hitGap===0&&r.p2.pose==="idle"&&r.p2.frame===1&&r.p2.actionState===0&&r.p1.facing===1&&r.p2.facing===-1&&r.p1.x<r.p2.x&&r.p1.y===570&&r.p2.y===570&&!r.p1.inAir&&!r.p2.inAir&&!r.p1.isTouchSide&&!r.p2.isTouchSide&&overlap(rect(marker,r.p2),rect(warmBody,r.p1))){
+          control.selected={tick:r.tick,p1:r.p1,p2:r.p2,roll:.001};return .001;
+       }
+       if(sameFacing&&!control.selected&&n===3&&r.sourceActionOpen&&r.round===1&&r.p1.pose==="walk"&&r.p2.pose==="walk"&&r.p1.actionState===0&&r.p2.actionState===0&&
           r.p1.facing===-1&&r.p2.facing===-1&&r.p1.x>=190&&r.p1.x<=740&&r.p2.x-r.p1.x>=23&&r.p2.x-r.p1.x<=45&&
           r.p1.y===570&&r.p2.y===570&&!r.p1.inAir&&!r.p2.inAir&&!r.p1.isTouchSide&&!r.p2.isTouchSide&&overlap(rect(marker,r.p2),rect(body,r.p1))){
           control.selected={tick:r.tick,p1:r.p1,p2:r.p2,roll:.008537563202985932};return control.selected.roll;
@@ -89,7 +96,7 @@ try{
        media.p2Inputs.push([type,e.code]);
    },true);
    Object.defineProperty(window,"__arcadeCompleteMedia",{get:()=>media});
- },{sameFacing,skillLine,moveLine,marker:readOriginalNarutoNeutralRange("zhao3"),body:readStockFirstJFrame("ichigo",1).body});
+ },{sameFacing,warmHurt,skillLine,moveLine,attackLine,marker:readOriginalNarutoNeutralRange("zhao3"),attackRange:readOriginalNarutoNeutralRange("attack"),body:readStockFirstJFrame("ichigo",1).body,warmBody:readIchigoNarutoJ1TargetBody(784)});
  // Existing browser fixtures use a Playwright clock solely to exercise real
  // requestAnimationFrame callbacks quickly; no game clock is assigned/skipped.
  const now=Date.UTC(2026,0,1);await p.clock.install({time:now});await p.clock.pauseAt(now+1000);
@@ -142,7 +149,7 @@ try{
  assert.deepEqual(w.s.fighterChoices,["ichigo"]);await tap(40,125);
  w=await wait(r=>r.a?.mission,"native mission initialization");
  const mission=w.a.mission,settings={prior,applied};
- const rosterPin=await p.evaluate(()=>window.__arcadeRosterPin);assert.deepEqual(rosterPin,{calls:1,restored:!sameFacing});
+ const rosterPin=await p.evaluate(()=>window.__arcadeRosterPin);assert.deepEqual(rosterPin,{calls:1,restored:!sameFacing&&!warmHurt});
  assert.deepEqual([mission.aiLevel,mission.index,mission.p1.fighter,mission.p1.assister,mission.p2.assister,mission.map],[1,0,"ichigo","kon","sai","muyecun"]);
  assert(["naruto","sakura","sasuke"].includes(mission.p2.fighter));
  if(mission.p2.fighter!=="naruto"){
@@ -156,7 +163,7 @@ try{
  }
  assert.equal(w.a.loaded.jobs,6);assert.equal(w.g.scope,"stock-mode20-naruto-first-stage");assert.equal(w.g.mode,20);assert.equal(w.g.scene,"muyecun");
 
- const fixture=sameFacing?"controlled legal same-facing walking zhao3 original AI draw; no injected actor state, HP or clock":"representative roster-only initSingle .1; restored immediately; native AI draws";
+ const fixture=warmHurt?"controlled legal Naruto J1 -> warmed ordinary hurt F784 -> original zhao3; no HP/actor/clock injection":sameFacing?"controlled legal same-facing walking zhao3 original AI draw; no injected actor state, HP or clock":"representative roster-only initSingle .1; restored immediately; native AI draws";
  const attempts=[],ordinaryContacts=[],boundaries=[],lastRows=[];
  let current=w,last=-1,latest=null,active=null,held=null,retreat=false;
  const at=(r,k)=>r.cpu?.decision?.tick===r.tick?r.cpu.decision.draws.find(x=>x.id===k):null;
@@ -239,6 +246,7 @@ try{
  await save(receipt);
  assert.deepEqual(media.p2Inputs,[]);assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  if(process.env.BVN_ARCADE_ZHAO3_SHOT)await p.screenshot({path:process.env.BVN_ARCADE_ZHAO3_SHOT});
+ if(warmHurt){assert(control.first&&control.selected);const t=attempts[0];assert(t&&t.grantState.p1.pose==="hurt"&&t.grantState.p1.frame===784&&t.grantState.p1.actionState===21&&t.grantState.p1.hitGap===0);}
  if(sameFacing){
    assert(control.selected,"Original same-facing winning zhao3 draw must actually be selected");
    const t=attempts[0];assert(t);assert(t.grantState.p1.facing===-1&&t.grantState.p2.facing===-1&&t.grantState.p1.x<t.grantState.p2.x&&t.grantState.p1.pose==="walk"&&t.grantState.p2.pose==="walk");
