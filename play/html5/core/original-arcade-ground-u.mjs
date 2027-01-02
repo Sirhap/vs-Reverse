@@ -1,3 +1,4 @@
+import {loadOriginalIchigoAirU,isOriginalIchigoAirU} from "./original-stock-ichigo-air-u.mjs";
 import {loadOriginalIchigoUpJCombat,isOriginalIchigoUpJCombat} from "./stock-ichigo-up-j-media.mjs";
 import {loadOriginalIchigoAirJ} from "./original-stock-ichigo-air-j.mjs";
 import {loadOriginalStockGroundDashArt} from "./stock-ground-dash-art.mjs";
@@ -33,10 +34,10 @@ export async function loadOriginalArcadeGroundU({signal}={}){
 
 export async function loadOriginalArcadeIchigoPacks(job){
  if(job.id!=="ichigo"||job.seat!==1)return null;
- const [base,arcadeGroundU,arcadeJumpFx,arcadeDashArt,arcadeDashFx,ichigoJ3,arcadeAirJ,arcadeUpJ]=await Promise.all([loadOriginalMode21FighterPacks({...job,ichigoGuard:true}),loadOriginalArcadeGroundU(job),
+ const [base,arcadeGroundU,arcadeJumpFx,arcadeDashArt,arcadeDashFx,ichigoJ3,arcadeAirJ,arcadeUpJ,arcadeAirU]=await Promise.all([loadOriginalMode21FighterPacks({...job,ichigoGuard:true}),loadOriginalArcadeGroundU(job),
   job.arcadeFourth===true||job.arcadeVillageJump===true?loadOriginalStockGroundJumpFx({air:true}):null,
   job.arcadeVillageJump===true?loadOriginalStockGroundDashArt(job):null,job.arcadeVillageJump===true?loadOriginalStockGroundDashFx():null,
-  job.arcadeVillageJ3===true?loadOriginalIchigoThirdJ({signal:job.signal}):null,job.arcadeVillageJump===true?loadOriginalIchigoAirJ(job):null,job.arcadeVillageUpJ===true?loadOriginalIchigoUpJCombat():null]);
- if(!base||job.arcadeVillageJ3===true&&!isOriginalIchigoThirdJ(ichigoJ3)||job.arcadeVillageUpJ===true&&!isOriginalIchigoUpJCombat(arcadeUpJ)){for(const p of Object.values(base??{}))p.dispose?.();ichigoJ3?.dispose();arcadeGroundU?.dispose();arcadeJumpFx?.dispose();arcadeDashArt?.dispose();arcadeDashFx?.dispose();arcadeAirJ?.dispose();arcadeUpJ?.dispose();return null;}
- return Object.freeze({...base,...(ichigoJ3?{ichigoJ3}:{}),...(arcadeGroundU?{arcadeGroundU}:{}),...(arcadeDashArt?{arcadeDashArt}:{}),...(arcadeDashFx?{arcadeDashFx}:{}),...(arcadeAirJ?{arcadeAirJ}:{}),...(arcadeUpJ?{arcadeUpJ}:{}),...(isVerifiedOriginalStockAirJumpFx(arcadeJumpFx)?{arcadeJumpFx}:{})});
+  job.arcadeVillageJ3===true?loadOriginalIchigoThirdJ({signal:job.signal}):null,job.arcadeVillageJump===true?loadOriginalIchigoAirJ(job):null,job.arcadeVillageUpJ===true?loadOriginalIchigoUpJCombat():null,job.arcadeVillageAirU===true?loadOriginalIchigoAirU(job):null]);
+ if(!base||job.arcadeVillageAirU===true&&!isOriginalIchigoAirU(arcadeAirU)||job.arcadeVillageJ3===true&&!isOriginalIchigoThirdJ(ichigoJ3)||job.arcadeVillageUpJ===true&&!isOriginalIchigoUpJCombat(arcadeUpJ)){for(const p of Object.values(base??{}))p.dispose?.();ichigoJ3?.dispose();arcadeGroundU?.dispose();arcadeJumpFx?.dispose();arcadeDashArt?.dispose();arcadeDashFx?.dispose();arcadeAirJ?.dispose();arcadeUpJ?.dispose();arcadeAirU?.dispose();return null;}
+ return Object.freeze({...base,...(ichigoJ3?{ichigoJ3}:{}),...(arcadeGroundU?{arcadeGroundU}:{}),...(arcadeDashArt?{arcadeDashArt}:{}),...(arcadeDashFx?{arcadeDashFx}:{}),...(arcadeAirJ?{arcadeAirJ}:{}),...(arcadeUpJ?{arcadeUpJ}:{}),...(arcadeAirU?{arcadeAirU}:{}),...(isVerifiedOriginalStockAirJumpFx(arcadeJumpFx)?{arcadeJumpFx}:{})});
 }

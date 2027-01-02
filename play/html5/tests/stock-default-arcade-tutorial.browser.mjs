@@ -902,6 +902,8 @@ try{
         assert.equal(done.p2.hp,initial.p2.hp-30);assert.equal(done.score,initial.score+24);assert(frames.has(932)&&frames.has(939)&&maxY>570&&maxY<=573.001);
         const media=await p.evaluate(()=>window.arcAirJProof);assert.deepEqual(media.sound,[[44100,2778],[22050,7423]]);assert(media.air>0&&media.hurt>0);
         console.log(JSON.stringify({airJHit:hit.contacts[0],target:hit.p2,frames:[...frames],maxY,done:done.p2,score:done.score,media}));
+      }else if(trial==="player-air-u"){
+        await (await import("./helpers/arcade-ichigo-air-u-live.mjs")).verifyArcadeIchigoAirU({p,mission});
       }else if(trial==="player-air-j"){
         const ground=()=>p.evaluate(()=>window.bvnStockCandidateIntro.ground),initial=await ground(),frames=new Set();let g=initial;
         const until=async (cond,label)=>{for(let i=0;i<300;i++){g=await ground();frames.add(g.p1.frame);if(cond(g))return g;assert(!g.reason,JSON.stringify({label,reason:g.reason,p1:g.p1,p2:g.p2}));await p.clock.runFor(17);}assert.fail(label+JSON.stringify(g));};

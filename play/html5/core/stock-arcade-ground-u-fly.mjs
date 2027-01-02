@@ -1,6 +1,7 @@
 // Original living village/forest fighter reactions. FighterMC.renderHurtFly and each
 // fighter's original authored F2 recovery callbacks. No Naruto substitute.
 import {stepStockJumpPhysics} from "./stock-jump.mjs";
+import {STOCK_ICHIGO_AIR_U_PROJECTILE} from "./stock-ichigo-air-u.mjs";
 const defs=Object.freeze({
  uryuu:{beaten:985,fly:998,land:1003,bounce:1013,down:1022,getUp:1031,idle:1036,children:1},
  chad:{beaten:859,fly:872,land:877,bounce:887,down:896,getUp:905,idle:914,children:10},
@@ -16,6 +17,17 @@ const defs=Object.freeze({
 });
 export function startArcadeGroundUFly(v,hit){return start(v,hit,false);}
 export function startArcadeGroundUDeathActor(v,hit){return start(v,hit,true);}
+// #642 tz has positive +5, equal to (not above) the native heavy-down
+// threshold. The signed host must first consume a real projectile contact.
+export function startArcadeIchigoAirUFly(v,h){
+ const vec=h?.hurtVelocity;
+ if(v.id!=="sakura"||v.actorSymbol!==629||v.slot!=="p2"||v.active!=="move"||v.hitGap!==0||v.isAllowBeHit!==true||v.canBeHit===false||
+    h?.sourceAction!=="ichigo-air-u"||h.attacker!=="p1"||h.target!=="p2"||h.hitVO!==STOCK_ICHIGO_AIR_U_PROJECTILE.hitVO||
+    h.hpBefore!==v.hp||h.hpAfter!==v.hp-80||![5,-5].includes(vec?.x)||vec.y!==5)return null;
+ const next=start(v,{power:80,hitType:5,facing:Math.sign(vec.x)},false);
+ return next&&{...next,vecX:vec.x,vecY:vec.y};
+}
+
 function start(v,hit,fatal){
  const p=defs[v.id],alreadyHurt=v.pose==="hurt"&&v.actionState===21&&v.hurt&&["idle","walk","j1","dash"].includes(v.retainedGrant);
  if(!p||hit?.power!==80||hit.hitType!==5||![1,-1].includes(hit.facing)||!["idle","walk"].includes(v.pose)&&!alreadyHurt||

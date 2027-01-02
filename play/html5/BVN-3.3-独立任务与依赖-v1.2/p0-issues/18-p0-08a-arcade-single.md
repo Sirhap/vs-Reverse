@@ -396,3 +396,6 @@
 - 旧真实可信近身O触发player-action RED。真实六签Kon原资源和同一原初始owner，地面普通/真实守卫合格时fzqi=100→0，每真实actor动画+.2（封世界/停帧不计）；原Kon相对owner后30点出生F2，F15原bisha(false)黑屏独立effect、F30恢复，F37–64原#17 atm1 Type2/10/±1/y0/hurt300，原gap4保证真实重复而非全场once，F67 endAct，F69 owner+0.3（300次真实owner render、非叠加），F101真portal退出。援助独立攻击者=kon、owner=p1，源ownerQi1.5/Victim.8、3freeze、原HIT_TARGET积分；原Kon不吃owner buff。签名、阶段、mo/owner/原资源不匹配不召唤，不造假回气。
 - 净真实正常无参专项：可信O召唤，首FZ .2、真实F15–30下一效果时钟，P1/P2位置/帧/FZ/显示clock保持，低资源再次O没有重召唤，T116/F41第一原Kon10（HP990），最终真实六次 Type2；F69 buff1.3/300，F101剩236，真实主人J1 52、到期1/0后J1恢复40（最终目标848 HP）；原积分仍raw40*keyMode.8。原portal/黑屏/两音/命中PCM 17952@22050、13248@11025、4130@11025、35210@22050、16128@22050（六次）；原 actor217、portal43、flash25、buff347 draw。净W+J原三段与已有鸣人一尾Kon真实回归均EXIT0，Node40/40，原3171资产和4381库存不变。
 - 增益只真证J1/J2可进入原倍率结算（当前真实J1）；未验增益J3/W+J/AIR/guard/致死真实重叠明确拒。原Ground-U取F281发射时源倍率，未适配1.3发射前拒，不在旧炮命中时读当前buff；真未接致死在mint/退役/FX前拒。保同局已完毕FZ和倍率，新场资源真新；active Kon/buff的KO/timeover明确未接，不假装跨轮完整。地面援助已实机，平台真召唤/同时contact/guard/air/KO等继续独立边界。
+
+### 分片：木叶一护空中 U 和空中 J→U 授权
+- 真实正常入口可信 K/U：原 F110 子弹 #107 F2，Type5/raw80，P2 HP1000→920，首冻结24，目标Qi6.4、主人Qi13，原积分224（hurtType1 bonus +200，触屏.8）。原 F932→945/952/961/968/976–981→F1，双方恢复，原 actor56、旋转弹31次及原五段 PCM。可信空J F94原授权→U 单个真正弹体，实际底面miss、气+5，HP/积分不变。原 Kon 增益在未经适配的发射前真实拒绝（不造弹/命中）；原独立双轴审查无P0/P1，Node41/41，三场真实专项通过，原3171素材逐条不变，库存4381→4382。guard、air目标、wall、KO、真实同时contact与增益弹体仍明确边界。
