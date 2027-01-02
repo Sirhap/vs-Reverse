@@ -752,3 +752,93 @@ test("ordinary Sakura W+J final source window re-hurts the already dead same-cas
  assert.equal(a.hp,0);assert.equal(a.alive,false);
  assert.deepEqual(events.filter(e=>["death-voice","floor-impact"].includes(e.type)).map(e=>e.type),["floor-impact","death-voice"]);
 }));
+
+test("ordinary Sasuke W+U uses the original signed Mode20 source and first actual marker only",async()=>withSignedResources(async({resources,receipts,mission})=>{
+ const entry=resources.p2.candidate,stage=resources.map.stage,camera={zoom:2.5,targetRect:{x:0,y:0,width:320,height:240}},module=await import(origin+"/core/stock-arcade-sasuke-zhao1.mjs");
+ const seed=(id,x,facing,slot)=>({id,actorSymbol:id==="sasuke"?548:642,slot,x,y:570,facing,alive:true,grounded:true,inAir:false,isTouchBottom:true,isTouchSide:false,vecX:0,vecY:0,vec2X:0,vec2Y:0,dampingX:0,dampingY:0,damping2X:0,damping2Y:0,frame:1,child:3,cachedBodyFrame:1,pose:"idle",active:"move",actionLabel:"站立",actionState:0,hp:500,hpMax:500,hitGap:0,isAllowBeHit:true,defending:false,steel:false,hurtOverride:false,defenseRate:1,flatDefense:0,gravity:4,isFighter:true,isApplyG:true,qi:0,energy:100});
+ const owner=seed("sasuke",250,-1,"p2"),victim=seed("ichigo",180,1,"p1"),cmd={action:"zhao3"},opts={resources,receipts,mission,entry,attacker:owner,command:cmd,enabled:true,camera};
+ const {sampleArcadeCandidateNeutral}=await import(origin+"/core/stock-arcade-candidate-ai.mjs");
+ const {beginArcadeSakuraLift,ownsArcadeSakuraLift}=await import(origin+"/core/stock-arcade-candidate-strike.mjs");
+ const {stepSuigetsuVictim}=await import(origin+"/core/stock-suigetsu-clock.mjs");
+ const {isOriginalSasukeUpU}=await import(origin+"/core/original-stock-sasuke-up-u.mjs");
+ const {resolveStockVillageBodyPush}=await import(origin+"/core/stock-body-push.mjs");
+ assert(isOriginalSasukeUpU(entry.arcadeSasukeUpU));
+ for(const bad of [{...opts,receipts:[]},{...opts,enabled:false},{...opts,mission:{...mission}},{...opts,attacker:{...owner,pose:"walk",frame:10}},
+  {...opts,attacker:{...owner,actorSymbol:602}},{...opts,attacker:{...owner,cachedBodyFrame:null}},{...opts,command:{action:"zhao2"}}])assert.equal(module.openArcadeSasukeZhao3(bad),null);
+ const lane=module.openArcadeSasukeZhao3?.(opts);assert(lane,"signed ordinary #548 zhao3 must be loaded and executable on Mode20");
+ let a={...owner,...lane.read(),active:"sasuke-zhao3",sasukeZhao3:lane},v=victim;
+ const body=v=>{const r=stockSecondJWorldRect(readIchigoNarutoJ1TargetBody(v.frame),v);return r&&{x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top};};
+ const push=()=>{const r=lane.body(),s=lane.read(),q=body(v),b=r&&{x:r.left+a.x-s.x,y:r.top+a.y-s.y,width:r.right-r.left,height:r.bottom-r.top};
+   const props=(x,b,heavy)=>({...x,body:x.cachedBodyFrame===x.frame?b:null,heavy,fighterId:x.id,destroyed:false,isCross:false,speedPlus:.5});
+   const p=resolveStockVillageBodyPush(props(v,q,3),props(a,b,3),{renderHit:true,gameSpeedPlus:.5},entry);if(p){v={...v,x:p.xA};a={...a,x:p.xB};}};
+ const t=animation=>({stage,camera,animation,actionEnabled:true,speedPlus:.5});
+ const cues=[],frames=[];let hit=null,received=null,second=null;
+ for(let i=0;a.frame<469;i++){
+   const animation=i%2===1;if(received)v=stepSuigetsuVictim(v,t(animation));
+   const n=lane.step(a,t(animation));assert(n);a={...a,...n,active:"sasuke-zhao3",cachedBodyFrame:animation?n.frame:a.cachedBodyFrame,grounded:!n.inAir};push();
+   if(animation){cues.push(...n.soundIds);frames.push([n.frame,n.qiDelta,n.vecX,n.vecY,n.dampingX,n.shadow]);
+     if(n.frame===458){const sample=sampleArcadeCandidateNeutral({mission,map:resources.map,level:1,cpu:a,target:v,moveFrame:0,otherTargets:0,defenseWasHeld:false,rng:()=>.999});assert.equal(sample?.action,"sasuke-zhao3-active");}}
+   const sample=lane.sample(a,v,body(v));if(!sample)continue;
+   if(sample.boundary){second=sample;break;}
+   assert(!hit);hit=sample;assert.equal(hit.hitVO.id,"zh3");assert.equal(hit.power,50);
+   assert.equal(beginArcadeSakuraLift({hit:{...hit},mission,entry,victim:v}),null);
+   const prior=v;v=beginArcadeSakuraLift({hit,mission,entry,victim:v});assert(v);assert(ownsArcadeSakuraLift(v,mission));received=v;
+   assert.deepEqual([v.hp,v.frame,v.vecX,v.vecY,v.suigetsuHurtHold,v.hitGap],[450,777,-7,-13,24,4]);
+   assert.equal(beginArcadeSakuraLift({hit,mission,entry,victim:prior}),null);
+ }
+ assert(hit,"original first F460/461 signed rectangle");assert.equal(hit.wall,false);assert.equal(hit.recoil,null);assert.deepEqual(hit.hurtVelocity,{x:-7,y:-13});
+ assert.deepEqual(frames.find(r=>r[0]===455),[455,5,0,0,0,false]);assert.deepEqual(frames.find(r=>r[0]===456),[456,0,-13.6,-8,0,true]);
+ assert.equal(frames.find(r=>r[0]===465)[4],.4);assert.deepEqual(cues.slice(0,2),[155,53]);assert.equal(v.hp,450);
+ assert.equal(second?.boundary,"sasuke-zhao3-followup-boundary");
+ lane.retire();assert(!module.ownsArcadeSasukeZhao3(a,mission));
+} ,"sasuke"));
+
+test("same signed ordinary Sasuke W+U first contact admits the real F468 warm airborne wall fly",async()=>withSignedResources(async({resources,receipts,mission})=>{
+ const entry=resources.p2.candidate,stage=resources.map.stage,camera={zoom:2.5,targetRect:{x:0,y:0,width:320,height:240}},module=await import(origin+"/core/stock-arcade-sasuke-zhao1.mjs");
+ const seed=(id,x,facing,slot)=>({id,actorSymbol:id==="sasuke"?548:642,slot,x,y:570,facing,alive:true,grounded:true,inAir:false,isTouchBottom:true,isTouchSide:false,vecX:0,vecY:0,vec2X:0,vec2Y:0,dampingX:0,dampingY:0,damping2X:0,damping2Y:0,frame:1,child:3,cachedBodyFrame:1,pose:"idle",active:"move",actionLabel:"站立",actionState:0,hp:500,hpMax:500,hitGap:0,isAllowBeHit:true,defending:false,steel:false,hurtOverride:false,defenseRate:1,flatDefense:0,gravity:4,isFighter:true,isApplyG:true,qi:0,energy:100});
+ const owner=seed("sasuke",100.935,-1,"p2"),victim={...seed("ichigo",52.615,1,"p1"),hp:480},cmd={action:"zhao3"},opts={resources,receipts,mission,entry,attacker:owner,command:cmd,enabled:true,camera};
+ const {sampleArcadeCandidateNeutral}=await import(origin+"/core/stock-arcade-candidate-ai.mjs");
+ const {beginArcadeSakuraLift,ownsArcadeSakuraLift}=await import(origin+"/core/stock-arcade-candidate-strike.mjs");
+ const {stepSuigetsuVictim}=await import(origin+"/core/stock-suigetsu-clock.mjs");
+ const {isOriginalSasukeUpU}=await import(origin+"/core/original-stock-sasuke-up-u.mjs");
+ const {resolveStockVillageBodyPush}=await import(origin+"/core/stock-body-push.mjs");
+ assert(isOriginalSasukeUpU(entry.arcadeSasukeUpU));
+ for(const bad of [{...opts,receipts:[]},{...opts,enabled:false},{...opts,mission:{...mission}},{...opts,attacker:{...owner,pose:"walk",frame:10}},
+  {...opts,attacker:{...owner,actorSymbol:602}},{...opts,attacker:{...owner,cachedBodyFrame:null}},{...opts,command:{action:"zhao2"}}])assert.equal(module.openArcadeSasukeZhao3(bad),null);
+ const lane=module.openArcadeSasukeZhao3?.(opts);assert(lane,"signed ordinary #548 zhao3 must be loaded and executable on Mode20");
+ let a={...owner,...lane.read(),active:"sasuke-zhao3",sasukeZhao3:lane},v=victim;
+ const body=v=>{const r=stockSecondJWorldRect(readIchigoNarutoJ1TargetBody(v.frame),v);return r&&{x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top};};
+ const push=()=>{const r=lane.body(),s=lane.read(),q=body(v),b=r&&{x:r.left+a.x-s.x,y:r.top+a.y-s.y,width:r.right-r.left,height:r.bottom-r.top};
+   const props=(x,b,heavy)=>({...x,body:x.cachedBodyFrame===x.frame?b:null,heavy,fighterId:x.id,destroyed:false,isCross:false,speedPlus:.5});
+   const p=resolveStockVillageBodyPush(props(v,q,3),props(a,b,3),{renderHit:true,gameSpeedPlus:.5},entry);if(p){v={...v,x:p.xA};a={...a,x:p.xB};}};
+ const t=animation=>({stage,camera,animation,actionEnabled:true,speedPlus:.5});
+ let first=null,second=null;
+ for(let i=0;a.frame<468;i++){
+   const animation=i%2===1;if(first)v=stepSuigetsuVictim(v,t(animation));
+   const n=lane.step(a,t(animation));assert(n);a={...a,...n,active:"sasuke-zhao3",cachedBodyFrame:animation?n.frame:a.cachedBodyFrame,grounded:!n.inAir};push();
+   const sample=lane.sample(a,v,body(v));if(!sample)continue;
+   if(first){second=sample;break;}
+   assert.equal(sample.hitVO?.id,"zh3");first=sample;v=beginArcadeSakuraLift({hit:first,mission,entry,victim:v});assert(v);
+ }
+ assert(first);assert.equal(first.wall,false);assert(second,"real second original marker");
+ assert.deepEqual([v.frame,v.hurtAge,v.suigetsuHurtHold,v.hitGap,v.inAir,v.isTouchSide,v.hp],[784,8,24,0,true,true,430]);
+ assert.equal(second?.hitVO?.id,"zh31","same true original F468 geometry must admit the signed terminal fly");
+ assert.equal(second.hpAfter,370);assert.equal(second.recoil,14);assert.equal(second.recoilDamping,.3*.5*6);assert.deepEqual(second.hurtVelocity,{x:-10,y:-8});
+ assert.equal(v.currentHurtDamage,50);const opts2={hit:second,mission,entry,victim:v,attacker:a};
+ for(const bad of [{...opts2,hit:{...second}},{...opts2,victim:{...v}},{...opts2,attacker:{...a}},
+  {...opts2,victim:{...v,sakuraLift:{}}},{...opts2,attacker:{...a,sasukeZhao3:{}}},{...opts2,victim:{...v,currentHurtDamage:0}},
+  {...opts2,victim:{...v,isTouchSide:false}},{...opts2,mission:{...mission}}])assert.equal(module.beginArcadeSasukeZhao3Fly(bad),null);
+ const q=module.beginArcadeSasukeZhao3Fly(opts2);assert(q);assert(module.ownsArcadeSasukeZhao1Fly(q,mission));
+ assert.deepEqual([q.hp,q.frame,q.actionState,q.vecX,q.vecY,q.currentHurtDamage,q.hitGap],[370,777,22,-10,-8,110,4]);
+ assert.equal(q.zhao3Events[0].soundId,2);assert.equal(module.beginArcadeSasukeZhao3Fly(opts2),null);
+ assert.equal(lane.sample(a,v,body(v)),null);assert(!ownsArcadeSakuraLift(v,mission));
+ const seen=new Set(),events=[];let fly=q;
+ for(let i=0;i<360&&module.ownsArcadeSasukeZhao1Fly(fly,mission);i++){
+   fly=module.stepArcadeSasukeZhao1Fly(fly,t(i%2===1));assert(fly);seen.add(fly.frame);
+   if(i%2===1)events.push(...(fly.zhao3Events??[]));
+ }
+ assert.deepEqual([790,795,805,814,823,1].map(f=>seen.has(f)),[true,true,true,true,true,true]);
+ assert.equal(fly.hp,370);assert.equal(fly.currentHurtDamage,0);assert.equal(fly.active,"move");
+ assert.equal(events.filter(e=>e.type==="normal-floor"&&e.soundId===16).length,1);
+ assert.equal(events.filter(e=>e.type==="low-floor"&&e.soundId===22).length,1);
+} ,"sasuke"));
