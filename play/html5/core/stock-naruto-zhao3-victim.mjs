@@ -79,6 +79,19 @@ export function beginStockSakuraBishaFatalVictim(a,c){
  const n=beginFly(a,c,false);
  return {...n,alive:false,isAlive:false,allowLoseHP:false,hurtHit:vo,qi:Math.min(300,a.qi+16)};
 }
+// Exact ordinary #548 neutral ground I, after the candidate host proves the
+// original F577 bdmn overlap and issues its separate KO lease.
+export function beginStockSasukeBishaFatalVictim(a,c){
+ const vo=c?.hitVO,v=c?.hurtVelocity;
+ if(a?.id!=="ichigo"||a.actorSymbol!==642||a.slot!=="p1"||!a.alive||a.allowLoseHP===false||!a.grounded||a.inAir||
+    !a.isTouchBottom||a.isTouchSide!==false||a.active!=="move"||a.actionState!==0||a.frame!==1||a.cachedBodyFrame!==1||a.hitGap!==0||
+    !a.isAllowBeHit||a.defending||a.steel||a.hurtOverride||!(a.hp>0&&a.hp<=300)||c?.kind!=="ko"||
+    c.sourceAction!=="sasuke-bisha"||c.attacker!=="p2"||c.target!=="p1"||c.hpBefore!==a.hp||c.hpAfter!==0||
+    c.frame!==577||c.wall!==false||c.recoil!==null||vo?.id!=="bs"||vo.power!==300||vo.hitType!==9||
+    vo.hitx!==15||vo.hity!==0||vo.hurtType!==1||vo.hurtTime!==0||vo.isBreakDef!==false||Math.abs(v?.x)!==15||v?.y!==0)return null;
+ const n=beginFly(a,c,false);
+ return {...n,alive:false,isAlive:false,allowLoseHP:false,hurtHit:vo,qi:Math.min(300,a.qi+20)};
+}
 // Original #737 k4 is hurtType0 even though its contact is Type3. The
 // grounded hity=-7 receives the source -6 offset and stays ordinary state21
 // for the original 500ms clock; living expiration uses idle/fall, not hurtFly.

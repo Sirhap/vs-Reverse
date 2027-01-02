@@ -1,7 +1,7 @@
 // Ordinary #548 Mode20 ground I using the original training source clock.
 // The non-damaging checker and the subsequent signed attack rectangle are
 // separate. Only the signed live, open-floor neutral victim admission is
-// paid here; death, wall, trade and other targets remain boundaries.
+// paid here; wall, trade and other targets remain boundaries.
 import {enterSasukeGroundBisha,stepSasukeGroundBisha,sampleSasukeGroundBishaHit,isSasukeGroundBishaClock} from "./stock-sasuke-ground-bisha.mjs";
 import {isOriginalSasukeGroundBisha} from "./original-stock-sasuke-ground-bisha.mjs";
 import {isOriginalStockBishaCutIn} from "./original-stock-bisha-cut-in.mjs";
@@ -12,10 +12,24 @@ import {isStockArcadeCandidateFirstStage} from "./stock-arcade-mission.mjs";
 import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
 import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
 import {isVerifiedOriginalIchigoZhao3Hurt} from "./original-ichigo-zhao3-hurt.mjs";
+import {isOriginalEnhancedKoBackground} from "./original-stock-enhanced-ko-background.mjs";
 import {isOriginalStockShockImpact} from "./original-stock-shock-impact.mjs";
-import {beginNarutoZhao3Victim,ownsStockNarutoZhao3Victim,stepNarutoZhao3Victim} from "./stock-naruto-zhao3-victim.mjs";
+import {beginNarutoZhao3Victim,beginStockSasukeBishaFatalVictim,ownsStockNarutoZhao3Victim,stepNarutoZhao3Victim} from "./stock-naruto-zhao3-victim.mjs";
 import {stockHitEffectFreezeFrames} from "./stock-hit-effect-freeze.mjs";
-const f=Object.freeze,states=new WeakMap(),victims=new WeakMap();
+const f=Object.freeze,states=new WeakMap(),victims=new WeakMap(),deaths=new WeakSet(),fatalCasts=new WeakSet();
+
+function ownDeath(d,actor){
+ const next=f({...d,actor:f(actor),frame:actor.frame,actionState:actor.actionState,phase:actor.zhao3Victim.phase});deaths.add(next);return next;
+}
+export function ownsArcadeSasukeBishaFatal(d,mission=d?.mission,entry=d?.candidateEntry){
+ return deaths.has(d)&&fatalCasts.has(d.cast)&&d.mode===20&&d.mission===mission&&d.candidateEntry===entry&&d.actor.id==="ichigo"&&d.actor.slot==="p1"&&d.actor.alive===false&&d.actor.hp===0&&d.result.winner===2&&d.result.loser===1&&isOriginalArcadeCandidateEntry(entry,"sasuke");
+}
+export function advanceArcadeSasukeBishaFatal(d,{animationTick,speedPlus,camera}={}){
+ if(!ownsArcadeSasukeBishaFatal(d))throw TypeError("Expected original Sasuke ground bisha fatal");
+ const v=stepNarutoZhao3Victim(d.actor,{animation:animationTick,speedPlus,camera,stage:d.stage});
+ const events=v.zhao3Events.filter(e=>["normal-floor","low-floor"].includes(e.type)).map(e=>({type:"floor-impact",symbolId:e.symbol,soundId:e.soundId,x:e.x,y:e.y,shakeY:2*e.shakeY}));
+ return {state:ownDeath(d,{...v,renderX:v.x,renderY:v.y}),events};
+}
 export function ownsArcadeSasukeBishaVictim(a,m){
  const v=victims.get(a?.sasukeBishaVictim);
  return !!v&&v.mission===m&&a.id==="ichigo"&&a.actorSymbol===642&&a.slot==="p1"&&a.active==="zhao3-fly"&&ownsStockNarutoZhao3Victim(a);
@@ -44,7 +58,7 @@ const neutral=(a,id,symbol,slot,y)=>a?.id===id&&a.actorSymbol===symbol&&a.slot==
   a.alive===true&&a.grounded===true&&!a.inAir&&a.isTouchBottom===true&&a.y===y&&
   a.pose==="idle"&&a.active==="move"&&a.frame===1&&a.actionState===0&&a.cachedBodyFrame===1&&
   a.hitGap===0&&a.isAllowBeHit===true&&a.defending===false&&a.steel===false&&a.hurtOverride===false&&a.defenseRate===1&&a.flatDefense===0;
-export function createArcadeSasukeBisha({resources,receipts,play}={}){
+export function createArcadeSasukeBisha({resources,receipts,play,enhancedBackground=resources?.p2?.candidate?.arcadeSasukeBishaBackground}={}){
  if(!valid(resources,receipts)||typeof play!=="function")return null;
  const e=resources.p2.candidate,m=resources.mission,art=e.arcadeSasukeBisha,stage=resources.map.stage;
  const makeView=()=>createSasukeBishaPresentation(art,e.arcadeSasukeBishaCutIn,{audio:resources.kon.audio,effects:resources.kon.effects},play);
@@ -63,10 +77,11 @@ export function createArcadeSasukeBisha({resources,receipts,play}={}){
        !neutral(target,"ichigo",642,"p1",stage.playerBottom)||!Number.isFinite(x)||a.facing!==-target.facing||
        Math.sign(target.x-a.x)!==a.facing||!Number.isFinite(a.qi)||a.qi<100||a.qi>300||a.vec2X||a.vec2Y)return null;
      const s=enterSasukeGroundBisha(art,{...a,x},{super:true},{enabled:true});
-     if(!s)return null;cast=f({});branchSeen=paid=false;record({type:"enter",frame:538,qiBefore:a.qi,qiAfter:s.qi});return project(a,s,true,t.animation);
+     if(!s)return null;fatalCasts.delete(cast);cast=f({});branchSeen=paid=false;record({type:"enter",frame:538,qiBefore:a.qi,qiAfter:s.qi});return project(a,s,true,t.animation);
    },
    step(a,target,t,x,body){
-     if(!ownsArcadeSasukeBisha(a,m)||target?.id!=="ichigo"||target.actorSymbol!==642||target.slot!=="p1"||!target.alive||!t.camera)return null;
+     if(!ownsArcadeSasukeBisha(a,m)||target?.id!=="ichigo"||target.actorSymbol!==642||target.slot!=="p1"||!t.camera)return null;
+     if(!target.alive&&!(t.actionEnabled===false&&ownsArcadeSasukeBishaFatal(target.koDeath,m,e)&&target.koDeath.cast===cast))return null;
      const s=stepSasukeGroundBisha(art,a.sasukeBishaState,{animation:t.animation,worldRan:!current.casterOnly,x,speedPlus:t.speedPlus??.5,targetBody:body});
      if(view.consume(s,target.x,t.camera.zoom)){
        if(s.cues.includes(8))record({type:"cinema-start",frame:541});
@@ -77,7 +92,7 @@ export function createArcadeSasukeBisha({resources,receipts,play}={}){
      }
      return project(a,s,false,t.animation);
    },
-   contact(owner,v,body,t,{competing=false}={}){
+   contact(owner,v,body,t,{competing=false,round}={}){
      if(!ownsArcadeSasukeBisha(owner,m)||!t.animation||owner.cachedBodyFrame!==owner.frame||v.cachedBodyFrame!==v.frame||
        !v.alive||!v.isAllowBeHit||v.hitGap!==0||!body)return null;
      const s=owner.sasukeBishaState,dx=owner.x-s.x,dy=owner.y-s.y;
@@ -91,6 +106,19 @@ export function createArcadeSasukeBisha({resources,receipts,play}={}){
        owner.y===stage.playerBottom&&owner.actionState===12&&owner.steel===false&&owner.isTouchSide===false&&owner.vec2X===0&&owner.vec2Y===0&&
        v.isTouchSide===false&&Math.abs(v.x-(stage.left+10))>3&&Math.abs(v.x-(stage.right-10))>3&&v.facing===-owner.facing&&
        Math.sign(v.x-owner.x)===owner.facing&&neutral(v,"ichigo",642,"p1",stage.playerBottom)&&v.allowLoseHP!==false;
+     if(!paid&&eligible&&exact&&v.hp>0&&v.hp<=300&&t.mode===20&&t.arcadeMission===m&&t.stage===stage&&t.actionEnabled===true&&
+        Number.isInteger(round)&&round>0&&enhancedBackground===e.arcadeSasukeBishaBackground&&isOriginalEnhancedKoBackground(enhancedBackground)){
+       const hit=f({kind:"ko",sourceAction:"sasuke-bisha",id:"bs",attacker:"p2",target:"p1",frame:h.sourceFrame,
+         sourceFrame:h.sourceFrame,hpBefore:v.hp,hpAfter:0,hitType:9,hitVO:vo,wall:false,recoil:null,
+         hurtVelocity:f({x:15*owner.facing,y:0}),hitCenter:f({x:rect.x+rect.width/2,y:rect.y+rect.height/2}),tick:t.outerTick,round});
+       const n=beginStockSasukeBishaFatalVictim(v,hit);if(!n)return {boundary:"sasuke-bisha-fatal-boundary"};
+       const dead={...n,pose:"ko-hurt",hurt:null,strike:null,defending:false,steel:false};
+       fatalCasts.add(cast);
+       const d=ownDeath({mode:20,mission:m,candidateEntry:e,stage,cast,result:f({cause:"ko",winner:2,loser:1,draw:false,isTimerOver:false}),
+         loserAlive:false,loserHp:0,loserFighterId:"ichigo",winnerFighterId:"sasuke",hit},dead);
+       paid=true;record({type:"fatal",frame:h.sourceFrame,hitId:"bs",hpBefore:v.hp,hpAfter:0,tick:t.outerTick});
+       return {p1:{...dead,koDeath:d},p2:owner,freeze:stockHitEffectFreezeFrames(9),hit,ko:d};
+     }
      if(!paid&&eligible&&exact&&v.hp>300){
        const hit=f({kind:"hit",sourceAction:"sasuke-bisha",id:"bs",attacker:"p2",target:"p1",frame:h.sourceFrame,
          sourceFrame:h.sourceFrame,hpBefore:v.hp,hpAfter:v.hp-300,hitType:9,hitVO:vo,wall:false,recoil:null,
@@ -117,7 +145,7 @@ export function createArcadeSasukeBisha({resources,receipts,play}={}){
    drawBack:ctx=>view.drawBack(ctx),draw:ctx=>view.drawFlash(ctx),drawShine:ctx=>view.drawShine(ctx),
    cinematic:()=>view.hidden(),
    read(){const r=view.read();return f({face:r.face?[r.face.slot,r.face.frame]:null,flash:r.flash,shine:r.shine,events:f([...events]),shadows:f(shade.map(a=>f({...a})))});},
-   clear(){current=cast=null;branchSeen=paid=false;victims.delete(victimToken);victimToken=null;view=makeView();shade=[];counter=0;events=[];}
+   clear(){fatalCasts.delete(cast);current=cast=null;branchSeen=paid=false;victims.delete(victimToken);victimToken=null;view=makeView();shade=[];counter=0;events=[];}
  });
  return host;
 }

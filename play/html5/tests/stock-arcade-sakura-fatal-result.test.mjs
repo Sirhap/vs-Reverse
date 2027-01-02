@@ -405,16 +405,16 @@ test("signed Sasuke J2 two same-facing right-wall hurt windows allow only same-s
  }
 },"sasuke"));
 
-test("signed ordinary Sasuke ground I pays 100 once, holds only caster, and checker is not damage and original nonwall living bs pays once",async()=>withSignedResources(async({resources,receipts,mission})=>{
+test("signed ordinary Sasuke ground I pays 100 once, holds only caster, and checker is not damage and original nonwall living bs pays once",async()=>withSignedResources(async({resources,receipts,mission,source})=>{
  const entry=resources.p2.candidate,stage=resources.map.stage;
  const {isOriginalSasukeGroundBisha}=await import(origin+"/core/original-stock-sasuke-ground-bisha.mjs");
  assert(isOriginalSasukeGroundBisha(entry.arcadeSasukeBisha),"Mode20 own original #548 ground I missing");
- const {createArcadeSasukeBisha,ownsArcadeSasukeBisha,ownsArcadeSasukeBishaVictim,stepArcadeSasukeBishaVictim}=await import(origin+"/core/stock-arcade-sasuke-bisha-host.mjs");
+ const {createArcadeSasukeBisha,ownsArcadeSasukeBisha,ownsArcadeSasukeBishaVictim,stepArcadeSasukeBishaVictim,ownsArcadeSasukeBishaFatal,advanceArcadeSasukeBishaFatal}=await import(origin+"/core/stock-arcade-sasuke-bisha-host.mjs");
  const {sampleArcadeCandidateNeutral}=await import(origin+"/core/stock-arcade-candidate-ai.mjs");
  const camera={zoom:2.5,targetRect:{x:0,y:0,width:320,height:240}};
  const body=a=>{const r=stockSecondJWorldRect(readIchigoNarutoJ1TargetBody(a.frame),a);return r&&{x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top};};
  const actor=(id,x,d,slot,hp,qi)=>({id,actorSymbol:id==="sasuke"?548:642,slot,x,y:570,facing:d,alive:true,grounded:true,inAir:false,isTouchBottom:true,isTouchSide:false,vecX:0,vecY:0,vec2X:0,vec2Y:0,frame:1,child:3,cachedBodyFrame:1,pose:"idle",active:"move",actionLabel:"站立",actionState:0,hp,hpMax:500,hitGap:0,isAllowBeHit:true,defending:false,steel:false,hurtOverride:false,defenseRate:1,flatDefense:0,qi,energy:100});
- const t=(animation=true,outerTick=1)=>({animation,outerTick,actionEnabled:true,stage,camera,speedPlus:.5});
+ const t=(animation=true,outerTick=1)=>({animation,outerTick,actionEnabled:true,stage,camera,speedPlus:.5,mode:20,arcadeMission:mission});
  for(const [d,hp] of [[-1,40],[-1,830],[1,830]]){
    const p=actor("sasuke",500,d,"p2",18,134.8),v=actor("ichigo",500+d*34,-d,"p1",hp,125.2),sounds=[];
    const host=createArcadeSasukeBisha({resources,receipts,play:b=>sounds.push([b.length,b.sampleRate,b.numberOfChannels])});assert(host);
@@ -424,15 +424,73 @@ test("signed ordinary Sasuke ground I pays 100 once, holds only caster, and chec
    assert.equal(host.enter(p,v,{action:"bisha"},{...t(),actionEnabled:false},p.x),null);
    let a=host.enter(p,v,{action:"bisha"},t(),p.x);assert(a);assert.equal(a.frame,538);assert.equal(a.qi,34.80000000000001);assert(ownsArcadeSasukeBisha(a,mission));assert(!ownsArcadeSasukeBisha({...a,sasukeBishaState:{...a.sasukeBishaState}},mission));
    assert.equal(sampleArcadeCandidateNeutral({mission,map:resources.map,level:1,cpu:a,target:v,moveFrame:0,otherTargets:0,defenseWasHeld:false,rng:()=>.999}).action,"sasuke-bisha-active");
-   let wall=0;const step=(animation=true,target=v,targetBody=body(target))=>{host.advanceFx(animation,a);a=host.step(a,target,t(animation,++wall),a.x,targetBody);assert(a);return a;};
+   let wall=0,previousFatal=null;const step=(animation=true,target=v,targetBody=body(target))=>{host.advanceFx(animation,a);a=host.step(a,target,t(animation,++wall),a.x,targetBody);assert(a);return a;};
    while(a.frame<541)step();
    assert(host.cinematic());assert.deepEqual(sounds,[[13248,11025,1]]);assert.equal(host.body(a),null);
    const x=a.x;for(let i=0;i<16;i++){step();assert(host.cinematic());assert.equal(a.x,x);assert.equal(a.qi,34.80000000000001);}
    step();assert.equal(a.frame,558);assert(!host.cinematic());assert(a.sasukeBishaState.checker);assert.equal(a.vecX,d*24);assert.equal(host.contact(a,v,body(v),t()),null);
    while(a.frame<577)step();assert.equal(a.sasukeBishaState.actionLabel,"必杀2");assert(sounds.some(s=>s[0]===6696));
    if(hp<=300){
-     const stop=host.contact(a,v,body(v),t());assert.equal(stop?.boundary,"sasuke-bisha-fatal-boundary");
-     assert.equal(stop?.hitVO?.power,300);assert.equal(stop?.hitVO?.hitType,9);assert.equal(v.hp,hp);
+     const bads=[{...v,isTouchSide:true},{...v,defending:true},{...v,steel:true},{...v,inAir:true}];
+     for(const bad of bads)assert(host.contact(a,bad,body(bad),t(),{round:1})?.boundary);
+     assert(host.contact(a,v,body(v),{...t(),timeoutHpLocked:true},{round:1})?.boundary);
+     assert(host.contact(a,v,body(v),t(),{competing:true,round:1})?.boundary);
+     assert(host.contact(a,v,body(v),{...t(),actionEnabled:false},{round:1})?.boundary);
+     assert(host.contact(a,v,body(v),t())?.boundary);
+     assert(host.contact(a,v,body(v),{...t(),arcadeMission:{}},{round:1})?.boundary);
+     const missing=createArcadeSasukeBisha({resources,receipts,play:()=>{},enhancedBackground:{...entry.arcadeSasukeBishaBackground}});assert(missing);
+     let unsigned=missing.enter(p,v,{action:"bisha"},t(),p.x);assert(unsigned);
+     while(unsigned.frame<577){unsigned=missing.step(unsigned,v,t(),unsigned.x,body(v));assert(unsigned);}
+     assert.equal(missing.contact(unsigned,v,body(v),t(),{round:1})?.boundary,"sasuke-bisha-fatal-boundary");missing.clear();
+     const c=host.contact(a,v,body(v),t(),{round:1});assert(c?.ko,"signed lethal original Type9 must issue private receipt");previousFatal=c.ko;
+     assert.deepEqual([c.hit.kind,c.hit.hitVO.power,c.hit.hitType,c.hit.frame,c.hit.hpBefore,c.hit.hpAfter,c.hit.wall,c.hit.recoil,c.hit.hurtVelocity.x,c.hit.hurtVelocity.y,c.freeze],["ko",300,9,577,hp,0,false,null,15*d,0,24]);
+     assert.deepEqual([c.p1.hp,c.p1.qi,c.p1.alive,c.p1.allowLoseHP,c.p1.frame,c.p1.actionState,c.p1.currentHurtDamage],[0,145.2,false,false,777,22,300]);
+     assert.equal(c.p2.qi,a.qi);assert(ownsArcadeSasukeBishaFatal(c.ko,mission,entry));assert(!ownsArcadeSasukeBishaFatal({...c.ko},mission,entry));
+     assert(!ownsArcadeSasukeBishaVictim(c.p1,mission));
+     assert.equal(host.contact(a,v,body(v),t(),{round:1})?.boundary,"sasuke-bisha-rehit-boundary");
+     const ready=openStockSeriesRound(createStockSeriesResult({mode:20,mission,candidateEntry:entry})).state;
+     assert.equal(settleStockNormalJKoResult(ready,{...c.ko}).state,ready);
+     const result=settleStockNormalJKoResult(ready,c.ko);
+     assert.deepEqual(result.state.result,{cause:"ko",winner:2,loser:1,draw:false});assert.equal(result.state.p2Wins,1);
+     assert.equal(settleStockNormalJKoResult(result.state,c.ko).state,result.state);
+     let death=c.ko;const frames=[],events=[];
+     for(let i=0;i<200&&death.actionState!==30;i++){const q=advanceArcadeSasukeBishaFatal(death,{animationTick:i%2===1,speedPlus:.5,camera});death=q.state;frames.push(death.frame);events.push(...q.events);}
+     assert.equal(death.actionState,30);assert.equal(death.actor.hp,0);assert(!death.actor.alive);for(const frame of [790,795,805,814])assert(frames.includes(frame));assert(!frames.includes(823));
+     assert.deepEqual(events.map(v=>v.symbolId),[543,261]);
+     const {loadOriginalGroundKoFx}=await import(origin+"/core/original-ground-ko-fx.mjs");
+     const {loadOriginalGroundKoArt}=await import(origin+"/core/original-ground-ko-art.mjs");
+     const {createLocalKoRuntime}=await import(origin+"/core/local-duel-ko-runtime.mjs");
+     const [fx,cardArt]=await Promise.all([loadOriginalGroundKoFx(),loadOriginalGroundKoArt()]);assert(fx?.audio?.[2218]&&cardArt);
+     const ids=[],buffers=[],delays=[],draws=[];let now=0;
+     const media=resources.p1.arcadeGroundU;
+     const rt=createLocalKoRuntime({fx,cardArt,candidateEntry:entry,enhancedBackground:entry.arcadeSasukeBishaBackground,
+       audio:{play:id=>ids.push(id)},playCandidateBuffer:b=>buffers.push(b.length),random:()=>.5,schedule:(cb,ms)=>delays.push({cb,ms}),now:()=>now,
+       arcadeGetsuga:{contactMedia:{readImpact:media.readImpact,readFloor:(kind,age)=>media.readFloor(kind==="normal-floor"?543:261,age)},audio:{play:id=>ids.push(id)}},
+       advanceCandidateWinner(w,l,t0){if(w.frame===1)return w;a=host.step(w,l,t0,w.x,null);return a;}});
+     let battle={phase:"ko-result",mode:20,ko:c.ko,stage,arcadeMission:mission,p1:c.p1,p2:c.p2,contacts:[c.hit],outerTick:100,tick:100,freeze:24,camera};
+     rt.begin(battle,{animation:true});rt.begin(battle,{animation:true});
+     assert.deepEqual(ids,[4,2218]);assert.deepEqual(buffers,[17792]);assert.deepEqual(delays.map(v=>v.ms),[500]);
+     assert.deepEqual(rt.witness().announcer,{soundId:2217,status:"unavailable",scheduled:false});
+     assert.deepEqual(rt.witness().fatalFx.effects.map(e=>e.source),[701,217]);
+     const ctx={drawImage(image,sx,sy,sw,sh,x,y,w,h){draws.push([sx,sy,sw,sh,x,y,w,h]);}};
+     assert(rt.backgroundVisible()&&rt.drawBack(ctx));assert.equal(rt.witness().enhancedBackground.frame,1);
+     assert.deepEqual(draws.at(-1),[0,0,800,600,0,0,800,600]);
+     const bgAges=new Map([[0,1]]);
+     const advance=(animation)=>{now+=1000/60;battle={...battle,outerTick:battle.outerTick+1};const n=rt.advance(battle,{animation},camera);battle=n.state;const bg=rt.witness().enhancedBackground;if(bg)bgAges.set(bg.age,bg.frame);return n;};
+     for(let i=0;i<30;i++)assert.equal(advance(i%2===1).worldRan,false);
+     delays[0].cb();assert.equal(rt.witness().sourceFrame,145);assert.equal(rt.witness().announcer.scheduled,true);assert(!ids.includes(2216)&&!ids.includes(2217));
+     let resumed=false,backgroundRemoved=false;const before=sounds.length,seen=new Set();
+     for(let i=0;i<500&&(battle.p1.actionState!==30||battle.p2.frame!==1||rt.backgroundVisible()||rt.witness().shock.attached);i++){
+       const n=advance(i%2===1),w=rt.witness();seen.add(battle.p1.frame);if(n.cardCompleted)resumed=true;
+       if(!rt.backgroundVisible())backgroundRemoved=true;
+       if(!resumed)assert.equal(battle.p2.frame,577);
+     }
+     assert(resumed&&backgroundRemoved);
+     assert.deepEqual([...bgAges],Array.from({length:61},(_,age)=>[age,Math.max(0,age-1)%4+1]));
+     assert.equal(battle.p1.actionState,30);assert.equal(battle.p1.hp,0);assert.equal(battle.p2.frame,1);
+     for(const frame of [790,795,805,814])assert(seen.has(frame));assert(!seen.has(823));assert.deepEqual(ids,[4,2218,16,22]);
+     assert.equal(sounds.filter(v=>v[0]===11291).length,1);assert(sounds.length>before);assert(!ids.includes(2216)&&!ids.includes(2217));
+     assert.equal(rt.witness().shock.attached,null);rt.reset();assert.equal(rt.witness(),null);assert(!rt.backgroundVisible());
    }else{
      for(const bad of [{...v,isTouchSide:true},{...v,defending:true},{...v,steel:true},{...v,inAir:true}]){
        assert.equal(host.contact(a,bad,body(bad),t())?.boundary,"sasuke-bisha-contact-boundary");
@@ -457,7 +515,7 @@ test("signed ordinary Sasuke ground I pays 100 once, holds only caster, and chec
      const before=sounds.length;step();assert.equal(a.frame,578);assert.equal(sounds.length,before+1);assert.deepEqual(sounds.at(-1),[11291,22050,1]);
    }
    assert.equal(a.qi,34.80000000000001);assert.equal(host.read().events.filter(e=>e.type==="checker").length,1);
-   host.clear();assert(!ownsArcadeSasukeBisha(a,mission));
+   host.clear();assert(!ownsArcadeSasukeBisha(a,mission));if(previousFatal)assert(!ownsArcadeSasukeBishaFatal(previousFatal,mission,entry));
    a=host.enter(p,v,{action:"bisha"},t(),p.x);assert(a);
    for(let i=0;i<45&&a.frame!==1;i++)step(true,v,null);
    assert.equal(a.frame,1);assert.equal(a.active,"move");assert.equal(a.qi,34.80000000000001);assert(!host.cinematic());

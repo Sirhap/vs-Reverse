@@ -1,0 +1,66 @@
+{
+  "schema": "bvn33-enhanced-ko-background/v1",
+  "sourceSha256": "4aadb18ae015df5907876504f6b61c108ea8c401c1c4fb48b3ebe813ba05a2cc",
+  "spriteSha256": "ddb28bbb50ffba1c0d037e11b572f49dc51cde654bd960773e97cb7229386b33",
+  "symbol": 712,
+  "sourceFrames": 5,
+  "cache": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "hold": 60,
+  "actualAnimationCallbacks": 61,
+  "width": 1600,
+  "height": 1200,
+  "file": "atlas.png",
+  "byteLength": 213620,
+  "sha256": "1b1afa9a4c7c092fc49fe58bb4739c4492ebfb0220fdd4888c2b8c2a0af4d903",
+  "cells": [
+    {
+      "frame": 1,
+      "shape": 703,
+      "sx": 0,
+      "sy": 0,
+      "sw": 800,
+      "sh": 600,
+      "x": 0,
+      "y": 0,
+      "rgbaSha256": "1ad3647bbeedbf0e372fc47a22e20a34b96ffb786a1307e1cdc132856360ca79"
+    },
+    {
+      "frame": 2,
+      "shape": 705,
+      "sx": 800,
+      "sy": 0,
+      "sw": 800,
+      "sh": 600,
+      "x": 0,
+      "y": 0,
+      "rgbaSha256": "5a6d89a8ad960e79d44a36c5ce3674fc16ae3651c167e4eb05a9bd3b7f5f7868"
+    },
+    {
+      "frame": 3,
+      "shape": 707,
+      "sx": 0,
+      "sy": 600,
+      "sw": 800,
+      "sh": 600,
+      "x": 0,
+      "y": 0,
+      "rgbaSha256": "44c395a3917bb5b2a2f469b390451907eace7bc754a59c6468f9640349e71963"
+    },
+    {
+      "frame": 4,
+      "shape": 709,
+      "sx": 800,
+      "sy": 600,
+      "sw": 800,
+      "sh": 600,
+      "x": 0,
+      "y": 0,
+      "rgbaSha256": "e452179b6c44b3653a3c07ce4f127bc690aea15ebbc9814f34b3e5c562feb1db"
+    }
+  ]
+}

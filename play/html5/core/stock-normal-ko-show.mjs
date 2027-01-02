@@ -6,11 +6,11 @@ const state = record => { const out=Object.freeze(record); owned.add(out); retur
 const event = (type, options={}) => Object.freeze({type,...options});
 const receipt = (value,events=[]) => Object.freeze({state:value,events:Object.freeze(events)});
 
-export function beginStockNormalKoShow(loser) {
+export function beginStockNormalKoShow(loser,{enhanced=false}={}) {
   if (!loser || ![1,2].includes(loser.seat) || !Number.isFinite(loser.x) || !Number.isFinite(loser.y)) {
     throw new RangeError("Verified grounded KO loser is required");
   }
-  return receipt(state({phase:"delay",frame:null,blank:true,wallsLocked:true}), [
+  return receipt(state({phase:"delay",frame:null,blank:true,wallsLocked:true,...(enhanced?{enhanced:true}:{})}), [
     event("pause-world"), event("disable-effect-freeze"),
     event("camera-focus-loser",{seat:loser.seat}),
     event("original-effect",{id:"hit_end",symbolId:217,x:loser.x,y:loser.y}),
@@ -26,7 +26,7 @@ export function releaseStockNormalKoDelay(value) {
   if(!owned.has(value)) throw new TypeError("Expected authored KO UI state");
   if(value.phase!=="delay")return receipt(value);
   return receipt(state({...value,phase:"card",frame:145,blank:false}),[
-    event("show-ko-card",{frame:145}), event("sound",{soundId:2216}),
+    event("show-ko-card",{frame:145}), value.enhanced?event("unavailable-sound",{soundId:2217}):event("sound",{soundId:2216}),
   ]);
 }
 

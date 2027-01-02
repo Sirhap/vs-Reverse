@@ -1867,7 +1867,7 @@ async function preview({carriedFinalMusic=null,carriedTitleAudio=null, returning
             open(handoff){
               const initialArcade=entryMode===20,postLocalSeries=entryMode==="post21",initialLocal=entryMode===21,initialCpu=cpuFlow&&!initialLocal&&!postLocalSeries&&!initialArcade;
               if(initialArcade&&(handoff.resources?.p2?.candidate||handoff.resources?.p2?.stageTwo))return candidateIntro.mountStockArcadeCandidateIntro({
-                koPack:cpuBout?cpuBout.ko:stagedKo,resultPack:cpuBout?cpuBout.result:stagedResult,winnerArt,
+                koPack:handoff.resources?.p2?.candidate?.id==="sasuke"?{...(cpuBout?cpuBout.ko:stagedKo),enhancedBackground:handoff.resources.p2.candidate.arcadeSasukeBishaBackground}:cpuBout?cpuBout.ko:stagedKo,resultPack:cpuBout?cpuBout.result:stagedResult,winnerArt,
                 ...handoff,canvas,ctx,poses,takes,hud,opening,roundBuffers,controls,effect1:effect,effect2:narutoFxModule.isVerifiedOriginalNarutoJ1Fx(narutoEffect)?narutoEffect:null,createFx:player.createFirstJFx,drawTransition:transition.paint,getMusicGain,getSfxGain,
                 fightTime:loadStockFightTime(homeStorage),life:handoff.life,
               });
