@@ -11,6 +11,7 @@ import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.m
 import {beginNarutoZhao3Victim,ownsStockNarutoZhao3Victim,stepNarutoZhao3Victim,releaseNarutoZhao3HurtResume} from "./stock-naruto-zhao3-victim.mjs";
 import {isOriginalSasukeUpU} from "./original-stock-sasuke-up-u.mjs";
 import {enterSasukeUpU,stepSasukeUpU,readSasukeUpUGeometry,readSasukeUpUHit} from "./stock-sasuke-up-u.mjs";
+import {takeArcadeSasukeWalkSkill} from "./stock-arcade-candidate-ai.mjs";
 import {stockHitWallRecoil} from "./stock-guard.mjs";
 import {isVerifiedOriginalIchigoZhao3Hurt} from "./original-ichigo-zhao3-hurt.mjs";
 import {ownsArcadeSasukeZhao3FirstLift,retireArcadeSasukeZhao3FirstLift} from "./stock-arcade-candidate-strike.mjs";
@@ -65,25 +66,38 @@ export function resumeArcadeSasukeZhao1Fall(a,t,{sourceFrame=389,event="ground-u
  return {...a,...r.actor,active:"jump",sasukeU:null,...(sourceFrame===477?{sasukeZhao3:null}:{}),pose:"jump",child:r.evidence.childFrame,actionState:0,actionLabel:"落",cachedBodyFrame:null,grounded:false,jumpTrack:f({jumpState:r.jumpState,evidence:r.evidence,releaseRequired:r.releaseRequired})};
 }
 // Original Mode20 first-stage ordinary W+U. It shares the signed training
-// source kernel; only the selected neutral F1 entrance and the live first
+// source kernel; the signed neutral F1 or sampled warm walk entrance and live first
 // contact are admitted here. A sampled second hit is an explicit boundary.
 const zhao3Owners=new WeakMap(),zhao3Payments=new WeakMap();
+// Recoil belongs to the actual victim wall flag, never the caster facing
+// or the fact that the cast previously hit. Retain the original witnessed
+// left-wall route and the later walking-origin rightward, open-ground route.
+function zhao3TerminalSurface(owner,v,vo,stage,fromWalk){
+ const recoil=stockHitWallRecoil(owner,v,vo);
+ if(owner.facing===-1&&v.facing===1&&v.isTouchSide===true&&owner.x>v.x&&Math.abs(v.x-(stage.left+10))<=5&&recoil?.x===14)
+   return {wall:true,recoil};
+ if(fromWalk&&owner.facing===1&&v.facing===-1&&owner.isTouchSide===false&&v.isTouchSide===false&&v.x>owner.x&&!recoil)
+   return {wall:false,recoil:null};
+ return null;
+}
 export function ownsArcadeSasukeZhao3(a,mission){
  const o=zhao3Owners.get(a?.sasukeZhao3);
  return !!o&&o.mission===mission&&a.id==="sasuke"&&a.slot==="p2"&&a.actorSymbol===548&&a.active==="sasuke-zhao3"&&o.current(a.frame);
 }
-export function openArcadeSasukeZhao3({resources,receipts,mission,entry,attacker:a,command:k,enabled,camera}={}){
+export function openArcadeSasukeZhao3({resources,receipts,mission,entry,attacker:a,target,command:k,enabled,camera}={}){
  const p=entry?.arcadeSasukeUpU,stage=resources?.map?.stage;
  const inside=()=>resources?.mode===20&&resources.mission===mission&&resources.p2?.candidate===entry&&
   isStockArcadeCandidateFirstStage(mission)&&mission.p2.fighter==="sasuke"&&mission.aiLevel===1&&isOriginalArcadeCandidateEntry(entry,"sasuke")&&
   isOriginalSasukeUpU(p)&&ownsStockBattleLoadingReceipts(resources,receipts);
  if(!inside()||enabled!==true||k?.action!=="zhao3"||a?.id!=="sasuke"||a.actorSymbol!==548||a.slot!=="p2"||a.alive!==true||
-   a.active!=="move"||a.pose!=="idle"||a.frame!==1||a.cachedBodyFrame!==1||a.actionState!==0||a.hitGap!==0||a.isAllowBeHit!==true||
-   !a.grounded||a.inAir||!a.isTouchBottom||a.y!==stage.playerBottom||a.vecX!==0||a.vecY!==0||a.vec2X||a.vec2Y||!camera)return null;
+   a.active!=="move"||!(a.pose==="idle"&&a.frame===1&&a.vecX===0||a.pose==="walk"&&a.frame>=10&&a.frame<23&&a.vecX===8*a.facing)||
+   a.cachedBodyFrame!==a.frame||a.actionState!==0||a.hitGap!==0||a.isAllowBeHit!==true||
+   !a.grounded||a.inAir||!a.isTouchBottom||a.y!==stage.playerBottom||a.vecY!==0||a.vec2X||a.vec2Y||!camera)return null;
+ if(a.pose==="walk"&&!takeArcadeSasukeWalkSkill(a,target,k,mission,resources.map,"zhao3"))return null;
  let moved=phys(a,stage,camera),raw=enterSasukeUpU(p,{...a,x:moved.x,y:moved.y},{skill:true,up:true},{alive:true,grounded:true,enabled});
  if(!raw)return null;
  let s=seal(p,raw,moved),animation=false;
- const spent=new Set(),valid=()=>zhao3Owners.has(lane)&&inside();
+ const spent=new Set(),fromWalk=a.pose==="walk",valid=()=>zhao3Owners.has(lane)&&inside();
  const lane=f({
   read:()=>s,body(){return valid()?readSasukeUpUGeometry(p,raw)?.body:null;},
   step(position,t){if(!valid()||!ownsArcadeSasukeZhao3(position,mission))return null;animation=t.animation;
@@ -96,20 +110,20 @@ export function openArcadeSasukeZhao3({resources,receipts,mission,entry,attacker
    if(!h||spent.has(h.hitVO.id))return null;
    const vo=h.hitVO;
    if(vo.id==="zh31"){
-    // Witnessed original F468 left-wall cohort: source initial F460 ground
-    // contact paid once, target's same cast state21 warm at age8, both airborne.
+    // Source F460 must have been actually paid by this same cast, and
+    // both current F468 air bodies must retain that warm hurt-clock cohort.
     if(s.frame!==468||!spent.has("zh3")||!ownsArcadeSasukeZhao3FirstLift(v,mission,entry,owner)||
        v.id!=="ichigo"||v.actorSymbol!==642||v.slot!=="p1"||v.pose!=="hurt"||v.actionState!==21||v.frame!==784||
        v.hurtAge!==8||v.suigetsuHurtHold!==24||v.steel!==false||v.defending!==false||v.hurtOverride!==false||v.defenseRate!==1||v.flatDefense!==0||
-       v.hp<=60||v.inAir!==true||v.grounded!==false||v.isTouchBottom!==false||v.isTouchSide!==true||
-       owner.inAir!==true||owner.grounded!==false||owner.isTouchBottom!==false||owner.actionState!==11||owner.facing!==-1||v.facing!==1||
-       !(owner.x>v.x)||Math.abs(v.x-(stage.left+10))>5)return f({boundary:"sasuke-zhao3-followup-boundary",frame:s.frame});
-    const recoil=stockHitWallRecoil(owner,v,vo);
-    if(!recoil||recoil.x!==14)return f({boundary:"sasuke-zhao3-followup-boundary",frame:s.frame});
+       v.hp<=60||v.inAir!==true||v.grounded!==false||v.isTouchBottom!==false||
+       owner.inAir!==true||owner.grounded!==false||owner.isTouchBottom!==false||owner.actionState!==11)return f({boundary:"sasuke-zhao3-followup-boundary",frame:s.frame});
+    const surface=zhao3TerminalSurface(owner,v,vo,stage,fromWalk);
+    if(!surface)return f({boundary:"sasuke-zhao3-followup-boundary",frame:s.frame});
+    const {wall,recoil}=surface;
     const hit=f({kind:"hit",sourceAction:"sasuke-zhao3",id:vo.id,attacker:"p2",target:"p1",frame:s.frame,window:468,power:vo.power,hitVO:vo,hitType:vo.hitType,
-      hpBefore:v.hp,hpAfter:v.hp-vo.power,pushX:vo.hitx*s.facing,hurtTime:vo.hurtTime,wall:true,recoil:recoil.x,recoilDamping:recoil.dampingX,
+      hpBefore:v.hp,hpAfter:v.hp-vo.power,pushX:vo.hitx*s.facing,hurtTime:vo.hurtTime,wall,recoil:recoil?.x??null,...(recoil?{recoilDamping:recoil.dampingX}:{}),
       rect:f({...h.rect,x:h.rect.x+dx,y:h.rect.y+dy}),hurtVelocity:f({x:vo.hitx*s.facing,y:vo.hity-3})});
-    zhao3Payments.set(hit,{mission,entry,v,owner,claim:()=>{if(!valid()||spent.has(vo.id)||s.frame!==hit.frame)return false;spent.add(vo.id);return true;}});
+    zhao3Payments.set(hit,{mission,entry,v,owner,stage,fromWalk,claim:()=>{if(!valid()||spent.has(vo.id)||s.frame!==hit.frame)return false;spent.add(vo.id);return true;}});
     return hit;
    }
    if(vo.id!=="zh3"||v.id!=="ichigo"||v.actorSymbol!==642||v.slot!=="p1"||v.active!=="move"||!["idle","walk"].includes(v.pose)||v.actionState!==0||
@@ -131,10 +145,12 @@ export function claimArcadeSasukeZhao3Hit(hit,mission,entry,victim){
 }
 export function beginArcadeSasukeZhao3Fly({hit,mission,entry,victim:v,attacker:a}={}){
  const vo=hit?.hitVO,r=zhao3Payments.get(hit);
- if(!isVerifiedOriginalIchigoZhao3Hurt(entry?.arcadeSasukeUFly)||!r||r.owner!==a||r.v!==v||
+ const surface=r&&r.stage&&r.owner===a&&r.v===v&&zhao3TerminalSurface(a,v,vo,r.stage,r.fromWalk);
+ if(!surface||!isVerifiedOriginalIchigoZhao3Hurt(entry?.arcadeSasukeUFly)||!r||r.owner!==a||r.v!==v||
     !ownsArcadeSasukeZhao3FirstLift(v,mission,entry,a)||hit.sourceAction!=="sasuke-zhao3"||hit.id!=="zh31"||hit.window!==468||hit.frame!==468||
     vo?.power!==60||vo.hitType!==3||vo.hurtType!==1||vo.hitx!==10||vo.hity!==-5||vo.hurtTime!==0||vo.isBreakDef!==false||
-    hit.hpBefore!==v.hp||v.hp<=60||hit.hpAfter!==v.hp-60||hit.wall!==true||hit.recoil!==14||hit.hurtVelocity.x!==-10||hit.hurtVelocity.y!==-8||
+    hit.hpBefore!==v.hp||v.hp<=60||hit.hpAfter!==v.hp-60||hit.wall!==surface.wall||
+    hit.recoil!==(surface.recoil?.x??null)||hit.recoilDamping!==surface.recoil?.dampingX||hit.hurtVelocity.x!==10*a.facing||hit.hurtVelocity.y!==-8||
     !claimArcadeSasukeZhao3Hit(hit,mission,entry,v)||!retireArcadeSasukeZhao3FirstLift(v,mission,entry,a))return null;
  const token=f({});flyTokens.set(token,mission);
  return {...beginNarutoZhao3Victim(v,hit),sasukeUFly:token,sakuraLift:null,hurt:null,strike:null,defending:false,steel:false};

@@ -372,8 +372,8 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
      // the landing grant now; retain its decision log, not a second command.
      command=f({action:"j1",left:false,right:false});key={...key,action:"attack"};
    }
-   if(!landingStrike&&!jumpStepped&&i===2&&!forest&&e.id==="sasuke"&&(ownsArcadeSasukeZhao3(a,m)||key.action==="zhao3"&&a.pose==="idle")){
-     const existing=ownsArcadeSasukeZhao3(a,m),lane=existing?a.sasukeZhao3:openArcadeSasukeZhao3({resources,receipts,mission:m,entry:e,attacker:a,command:key,enabled:t.actionEnabled,camera:t.camera});
+   if(!landingStrike&&!jumpStepped&&i===2&&!forest&&e.id==="sasuke"&&(ownsArcadeSasukeZhao3(a,m)||key.action==="zhao3"&&["idle","walk"].includes(a.pose))){
+     const existing=ownsArcadeSasukeZhao3(a,m),lane=existing?a.sasukeZhao3:openArcadeSasukeZhao3({resources,receipts,mission:m,entry:e,attacker:a,target:other,command:key,enabled:t.actionEnabled,camera:t.camera});
      if(!lane||existing&&t.actionEnabled!==false&&key.action!=="sasuke-zhao3-active"&&!(a.frame===454&&key.action==="zhao3")){reason=existing?key.action:"sasuke-zhao3-entry";return a;}
      const n=existing?lane.step(a,t):lane.read();if(!n){reason="sasuke-zhao3-state";return a;}
      v={...a,...n,active:"sasuke-zhao3",sasukeZhao3:lane,strike:null,child:0,grounded:!n.inAir,cachedBodyFrame:anim?n.frame:a.cachedBodyFrame,qi:Math.min(300,a.qi+n.qiDelta)};

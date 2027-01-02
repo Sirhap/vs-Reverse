@@ -34,7 +34,7 @@ import {enterLeeFirstJ,stepLeeFirstJ,readLeeFirstJHitVO} from "./stock-lee-first
 import {enterKakashiFirstJ,stepKakashiFirstJ,readKakashiFirstJHitVO} from "./stock-kakashi-first-j.mjs";
 import {enterNejiFirstJ,stepNejiFirstJ,readNejiFirstJHitVO} from "./stock-neji-first-j.mjs";
 import {STOCK_WALK_PROFILES,advanceStockWalkPosition} from "./stock-walk.mjs";
-import {takeArcadeSasukeWalkUpJ} from "./stock-arcade-candidate-ai.mjs";
+import {takeArcadeSasukeWalkSkill} from "./stock-arcade-candidate-ai.mjs";
 import {isVerifiedOriginalMode40MuyecunPack} from "./original-mode40-muyecun-resources.mjs";
 import {isStockArcadeCandidateFirstStage} from "./stock-arcade-mission.mjs";
 import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
@@ -200,7 +200,7 @@ export function openArcadeSasukeUpJStrike({resources,receipts,mission,entry,atta
  const walking=a.pose==="walk";
  if(walking&&(!position||position.id!==a.id||position.actorSymbol!==a.actorSymbol||position.slot!==a.slot||position.frame!==a.frame||
     position.x!==a.x||position.y!==a.y||position.facing!==a.facing||position.isTouchSide!==false||position.vecX!==a.vecX||position.vecY!==a.vecY||
-    !takeArcadeSasukeWalkUpJ(a,target,command,mission,resources.map)))return null;
+    !takeArcadeSasukeWalkSkill(a,target,command,mission,resources.map,"skill2")))return null;
  // BaseGameSprite.renderVelocity has already owed this world its old
  // walk vector. Only then does doSkill -> doAction clear primary velocity.
  const start=walking?advanceStockWalkPosition(position):a;

@@ -3,7 +3,7 @@ import {ownsArcadeSakuraBisha,ownsArcadeSakuraBishaVictim} from "./stock-arcade-
 import {isArcadeSakuraIdleHurtResume,takeArcadeSakuraIdleHurtResume,isArcadeSakuraInterruptedHurt} from "./stock-arcade-candidate-hurt.mjs";
 import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
 import {isOriginalStockSakuraGuard} from "./original-stock-sakura-guard.mjs";
-const hurtResumeCommands=new WeakMap(),guardZhao2Commands=new WeakMap(),sasukeWalkUpJCommands=new WeakMap();
+const hurtResumeCommands=new WeakMap(),guardZhao2Commands=new WeakMap(),sasukeWalkSkillCommands=new WeakMap();
 function warmWalk(a,id,slot,symbol,speed,loopFrame,map){
  return a?.id===id&&a.actorSymbol===symbol&&a.slot===slot&&a.active==="move"&&a.pose==="walk"&&a.actionState===0&&
    a.frame>=10&&a.frame<loopFrame&&a.cachedBodyFrame===a.frame&&a.alive===true&&a.grounded===true&&!a.inAir&&a.isTouchBottom===true&&a.isTouchSide===false&&
@@ -12,11 +12,11 @@ function warmWalk(a,id,slot,symbol,speed,loopFrame,map){
 }
 function sameWalkPursuit(a,v,map){return warmWalk(a,"sasuke","p2",548,8,23,map)&&warmWalk(v,"ichigo","p1",642,6,26,map)&&
    a.facing===v.facing&&Math.sign(v.x-a.x)===a.facing;}
-export function takeArcadeSasukeWalkUpJ(a,v,command,mission,map){
- const r=sasukeWalkUpJCommands.get(command);if(!r||r.mission!==mission||r.map!==map||command.action!=="skill2"||!sameWalkPursuit(a,v,map)||
+export function takeArcadeSasukeWalkSkill(a,v,command,mission,map,action){
+ const r=sasukeWalkSkillCommands.get(command);if(!r||r.mission!==mission||r.map!==map||r.action!==action||command.action!==action||!sameWalkPursuit(a,v,map)||
    a.x!==r.x||a.frame!==r.frame||a.facing!==r.facing||a.hp!==r.hp||a.qi!==r.qi||a.energy!==r.energy||v.hp!==r.targetHp||
    Math.abs(v.x-(r.targetX+3*a.facing))>1e-8)return false;
- sasukeWalkUpJCommands.delete(command);return true;
+ sasukeWalkSkillCommands.delete(command);return true;
 }
 function warmSakuraGuardZhao2(a,map){
  return a?.id==="sakura"&&a.actorSymbol===629&&a.slot==="p2"&&isStockArcadeEnemyGuard(a)&&a.pose==="guard"&&
@@ -191,10 +191,11 @@ export function sampleArcadeCandidateNeutral(args={}){
    target.facing===-cpu.facing&&Math.sign(target.x-cpu.x)===cpu.facing){
    guardZhao2Commands.set(command,{mission,map,x:cpu.x,y:cpu.y,facing:cpu.facing,energy:cpu.energy,qi:cpu.qi,hp:cpu.hp});
  }
- // Source setMoveAction installs skill2. Keep this walking admission
- // tied to the actual sampled command, not a synthetic state/action pair.
- if(level===1&&command?.action==="skill2"&&command.inRange.skill2&&command.draws.some(r=>r.key==="skill2"&&r.pass)&&sameWalkPursuit(cpu,target,map))
-   sasukeWalkUpJCommands.set(command,{mission,map,x:cpu.x,frame:cpu.frame,facing:cpu.facing,energy:cpu.energy,qi:cpu.qi,hp:cpu.hp,targetX:target.x,targetHp:target.hp});
+ // Source setMoveAction installs skill2 and zhao3. Both use the same
+ // walking lease, bound to the original sampled action rather than a flag.
+ const walkSkill=command?.action;
+ if(level===1&&["skill2","zhao3"].includes(walkSkill)&&command.inRange[walkSkill]&&command.draws.some(r=>r.key===walkSkill&&r.pass)&&sameWalkPursuit(cpu,target,map))
+   sasukeWalkSkillCommands.set(command,{mission,map,action:walkSkill,x:cpu.x,frame:cpu.frame,facing:cpu.facing,energy:cpu.energy,qi:cpu.qi,hp:cpu.hp,targetX:target.x,targetHp:target.hp});
  return command;
 }
 export function sampleArcadeBleachFirstNeutral(args={}){
