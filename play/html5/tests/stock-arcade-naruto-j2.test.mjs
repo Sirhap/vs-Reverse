@@ -1,3 +1,5 @@
+import {ICHIGO_GUARD_PROFILE} from "../core/stock-guard.mjs";
+import {stepNarutoZhao3Victim,releaseNarutoZhao3HurtResume} from "../core/stock-naruto-zhao3-victim.mjs";
 // Source-only Node callback exercise; renderer/decoder methods mocked for map
 // admission, but the map manifest and local media bytes use actual pinned SHA.
 import test from "node:test";
@@ -7,7 +9,7 @@ import {decodeOriginalArcadeMission,createStockSingleArcade} from "../core/stock
 import {loadOriginalMode40MuyecunPack} from "../core/original-mode40-muyecun-resources.mjs";
 import * as level from "../core/stock-arcade-level1-neutral.mjs";
 import * as chain from "../core/stock-arcade-naruto-j-chain.mjs";
-import {loadOriginalNarutoJChain} from "../core/original-naruto-j-chain.mjs";
+import {loadOriginalNarutoJChain,loadOriginalNarutoJ4} from "../core/original-naruto-j-chain.mjs";
 import {resolveLocalStockContacts,localStockWorldBody} from "../core/local-duel-contact.mjs";
 import {enterStockJAction,advanceStockJAction} from "../core/stock-j-action.mjs";
 import {enterNarutoJ1Action,advanceNarutoJ1Action} from "../core/stock-naruto-j.mjs";
@@ -44,8 +46,9 @@ function create(run=m,rolls={},worldOpts={}){
 }
 const threshold=(cpu,id)=>cpu.read().decision?.draws.find(d=>d.id===id)?.threshold;
 
-async function signedChain(){
- const allow=new Set(["naruto-j-chain/manifest.json","naruto-j-chain/move.png","effects/naruto-j-swing.wav","naruto-zhao3/sound-84.wav","naruto-zhao3/sound-115.wav"].map(p=>new URL(p,assets).href));
+async function signedChain(j4=false){
+ const dir=j4?"naruto-j4":"naruto-j-chain";
+ const allow=new Set([dir+"/manifest.json",dir+"/move.png","effects/naruto-j-swing.wav","naruto-zhao3/sound-84.wav","naruto-zhao3/sound-115.wav"].map(p=>new URL(p,assets).href));
  const before=new Map(["fetch","location","createImageBitmap","OfflineAudioContext"].map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
  try{
   globalThis.location={origin:assets.origin};
@@ -55,10 +58,10 @@ async function signedChain(){
    async decodeAudioData(buffer){const b=Buffer.from(buffer),numberOfChannels=b.readUInt16LE(22),sampleRate=b.readUInt32LE(24),length=(b.length-44)/2/numberOfChannels;return {numberOfChannels,sampleRate,length,getChannelData:()=>new Float32Array(length)};}
    createBuffer(numberOfChannels,length,sampleRate){return {numberOfChannels,length,sampleRate,copyToChannel(){},getChannelData:()=>new Float32Array(length)};}
   };
-  const p=await loadOriginalNarutoJChain();assert(p);return p;
+  const p=await (j4?loadOriginalNarutoJ4():loadOriginalNarutoJChain());assert(p);return p;
  }finally{for(const [k,d] of before)d?Object.defineProperty(globalThis,k,d):delete globalThis[k];}
 }
-const pack=await signedChain();
+const pack=await signedChain(),j4Pack=await signedChain(true);
 const run=mission(1);
 function worldFollow(frame=137){
  const w=world(run,{distance:30});let n=enterNarutoJ1Action(w.p2);
@@ -155,4 +158,42 @@ test("signed J2 follow consumes exact J3 source, raw k3 and 600ms hurt, with one
  const competing=resolveLocalStockContacts({...player,x:active.x-23,renderX:active.x-23},active,opts);
  assert.equal(competing.contacts[0].sourceAction,"naruto-j3-reciprocal");
  assert.deepEqual([competing.p1.hp,competing.p2.hp],[460,1000]);
+});
+
+test("first-stage signed J3 continuation enters authentic J4, launches living victim with original Type3 contact and native recovery",()=>{
+ const w=worldFollow(),ctx={mode:20,arcadeMission:run,stage:map.stage,camera,tick:3,animation:false,actionEnabled:true};
+ const step=(a,k,animation=false,extra={})=>chain.stepStockArcadeCpuNarutoChain(a,w.p1,k,{...ctx,animation,...extra},{mission:run,map,pack,j4Pack});
+ let n=step(w.p2,{attack:true});
+ while(n.frame<154)n=step(n,{},true);
+ n=step(n,{attack:true});
+ while(n.frame<178)n=step(n,{},true);
+ const follow=decide({...w,p2:{...n,renderX:n.x,renderY:n.y}},.005,{j4Pack});
+ assert.equal(follow.read().reason,null);assert.equal(follow.read().decision.action,"naruto-j4");
+ n=step(n,follow.next({enabled:true}));assert.equal(n.frame,194);assert.equal(n.actionLabel,"砍4");
+ const states=new Map([[194,n]]);
+ for(let f=195;f<=217;f++){n=step(n,{},true);assert(n);states.set(f,n);}
+ assert.equal(states.get(196).vecX,-8);assert.equal(states.get(200).chainCue,200);
+ assert.deepEqual(j4Pack.sounds(200).map(b=>[b.length,b.sampleRate,b.numberOfChannels]),[[6814,22050,2],[8261,22050,2]]);
+ assert.equal(states.get(204).vecX,0);assert.equal(states.get(212).actionState,40);assert.equal(states.get(217).frame,1);
+ const a=states.get(202),target={...w.p1,x:a.x-20,renderX:a.x-20,hp:420,hpMax:1000,currentHurtDamage:80};
+ const opts={...ctx,animation:true,trackQi:true},r=resolveLocalStockContacts(target,a,opts),h=r.contacts[0];
+ assert.equal(r.p1.hp,370);assert.equal(r.p1.vecY,-13);assert.equal(r.p1.vecX,-5);assert.equal(r.p1.actionState,21);
+ assert.equal(r.p1.frame,777);assert.equal(r.p1.hitGap,4);assert.equal(r.freeze,24);
+ assert.equal(h.sourceAction,"naruto-ground-j4");assert.equal(h.hitVO.id,"k4");assert.equal(h.hitVO.hitType,3);assert.equal(h.hitVO.power,50);assert.equal(h.hitVO.hurtTime,500);
+ assert.equal(h.effectClass,"XG_qdjx");assert.equal(h.hurt.initialHold,18);
+ assert(Math.abs(r.p2.qi-8.5)<1e-9);assert(Math.abs(r.p1.qi-4)<1e-9);
+ assert.equal(resolveLocalStockContacts(r.p1,states.get(203),opts).contacts.length,0);
+ assert.equal(resolveLocalStockContacts({...target,hp:50},a,opts).contacts[0].sourceAction,"naruto-j4-fatal");
+ assert.equal(resolveLocalStockContacts({...target,isTouchSide:true},a,opts).contacts[0].sourceAction,"naruto-j4-wall");
+ const guard={...target,active:"guard",pose:"guard",actionState:20,frame:753,cachedBodyFrame:753,guardProfile:ICHIGO_GUARD_PROFILE,defenseActive:true};
+ assert.equal(resolveLocalStockContacts(guard,a,opts).contacts[0].sourceAction,"naruto-j4-guard");
+ let victim=r.p1,animations=0,minY=victim.y;
+ for(let i=0;i<120&&victim.active!=="move";i++){const animation=i%2===0;animations+=Number(animation);victim=stepNarutoZhao3Victim(victim,{stage:map.stage,camera,animation});assert(victim);minY=Math.min(minY,victim.y);}
+ assert.equal(animations,19);assert(minY<target.y-50);assert.equal(victim.active,"move");assert(victim.inAir);
+ assert(chain.isStockArcadeCpuNarutoJ4Recovery(victim,run,map));
+ const base=makeLocalStockStep({capabilities:{p1:["walk","jump"],p2:["walk","jump"]}});
+ const frames=new Set();
+ for(let i=0;i<180&&victim.frame!==1;i++){const animation=i%2===0;victim=releaseNarutoZhao3HurtResume(victim,animation);victim=base(victim,a,{}, {...ctx,tick:i+100,animation});assert(victim);frames.add(victim.frame);}
+ assert.equal(victim.frame,1);assert.equal(victim.grounded,true);assert.equal(victim.hp,370);
+ assert(frames.has(74)||frames.has(75));assert.equal(chain.retireStockArcadeCpuNarutoJ4Victim(victim).arcadeNarutoJ4Victim,null);
 });

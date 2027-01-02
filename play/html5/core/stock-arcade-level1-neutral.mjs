@@ -1,5 +1,5 @@
-import {isOriginalNarutoJChain} from "./original-naruto-j-chain.mjs";
-import {ownsStockArcadeCpuNarutoChain} from "./stock-arcade-naruto-j-chain.mjs";
+import {isOriginalNarutoJChain,isOriginalNarutoJ4} from "./original-naruto-j-chain.mjs";
+import {ownsStockArcadeCpuNarutoChain,ownsStockArcadeCpuNarutoJ4Victim,isStockArcadeCpuNarutoJ4Recovery} from "./stock-arcade-naruto-j-chain.mjs";
 // FighterAILogicBase.getAIResult. Ground-floor Naruto vs first-form Ichigo;
 // never coerce an unsupported roll into another attack, nor use the VS CPU level-six AI.
 import {readOriginalNarutoNeutralRange} from "./stock-cpu-opening-trial.mjs";
@@ -19,12 +19,12 @@ const place=(r,a)=>({...r,x:a.renderX+(a.facing===1?r.x:-r.x-r.width),y:a.render
 const signed=new WeakMap();
 export function ownsArcadeFirstStageContact(cpu,mission,map){const own=signed.get(cpu);return !!own&&own.mission===mission&&own.map===map;}
 export function createArcadeLevelOneFirstContact({rng=Math.random}={}){return create(rng);}
-export function createArcadeFirstStageContact({mission,map,level=mission?.aiLevel,rng=Math.random,narutoZhao3=false,chain=null}={}){
+export function createArcadeFirstStageContact({mission,map,level=mission?.aiLevel,rng=Math.random,narutoZhao3=false,chain=null,j4Pack=null}={}){
  if(!isStockArcadeNarutoFirstStage(mission)||mission.attackRate!==1||mission.hpRate!==1||level!==mission.aiLevel||
     !Number.isInteger(level)||level<1||level>6||!isVerifiedOriginalMode40MuyecunPack(map)||typeof rng!=="function")return null;
- const cpu=create(rng,level,mission,map,narutoZhao3===true,isOriginalNarutoJChain(chain)?chain:null);signed.set(cpu,{mission,map});return cpu;
+ const cpu=create(rng,level,mission,map,narutoZhao3===true,isOriginalNarutoJChain(chain)?chain:null,isOriginalNarutoJ4(j4Pack)?j4Pack:null);signed.set(cpu,{mission,map});return cpu;
 }
-function create(rng,level=1,mission=null,map=null,narutoZhao3=false,chain=null){
+function create(rng,level=1,mission=null,map=null,narutoZhao3=false,chain=null,j4Pack=null){
  const high=level!==1,signedDash=mission!==null;
  let moveFrame=0,commands=still,phase="neutral",reason=null,decision=null,contact=null,contacts=0,round=0;
  const stop=why=>{reason=why;phase="boundary";commands=still;};
@@ -41,7 +41,8 @@ function create(rng,level=1,mission=null,map=null,narutoZhao3=false,chain=null){
     const skillContext={mode:s.mode,arcadeMission:s.arcadeMission,stage:s.stage,arcadeZhao3Map:map};
     const ownSkill=narutoZhao3&&b.active==="zhao3"&&ownsCpuNarutoZhao3ForContext(b.zhao3State,skillContext);
     const ownInterrupted=narutoZhao3&&ownsZhao3InterruptedHurt(b);
-    const ownVictim=narutoZhao3&&ownsStockNarutoZhao3Victim(a);
+    const ownVictim=narutoZhao3&&ownsStockNarutoZhao3Victim(a),j4Recovery=isStockArcadeCpuNarutoJ4Recovery(a,mission,map),j4Victim=ownsStockArcadeCpuNarutoJ4Victim(a,mission,map);
+    const signedFlight=ownVictim||j4Recovery;
     if(ownSkill||ownInterrupted){commands=still;phase=ownSkill?"zhao3":"zhao3-interrupted";return;}
     // GameLogic retains the exact FloorVO, not a guessed y-plane. The source
     // idle after this signed skill can be on the village roof rather than
@@ -53,16 +54,16 @@ function create(rng,level=1,mission=null,map=null,narutoZhao3=false,chain=null){
     if(ownVictim&&signedDash&&(!["zhao3-hurt","zhao3-fly"].includes(a.active)||
       !Number.isInteger(a.frame)||a.frame<777||a.frame>831)){stop("target-body");return;}
     if(high&&(s.mode!==20||s.arcadeMission!==mission||s.stage!==map.stage||a?.id!=="ichigo"||a.slot!=="p1"||
-      b?.id!=="naruto"||b.slot!=="p2"||(!ownVictim&&(!a.grounded||a.y!==map.stage.playerBottom||b.y!==a.y))||!b.grounded||
+      b?.id!=="naruto"||b.slot!=="p2"||(!signedFlight&&(!a.grounded||a.y!==map.stage.playerBottom||b.y!==a.y))||!b.grounded||
       !Number.isFinite(b.energy)||b.energy<0||!Number.isFinite(b.qi??0)||(b.qi??0)<0||(b.qi??0)>300)){stop("actor-state");return;}
     const dashing=signedDash&&b.active==="dash"&&ownsStockArcadeNarutoDash(b,mission,map)&&b.frame>=34&&b.frame<49&&b.actionState===(b.frame<44?15:0);
-    const firstJ=b.active==="attack"&&b.actionLabel==="砍1",signedChain=ownsStockArcadeCpuNarutoChain(b,mission,map,chain),secondJ=signedChain&&b.actionLabel==="砍2",thirdJ=signedChain&&b.actionLabel==="砍3",attacking=firstJ||secondJ||thirdJ,hurt=b.active==="hurt"&&b.actionState===21;
-    if(!(dashing||attacking||hurt||b.active==="move"&&b.actionState===0&&(!high||["idle","walk"].includes(b.pose)))||b.inAir||!ownVictim&&(a.inAir||a.y!==b.y)||s.stage.id!=="muyecun"||
+    const firstJ=b.active==="attack"&&b.actionLabel==="砍1",signedChain=ownsStockArcadeCpuNarutoChain(b,mission,map,chain,j4Pack),secondJ=signedChain&&b.actionLabel==="砍2",thirdJ=signedChain&&b.actionLabel==="砍3",fourthJ=signedChain&&b.actionLabel==="砍4",attacking=firstJ||secondJ||thirdJ||fourthJ,hurt=b.active==="hurt"&&b.actionState===21;
+    if(!(dashing||attacking||hurt||b.active==="move"&&b.actionState===0&&(!high||["idle","walk"].includes(b.pose)))||b.inAir||!signedFlight&&(a.inAir||a.y!==b.y)||s.stage.id!=="muyecun"||
        ![a,b].every(x=>x.alive&&Number.isFinite(x.renderX)&&Number.isFinite(x.renderY))){stop("actor-state");return;}
     const attack=a.actionState===10&&a.active==="attack"&&["砍1","砍2"].includes(a.actionLabel),targetHurt=a.actionState===21&&(a.active==="hurt"||ownVictim);
     const recovery=a.actionState===40&&a.active==="attack"&&["砍1","砍2"].includes(a.actionLabel);
     if(!(attack||targetHurt||recovery||ownVictim||a.active==="move"&&a.actionState===0)){stop("target-state");return;}
-    const local=ownVictim?(a.frame>=777&&a.frame<=789&&a.cachedBodyFrame===a.frame?readIchigoNarutoJ1TargetBody(778):null):
+    const local=j4Recovery?(a.cachedBodyFrame===a.frame?readStockFirstJFrame("ichigo",1)?.body:null):ownVictim?(a.frame>=777&&a.frame<=789&&a.cachedBodyFrame===a.frame?readIchigoNarutoJ1TargetBody(778):null):
       high||targetHurt?readIchigoNarutoJ1TargetBody(a.frame):readStockFirstJFrame("ichigo",1)?.body;
     if(high&&!local&&!ownVictim){stop("target-body");return;}
     const bounds=local?place(local,a):null,dx=Math.abs(a.renderX-b.renderX),draws=[];
@@ -70,20 +71,21 @@ function create(rng,level=1,mission=null,map=null,narutoZhao3=false,chain=null){
       const ok=roll*10<threshold;draws.push(Object.freeze({id,threshold,roll,ok}));return ok;}
     const inRange=k=>!!bounds&&!!intersectStockBodies(place(readOriginalNarutoNeutralRange(k),b),bounds);
     const ready=!attacking&&!hurt&&!dashing,follow=firstJ&&b.frame>=134&&b.frame<=139&&(!signedDash||b.actionGrants?.attack==="砍2")||secondJ&&b.frame>=154&&b.frame<=162&&b.actionGrants?.attack==="砍3"||thirdJ&&b.frame>=178&&b.frame<185&&b.actionGrants?.attack==="砍4";
-    const canHit=!(signedDash||high||ownVictim)||a.canBeHit!==false&&a.isAllowBeHit!==false&&!(a.hitGap>0);
+    const canHit=!(signedDash||high||signedFlight)||a.canBeHit!==false&&a.isAllowBeHit!==false&&!(a.hitGap>0);
     const cont=attacking&&b.actionState===10;
     const prob=(key,legacy,extra={})=>!high?legacy:arcadeSourceDifficultyThreshold(key,{level,state:a.actionState,
       cont,dist:dx,deltaY:b.renderY-a.renderY,energy:b.energy,opposite:b.facing!==a.facing,toward:b.facing===Math.sign(a.renderX-b.renderX),...extra});
     const dash=sample("dash",prob("dash",!attack&&b.energy>=40&&dx>200&&b.facing!==a.facing?.5:0));
     const j=(ready||follow)&&canHit&&sample("attack",prob("attack",attack?.5:cont?1:.5))&&(attacking||inRange("attack"));
-    const skills=(ready?(b.pose==="walk"?walk:stand):follow?(thirdJ?["skill1","zhao2"]:secondJ?["skill2","zhao1"]:["zhao1"]):[]).filter(k=>
+    const fourthGranted=fourthJ&&b.frame>=204&&b.frame<212;
+    const skills=(ready?(b.pose==="walk"?walk:stand):follow?(thirdJ?["skill1","zhao2"]:secondJ?["skill2","zhao1"]:["zhao1"]):fourthGranted?["zhao3"]:[]).filter(k=>
       sample(k,prob("skill",attack?0:thirdJ&&k==="skill1"&&cont?.1:k==="skill1"||cont?0:.1,{breaks:k==="skill1"}))&&canHit&&inRange(k));
     // With enough Qi a real super can preempt normals. Do not silently substitute a J.
     const supers=[];
     const dashBisha=dashing&&b.frame>=35&&b.frame<44;
-    if((ready||follow||dashBisha)&&(b.qi??0)>=100){
-      if(!thirdJ&&sample("bisha",prob("super",attack?0:follow?0:.1,{breaks:true}))&&canHit&&inRange("bisha"))supers.push("bisha");
-      if((ready||dashBisha)&&sample("bishaUp",prob("super",attack?0:.2,{breaks:false}))&&canHit&&inRange("bishaUp"))supers.push("bishaUp");
+    if((ready||follow||dashBisha||fourthGranted)&&(b.qi??0)>=100){
+      if(!thirdJ&&!fourthJ&&sample("bisha",prob("super",attack?0:follow?0:.1,{breaks:true}))&&canHit&&inRange("bisha"))supers.push("bisha");
+      if((ready||dashBisha||fourthGranted)&&sample("bishaUp",prob("super",attack?0:.2,{breaks:false}))&&canHit&&inRange("bishaUp"))supers.push("bishaUp");
       if((ready&&b.pose==="idle"||dashBisha||thirdJ&&follow)&&b.qi>=300&&sample("bishaSuper",prob("super",attack||thirdJ?0:.1,{breaks:true}))&&canHit&&inRange("bishaSuper"))supers.push("bishaSuper");
     }
     let catch1=false,catch2=false;
@@ -113,8 +115,8 @@ function create(rng,level=1,mission=null,map=null,narutoZhao3=false,chain=null){
     // insufficient-stamina roll cannot erase the subsequent K/drop decision.
     const dashEligible=dash&&(!roof||b.energy>=20||!b.energyOverLoad);
     const roofDrop=roof&&ready&&b.pose==="idle"&&!left&&!right&&!jump&&!dashEligible&&jumpDown;
-    const chainRequest=follow&&(firstJ||secondJ)&&j&&isOriginalNarutoJChain(chain)&&!ownVictim&&a.grounded&&b.grounded&&!a.inAir&&!b.inAir&&a.y===map.stage.playerBottom&&b.y===a.y?(secondJ?"naruto-j3":"naruto-j2"):null;
-    const blocked=earlier??supers.at(-1)??competing??(follow&&j&&!chainRequest?(thirdJ?"naruto-j4":secondJ?"naruto-j3":"naruto-j2"):
+    const chainRequest=follow&&(firstJ||secondJ||thirdJ&&isOriginalNarutoJ4(j4Pack))&&j&&isOriginalNarutoJChain(chain)&&!signedFlight&&a.grounded&&b.grounded&&!a.inAir&&!b.inAir&&a.y===map.stage.playerBottom&&b.y===a.y?(thirdJ?"naruto-j4":secondJ?"naruto-j3":"naruto-j2"):null;
+    const blocked=earlier??supers.at(-1)??competing??(fourthGranted&&dashEligible?"naruto-j4-dash":follow&&j&&!chainRequest?(thirdJ?"naruto-j4":secondJ?"naruto-j3":"naruto-j2"):
       ready&&!j&&defense?"defense":!signedDash&&ready&&!j&&dashEligible?"dash":ready&&!j&&!dashEligible&&jump?"jump":
       ready&&!j&&roof&&dashEligible?"roof-dash":ready&&!j&&roofDrop?"roof-drop":null);
     const zhao3Grant=narutoZhao3&&blocked==="zhao3"&&ready&&a.active==="move"&&a.actionState===0&&
@@ -129,8 +131,8 @@ function create(rng,level=1,mission=null,map=null,narutoZhao3=false,chain=null){
     decision=Object.freeze({tick:s.outerTick,moveFrame,inAttackRange:inRange("attack"),draws:Object.freeze(draws),
       ...((high||chainRequest)?{action:blocked?"boundary":chainRequest?chainRequest:dashRequest?"dash":dashing?"dashing":j?"attack":left||right?"walk":"idle"}:{})});
     if(blocked){stop(blocked);return;}
-    if(ownVictim&&j){stop("zhao3-hurt-followup:attack");return;}
-    phase=dashing?"dashing":hurt?"hurt":thirdJ?"third-j":secondJ?"second-j":firstJ?"first-j":"neutral";
+    if(signedFlight&&j){stop(j4Victim?"naruto-j4-hurt-followup:attack":"zhao3-hurt-followup:attack");return;}
+    phase=dashing?"dashing":hurt?"hurt":fourthJ?"fourth-j":thirdJ?"third-j":secondJ?"second-j":firstJ?"first-j":"neutral";
     commands=ready?Object.freeze({left,right,attack:!!j,...(dashRequest?{dash:true}:{})}):chainRequest?Object.freeze({...still,attack:true}):still;
    },read:()=>Object.freeze({level,reason,phase,decision,commands,contact,contacts})});
 }

@@ -10,7 +10,7 @@ export function createLocalNarutoZhao3Fx(pack,audio){
   return {advance(animation,contacts){
     steel.advance(animation);skill.advance(animation);
     for(const c of contacts){
-      if(c.sourceAction==="naruto-zhao3")skill.begin(c);
+      if(c.sourceAction==="naruto-zhao3"||c.sourceAction==="naruto-ground-j4"&&c.hitVO?.id==="k4"&&c.hitVO?.hitType===3&&c.hitVO?.power===50)skill.begin(c);
       else if(c.sourceAction==="ichigo-j-vs-zhao3"&&c.kind==="steel"){
         steel.mark({source:519,age:0,x:c.hitCenter.x,y:c.hitCenter.y,rotation:Math.floor(Math.random()*360),add:true,facing:1});
         steel.flash(.2);audio.play(31);

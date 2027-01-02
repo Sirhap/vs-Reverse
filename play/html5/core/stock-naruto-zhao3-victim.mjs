@@ -49,10 +49,22 @@ export function appendStockHurtDamage(a,hit){
   return Number.isFinite(prior)&&Number.isFinite(power)&&Number.isFinite(rate)?prior+Math.trunc(power*rate):null;
 }
 export function beginNarutoZhao3Victim(a,c){return beginFly(a,c,false);}
-function beginFly(a,c,lee,renji=false){
+// Original #737 k4 is hurtType0 even though its contact is Type3. The
+// grounded hity=-7 receives the source -6 offset and stays ordinary state21
+// for the original 500ms clock; living expiration uses idle/fall, not hurtFly.
+export function beginStockNarutoJ4Victim(a,c){
+  const vo=c?.hitVO,v=c?.hurtVelocity;
+  if(a?.id!=="ichigo"||a.slot!=="p1"||!a.alive||!a.grounded||a.inAir||
+     c?.kind!=="hit"||c.sourceAction!=="naruto-ground-j4"||c.attacker!=="p2"||c.target!=="p1"||
+     c.hpBefore!==a.hp||c.hpAfter!==a.hp-50||c.hpAfter<=0||vo?.id!=="k4"||vo.power!==50||vo.hitType!==3||
+     vo.hitx!==5||vo.hity!==-7||vo.hurtTime!==500||vo.hurtType!==0||vo.isBreakDef!==false||
+     Math.abs(v?.x)!==5||v?.y!==-13)return null;
+  return beginFly(a,c,false,false,true);
+}
+function beginFly(a,c,lee,renji=false,ordinaryJ4=false){
   const frames=lee?leeFrames:renji?renjiFrames:F;
   const heavyY=c.hitVO?.hurtType===1&&c.hurtVelocity?.y>5?c.hurtVelocity.y:0;
-  const broken=c.kind==="break",mid=c.id==="zh3"&&c.hitVO?.hurtType!==1||broken,v=broken?{x:c.vectorX,y:0}:c.hurtVelocity;
+  const broken=c.kind==="break",mid=ordinaryJ4||c.id==="zh3"&&c.hitVO?.hurtType!==1||broken,v=broken?{x:c.vectorX,y:0}:c.hurtVelocity;
   return {...a,active:mid?"zhao3-hurt":"zhao3-fly",pose:"hurt",frame:frames.beaten,childFrame:null,
     zhao3Victim:action(broken?"guard-break":mid?"hurt":"beaten",{age:0,yMin:a.y,flyLeft:heavyY?0:15,...(heavyY?{heavyY}:{}),...(lee?{lee:true}:renji?{renji:true}:{})}),
     zhao3Events:mid||c.kind==="ko"?empty:[Object.freeze({type:"victim-voice",voiceType:1,soundId:lee||renji?1:2})],

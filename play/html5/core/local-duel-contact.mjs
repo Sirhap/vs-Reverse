@@ -1,4 +1,4 @@
-import {readStockArcadeCpuNarutoChainBody,sampleStockArcadeCpuNarutoChain,sampleStockArcadeCpuNarutoChainCounter} from "./stock-arcade-naruto-j-chain.mjs";
+import {readStockArcadeCpuNarutoChainBody,sampleStockArcadeCpuNarutoChain,sampleStockArcadeCpuNarutoChainCounter,applyStockArcadeCpuNarutoJ4} from "./stock-arcade-naruto-j-chain.mjs";
 import {ownsLocalNarutoGroundBisha,readLocalNarutoGroundBishaBody} from "./local-naruto-ground-bisha.mjs";
 import {readLocalNarutoAirJBody,ownsLocalNarutoAirJ} from "./local-naruto-air-j.mjs";
 import {isOriginalNarutoGroundU} from "./original-naruto-ground-u.mjs";
@@ -179,13 +179,14 @@ function applySurvivingStrike(result, hit, attacker, trackQi) {
 export function resolveLocalStockContacts(p1,p2,opts){
   if(p2.active==="naruto-j-chain"){
     const a=sourceActor(p1),b=sourceActor(p2),hit=sampleStockArcadeCpuNarutoChain(b,a,opts),
-      counter=sampleStockArcadeCpuNarutoChainCounter(a,b,opts),result={p1,p2,contacts:[]},source=b.actionLabel==="砍3"?"naruto-j3":"naruto-j2";
+      counter=sampleStockArcadeCpuNarutoChainCounter(a,b,opts),result={p1,p2,contacts:[]},source=b.actionLabel==="砍4"?"naruto-j4":b.actionLabel==="砍3"?"naruto-j3":"naruto-j2";
     if(hit?.boundary)return {...result,contacts:[Object.freeze({kind:"boundary",sourceAction:hit.boundary,attacker:"p2",target:"p1",sourceFrame:b.frame})]};
     // Both intersections are sampled before HP/hurt. Do not turn an
     // unverified simultaneous or terminal result into a fabricated win.
     if(hit&&counter||hit?.hpAfter===0||counter?.hpAfter===0)return {...result,contacts:[Object.freeze({kind:"boundary",
       sourceAction:source+(hit&&counter?"-reciprocal":hit?"-fatal":"-counter-fatal"),
       attacker:hit?"p2":"p1",target:hit?"p1":"p2",sourceFrame:hit?b.frame:a.frame})]};
+    if(hit&&source==="naruto-j4")return applyStockArcadeCpuNarutoJ4(result,hit,b,a,opts)??{...result,contacts:[Object.freeze({kind:"boundary",sourceAction:"naruto-j4-contact-owner",attacker:"p2",target:"p1",sourceFrame:b.frame})]};
     return hit?applySurvivingStrike(result,hit,b,opts.trackQi):counter?applySurvivingStrike(result,counter,a,opts.trackQi):result;
   }
   const admitted=opts.mode===40&&opts.animation&&!opts.suppressContacts&&!opts.konOwnerBuff&&p2.active==="naruto-throw1";
