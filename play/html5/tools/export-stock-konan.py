@@ -18,11 +18,13 @@ GROUPS={
  "down-j":(set(range(269,285)),{270:89,272:138}),
  "down-follow":(set(range(291,305)),{293:113}),
  "up-j":(set(range(329,373)),{331:163,333:166}),
+ "ground-u":(set(range(390,428)),{392:197,398:138}),
  "dash":(set(range(26,40)),{27:46}),
  "encounter":({*range(928,999),*range(1012,1019),*range(1117,1187),*range(1194,1219)},{1012:526,1120:536}),
 }
 NESTED={15:12}
 AUDIO={
+ 197:(22050,10939,1669,"d29b14aaf922d9fa64379b7b7ee33e0ab53802d691c3be37909b358a2f617010",None),
  163:(22050,7472,1669,"5697ad6a8d39d6e484e99882dc3c5dcc1f1c4d6d82364f7e308c9da70dc97891",None),
  166:(22050,27264,1633,"2cc729ac7285ff7a7b4327a593e529cc1cc3ee64c27462c1e1b3990e4d6ca5ac",None),
  89:(22050,7267,1669,"65304ccf219c0549b79da1b18abaf22fb0680e93dd50e589d10a8d333fe1af25",None),
@@ -70,10 +72,10 @@ def export(assets,jar,out,group):
   for depth,(sid,m,name,col) in sorted(layers.items()):
    assert m[1:3]==(0,0)
    if name:
-    assert name in ["AImain","bdmn",({"j2":"k2atm","j3":"k3atm","down-j":"kj1atm","down-follow":"kj12atm","up-j":"kj2atm"}.get(group,"k1atm"))] and sid==(6 if name=="AImain" else 5)
+    assert name in ["AImain","bdmn",({"j2":"k2atm","j3":"k3atm","down-j":"kj1atm","down-follow":"kj12atm","up-j":"kj2atm","ground-u":"zh1atm"}.get(group,"k1atm"))] and sid==(6 if name=="AImain" else 5)
     marks[name]=m;continue
    gain,add=col;assert gain[:3]==(256,256,256) and 0<=gain[3]<=256
-   if group=="up-j" and sid in {165,168,170,172,174,176,178,180,182,184,186,188,190,192}:
+   if group=="up-j" and sid in {165,168,170,172,174,176,178,180,182,184,186,188,190,192} or group=="ground-u" and sid in range(203,252,2):
     assert depth==24 and add==(0,255,255,0) and sid not in NESTED and gain[3]==256
     rgbAdds[sid]=add[:3]
    else:assert add==(0,0,0,0)
@@ -92,7 +94,11 @@ def export(assets,jar,out,group):
    else:leaves.add(sid)
    paint.append([depth,sid,m[0]/65536,m[3]/65536,m[4]/20,m[5]/20,gain[3]/256])
   assert len(paint)<=(4 if group=="j3" else 2) and (paint or group=="encounter" and f in [1217,1218] or group=="dash" and 30<=f<=34)
-  rows[f]={"paint":paint,"body":marks.get("bdmn"),"hit":marks.get({"j2":"k2atm","j3":"k3atm","down-j":"kj1atm","down-follow":"kj12atm","up-j":"kj2atm"}.get(group,"k1atm")),**({"label":label} if label else {})}
+  rows[f]={"paint":paint,"body":marks.get("bdmn"),"hit":marks.get({"j2":"k2atm","j3":"k3atm","down-j":"kj1atm","down-follow":"kj12atm","up-j":"kj2atm","ground-u":"zh1atm"}.get(group,"k1atm")),**({"label":label} if label else {})}
+ if group=="ground-u":
+  assert rows[390]["label"]=="招1" and [f for f,r in rows.items() if r["hit"]]==list(range(398,415))
+  assert rows[398]["hit"]==(73838,0,0,203902,-282,-2057) and rows[414]["hit"]==(73838,0,0,203902,6738,-4007)
+  assert len(rgbAdds)==25 and all(len(r["paint"])==2 for f,r in rows.items() if 398<=f<=425)
  if group=="up-j":
   assert rows[329]["label"]=="砍技2" and [f for f,r in rows.items() if r["hit"]]==list(range(335,355))
   assert rows[335]["hit"]==(73838,0,0,203902,-282,-2057) and rows[349]["hit"]==(132651,0,0,293768,618,-3167)
@@ -182,7 +188,7 @@ def export(assets,jar,out,group):
   elif group in ("j2","down-follow"):
    assert (out.parent/"j1"/file).read_bytes()==wav_bytes
    file="../stock-konan-j1/"+file
-  elif group=="down-j":
+  elif group=="down-j" or group=="ground-u" and frame==398:
    assert (out.parent/"j3"/file).read_bytes()==wav_bytes
    file="../stock-konan-j3/"+file
   else:(out/file).write_bytes(wav_bytes)
