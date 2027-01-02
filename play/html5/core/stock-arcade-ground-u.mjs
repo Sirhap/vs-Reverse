@@ -35,7 +35,7 @@ export function createArcadeGroundU(pack,play,entry,rng,{playVoice=play,voiceBus
    },
    stepShine(animation){shine.step(null);fx.advance(animation);},drawShine(ctx){shine.draw(ctx);fx.shine(ctx,0);},
    targets:()=>shots,
-   advance(target,box,pair,t,round){
+   advance(target,box,pair,t,round,{rejectFatal=false}={}){
      if(pair.ko||pair.contacts?.length)return shots.some(s=>s.phase==="flight")?{boundary:true}:null;
      shots=shots.map(s=>advanceStockGroundProjectile(s,t)).filter(Boolean);
      for(const [index,s] of shots.entries()){
@@ -45,6 +45,7 @@ export function createArcadeGroundU(pack,play,entry,rng,{playVoice=play,voiceBus
          const {hitRect,hitVO}=found.contact,hit={power:hitVO.power,hitType:5,facing:s.facing};
          const center={x:hitRect.x+hitRect.width/2,y:hitRect.y+hitRect.height/2};
          if(target.hp<=hitVO.power){
+           if(rejectFatal)return {boundary:true};
            const row=Object.freeze({round,tick:t.outerTick,kind:"ko",attacker:"p1",target:"p2",frame:s.frame,hpAfter:0,hitType:5,hitCenter:center,sourceAction:"ground-u",victimFrame:target.frame,targetActionState:target.actionState});
            const ko=beginArcadeGroundUFatal({resources,receipts,mission,entry,victim:target,shot:s,body,t,row});
            if(!ko)return {boundary:true};

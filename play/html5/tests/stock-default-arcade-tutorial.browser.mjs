@@ -857,6 +857,36 @@ try{
         }
         assert(selected&&launched&&landed&&g.p2.pose==="idle");assert.equal(g.p2.hp,initial.p2.hp);assert.equal(g.score,initial.score);
         console.log(JSON.stringify({cpuJump:g.id,frames:[...frames],events:g.jumpEvents,actor:g.p2,decisions:g.decisions,fx:g.jumpFx}));
+      }else if(trial==="player-kon"){
+        const ground=()=>p.evaluate(()=>window.bvnStockCandidateIntro.ground),initial=await ground();let g=initial;
+        await p.evaluate(()=>{window.arcKonProof={sound:[],actor:0,portal:0,flash:0,buff:0};const oldAudio=AudioBufferSourceNode.prototype.start,oldDraw=CanvasRenderingContext2D.prototype.drawImage;
+          AudioBufferSourceNode.prototype.start=function(...args){const b=this.buffer;if(!this.loop&&b?.numberOfChannels===1&&([17952,35210,16128].includes(b.length)&&b.sampleRate===22050||[13248,4130].includes(b.length)&&b.sampleRate===11025))window.arcKonProof.sound.push([b.sampleRate,b.length]);return oldAudio.apply(this,args);};
+          CanvasRenderingContext2D.prototype.drawImage=function(im,...args){if(this.canvas.id==="duel"){const w=im?.width,h=im?.height;if(w===187&&h===1989)window.arcKonProof.actor++;if(w===435&&h===268)window.arcKonProof.portal++;if(w===738&&h===424)window.arcKonProof.flash++;if(w===136&&h===42||w===420&&h===298)window.arcKonProof.buff++;}return oldDraw.call(this,im,...args);};});
+        const until=async(cond,label)=>{for(let i=0;i<1500;i++){g=await ground();if(cond(g))return g;assert(!g.reason,JSON.stringify({label,reason:g.reason,p1:g.p1,p2:g.p2}));await p.clock.runFor(17);}assert.fail(label+JSON.stringify(g));};
+        await p.keyboard.down("d");await until(g=>g.p2.x-g.p1.x<48,"real approach before O");await p.keyboard.up("d");
+        await p.keyboard.down("o");const born=await until(g=>g.kon?.kon?.active,"actual Kon summon");await p.keyboard.up("o");assert(born.p1.fzqi<1);
+        const blackout=await until(g=>g.kon?.kon?.cinematic,"original F15 cinematic");
+        const frozen=await until(g=>g.kon.kon.frame>=23&&g.kon.kon.cinematic,"original independent effect clock");
+        assert.deepEqual([frozen.p1.frame,frozen.p1.x,frozen.p1.fzqi,frozen.p2.x,frozen.time],[blackout.p1.frame,blackout.p1.x,blackout.p1.fzqi,blackout.p2.x,blackout.time]);
+        const resume=await until(g=>!g.kon?.kon?.cinematic&&g.kon?.kon?.frame>=30,"original F30 restores");
+        assert.equal(resume.p1.hp,blackout.p1.hp);
+        await p.keyboard.down("o");await p.clock.runFor(68);await p.keyboard.up("o");g=await ground();
+        assert.equal(g.reason,null);assert.equal(g.kon.events.filter(e=>e.type==="kon-summon").length,1);assert(g.p1.fzqi<100);
+        const contact=await until(g=>g.contacts.some(h=>h.attacker==="kon"),"real Kon hit");
+        assert.equal(contact.contacts.find(h=>h.attacker==="kon").hitType,2);assert.equal(contact.p2.hp,initial.p2.hp-10);
+        const buff=await until(g=>g.kon?.buff?.attackRate===1.3,"source F69 grants owner buff");
+        const ended=await until(g=>g.kon?.kon?.frame===101&&!g.kon.kon.active,"source F101 retire");
+        assert.equal(buff.p1.attackRate,1.3);assert.equal(buff.kon.buff.remaining,300);
+        const strike=async(label,damage)=>{await until(g=>g.p1.pose==="idle"&&g.p2.pose==="idle"&&g.p2.hittable,"ready "+label);
+          if(g.p2.x-g.p1.x>=46){await p.keyboard.down("d");await until(g=>g.p2.x-g.p1.x<46,"actual approach "+label);await p.keyboard.up("d");}
+          const hp=g.p2.hp,score=g.score,count=g.contacts.length;await p.keyboard.down("j");const h=await until(g=>g.contacts.length>count,"real "+label+" J");await p.keyboard.up("j");
+          assert.equal(h.p2.hp,hp-damage);assert.equal(h.score-score,32);return h.contacts.at(-1);};
+        const boosted=await strike("buffed",52);assert.equal(boosted.ownerAttackRate,1.3);
+        const expired=await until(g=>g.kon.buff.finished&&g.p1.attackRate===1,"300 owner render expiry");
+        const plain=await strike("unbuffed",40);
+        const media=await p.evaluate(()=>window.arcKonProof);assert(media.actor>0&&media.portal>0&&media.flash>0&&media.buff>0);
+        for(const q of [[22050,17952],[11025,13248],[11025,4130],[22050,35210],[22050,16128]])assert(media.sound.some(a=>a[0]===q[0]&&a[1]===q[1]),JSON.stringify(media));
+        console.log(JSON.stringify({konO:{born:born.p1,blackout:blackout.kon,resume:resume.kon,contact:contact.contacts,buff:buff.kon.buff,ended:ended.kon,boosted,expired:expired.kon.buff,plain,media}}));
       }else if(trial==="player-air-j-hit"){
         const ground=()=>p.evaluate(()=>window.bvnStockCandidateIntro.ground),initial=await ground(),frames=new Set();let g=initial;
         let maxY=initial.p2.y;

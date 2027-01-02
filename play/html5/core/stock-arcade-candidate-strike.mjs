@@ -1,5 +1,8 @@
 import {enterIchigoUpJ,advanceIchigoUpJ,ownsIchigoUpJState,readIchigoUpJBody,readIchigoUpJSourceMarker} from "./stock-ichigo-up-j.mjs";
 import {isOriginalIchigoUpJCombat} from "./stock-ichigo-up-j-media.mjs";
+import {ownsArcadeVillageKon,ownsArcadeVillageKonBuff} from "./stock-arcade-one-tail-kon.mjs";
+import {readStockKonAttackRect} from "./stock-kon-assist-contact.mjs";
+import {STOCK_KON_ASSIST_HIT} from "./stock-kon-assist-state.mjs";
 import {ownsArcadeIchigoAirJ,claimArcadeIchigoAirJOverlap} from "./stock-arcade-ichigo-air-j.mjs";
 import {readIchigoAirJHitVO} from "./stock-ichigo-air-j.mjs";
 import {ownsArcadeIchigoFloorDash,isArcadeIchigoDashBrake} from "./stock-ground-dash.mjs";
@@ -88,6 +91,22 @@ function liveBody(v,entry,tiered=false,resources,mission=resources?.mission){
   else if(v.pose==="j1"||sak&&v.pose==="j2"||v.id==="naruto_xianren"&&v.pose==="recover"){const b=v.strike?.body?.();if(!b)return null;const dx=v.x-v.strike.read().x;return {...b,left:b.left+dx,right:b.right+dx};}
   return raw?edges(raw):null;
 }
+export function readArcadeVillageKonOverlap(kon,v,body,resources,receipts){
+ if(!ownsArcadeVillageKon(kon,resources,receipts)||!kon.hitActive||kon.cinematic||!v?.alive||v.hitGap!==0||v.isAllowBeHit!==true||!body)return null;
+ return stockSecondJIntersection(stockSecondJWorldRect(readStockKonAttackRect(kon.frame),{x:kon.x,y:kon.y,facing:kon.direct}),edges(body));
+}
+export function readArcadeVillageKonContact({kon,victim:v,mission,entry,resources,receipts,animation,sampleWall}={}){
+ if(animation!==true||resources?.mission!==mission||resources.p2?.candidate!==entry||!isStockArcadeCandidateFirstStage(mission)||
+    !isOriginalArcadeCandidateEntry(entry,mission.p2.fighter)||!ownsArcadeVillageKon(kon,resources,receipts)||
+    !v?.alive||v.slot!=="p2"||v.id!==entry.id||!v.grounded||v.inAir||!v.isTouchBottom||v.y!==resources.map.stage.playerBottom||
+    v.isTouchSide!==false||v.active==="guard"||v.defending||v.steel!==false||v.hurtOverride!==false||v.defenseRate!==1||v.flatDefense!==0||
+    !["idle","walk","hurt"].includes(v.pose)||!Number.isFinite(v.hp)||v.hp<=10)return null;
+ const b=liveBody(v,entry,false,resources);if(!b)return null;
+ const rect=readArcadeVillageKonOverlap(kon,v,flat(b),resources,receipts);if(!rect)return null;
+ const vo=STOCK_KON_ASSIST_HIT,hit=f({sourceAction:"kon-assist",wall:false,recoil:null,attacker:"kon",target:v.id,frame:kon.frame,rect,hitVO:vo,
+   power:vo.power,hpBefore:v.hp,hpAfter:v.hp-vo.power,pushX:vo.hitx*kon.direct,hurtTime:vo.hurtTime});
+ contacts.set(hit,{mission,entry,victim:v,sampleWall});return hit;
+}
 export function readArcadeIchigoAirJContact({attacker:a,victim:v,mission,entry,resources,receipts,animation,sampleWall}={}){
  if(animation!==true||resources?.mission!==mission||resources.p2?.candidate!==entry||!isStockArcadeCandidateFirstStage(mission)||mission.p2.fighter!=="sakura"||
     !isOriginalArcadeCandidateEntry(entry,"sakura")||!ownsStockBattleLoadingReceipts(resources,receipts)||!ownsArcadeIchigoAirJ(a,resources)||
@@ -173,7 +192,7 @@ function openStrike({mission,entry,seat,attacker,input,enabled,preempted,resourc
     if(!forest&&id==="sakura"){const opts={animationTick:true,opposed:true,hitGap:0,previousContact:false};return !!(ownsStockSakuraJ2State(s)?sakuraChain()&&readStockSakuraJ2Hit(s,flat(b),opts):readStockSakuraJ1Hit(s,flat(b),opts));}
     if(!forest)return !!readSasukeFirstJHit(s,b);
     const a=entry.firstJ.attackArea(s.frame,s.x,s.y,s.facing);return !!(a&&stockSecondJIntersection(edges(a),b));
-  },contact(v,{hitEnabled,simultaneous,earlierContact,attackerX=s.x,sampleWall}={}){
+  },contact(v,{hitEnabled,simultaneous,earlierContact,attackerX=s.x,sampleWall,konBuff}={}){
     if(!live.has(strike)||!owned(entry)||!animation||alreadyContacted()||hitEnabled!==true||simultaneous!==false||earlierContact!==false||
       !isGroundRole(v,seat===1?entry.id:"ichigo")||villageJump&&(v.pose==="jump"||ownsArcadeIchigoFloorDash(v,resources))||forest&&!(tiered?readArcadeTieredSurface(v,resources.map)&&v.pose!=="jump":onPlatform(v,resources.map,attacker.platformContact))||v.cachedBodyFrame!==v.frame||!tiered&&v.y!==s.y||v.hitGap!==0||v.isAllowBeHit!==true||
       (v.defending!==false&&!(seat===2&&v.active==="guard"&&v.guardProfile===ICHIGO_GUARD_PROFILE||seat===1&&isStockArcadeEnemyGuard(v)))||v.steel!==false||v.hurtOverride!==false||v.defenseRate!==1||v.flatDefense!==0||
@@ -195,7 +214,10 @@ function openStrike({mission,entry,seat,attacker,input,enabled,preempted,resourc
     if(upJ())upJLastContactFrame=s.frame;else contacted=true;
     // FighterMcCtrler.beHit applies a second velocity to the owner before the ordinary hurt path.
     const wall=v.isTouchSide===true,recoil=wall&&Math.abs(v.x-attackerX)<100?Math.max(-20,Math.min(20,-vo.hitx*s.facing*1.4)):null;
-    const hit=f({...(seat===1&&upJ()?{sourceAction:"ichigo-up-j"}:seat===1&&s.actionLabel==="砍3"?{sourceAction:"ichigo-j3"}:{}),wall,recoil,attacker:id,target:v.id,frame:s.frame,rect:f({...rect,x:rect.x+delta}),hitVO:vo,power:vo.power,hpBefore:v.hp,hpAfter:Math.max(0,v.hp-vo.power),
+    const buffed=seat===1&&ownsArcadeVillageKonBuff(konBuff,resources,receipts);
+    const damage=buffed?Math.trunc(vo.power*konBuff.attackRate):vo.power;
+    const powerBoundary=buffed&&(s.actionLabel!=="砍1"&&s.actionLabel!=="砍2"||v.active==="guard"||v.hp<=damage);
+    const hit=f({...(seat===1&&upJ()?{sourceAction:"ichigo-up-j"}:seat===1&&s.actionLabel==="砍3"?{sourceAction:"ichigo-j3"}:{}),wall,recoil,attacker:id,target:v.id,frame:s.frame,rect:f({...rect,x:rect.x+delta}),hitVO:vo,power:vo.power,hpBefore:v.hp,hpAfter:Math.max(0,v.hp-damage),...(buffed?{damage,ownerAttackRate:konBuff.attackRate,powerBoundary}:{}),
       pushX:vo.hitx*s.facing,hurtTime:vo.hurtTime});
     contacts.set(hit,{mission,entry,victim:v,sampleWall,strike});return hit;
   },retire:()=>live.delete(strike)});
