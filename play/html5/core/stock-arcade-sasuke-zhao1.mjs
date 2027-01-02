@@ -1,0 +1,73 @@
+// Source #548 ordinary 招1 for signed Mode20 first-stage P2; shares the
+// already verified training actor clock rather than reimplementing frames.
+import {isOriginalSasukeGroundU} from "./original-stock-sasuke-ground-u.mjs";
+import {enterSasukeGroundU,stepSasukeGroundU,readSasukeGroundUGeometry,readSasukeGroundUHit} from "./stock-sasuke-ground-u.mjs";
+import {stepStockJumpPhysics,createStockJump} from "./stock-jump.mjs";
+import {createStockWalk} from "./stock-walk.mjs";
+import {createJumpPreviewState,resumeJumpAfterDash} from "./jump-preview-state.mjs";
+import {isStockArcadeCandidateFirstStage} from "./stock-arcade-mission.mjs";
+import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
+import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
+import {beginNarutoZhao3Victim,ownsStockNarutoZhao3Victim,stepNarutoZhao3Victim,releaseNarutoZhao3HurtResume} from "./stock-naruto-zhao3-victim.mjs";
+const f=Object.freeze,states=new WeakMap(),owners=new WeakMap(),payments=new WeakMap(),flyTokens=new WeakMap();
+const seal=(p,raw,physical)=>{const a=f({...physical,...raw});states.set(a,{p,raw});return a;};
+const view=cam=>({zoom:cam.zoom,autoZoomMin:1,screenRect:cam.targetRect??cam.screenRect});
+const phys=(a,stage,camera,speedPlus=.5)=>stepStockJumpPhysics({...a,isApplyG:true,isFighter:true,isAlive:true,gravity:a.gravity??4,vec2X:a.vec2X??0,vec2Y:a.vec2Y??0,damping2X:a.damping2X??0,damping2Y:a.damping2Y??0,dampingX:a.dampingX??0,dampingY:a.dampingY??0},{stage,camera:view(camera),speedPlus});
+export function beginArcadeSasukeZhao1State(pack,a,k,{enabled=false,stage,camera,speedPlus=.5}={}){
+ if(!isOriginalSasukeGroundU(pack)||!enabled||k?.action!=="zhao1"||a?.id!=="sasuke"||a.actorSymbol!==548||a.slot!=="p2"||!a.alive||!a.grounded||a.inAir||!a.isTouchBottom||a.active!=="move"||a.actionState!==0||a.cachedBodyFrame!==a.frame||a.hitGap!==0||a.isAllowBeHit!==true||!stage||!camera)return null;
+ const moved=phys(a,stage,camera,speedPlus),raw=enterSasukeGroundU(pack,{...a,x:moved.x,y:moved.y},{skill:true},{enabled,alive:true,grounded:true});
+ return raw?seal(pack,raw,moved):null;
+}
+export function stepArcadeSasukeZhao1State(pack,s,{position=s,stage,camera,animation=false,worldRan=true,target,speedPlus=.5}={}){
+ const o=states.get(s);if(o?.p!==pack||!stage||!camera)return null;
+ if(!worldRan)return s;
+ const moved=phys({...s,x:position.x,y:position.y,vec2X:position.vec2X??s.vec2X},stage,camera,speedPlus);
+ const n=stepSasukeGroundU(pack,o.raw,{animation,physical:moved,target});
+ return n?seal(pack,n,moved):null;
+}
+export function readArcadeSasukeZhao1StateHit(pack,s,body,{animation=false}={}){
+ const o=states.get(s);return o?.p===pack&&animation?readSasukeGroundUHit(pack,o.raw,body):null;
+}
+const inside=({resources,receipts,mission,entry})=>resources?.mode===20&&resources.mission===mission&&resources.p2?.candidate===entry&&isStockArcadeCandidateFirstStage(mission)&&mission.p2.fighter==="sasuke"&&isOriginalArcadeCandidateEntry(entry,"sasuke")&&isOriginalSasukeGroundU(entry.arcadeSasukeU)&&ownsStockBattleLoadingReceipts(resources,receipts);
+export function ownsArcadeSasukeZhao1(a,mission){
+ const o=owners.get(a?.sasukeU);return !!o&&o.mission===mission&&a.id==="sasuke"&&a.slot==="p2"&&a.actorSymbol===548&&a.active==="sasuke-zhao1"&&o.current(a.frame);
+}
+export function openArcadeSasukeZhao1({resources,receipts,mission,entry,attacker,command,enabled,camera}={}){
+ if(!inside({resources,receipts,mission,entry}))return null;
+ const p=entry.arcadeSasukeU,stage=resources.map.stage;
+ let s=beginArcadeSasukeZhao1State(p,attacker,command,{enabled,stage,camera}),animation=false;
+ if(!s)return null;
+ const spent=new Set(),valid=()=>owners.has(lane)&&inside({resources,receipts,mission,entry});
+ const lane=f({read:()=>s,step(position,t,target){if(!valid())return null;animation=t.animation;s=stepArcadeSasukeZhao1State(p,s,{position,stage,camera:t.camera,animation,target,speedPlus:t.speedPlus??.5});return s;},
+  body(){return valid()?readSasukeGroundUGeometry(p,states.get(s)?.raw)?.body:null;},
+  sample(a,v,body,t){if(!valid()||!animation||!ownsArcadeSasukeZhao1(a,mission)||a.sasukeU!==lane||a.cachedBodyFrame!==s.frame||!body||v?.slot!=="p1"||v.id!=="ichigo"||v.actorSymbol!==642||!v.alive||v.hitGap!==0||v.isAllowBeHit!==true||v.cachedBodyFrame!==v.frame)return null;
+    const dx=a.x-s.x,dy=a.y-s.y,h=readArcadeSasukeZhao1StateHit(p,s,{left:body.x-dx,top:body.y-dy,right:body.x+body.width-dx,bottom:body.y+body.height-dy},{animation});
+    if(!h||spent.has(h.hitVO.id))return null;
+    const vo=h.hitVO,hit=f({kind:"hit",sourceAction:"sasuke-zhao1",id:vo.id,attacker:"p2",target:"p1",frame:s.frame,sourceFrame:s.frame,power:vo.power,hitVO:vo,hitType:vo.hitType,
+      hpBefore:v.hp,hpAfter:v.hp-vo.power,pushX:vo.hitx*s.facing,hurtTime:vo.hurtTime,wall:v.isTouchSide===true,
+      rect:f({...h.rect,x:h.rect.x+dx,y:h.rect.y+dy}),hurtVelocity:f({x:vo.hitx*s.facing,y:vo.hity-(v.inAir?3:6)})});
+    payments.set(hit,{mission,entry,v,claim:()=>{if(!valid()||spent.has(vo.id)||s.frame!==hit.frame)return false;spent.add(vo.id);return true;}});return hit;
+  },retire(){owners.delete(lane);}});
+ owners.set(lane,{mission,current:frame=>valid()&&s.frame===frame});return lane;
+}
+export function claimArcadeSasukeZhao1Hit(hit,mission,entry,victim){
+ const t=payments.get(hit);if(!t||t.mission!==mission||t.entry!==entry||t.v!==victim||!t.claim())return false;payments.delete(hit);return true;
+}
+export function resumeArcadeSasukeZhao1Fall(a,t){
+ const j=createStockJump(a.id,{x:a.x,y:a.y,facing:a.facing,inAir:true,controllerOnFloor:false,platformContact:a.platformContact});
+ let r=resumeJumpAfterDash(createJumpPreviewState(createStockWalk(a.id,a)),j,t.outerTick,389);
+ const v={gravity:a.gravity,vecY:a.vecY,dampingY:a.dampingY};r={...r,actor:{...r.actor,...v},jumpState:{...r.jumpState,...v},evidence:{...r.evidence,vecY:a.vecY,vy:a.vecY*.5,event:"ground-u-fall"}};
+ return {...a,...r.actor,active:"jump",sasukeU:null,pose:"jump",child:r.evidence.childFrame,actionState:0,actionLabel:"落",cachedBodyFrame:null,grounded:false,jumpTrack:f({jumpState:r.jumpState,evidence:r.evidence,releaseRequired:r.releaseRequired})};
+}
+export function beginArcadeSasukeZhao1Fly({hit,mission,entry,victim}){
+ if(hit?.sourceAction!=="sasuke-zhao1"||hit.hitVO?.id!=="zh12"||hit.hitVO.hurtType!==1||hit.hpAfter<=0||hit.wall||!claimArcadeSasukeZhao1Hit(hit,mission,entry,victim))return null;
+ const token=f({});flyTokens.set(token,mission);
+ return {...beginNarutoZhao3Victim(victim,hit),sasukeUFly:token,sakuraLift:null,hurt:null,strike:null,defending:false,steel:false};
+}
+export function ownsArcadeSasukeZhao1Fly(a,m){return !!m&&flyTokens.get(a?.sasukeUFly)===m&&a.id==="ichigo"&&ownsStockNarutoZhao3Victim(a);}
+export function stepArcadeSasukeZhao1Fly(a,t){
+ const n=stepNarutoZhao3Victim(a,{...t,worldRan:true});if(!n)return null;
+ if(n.active==="move"){flyTokens.delete(a.sasukeUFly);return {...n,sasukeUFly:null,child:n.idleFrame};}
+ return n;
+}
+export const releaseArcadeSasukeZhao1Fly=releaseNarutoZhao3HurtResume;

@@ -1,3 +1,4 @@
+import {claimArcadeSasukeZhao1Hit,ownsArcadeSasukeZhao1} from "./stock-arcade-sasuke-zhao1.mjs";
 import {isOriginalSakuraZhao1} from "./original-stock-sakura-zhao1.mjs";
 import {beginSakuraZhao1,stepSakuraZhao1,isSakuraZhao1,spawnSakuraZhao1Shot,sampleSakuraZhao1Shot,isSakuraZhao1Shot} from "./stock-sakura-zhao1.mjs";
 import {isOriginalStockSasukeGuard} from "./original-stock-sasuke-guard.mjs";
@@ -238,6 +239,11 @@ function openStrike({mission,entry,seat,attacker,input,enabled,preempted,resourc
     const own=ichigoFrame()?.attack,target=entry.sakuraZhao1.bulletBody(shot);
     return !!(own&&target&&stockSecondJIntersection(stockSecondJWorldRect(own,{...s,x:attackerX}),target));
   },
+  unsupportedSasukeZhao1(v,attackerX=s.x){
+    if(seat!==1||!live.has(strike)||!animation||alreadyContacted()||!ownsArcadeSasukeZhao1(v,mission)||v.hitGap!==0||v.isAllowBeHit!==true)return false;
+    const own=ichigoFrame()?.attack,b=v.sasukeU.body(),p=v.sasukeU.read();
+    return !!(own&&b&&stockSecondJIntersection(stockSecondJWorldRect(own,{...s,x:attackerX}),{left:b.left+v.x-p.x,right:b.right+v.x-p.x,top:b.top+v.y-p.y,bottom:b.bottom+v.y-p.y}));
+  },
   unsupportedSakuraSpecial(v,attackerX=s.x){
     if(seat!==1||!live.has(strike)||!animation||alreadyContacted()||!ownsArcadeSakuraSpecial(v,mission)||v.hitGap!==0||v.isAllowBeHit!==true)return false;
     const own=stockSecondJWorldRect(ichigoFrame()?.attack,s),b=v.skill2.body(),dx=attackerX-s.x,tx=v.x-v.skill2.read().x,ty=v.y-v.skill2.read().y;
@@ -339,10 +345,12 @@ export function readArcadeSakuraZhao1ShotContact({resources,receipts,mission,ent
  contacts.set(hit,{mission,entry,victim,sampleWall});return f({hit,updated:h.updated});
 }
 export function beginArcadeSakuraLift({hit,mission,entry,victim}){
- if(!["sakura-skill2","sakura-zhao2"].includes(hit?.sourceAction)||hit.hpAfter<=0||hit.wall||hit.hpBefore!==victim.hp||!claimArcadeCandidateHit(hit,mission,entry,victim))return null;
+ const sasuke=hit?.sourceAction==="sasuke-zhao1"&&hit.hitVO?.id==="zh1"&&hit.hitVO.hurtType===0;
+ if(!(sasuke||["sakura-skill2","sakura-zhao2"].includes(hit?.sourceAction))||hit.hpAfter<=0||hit.wall||hit.hpBefore!==victim.hp||
+   !(sasuke?claimArcadeSasukeZhao1Hit(hit,mission,entry,victim):claimArcadeCandidateHit(hit,mission,entry,victim)))return null;
  const {hitVO:vo}=hit,token=f({});liftAuthority.set(token,mission);
  return {...victim,sakuraLift:token,hp:hit.hpAfter,active:"suigetsu-hurt",pose:"hurt",actionState:21,actionLabel:"被打",frame:777,cachedBodyFrame:null,
-  hurt:null,strike:null,hurtAge:0,suigetsuHurtHold:Math.round(vo.hurtTime/1000*30)+3,hitGap:4,canBeHit:false,isAllowBeHit:false,
+  ...(sasuke?{currentHurtDamage:hit.power}:{}),hurt:null,strike:null,hurtAge:0,suigetsuHurtHold:Math.round(vo.hurtTime/1000*30)+3,hitGap:4,canBeHit:false,isAllowBeHit:false,
   defending:false,defenseActive:false,isDefensing:false,defenseHiting:false,defenseHold:0,justDefenseFrames:0,
   vecX:hit.pushX,vecY:vo.hity-(victim.inAir?3:6),vec2X:0,vec2Y:0,dampingX:.1,dampingY:.5,damping2X:0,damping2Y:0,
   gravity:victim.gravity??4,isFighter:true,isAlive:true,isApplyG:true,platformContact:victim.platformContact??null};
