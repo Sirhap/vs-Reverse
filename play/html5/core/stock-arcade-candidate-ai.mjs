@@ -1,10 +1,25 @@
+import {ownsArcadeSakuraZhao2AirJTarget} from "./stock-arcade-candidate-strike.mjs";
 import {ownsArcadeSasukeDownJ} from "./stock-arcade-sasuke-down-j.mjs";
 import {ownsArcadeSasukeBisha,ownsArcadeSasukeBishaVictim} from "./stock-arcade-sasuke-bisha-host.mjs";
 import {ownsArcadeSakuraBisha,ownsArcadeSakuraBishaVictim} from "./stock-arcade-sakura-bisha-host.mjs";
 import {isArcadeSakuraIdleHurtResume,takeArcadeSakuraIdleHurtResume,isArcadeSakuraInterruptedHurt} from "./stock-arcade-candidate-hurt.mjs";
 import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
 import {isOriginalStockSakuraGuard} from "./original-stock-sakura-guard.mjs";
-const hurtResumeCommands=new WeakMap(),guardZhao2Commands=new WeakMap(),sasukeWalkSkillCommands=new WeakMap(),sasukeDownJCommands=new WeakMap();
+const hurtResumeCommands=new WeakMap(),guardZhao2Commands=new WeakMap(),sasukeWalkSkillCommands=new WeakMap(),sasukeDownJCommands=new WeakMap(),sakuraNativeAirJCommands=new WeakMap();
+function nativeSakuraAirJPair(a,v,mission,map){
+ const j=a?.jumpTrack?.jumpState;
+ return a?.id==="sakura"&&a.actorSymbol===629&&a.slot==="p2"&&a.active==="jump"&&a.pose==="jump"&&
+  a.alive===true&&a.inAir===true&&!a.grounded&&a.isTouchSide===false&&a.frame===53&&a.cachedBodyFrame===53&&a.actionState===14&&a.facing===-1&&
+  a.vecX===0&&a.vecY<0&&!a.vec2X&&!a.vec2Y&&!a.airJSpent&&!a.steel&&!a.defending&&!a.hurtOverride&&a.hitGap===0&&a.isAllowBeHit===true&&
+  ownsArcadeTieredJumpTrack(a.jumpTrack,a,map)&&j.phase==="rise"&&j.jumpDelay===0&&j.jumpTimes===1&&j.airHitTimes!==0&&
+  ownsArcadeSakuraZhao2AirJTarget(v,mission,map)&&v.x<a.x&&a.y<v.y;
+}
+export function takeArcadeSakuraNativeAirJGrant(a,v,command,mission,map){
+ const r=sakuraNativeAirJCommands.get(command);
+ if(!r||r.mission!==mission||r.map!==map||command.action!=="attackAIR"||!nativeSakuraAirJPair(a,v,mission,map)||
+   r.track!==a.jumpTrack||r.x!==a.x||r.y!==a.y||r.hp!==a.hp||r.qi!==a.qi||r.v!==v.sakuraLift||r.targetHp!==v.hp)return false;
+ sakuraNativeAirJCommands.delete(command);return true;
+}
 function warmIdle(a,id,slot,symbol,map){
  return a?.id===id&&a.slot===slot&&a.actorSymbol===symbol&&a.active==="move"&&a.pose==="idle"&&a.actionState===0&&a.frame===1&&a.cachedBodyFrame===1&&
    a.alive===true&&a.grounded===true&&!a.inAir&&a.isTouchBottom===true&&a.isTouchSide===false&&a.y===map.stage.playerBottom&&
@@ -111,7 +126,7 @@ import {source as hotSpringsSource} from "./original-arcade-hot-springs-ai-data.
 import {source as uchihaSource} from "./original-arcade-uchiha-ai-data.mjs";
 import {source as waterfallSource} from "./original-arcade-waterfall-ai-data.mjs";
 import {source as rooftopSource} from "./original-arcade-rooftop-ai-data.mjs";
-import {readArcadeTieredSurface} from "./stock-arcade-tiered-movement.mjs";
+import {ownsArcadeTieredJumpTrack,readArcadeTieredSurface} from "./stock-arcade-tiered-movement.mjs";
 import {STOCK_JUMP_PROFILES} from "./stock-jump.mjs";
 import {readIchigoNarutoJ1TargetBody} from "./stock-naruto-j.mjs";
 import {STOCK_ICHIGO_GROUND_U,isStockGroundProjectile} from "./stock-ichigo-ground-u.mjs";
@@ -208,6 +223,8 @@ export function sampleArcadeCandidateNeutral(args={}){
  // Source setMoveAction installs skill2 and zhao3. Both use the same
  // walking lease, bound to the original sampled action rather than a flag.
  const walkSkill=command?.action;
+ if(level===1&&walkSkill==="attackAIR"&&command.inRange.attackAIR&&command.draws.some(r=>r.key==="attack"&&r.pass)&&nativeSakuraAirJPair(cpu,target,mission,map))
+   sakuraNativeAirJCommands.set(command,{mission,map,track:cpu.jumpTrack,x:cpu.x,y:cpu.y,hp:cpu.hp,qi:cpu.qi,v:target.sakuraLift,targetHp:target.hp});
  if(level===1&&walkSkill==="skill1"&&command.inRange.skill1&&command.draws.some(r=>r.key==="skill1"&&r.pass)&&downJPair(cpu,target,map))
    sasukeDownJCommands.set(command,{mission,map,x:cpu.x,facing:cpu.facing,hp:cpu.hp,qi:cpu.qi,energy:cpu.energy,targetX:target.x,targetHp:target.hp,targetFacing:target.facing});
  if(level===1&&["skill2","zhao3"].includes(walkSkill)&&command.inRange[walkSkill]&&command.draws.some(r=>r.key===walkSkill&&r.pass)&&sasukeWalkSkillPair(cpu,target,map,walkSkill))
@@ -304,10 +321,10 @@ function sampleNeutral({mission,map,level,cpu,target,moveFrame,otherTargets,defe
   const onVillageSurface=a=>villageDifficulty&&(waterfallJump(a)||readArcadeTieredSurface(a,map)||ownsArcadeIchigoAirDash(a,null,mission)||(ownsArcadeIchigoAirJ(a,null,mission)||ownsArcadeIchigoAirU(a,null,mission))||ownsArcadeIchigoAirJHurt(a,mission)||ownsArcadeIchigoAirUHurt(a,null,mission)||ownsArcadeIchigoBishaHurt(a,mission));
   const airJHurt=villageDifficulty&&(ownsArcadeIchigoAirJHurt(cpu,mission)||ownsArcadeIchigoBishaHurt(cpu,mission));
   const sasukeBisha=!forest&&ownsArcadeSasukeBisha(cpu,mission),sasukeBishaVictim=!forest&&ownsArcadeSasukeBishaVictim(target,mission),sakuraBisha=!forest&&ownsArcadeSakuraBisha(cpu,mission),sakuraBishaVictim=!forest&&ownsArcadeSakuraBishaVictim(target,mission);
-  const uryuuSkill1=bleach&&isArcadeUryuuSkill1(cpu,mission),uryuuSkill2=bleach&&isArcadeUryuuSkill2(cpu,mission),sakuraSpecial=!forest&&ownsArcadeSakuraSpecial(cpu,mission),sakuraZhao2=sakuraSpecial&&cpu.active==="sakura-zhao2",sakuraZhao1=sakuraSpecial&&cpu.active==="sakura-zhao1",sakuraSkill2=sakuraSpecial&&!sakuraZhao2&&!sakuraZhao1,sakuraLift=!forest&&ownsArcadeSakuraLift(target,mission);
+  const uryuuSkill1=bleach&&isArcadeUryuuSkill1(cpu,mission),uryuuSkill2=bleach&&isArcadeUryuuSkill2(cpu,mission),sakuraSpecial=!forest&&ownsArcadeSakuraSpecial(cpu,mission),sakuraZhao2=sakuraSpecial&&cpu.active==="sakura-zhao2",sakuraZhao1=sakuraSpecial&&cpu.active==="sakura-zhao1",sakuraNativeAirJ=sakuraSpecial&&cpu.active==="sakura-air-j",sakuraSkill2=sakuraSpecial&&!sakuraZhao2&&!sakuraZhao1&&!sakuraNativeAirJ,sakuraLift=!forest&&ownsArcadeSakuraLift(target,mission);
   const sasukeDownJ=!forest&&ownsArcadeSasukeDownJ(cpu,mission),sasukeUpJ=!forest&&ownsArcadeSasukeUpJ(cpu,mission),sasukeU=!forest&&ownsArcadeSasukeZhao1(cpu,mission),sasukeZhao3=!forest&&ownsArcadeSasukeZhao3(cpu,mission),sasukeUFly=!forest&&(ownsArcadeSasukeZhao1Fly(target,mission)||ownsArcadeSasukeUpJFly(target,mission)||sasukeBishaVictim);
   const downJTarget=!forest&&ownsArcadeIchigoDownJStrike(target,mission),upJTarget=!forest&&ownsArcadeIchigoUpJStrike(target,mission),j3Target=!forest&&ownsArcadeIchigoJ3Strike(target,mission),j3Lift=!forest&&(ownsArcadeIchigoJ3Lift(cpu,mission)||ownsArcadeIchigoUpJHurt(cpu,mission)),j3Fall=j3Lift&&cpu.inAir&&cpu.frame===63,j3Landing=j3Lift&&cpu.frame>=69&&cpu.frame<74;
-  const sakuraAirSkill=sakuraSkill2&&cpu.inAir&&cpu.frame>=336&&cpu.frame<347,sakuraFall=sakuraSkill2&&cpu.inAir&&cpu.frame===63,sakuraLanding=sakuraSkill2&&cpu.frame>=69&&cpu.frame<74;
+  const sakuraAirSkill=sakuraSkill2&&cpu.inAir&&cpu.frame>=336&&cpu.frame<347,sakuraFall=(sakuraSkill2||sakuraNativeAirJ)&&cpu.inAir&&cpu.frame===63,sakuraLanding=(sakuraSkill2||sakuraNativeAirJ)&&cpu.frame>=69&&cpu.frame<74;
   const role=roles.get(cpu?.id),bleachJump=bleach&&(isArcadeNarutoPlayerUryuuFly(target,mission)||isArcadeNarutoPlayerJump(target,mission)||ownsOneTailAirI(target,mission)||ownsOneTailAirDash(target,mission)||ownsOneTailAirJ(target,mission)||ownsOneTailAirU(target,mission)||isArcadeNarutoPlayerZhao3(target,mission)||isArcadeNarutoPlayerInterrupted(target,mission)||isArcadeNarutoPlayerOrdinaryAirHurt(target,mission)||isArcadeNarutoPlayerAirJ(target,mission)||isArcadeNarutoPlayerAirU(target,mission)||target.active==="naruto-sw-air-j"&&ownsFourTailAirJ(target,mission)||target.active==="naruto-sw-air-u"&&ownsFourTailAirU(target,mission)||target.active==="naruto-sw-hurt"&&target.formAirHurt&&target.inAir&&target.move?.jumpState?.fighter==="naruto_sw"||target.active==="naruto-yw-hurt"&&target.actorSymbol===1302&&target.formAirHurt&&target.inAir&&target.move?.jumpState?.fighter==="naruto_yw"),bleachFall=bleach&&(isArcadeBleachJ4Fall(cpu,mission)||isArcadeBleachNativeJump(cpu,mission));
   if((level!==1&&(!bleach&&!villageDifficulty||!Number.isInteger(level)||level<2||level>6||level!==mission?.aiLevel))||!role||cpu.actorSymbol!==roster[cpu.id].actor||!base(cpu,jumpGeometry)&&!bleachFall&&!uryuuSkill1&&!uryuuSkill2&&!sakuraSpecial&&!sakuraBisha&&!sasukeBisha&&!sasukeU&&!sasukeUpJ&&!sasukeDownJ&&!sasukeZhao3&&!j3Lift&&!airJHurt||!base(target,jumpGeometry)&&!bleachJump&&!sakuraLift&&!sasukeUFly&&!sakuraBishaVictim&&!(ownsArcadeIchigoAirDash(target,null,mission)||ownsArcadeIchigoAirJ(target,null,mission)||ownsArcadeIchigoAirU(target,null,mission))||(bleach?!isArcadeNarutoPlayer(target,mission):target.id!=="ichigo"||target.actorSymbol!==642||!targetBodyFrame(target,jumpGeometry,mission)&&!sakuraLift&&!sasukeUFly&&!sakuraBishaVictim&&!j3Target&&!upJTarget&&!downJTarget)||typeof target.isAllowBeHit!=="boolean"||(!forest&&!bleachFall&&!uryuuSkill1&&!uryuuSkill2&&!sakuraSpecial&&!sasukeU&&!sasukeUpJ&&!sasukeDownJ&&!sasukeZhao3&&!j3Lift&&!airJHurt&&cpu.isTouchBottom!==true&&cpu.pose!=="ground-u-fly"&&!onVillageSurface(cpu))||(!waterfall&&!(villageDifficulty&&onVillageSurface(cpu)&&(onVillageSurface(target)||target.isTouchBottom===true))&&!bleachFall&&!bleachJump&&!uryuuSkill1&&!uryuuSkill2&&!sakuraSpecial&&!sasukeU&&!sasukeUpJ&&!sasukeDownJ&&!sasukeZhao3&&!j3Lift&&!airJHurt&&!sakuraLift&&!sasukeUFly&&!sakuraBishaVictim&&cpu.y!==target.y&&!(cpu.pose==="ground-u-fly"&&Math.abs(cpu.y-target.y)<=12))||
      !(Number.isFinite(cpu.qi)&&cpu.qi>=0&&cpu.qi<=300&&Number.isFinite(cpu.energy)&&cpu.energy>=0)||
@@ -387,7 +404,7 @@ function sampleNeutral({mission,map,level,cpu,target,moveFrame,otherTargets,defe
   const liftAction=(liftFall||sourceUryuuAir)&&airAttack?"attackAIR":(liftFall||liftCastAir)&&grants.has("skillAIR")?"skillAIR":(liftFall||liftCastAir)&&grants.has("bishaAIR")?"bishaAIR":liftFall&&jump?"jump":liftFall&&dash&&(cpu.energy>=30||!cpu.energyOverLoad)?"air-dash":liftLanding&&attack?"landing-j":liftFall&&(left||right)?"air-move":null;
   const zhao2Action=zhao2Follow&&(["bishaSuper","bishaUp","zhao3"].find(k=>grants.has(k))||
     dash&&(cpu.energy>=20||!cpu.energyOverLoad)&&"dash");
-  const baseAction=sasukeBisha?"sasuke-bisha-active":sasukeDownJ?"sasuke-down-j-active":sasukeUpJ?"sasuke-up-j-active":sasukeZhao3?"sasuke-zhao3-active":sakuraBisha?"sakura-bisha-active":sasukeU?(grants.has("zhao3")?"zhao3":"sasuke-zhao1-active"):sakuraZhao1?(grants.has("skill1")?"skill1":"sakura-zhao1-active"):sakuraZhao2?zhao2Action||"sakura-zhao2-active":airJHurt?"hurt":j3Lift?(cpu.pose==="hurt"?"hurt":liftAction??cpu.active):sakuraSkill2||uryuuSkill2?liftAction??(sakuraSkill2?"sakura-skill2-active":"skill2-active"):uryuuSkill1?"skill1-active":uryuuZhao1?"zhao1-active":renjiZhao3?(grants.has("bisha")?"bisha":renjiZhao3.dashGrant&&dash&&(cpu.energy>=20||!cpu.energyOverLoad)?"dash":renjiZhao3.jumpGrant&&jump?"jump":"zhao3-active"):jumpRole?jumpAction:!retainedIdleResume&&["hurt","ground-u-fly"].includes(cpu.pose)?"hurt":recoveryRole?"recover":(["bishaSuper","bishaUp","bisha","skill2","skill1","zhao3","zhao2",...(attack?["attack"]:[]),"zhao1"].find(k=>k==="attack"||grants.has(k))??
+  const baseAction=sasukeBisha?"sasuke-bisha-active":sasukeDownJ?"sasuke-down-j-active":sasukeUpJ?"sasuke-up-j-active":sasukeZhao3?"sasuke-zhao3-active":sakuraBisha?"sakura-bisha-active":sasukeU?(grants.has("zhao3")?"zhao3":"sasuke-zhao1-active"):sakuraZhao1?(grants.has("skill1")?"skill1":"sakura-zhao1-active"):sakuraZhao2?zhao2Action||"sakura-zhao2-active":sakuraNativeAirJ?liftAction??"sakura-air-j-active":airJHurt?"hurt":j3Lift?(cpu.pose==="hurt"?"hurt":liftAction??cpu.active):sakuraSkill2||uryuuSkill2?liftAction??(sakuraSkill2?"sakura-skill2-active":"skill2-active"):uryuuSkill1?"skill1-active":uryuuZhao1?"zhao1-active":renjiZhao3?(grants.has("bisha")?"bisha":renjiZhao3.dashGrant&&dash&&(cpu.energy>=20||!cpu.energyOverLoad)?"dash":renjiZhao3.jumpGrant&&jump?"jump":"zhao3-active"):jumpRole?jumpAction:!retainedIdleResume&&["hurt","ground-u-fly"].includes(cpu.pose)?"hurt":recoveryRole?"recover":(["bishaSuper","bishaUp","bisha","skill2","skill1","zhao3","zhao2",...(attack?["attack"]:[]),"zhao1"].find(k=>k==="attack"||grants.has(k))??
     (guardRole?forest&&drop?"jump-down":"guard":dashRole?"dashing":sakuraJ3?sakuraJ3Grant&&dash&&(cpu.energy>=20||!cpu.energyOverLoad)?"follow-dash":"j3":sasukeJ3?"j3":follow&&dash&&["konan","madara"].includes(cpu.id)?"follow-dash":j1?"j1":defense?"defense":dash?"dash":jump?"jump":(forest||villageDifficulty)&&drop&&!cpu.isTouchBottom&&!left&&!right&&cid==="idle"?"jump-down":left||right?"walk":"idle"));
   const action=!j3Lift&&!airJHurt&&free&&(retainedIdleResume||!["hurt","ground-u-fly"].includes(cpu.pose))&&(catch1||catch2)?catch1?"catch1":"catch2":baseAction;
   return f({id:cpu.id,action:action==="attack"&&j1?"follow-j":action,frame:role[action]?.frame??null,...(action!==baseAction?{afterCatch:baseAction}:{}),nextMoveFrame,left,right,defense,inRange:f(inRange),draws:f(draws)});

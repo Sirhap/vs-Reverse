@@ -22,7 +22,7 @@ import {ownsArcadeIchigoFloorDash,ownsArcadeIchigoAirDash,isArcadeIchigoDashBrak
 import {enterIchigoThirdJ,stepIchigoThirdJ,readIchigoThirdJBody,readIchigoThirdJAttack} from "./stock-ichigo-third-j.mjs";
 import {isOriginalIchigoThirdJ} from "./original-stock-ichigo-third-j.mjs";
 import {ICHIGO_ARCADE_J3_HIT} from "./stock-arcade-ichigo-j3.mjs";
-import {beginStockSakuraSkill2,stepStockSakuraSkill2,readStockSakuraSkill2Hit,isStockSakuraSkill2State,canEnterStockSakuraSkill2AirJ,canInterruptStockSakuraSkill2Startup,retireStockSakuraSkill2Startup} from "./stock-sakura-skill2.mjs";
+import {beginStockSakuraSkill2,beginStockSakuraAirJFromJump,stepStockSakuraSkill2,readStockSakuraSkill2Hit,isStockSakuraSkill2State,canEnterStockSakuraSkill2AirJ,canInterruptStockSakuraSkill2Startup,retireStockSakuraSkill2Startup} from "./stock-sakura-skill2.mjs";
 import {isOriginalStockSakuraAirJ} from "./original-stock-sakura-air-j.mjs";
 import {isOriginalStockSakuraSkill2} from "./original-stock-sakura-skill2.mjs";
 // Isolated original neutral J1 vs a genuinely rendered standing opponent, no trades or KO owner.
@@ -35,7 +35,7 @@ import {enterLeeFirstJ,stepLeeFirstJ,readLeeFirstJHitVO} from "./stock-lee-first
 import {enterKakashiFirstJ,stepKakashiFirstJ,readKakashiFirstJHitVO} from "./stock-kakashi-first-j.mjs";
 import {enterNejiFirstJ,stepNejiFirstJ,readNejiFirstJHitVO} from "./stock-neji-first-j.mjs";
 import {STOCK_WALK_PROFILES,advanceStockWalkPosition} from "./stock-walk.mjs";
-import {takeArcadeSasukeWalkSkill} from "./stock-arcade-candidate-ai.mjs";
+import {takeArcadeSakuraNativeAirJGrant,takeArcadeSasukeWalkSkill} from "./stock-arcade-candidate-ai.mjs";
 import {isVerifiedOriginalMode40MuyecunPack} from "./original-mode40-muyecun-resources.mjs";
 import {isStockArcadeCandidateFirstStage} from "./stock-arcade-mission.mjs";
 import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
@@ -416,6 +416,13 @@ export function ownsArcadeSakuraSkill2InterruptionHit(hit,mission,entry,v){
 }
 export const ownsArcadeSakuraSkill2=(a,mission)=>a?.active==="sakura-skill2"&&ownsArcadeSakuraSpecial(a,mission);
 export const ownsArcadeSakuraLift=(a,mission)=>liftAuthority.get(a?.sakuraLift)?.mission===mission&&!!mission&&a.id==="ichigo"&&["suigetsu-hurt","suigetsu-fall","suigetsu-land"].includes(a.active);
+export function ownsArcadeSakuraZhao2AirJTarget(v,mission,map){
+ const r=liftAuthority.get(v?.sakuraLift);
+ return ownsArcadeSakuraLift(v,mission)&&r.sourceAction==="sakura-zhao2"&&r.window===425&&
+  v.actorSymbol===642&&v.slot==="p1"&&v.alive===true&&v.hp>40&&v.active==="suigetsu-hurt"&&v.pose==="hurt"&&v.actionState===21&&
+  v.frame===784&&v.cachedBodyFrame===784&&v.hurtAge>=7&&v.hurtAge<24&&v.suigetsuHurtHold===24&&v.hitGap===0&&v.isAllowBeHit===true&&
+  v.inAir===true&&!v.grounded&&v.isTouchSide===true&&v.x<=map.stage.left+10&&v.facing===1&&!v.steel&&!v.defending&&!v.hurtOverride;
+}
 // Keep exact source wall receipts distinct. W+J F315 rightwall chase
 // and its signed F323/F329 airborne followups; 招2 uses warm F1.
 export function ownsArcadeSakuraSpecialWallHit(hit,mission,entry,victim,owner){
@@ -455,15 +462,16 @@ export function claimArcadeSakuraSkill2LockedFinalHit(hit,mission,entry,v,owner)
     r.strike!==owner?.skill2||!ownsArcadeSakuraSkill2(owner,mission)||!r.take())return false;
  lockedSakuraSkill2Contacts.delete(hit);return true;
 }
-export function openArcadeSakuraSpecialStrike({resources,receipts,mission,entry,attacker,command,enabled}={}){
- const zhao2=command?.action==="zhao2",zhao1=command?.action==="zhao1";
- const sourceAction=zhao1?"sakura-zhao1":zhao2?"sakura-zhao2":"sakura-skill2",pack=zhao1?entry?.sakuraZhao1:zhao2?entry?.sakuraZhao2:entry?.sakuraSkill2;
- const signed=zhao1?isOriginalSakuraZhao1:zhao2?isOriginalSakuraZhao2:isOriginalStockSakuraSkill2;
+export function openArcadeSakuraSpecialStrike({resources,receipts,mission,entry,attacker,target,command,enabled,camera,speedPlus=.5}={}){
+ const zhao2=command?.action==="zhao2",zhao1=command?.action==="zhao1",nativeAirJ=command?.action==="attackAIR";
+ const sourceAction=zhao1?"sakura-zhao1":zhao2?"sakura-zhao2":nativeAirJ?"sakura-air-j":"sakura-skill2",pack=zhao1?entry?.sakuraZhao1:zhao2?entry?.sakuraZhao2:nativeAirJ?entry?.sakuraAirJ:entry?.sakuraSkill2;
+ const signed=zhao1?isOriginalSakuraZhao1:zhao2?isOriginalSakuraZhao2:nativeAirJ?isOriginalStockSakuraAirJ:isOriginalStockSakuraSkill2;
  const begin=zhao1?(a,k,c)=>beginSakuraZhao1(pack,a,k,c):zhao2?beginSakuraZhao2:beginStockSakuraSkill2,step=zhao1?(a,c)=>stepSakuraZhao1(pack,a,c):zhao2?stepSakuraZhao2:stepStockSakuraSkill2;
  const readHit=zhao1?()=>null:zhao2?readSakuraZhao2Hit:readStockSakuraSkill2Hit,isState=zhao1?a=>isSakuraZhao1(pack,a):zhao2?isSakuraZhao2:isStockSakuraSkill2State;
  const valid=()=>resources?.mode===20&&isStockArcadeCandidateFirstStage(mission)&&resources.mission===mission&&resources.p2?.candidate===entry&&mission.p2.fighter==="sakura"&&isOriginalArcadeCandidateEntry(entry,"sakura")&&signed(pack)&&ownsStockBattleLoadingReceipts(resources,receipts);
  if(!valid())return null;
- let s=zhao2&&attacker.active==="guard"?beginSakuraZhao2FromGuard(attacker,command,{enabled,mission,entry}):zhao2&&attacker.justHurtResume?beginSakuraZhao2FromHurt(attacker,command,{enabled,mission,entry}):begin(attacker,command,{enabled});if(!s)return null;
+ if(nativeAirJ&&(enabled!==true||!camera?.targetRect||!takeArcadeSakuraNativeAirJGrant(attacker,target,command,mission,resources.map)))return null;
+ let s=nativeAirJ?beginStockSakuraAirJFromJump(attacker,command,{stage:resources.map.stage,camera:{zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect},speedPlus,enabled}):zhao2&&attacker.active==="guard"?beginSakuraZhao2FromGuard(attacker,command,{enabled,mission,entry}):zhao2&&attacker.justHurtResume?beginSakuraZhao2FromHurt(attacker,command,{enabled,mission,entry}):begin(attacker,command,{enabled});if(!s)return null;
  let animation=false,spent=[],finalPaid=false;
  function takeLandingJ(owner,position,command,enabled,maxPush){
   if(!valid()||!ownsArcadeSakuraSkill2(owner,mission)||owner.skill2!==strike||owner.frame!==s.frame||owner.cachedBodyFrame!==s.frame||position?.id!==owner.id||position.actorSymbol!==owner.actorSymbol||position.slot!==owner.slot||position.y!==resources.map.stage.playerBottom||position.facing!==owner.facing||!Number.isFinite(maxPush)||Math.abs(owner.x-s.x)>maxPush+1e-8)return null;
@@ -477,12 +485,13 @@ export function openArcadeSakuraSpecialStrike({resources,receipts,mission,entry,
   const dx=position.x-s.x,dy=position.y-s.y;return !!readHit(s,{left:b.left-dx,right:b.right-dx,top:b.top-dy,bottom:b.bottom-dy},{animation,opposingPair:true,spent});
  },
  contact(v,position){
-  if(sourceAction==="sakura-skill2"&&s.phase==="air-j"){
+  if((sourceAction==="sakura-skill2"||nativeAirJ)&&s.phase==="air-j"){
    if(!sakuraSpecialAuthority.has(strike)||!valid()||!isState(s)||!isOriginalStockSakuraAirJ(entry.sakuraAirJ)||!animation||
       !v?.alive||v.hitGap!==0||v.isAllowBeHit!==true)return null;
    const b=liveBody(v,entry,true,resources);if(!b)return null;
    const dx=position.x-s.x,dy=position.y-s.y,h=readHit(s,{left:b.left-dx,right:b.right-dx,top:b.top-dy,bottom:b.bottom-dy},{animation,opposingPair:true,spent});
    if(!h)return null;
+   if(nativeAirJ)return f({boundary:"sakura-air-j-contact-boundary",frame:h.frame,hitVO:h.hitVO});
    const stage=resources.map.stage;
    // Original checkHit tests the marker rectangle, not which side of
    // the owner the target is on; checkDirect is only used for guarding.

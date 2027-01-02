@@ -15,7 +15,7 @@ const k=vo("kj21",30,2,6,-1,400),z=vo("kj2",60,3,4,-5,500);
 const airJ=vo("tk",40,2,4,8,500),airWindow=f({on:85,vo:airJ,m:[47102,72868,-425,-436]});
 const windows=f([f({on:315,vo:k,m:[59651,44072,-218,-416]}),f({on:323,vo:k,m:[59651,51418,-108,-516]}),f({on:329,vo:z,m:[41574,94899,-96,-690]})]);
 const rect=([a,d,x,y])=>f({x:(-11+x)/20,y:(-464+sy*y)/20,width:a*1319/65536/20,height:sy*d*810/65536/20});
-export const isStockSakuraSkill2State=a=>states.has(a)&&a.active==="sakura-skill2"&&(a.phase==="attack"&&a.frame>=309&&a.frame<347||a.phase==="air-j"&&a.frame>=80&&a.frame<92||a.phase==="fall"&&a.frame===63||a.phase==="land"&&a.frame>=68&&a.frame<74);
+export const isStockSakuraSkill2State=a=>states.has(a)&&["sakura-skill2","sakura-air-j"].includes(a.active)&&(a.phase==="attack"&&a.frame>=309&&a.frame<347||a.phase==="air-j"&&a.frame>=80&&a.frame<92||a.phase==="fall"&&a.frame===63||a.phase==="land"&&a.frame>=68&&a.frame<74);
 // The source F313 has only movement and shadow; its first HIT marker is F315.
 export function canInterruptStockSakuraSkill2Startup(s){
  const r=landingReceipts.get(s);
@@ -33,6 +33,17 @@ export function canEnterStockSakuraSkill2AirJ(s){
 export function beginStockSakuraSkill2(a,command,{enabled=false}={}){
  if(!enabled||a?.id!=="sakura"||a.actorSymbol!==629||a.slot!=="p2"||!a.alive||!a.grounded||a.inAir||a.active!=="move"||a.actionState!==0||!(a.pose==="idle"&&a.frame===1||a.pose==="walk"&&a.frame>=10&&a.frame<=23)||command?.action!=="skill2"||![a.x,a.y].every(Number.isFinite)||![1,-1].includes(a.facing))return null;
  return seal({...a,frame:309,pose:"attack",phase:"attack",active:"sakura-skill2",actionLabel:"砍技2",actionState:11,vecX:0,vecY:0,dampingX:0,dampingY:0,vec2X:a.vec2X??0,vec2Y:a.vec2Y??0,damping2X:a.damping2X??0,damping2Y:a.damping2Y??0,gravity:a.gravity??4,isApplyG:true,isFighter:true,qiDelta:0,sounds:f([]),shadow:false,childFrame:0});
+}
+// Ordinary jump has already received the source launch grant. Its next
+// world owes its old velocity before doAirAttack -> doAction clears it.
+export function beginStockSakuraAirJFromJump(a,command,{stage,camera,enabled=false,speedPlus=.5}={}){
+ const j=a?.jumpTrack?.jumpState;
+ if(!enabled||command?.action!=="attackAIR"||a.id!=="sakura"||a.frame!==53||a.actionState!==14||a.active!=="jump"||
+   j?.fighter!=="sakura"||j.frame!==53||j.phase!=="rise"||j.jumpDelay!==0||j.jumpTimes!==1||!(j.vecY<0)||j.airHitTimes===0||!a.inAir||a.grounded)return null;
+ const n=stepStockJumpPhysics({...j,x:a.x,y:a.y},{stage,camera,speedPlus,actorSpeedPlus:speedPlus});
+ if(!n.inAir)return null;
+ return seal({...a,...n,jumpTrack:null,active:"sakura-air-j",phase:"air-j",pose:"attack",frame:80,actionState:10,actionLabel:"跳砍",
+   vecX:0,vecY:0,dampingX:0,dampingY:0,grounded:false,jumpTimes:0,airHitTimes:0,airJStarted:true,childFrame:0,qiDelta:0,sounds:f([]),shadow:false});
 }
 export function stepStockSakuraSkill2(s,{stage,camera,animation=false,worldRan=true,speedPlus=.5,position=null,airMove=null,enabled=true}={}){
  if(!isStockSakuraSkill2State(s)||!stage)return null;if(!worldRan)return s;

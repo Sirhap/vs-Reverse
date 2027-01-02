@@ -1539,3 +1539,47 @@ test("Sakura rightwall same-facing actual F315 first payment authorizes F323 war
   bad.strike.retire();
  }
 }));
+
+
+test("normal signed Sakura rise F53 consumes the actual sampled air-J after its paid zhao2 warm-wall target",async()=>withSignedResources(async({resources,receipts,mission})=>{
+ const {openArcadeSakuraSpecialStrike,ownsArcadeSakuraSpecial,beginArcadeSakuraLift}=await import(origin+"/core/stock-arcade-candidate-strike.mjs");
+ const {advanceArcadeTieredMovement,ownsArcadeTieredJumpTrack}=await import(origin+"/core/stock-arcade-tiered-movement.mjs");
+ const {sampleArcadeCandidateNeutral}=await import(origin+"/core/stock-arcade-candidate-ai.mjs");
+ const {stepSuigetsuVictim}=await import(origin+"/core/stock-suigetsu-clock.mjs");
+ const {stepStockJumpPhysics}=await import(origin+"/core/stock-jump.mjs");
+ const stage=resources.map.stage,entry=resources.p2.candidate,camera={zoom:2.5,targetRect:{x:0,y:0,width:320,height:240}};
+ const actor=(id,x,face,slot,hp)=>({id,actorSymbol:id==="sakura"?629:642,slot,x,y:570,facing:face,alive:true,grounded:true,inAir:false,isTouchBottom:true,isTouchSide:false,
+  vecX:0,vecY:0,vec2X:0,vec2Y:0,frame:1,child:3,cachedBodyFrame:1,pose:"idle",active:"move",actionState:0,hp,hpMax:500,hitGap:0,isAllowBeHit:true,defending:false,steel:false,
+  hurtOverride:false,defenseRate:1,flatDefense:0,gravity:4,isFighter:true,isApplyG:true,qi:20,energy:100});
+ const t=animation=>({stage,camera,animation,actionEnabled:true,speedPlus:.5});
+ let a=actor("sakura",114,-1,"p2",420),v=actor("ichigo",60,1,"p1",470),tick=0;
+ const z=openArcadeSakuraSpecialStrike({resources,receipts,mission,entry,attacker:a,command:{action:"zhao2"},enabled:true});assert(z);
+ a={...a,...z.read(),skill2:z};
+ const stepZ=anim=>{const n=z.step(a,t(anim));assert(n);a={...a,...n,cachedBodyFrame:anim?n.frame:a.cachedBodyFrame};if(v.sakuraLift)v=stepSuigetsuVictim(v,t(anim));};
+ while(a.frame<425)stepZ(++tick%2===0);
+ const hit=z.contact(v,a);assert(hit);assert.deepEqual([hit.sourceAction,hit.window,hit.hpAfter,hit.wall],["sakura-zhao2",425,410,false]);
+ v=beginArcadeSakuraLift({hit,mission,entry,victim:v});assert(v);
+ while(a.frame!==1)stepZ(++tick%2===0);z.retire();a={...a,skill2:null,child:3};
+ let command=null;
+ for(let i=0;i<32;i++){
+   const anim=++tick%2===0;v=stepSuigetsuVictim(v,t(anim));
+   const n=advanceArcadeTieredMovement(a,{jump:i===0,left:true,right:false},{map:resources.map,targetX:v.x,world:tick,animation:anim,camera,enabled:true,speedPlus:.5});assert(n);a=n;
+   if(!anim||a.frame!==53||v.frame!==784||!v.isTouchSide||!v.inAir||a.y>=v.y)continue;
+   let draw=0;const action=sampleArcadeCandidateNeutral({mission,map:resources.map,level:1,cpu:a,target:v,moveFrame:0,otherTargets:0,defenseWasHeld:false,rng:()=>++draw===2?.001:.999});
+   if(action?.action==="attackAIR"){command=action;break;}
+ }
+ assert(command,"real signed normal rise and original AI draw select air J after paid zhao2");
+ assert(ownsArcadeTieredJumpTrack(a.jumpTrack,a,resources.map));assert.deepEqual([a.frame,a.jumpTrack.jumpState.phase,a.actionState,a.jumpTrack.jumpState.jumpTimes,a.facing,v.frame,v.facing,v.isTouchSide],[53,"rise",14,1,-1,784,1,true]);
+ const args={resources,receipts,mission,entry,attacker:a,target:v,command,enabled:true,camera,speedPlus:.5};
+ for(const bad of [{...args,command:{...command}},{...args,command:{action:"attackAIR"}},{...args,enabled:false},{...args,attacker:{...a,jumpTrack:{...a.jumpTrack}}},{...args,attacker:{...a,cachedBodyFrame:null}},{...args,attacker:{...a,frame:58}},{...args,attacker:{...a,facing:1}},{...args,target:{...v,sakuraLift:{}}},{...args,target:{...v,isTouchSide:false}}])assert.equal(openArcadeSakuraSpecialStrike(bad),null);
+ const old=stepStockJumpPhysics({...a.jumpTrack.jumpState,x:a.x,y:a.y},{stage,camera:{zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect},speedPlus:.5,actorSpeedPlus:.5});
+ const lane=openArcadeSakuraSpecialStrike(args);assert(lane,"signed original normal jump F53 air-J must enter");
+ const start=lane.read();assert.deepEqual([start.frame,start.active,start.actionState,start.vecX,start.vecY,start.jumpTimes,start.airHitTimes,start.x,start.y],[80,"sakura-air-j",10,0,0,0,0,old.x,old.y]);
+ assert.equal(openArcadeSakuraSpecialStrike(args),null);
+ let owner={...a,...start,skill2:lane,jumpTrack:null,cachedBodyFrame:80};assert(ownsArcadeSakuraSpecial(owner,mission));
+ const cues=[],frames=[];for(let i=0;i<100&&owner.frame!==1;i++){
+   const anim=i%2===1,n=lane.step(owner,t(anim));assert(n);owner={...owner,...n,cachedBodyFrame:anim?n.frame:owner.cachedBodyFrame};
+   frames.push(n.frame);if(anim)cues.push(...n.sounds);
+ }
+ assert.deepEqual(cues,[45]);assert(frames.includes(85)&&frames.includes(91)&&frames.includes(63)&&frames.includes(68),JSON.stringify(frames));assert.equal(owner.frame,1);lane.retire();
+}));
