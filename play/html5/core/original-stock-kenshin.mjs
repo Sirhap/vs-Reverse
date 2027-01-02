@@ -1,6 +1,7 @@
 // Original ordinary Kenshin outer F2 #618; Battousai F3 #1411 is not the selectable entry.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
-const pins=Object.freeze({motion:"5b982a81f849541a66423e528907357d527bec8efdbd0aa6d5a1beb14219a605",
+const pins=Object.freeze({air:"971ecb478290245bc32caf05f42b9ae44d0a2df5e6bcdf79f65e854d38138b16",
+ motion:"5b982a81f849541a66423e528907357d527bec8efdbd0aa6d5a1beb14219a605",
  dash:"9e78ecf371bb6cdf52fdd8f419d80afd3130291aabb71d9333d7161458004129",
  j1:"22329b50e72125ba1cd35d8334172e0d838c023b2a19fa248c82547acb0ff1c7",
  encounter:"4daf6207ddfc0a95a9023f4b890fbcc885f45afa42b6a84519f3484ef6a075ec"});
@@ -23,7 +24,7 @@ async function load(group,{signal}={}){
  try{
   const m=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(await bytes("manifest.json","application/json",32768,pins[group])));
   if(m.schema!=="kenshin-"+group+"/v1"||m.actor!==618||m.source!=="2dbcc860bc70c17b208eb560abbc0de9d83c2cff954e9110e592d1e87ef4a899"||
-   m.outer.join()!=="65536,0,0,65582,-10,-469")throw Error("Wrong Ichigo form");
+   m.outer.join()!=="65536,0,0,65582,-10,-469")throw Error("Wrong Kenshin form");
   for(const [key,p] of Object.entries({actor:m.atlas,...m.faces})){
    const im=await createImageBitmap(new Blob([await bytes(p.path,"image/png",131072,p.sha256)],{type:"image/png"}));images.set(key,im);
    if(im.width!==p.width||im.height!==p.height)throw Error("Kenshin dimensions");
@@ -44,6 +45,12 @@ async function load(group,{signal}={}){
    if(p.envelope){
     const b=new AudioBuffer({numberOfChannels:2,sampleRate:p.hz,length:p.out44===undefined?p.count:p.out44*p.hz/44100});
     p.envelope.forEach((level,i)=>{const out=b.getChannelData(i),data=pcm.getChannelData(0);for(let n=0;n<out.length;n++)out[n]=data[n]*level/32768;});sounds.set(key,b);
+   }else if(p.in44!==undefined||p.out44!==undefined){
+    const first=(p.in44??0)*p.hz/44100,last=p.out44===undefined?p.count:p.out44*p.hz/44100;
+    if(!Number.isInteger(first)||!Number.isInteger(last)||first>=last||last>p.count)throw Error("Kenshin SoundInfo");
+    const b=new AudioBuffer({numberOfChannels:p.channels,sampleRate:p.hz,length:last-first});
+    for(let ch=0;ch<p.channels;ch++)b.copyToChannel(pcm.getChannelData(ch).subarray(first,last),ch);
+    sounds.set(key,b);
    }else sounds.set(key,pcm);
   }
   signal?.throwIfAborted();
@@ -80,3 +87,8 @@ export const loadOriginalKenshinMotion=o=>load("motion",o),isOriginalKenshinMoti
 export const loadOriginalKenshinDash=o=>load("dash",o),isOriginalKenshinDash=p=>own.get(p)==="dash";
 export const loadOriginalKenshinFirstJ=o=>load("j1",o),isOriginalKenshinFirstJ=p=>own.get(p)==="j1";
 export const loadOriginalKenshinEncounter=o=>load("encounter",o),isOriginalKenshinEncounter=p=>own.get(p)==="encounter";
+export const isOriginalKenshinAir=p=>own.get(p)==="air";
+export async function loadKenshinTrainingExtras(signal){
+ const air=await load("air",{signal});
+ return {ready:isOriginalKenshinAir(air),fields:{kenshinAir:air},dispose:()=>air?.dispose()};
+}

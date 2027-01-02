@@ -16,9 +16,14 @@ GROUPS={"motion":{1,*range(10,21),*range(43,68),*range(932,993)},
 CUES={"motion":{"937-57":57,"937-572":572,965:443},"dash":{},"j1":{160:39},"encounter":{914:553,922:562,1024:617}}
 VOICES={}
 VOICE_ROLES={}
-NESTED={12:12,17:4,30:4,542:8,569:4,615:28,616:6}
+NESTED={83:10,12:12,17:4,30:4,542:8,569:4,615:28,616:6}
 ENVELOPES={914:"080100000000e433bd32",922:"0ab8240000010000000007535555"}
+AIR={*range(80,98),*range(105,127),*range(128,149)}
+AIR_CUES={82:39,106:57,109:60,128:90}
+AIR_TRIMS={82:"02a6140000",106:"0138180000"}
 AUDIO={
+ 60:(11025,6345,1661,"e7ab12474157699cb0067a8b3fa65d8bf5d10e8be38f39282ee20e0c48a24e81",None),
+ 90:(11025,9216,0,"4a552c907c80aa453f5a1ceee3e446eed0d1bb6708fbe96fa1a7de649a368478",None),
  39:(44100,8064,0,"369de2228ca3bf2d5f1da9b046b106a1f4e994dd9a0e7f69eb4846995b720826",None),
  57:(11025,7488,1633,"d2f1a593b133de35ec12fecb8e4a4df27c39e5074f6c3cf9ed028b69198a8e88",None),
  572:(11025,11520,1661,"4f4fd618fdd1e465cea9dfa6efc90cd03c0cee15973614c012d4e45366b987dd",None),
@@ -38,12 +43,17 @@ def sound(g,key,i,path):
  pcm=pcm[seek*channels*2:(seek+n)*channels*2];assert len(pcm)==n*channels*2
  with wave.open(str(path),"wb") as w:w.setparams((channels,2,hz,0,"NONE","not compressed"));w.writeframes(pcm)
  p=dict(path=path.name,id=i,hz=hz,count=n,channels=channels,sha256=W["sha"](path.read_bytes()),source=pin)
+ if key in AIR_TRIMS:
+  tag=bytes.fromhex(AIR_TRIMS[key])
+  p["in44" if tag[0]==1 else "out44"]=struct.unpack_from("<I",tag,1)[0]
  if key in ENVELOPES:
   tag=bytes.fromhex(ENVELOPES[key]);p["envelope"]=list(struct.unpack("<HH",tag[-4:]))
   if tag[0]&2:p["out44"]=struct.unpack_from("<I",tag,1)[0]
  return p
 
-def export(assets,jar,out):
+def export(assets,jar,out,air_only=False):
+ groups={"air":AIR} if air_only else GROUPS
+ sounds={"air":AIR_CUES} if air_only else CUES
  source=assets/"fighter/kenshin.swf";raw=source.read_bytes()
  assert W["sha"](raw)==PIN and W["sha"](jar.read_bytes())==T["FFDEC_SHA"]
  cfg=(assets/"config/fighter.xml").read_bytes();assert W["sha"](cfg)=="b8efb5cc17d84f3215988b9a0cc689b0cd7401fdeafb0430463633bbe25c2624"
@@ -55,7 +65,7 @@ def export(assets,jar,out):
  assert W["frame_states"](W["tags"](g(39,2),4),1)[0][1]=={1:(1,W["IDENTITY"],None)}
  assert W["rect"](g(32,1),2)[0]==(0,1319,0,810)
  assert not any(k==76 and b"snd_hurt" in b for k,b in root)
- wanted=set.union(*GROUPS.values());cues={};tags=[];f=1;filtered=set()
+ wanted=set.union(*groups.values());cues={};tags=[];f=1;filtered=set()
  for k,b in W["tags"](g(39,618),4):
   if k in (26,70):
    flag=b[0];dep=W["u16"](b,1 if k==26 else 2);n=3 if k==26 else 4
@@ -70,18 +80,18 @@ def export(assets,jar,out):
     k,b=26,bytes([flag])+b[2:n]
   elif k==28:filtered.discard(W["u16"](b))
   if k==15 and f in wanted:
-   assert b[2:]==bytes.fromhex(ENVELOPES.get(f,"00"));i=W["u16"](b);cues[f if f!=937 else f"937-{i}"]=i
+   assert b[2:]==bytes.fromhex(ENVELOPES.get(f,AIR_TRIMS.get(f,"00")));i=W["u16"](b);cues[f if f!=937 else f"937-{i}"]=i
   tags.append((k,b))
   if k==1:
    assert f not in wanted or not filtered
    f+=1
- assert f==1109 and cues=={f:i for c in CUES.values() for f,i in c.items()}
+ assert f==1109 and cues=={f:i for c in sounds.values() for f,i in c.items()}
  states=J["tracked_frames"](tags,wanted);rows={};children={};leaves=set()
  for f,(label,slots) in states.items():
   visual=[];marks={}
   for depth,(sym,mat,name,color) in sorted(slots.items()):
    if name:
-    assert name in ("AImain","bdmn","k1atm")
+    assert name in ("AImain","bdmn","k1atm","tkatm","tzatm")
     if name=="AImain":assert sym==3
     else:assert sym==2;marks[name]=mat
     continue
@@ -100,11 +110,18 @@ def export(assets,jar,out):
     else:anim=[[sym,W["IDENTITY"]]]
     children[sym]=anim;leaves.update(c[0] for c in anim if c is not None)
   assert bool(visual)==(f not in (29,30,31)),f
-  rows[f]=[visual,marks.get("bdmn"),marks.get("k1atm")]
- assert [f for f in sorted(wanted) if rows[f][2]]==[158,159]
- assert rows[158][2]==rows[159][2]==(44876,0,0,31066,-14,-277)
- assert all(rows[f][1]==(26463,0,0,72356,-315,-416) for f in {1,*range(10,21),*range(43,68),*range(156,171),828,845})
- assert all(rows[f][1] is None for f in range(27,34))
+  rows[f]=[visual,marks.get("bdmn"),marks.get("tkatm" if f<105 else "tzatm") if air_only else marks.get("k1atm")]
+ if air_only:
+  assert all(rows[f][1]==(26463,0,0,72356,-315,-416) for f in AIR)
+  assert {f:rows[f][2] for f in AIR if rows[f][2]}=={
+   **dict.fromkeys(range(83,90),(80688,0,0,133860,-692,-713)),
+   **dict.fromkeys(range(110,127),(43052,0,0,62992,-129,-564)),
+   **dict.fromkeys((128,129),(139400,0,0,110519,-348,-856))}
+ else:
+  assert [f for f in sorted(wanted) if rows[f][2]]==[158,159]
+  assert rows[158][2]==rows[159][2]==(44876,0,0,31066,-14,-277)
+  assert all(rows[f][1]==(26463,0,0,72356,-315,-416) for f in {1,*range(10,21),*range(43,68),*range(156,171),828,845})
+  assert all(rows[f][1] is None for f in range(27,34))
  rasters={}
  with TemporaryDirectory() as tmp:
   t=Path(tmp);ids=",".join(map(str,sorted(leaves)))
@@ -115,7 +132,7 @@ def export(assets,jar,out):
    assert T["translated_origin"](next((t/"svg").rglob(f"{i}.svg")))==(-l/20,-top/20)
    im=Image.open(next((t/"png").rglob(f"{i}.png"))).convert("RGBA");assert im.size==(math.ceil((r-l)/20),math.ceil((bot-top)/20))
    rasters[i]=(*im.size,im.tobytes(),None,(l,top))
- for group,frames in GROUPS.items():
+ for group,frames in groups.items():
   dest=out/("stock-kenshin-"+group);dest.mkdir(parents=True)
   used={s for f in frames for s,_ in rows[f][0]};used_leaves={c[0] for s in used for c in children[s] if c is not None};tiles={l:rasters[l] for l in sorted(used_leaves)}
   png,width,height,rects=W["build_atlas"](tiles);(dest/"actor.png").write_bytes(png)
@@ -125,11 +142,12 @@ def export(assets,jar,out):
    for role,field in (("small","url"),("big","big_url"),("bar","bar_url"),("win","win_url")):
     src=fighter.find("face").get(field);raw=(assets.parent/src).read_bytes();im=Image.open(io.BytesIO(raw));path=Path(src).name.replace("_","-");(dest/path).write_bytes(raw)
     faces[role]=dict(path=path,source=src,width=im.width,height=im.height,sha256=W["sha"](raw))
-  for key,i in {**CUES[group],**(VOICES if group=="encounter" else {})}.items():audio[key]=sound(g,key,i,dest/f"sound-{i}.wav")
+  for key,i in {**sounds[group],**(VOICES if group=="encounter" else {})}.items():audio[key]=sound(g,key,i,dest/f"sound-{i}.wav")
   m=dict(schema="kenshin-"+group+"/v1",actor=618,source=PIN,outer=OUTER,rows={f:rows[f] for f in sorted(frames)},children={s:children[s] for s in sorted(used)},
          cells=cells,faces=faces,audio=audio,**({"voiceRoles":VOICE_ROLES} if group=="encounter" else {}),atlas=dict(path="actor.png",width=width,height=height,sha256=W["sha"](png)))
   b=(json.dumps(m,separators=(",",":"))+"\n").encode();(dest/"manifest.json").write_bytes(b);print(group,W["sha"](b),len(b),len(png),flush=True)
 if __name__=="__main__":
  p=argparse.ArgumentParser(description=__doc__)
  for field in ("assets","jar","out"):p.add_argument(field,type=Path)
- a=p.parse_args();export(a.assets,a.jar,a.out)
+ p.add_argument("--air-only",action="store_true")
+ a=p.parse_args();export(a.assets,a.jar,a.out,a.air_only)

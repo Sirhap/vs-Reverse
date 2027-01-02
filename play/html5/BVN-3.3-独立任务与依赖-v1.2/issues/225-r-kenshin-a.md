@@ -20,3 +20,9 @@
 - 空中条目为起跳/跳/跳中/落/落地 43/48/53/58/63、跳砍 80（F91 开放跳招）、跳招/2/3 105/110/128。FighterMain.as 45–47 两跳一次空击。FighterMcCtrler.as 246–253、419–445、987–1053、1169–1197、1390–1453、1546–1569 和 FighterKeyCtrl.as 70–97、164 起限定空中 J/U、二跳和复用瞬步 L，空中必杀因无此标签而不授权。普通落地 setAttack 延迟 1，第二动画回调后才读 J，排除上下及跳。经典 jumpQuick 不适用。共用鬼步条件独立于这些根标签，未据缺代码判为不适用。
 - 红例：真实练习 P2 剑心，落地触控 J 原先走 64/65/66/67/1，未进首砍。另一次空中按 J 真实 j=true、y=515.75 仍 move F48，留下一片。Node 初测 F65 未得到 156。复用 jump-preview-state 的真实落地授权及 roleAirJump，限定 Mode40 P2；拒绝克隆授权、过早、下+J 和跳+J。
 - `node --test tests/stock-kenshin-motion.test.mjs tests/stock-jump*.test.mjs tests/jump-preview-state.test.mjs` 60/60。play/html5 本机 HTTP 无参首页，`BVN_PREVIEW_URL=http://127.0.0.1:8125/html5/ CHROMIUM_PATH=/usr/bin/chromium BVN_ROOFTOP_FIGHTER=kenshin BVN_KENSHIN_AIR=1 node tests/stock-default-rooftop-rival-training.browser.mjs` 通过。现世一护/剑心，键盘 K、真实触控 J，F64/65→156…170→1。首跳及触控二跳 y=570/424.25，均 vecY=-17，实际原画原声、回标题通过。继续空击和空中瞬步，保留认领。
+
+## B 跳砍与原空中素材
+
+- A 已发布 `4969973cde79a5e5ad8f90479fbb8548e3947a4c`。A 的 j=true 仍 F48 红例已修。用已验签 SWF、fighter.xml、固定摘要 FFDec 26.6.0，`python3 tools/export-stock-kenshin.py --air-only <assets> <ffdec.jar> <out>` 导出 #618 的 61 个根帧与 #83 十子帧。核对外层、每帧 bdmn、tkatm/tzatm 矩阵及四份音效 SoundInfo 和 PCM，清单 SHA-256 971ecb478290245bc32caf05f42b9ae44d0a2df5e6bcdf79f65e854d38138b16。未取音乐。
+- P2 练习用真实跳跃授权，F80 后横移，F82 原 #39 截至 out44=5286。实测推翻最初单次命中假设。F83–89 tk 持续，GameMainLogicCtrler.as 305 每次重读实时交集，FighterMcCtrler.as 929/1739/1898 在 4 个动画回调后重新允许受击。A 浏览器命令近身键盘 F83、87 两次各30至940，x=-1/y=7，首交集宽19.94219高44.71463，5286样本一次、Type1 7423样本两次，原空中图40绘制。跳高后可信触控 J F80–97→58→63…67→1，36绘制，零接触无命中声，正常退出。
+- 旧预览进程的音频白名单对新 #39 返回404，正式第二加载任务拒绝。库存重建后重启预览服务转200，另加 `BVN_ROOFTOP_RIVAL_MISSING=airVoice` 断供 #60，实际 blocked=1、仅完成一护、admitted=false。合并 812e863 后 `node --test tests/stock-kenshin-*.test.mjs tests/stock-gaara-landing-j.test.mjs tests/stock-jump*.test.mjs tests/jump-preview-state.test.mjs` 64/64。待验跳招派生、落地段与空中瞬步。
