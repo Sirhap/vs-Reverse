@@ -20,6 +20,7 @@ import {ownsStockArcadeNarutoDash} from "./stock-ground-dash.mjs";
 import {ownsStockNarutoZhao3Victim} from "./stock-naruto-zhao3-victim.mjs";
 import {ownsCpuNarutoZhao3ForContext} from "./stock-cpu-naruto-zhao3.mjs";
 import {ownsZhao3InterruptedHurt} from "./stock-naruto-zhao3-counter.mjs";
+import {STOCK_WALK_PROFILES} from "./stock-walk.mjs";
 const still=Object.freeze({left:false,right:false,attack:false});
 const stand=["skill1","skill2","zhao1","zhao2","zhao3"],walk=["skill2","zhao1","zhao3"];
 const place=(r,a)=>({...r,x:a.renderX+(a.facing===1?r.x:-r.x-r.width),y:a.renderY+r.y});
@@ -228,9 +229,16 @@ function create(rng,level=1,mission=null,map=null,narutoZhao3=false,chain=null,j
       a.isTouchBottom===true&&b.isTouchBottom===true&&!a.steel&&!a.hurtOverride&&!a.defenseActive&&!a.defending&&
       !a.downJGuardBreak&&!a.bankaiBishaGuardBreak&&a.vecY===0&&!a.inAir&&!b.inAir&&
       b.pose==="idle"&&b.frame===1&&a.facing===-b.facing&&Math.sign(a.renderX-b.renderX)===b.facing;
+    // setMoveAction also grants zhao3 against a stationary target. The
+    // original winning forward-range sample does not require target walking.
+    const walkProfile=STOCK_WALK_PROFILES.naruto;
+    const stationaryAhead=signedDash&&a.pose==="idle"&&a.frame===1&&a.vecX===0&&a.vecY===0&&
+      a.isTouchBottom===true&&b.isTouchBottom===true&&!a.steel&&!a.hurtOverride&&!a.defenseActive&&!a.defending&&
+      (a.actorSymbol==null||a.actorSymbol===642)&&(b.actorSymbol==null||b.actorSymbol===737)&&
+      b.frame>=walkProfile.walkStart&&b.frame<walkProfile.loopFrame&&b.vecX===b.facing*walkProfile.speed&&b.vecY===0&&b.canBeHit!==false&&b.isAllowBeHit!==false&&!(b.hitGap>0);
     const zhao3Grant=narutoZhao3&&blocked==="zhao3"&&ready&&(a.active==="move"&&a.actionState===0||warmOrdinaryHurt)&&
       a.grounded&&b.grounded&&a.y===map.stage.playerBottom&&b.y===a.y&&
-      (a.facing===-b.facing||level===1&&a.pose==="walk"&&b.pose==="walk"&&a.facing===b.facing&&b.facing===Math.sign(a.renderX-b.renderX))&&
+      (a.facing===-b.facing||level===1&&(a.pose==="walk"||stationaryAhead)&&b.pose==="walk"&&a.facing===b.facing&&b.facing===Math.sign(a.renderX-b.renderX))&&
       a.hp>90&&b.hp>80&&a.canBeHit!==false&&a.isAllowBeHit!==false&&!(a.hitGap>0)&&!a.isTouchSide&&!b.isTouchSide&&a.cachedBodyFrame===a.frame&&b.cachedBodyFrame===b.frame;
     if(zhao3Grant){
       commands=Object.freeze({...still,zhao3:true});phase="zhao3-grant";

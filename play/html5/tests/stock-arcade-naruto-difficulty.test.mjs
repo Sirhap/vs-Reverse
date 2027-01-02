@@ -452,3 +452,49 @@ test("signed Level1 original J1 warm F784 permits original zhao3 without stale o
  assert.equal(a.hp,250);
  pack.dispose();
 });
+
+// Natural Mode20 T846: #737 original F14 left walk (raw -8) and
+// #642 warm stationary F1, both facing left; the signed AI range overlaps.
+// Component uses the actual recorded sample; no browser claim.
+test("signed COM1 Naruto warm F14 walk toward a same-facing stationary F1 grants original zhao3 and pays the old step",async()=>{
+ const run=mission(1),w=world(run,{distance:87.5}),ctx={...w,arcadeZhao3Map:map,actionEnabled:true,trackQi:true};
+ const exactRoll=.0001837945588714085;
+ const p1={...w.p1,x:83.1,renderX:83.1,facing:-1,hp:500,qi:13.6,frame:1,cachedBodyFrame:1,vecX:0,vecY:0};
+ const p2={...w.p2,x:170.6,renderX:170.6,facing:-1,hp:420,qi:6.4,frame:14,cachedBodyFrame:14,pose:"walk",vecX:-8,vecY:0};
+ const decide=(a=p1,b=p2,pack=true,roll=exactRoll)=>{
+   let n=0;const cpu=make({mission:run,map,narutoZhao3:pack,rng:()=>n++===4?roll:.95});
+   assert(cpu);cpu.afterWorld({...w,p1:a,p2:b,tick:846,outerTick:846},{tick:844},true);return cpu;
+ };
+ const chosen=decide();assert.equal(chosen.read().decision.draws.find(x=>x.id==="zhao3").ok,true);
+ assert.equal(chosen.read().reason,null,"real forward sample is not a source boundary");
+ assert.equal(chosen.next({enabled:true}).zhao3,true);assert.equal(chosen.next({enabled:false}).zhao3,undefined);
+ for(const a of [{...p1,cachedBodyFrame:null},{...p1,isTouchSide:true},{...p1,vecX:1},{...p1,vecY:-1},{...p1,frame:2,cachedBodyFrame:2},{...p1,x:260,renderX:260},{...p1,hp:90},{...p1,hitGap:1},{...p1,isAllowBeHit:false}])
+   assert.notEqual(decide(a).next({enabled:true}).zhao3,true);
+ for(const a of [{...p1,actorSymbol:548},{...p1,steel:true},{...p1,hurtOverride:true},{...p1,defenseActive:true},{...p1,isTouchBottom:false}])
+   assert.notEqual(decide(a).next({enabled:true}).zhao3,true);
+ for(const b of [{...p2,cachedBodyFrame:13},{...p2,isTouchSide:true},{...p2,vecX:0},{...p2,vecX:8},{...p2,vecY:1},{...p2,frame:24,cachedBodyFrame:24},{...p2,hp:80},{...p2,actorSymbol:1858},{...p2,hitGap:1},{...p2,isTouchBottom:false}])
+   assert.notEqual(decide(p1,b).next({enabled:true}).zhao3,true);
+ assert.notEqual(decide(p1,p2,false).next({enabled:true}).zhao3,true);
+ assert.notEqual(decide(p1,p2,true,.01).next({enabled:true}).zhao3,true);
+ // Source geometry mirrors exactly; only left direction was seen naturally.
+ const mirror=a=>({...a,x:1000-a.x,renderX:1000-a.renderX,facing:1,vecX:-a.vecX});
+ assert.equal(decide(mirror(p1),mirror(p2)).next({enabled:true}).zhao3,true);
+ const pack=await signedZhao3(),cues=[],base=makeLocalStockStep({narutoJ,capabilities:{p1:["walk","jump","ground-j1","ground-j2"],p2:["walk","jump","ground-j1","guard"]}});
+ const step=wrapNarutoZhao3Actor(base,pack,id=>cues.push(id),null,map),resolve=makeNarutoZhao3ContactResolver(pack,{ownsAction:ownsCpuNarutoZhao3});
+ let a=p1,b=step(p2,p1,chosen.next({enabled:true}),{...ctx,animation:false});
+ assert.equal(b.frame,490);assert.equal(b.vecX,0);assert.equal(b.vecY,0);assert(Math.abs(b.x-(p2.x-4))<1e-9);
+ const frames=[],hits=[],freezes=[];
+ for(let i=0;i<350;i++){
+   const c={...ctx,animation:i%2===1,tick:847+i,outerTick:847+i};
+   a=step(a,b,{},c);b=step(b,a,{},c);frames.push({frame:b.frame,x:b.x,y:b.y,vx:b.vecX,vy:b.vecY,qi:b.qi,steel:b.steel});
+   const pair=resolve(a,b,c);if(pair?.contacts.length){hits.push(...pair.contacts);freezes.push(pair.freeze);a=pair.p1;b=pair.p2;}
+   a={...a,renderX:a.x,renderY:a.y};b={...b,renderX:b.x,renderY:b.y};
+   if(a.active==="move"&&b.active==="move")break;
+ }
+ assert(frames.some(f=>f.frame===491&&f.steel&&Math.abs(f.qi-11.4)<1e-9));
+ assert(frames.some(f=>f.frame===496&&!f.steel&&f.vx===-16&&f.vy===-19.2));
+ assert.deepEqual(cues,[84,58,84,115]);assert.equal(a.active,"move");assert.equal(b.active,"move");
+ assert.deepEqual(hits.map(h=>[h.id,h.sourceFrame,h.rawDamage,h.hpBefore,h.hpAfter]),[["zh3",498,30,500,470],["zh32",504,60,470,410]]);
+ assert.deepEqual(freezes,[3,24]);assert.equal(a.hp,410);assert(Math.abs(a.qi-20.8)<1e-9);assert(Math.abs(b.qi-26.7)<1e-9);
+ pack.dispose();
+});

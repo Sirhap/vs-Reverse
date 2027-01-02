@@ -11,7 +11,7 @@ import {readIchigoNarutoJ1TargetBody} from "../core/stock-naruto-j.mjs";
 import {readStockFirstJFrame} from "../core/stock-first-j.mjs";
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(!url.search&&!url.hash&&["127.0.0.1","localhost"].includes(url.hostname));
-const reportPath=process.env.BVN_ARCADE_ZHAO3_REPORT,sameFacing=process.env.BVN_ARCADE_ZHAO3_SAME_FACING==="1",warmHurt=process.env.BVN_ARCADE_ZHAO3_WARM_HURT==="1";
+const walkIdle=process.env.BVN_ARCADE_ZHAO3_WALK_IDLE==="1",reportPath=process.env.BVN_ARCADE_ZHAO3_REPORT,sameFacing=walkIdle||process.env.BVN_ARCADE_ZHAO3_SAME_FACING==="1",warmHurt=process.env.BVN_ARCADE_ZHAO3_WARM_HURT==="1";
 const save=async value=>{
  if(reportPath)await writeFile(reportPath,JSON.stringify(value,null,2)+"\n");
  console.log(JSON.stringify(value));
@@ -28,7 +28,7 @@ try{
  const source=readFileSync(new URL("../core/stock-arcade-level1-neutral.mjs",import.meta.url),"utf8").split("\n");
  const skillLine=source.findIndex(l=>l.includes('sample(k,prob("skill"'))+1,moveLine=source.findIndex(l=>l.includes('const pursue=moveFrame<60||sample("move"'))+1,attackLine=source.findIndex(l=>l.includes('sample("attack"'))+1;
  assert(skillLine>0&&moveLine>0&&attackLine>0);
- await p.addInitScript(({sameFacing,warmHurt,skillLine,moveLine,attackLine,marker,attackRange,body,warmBody})=>{
+ await p.addInitScript(({sameFacing,warmHurt,walkIdle,skillLine,moveLine,attackLine,marker,attackRange,body,warmBody})=>{
    Error.stackTraceLimit=50;
    const original=Math.random;let calls=0,sourceTick=-1,n=0;
    const control={selected:null,first:null,source:0};
@@ -49,7 +49,10 @@ try{
        if(warmHurt&&control.first&&!control.selected&&n===5&&r.sourceActionOpen&&r.round===1&&r.p1.pose==="hurt"&&r.p1.frame===784&&r.p1.actionState===21&&r.p1.hitGap===0&&r.p2.pose==="idle"&&r.p2.frame===1&&r.p2.actionState===0&&r.p1.facing===1&&r.p2.facing===-1&&r.p1.x<r.p2.x&&r.p1.y===570&&r.p2.y===570&&!r.p1.inAir&&!r.p2.inAir&&!r.p1.isTouchSide&&!r.p2.isTouchSide&&overlap(rect(marker,r.p2),rect(warmBody,r.p1))){
           control.selected={tick:r.tick,p1:r.p1,p2:r.p2,roll:.001};return .001;
        }
-       if(sameFacing&&!control.selected&&n===3&&r.sourceActionOpen&&r.round===1&&r.p1.pose==="walk"&&r.p2.pose==="walk"&&r.p1.actionState===0&&r.p2.actionState===0&&
+       if(walkIdle&&!control.selected&&n===3&&r.sourceActionOpen&&r.round===1&&r.p1.pose==="idle"&&r.p1.frame===1&&r.p2.pose==="walk"&&r.p1.actionState===0&&r.p2.actionState===0&&r.p1.facing===-1&&r.p2.facing===-1&&r.p1.x>=70&&r.p1.x<=125&&r.p2.x-r.p1.x>=15&&r.p2.x-r.p1.x<=110&&r.p1.y===570&&r.p2.y===570&&!r.p1.inAir&&!r.p2.inAir&&!r.p1.isTouchSide&&!r.p2.isTouchSide&&overlap(rect(marker,r.p2),rect(body,r.p1))){
+          control.selected={tick:r.tick,p1:r.p1,p2:r.p2,roll:.001};return control.selected.roll;
+       }
+       if(!walkIdle&&sameFacing&&!control.selected&&n===3&&r.sourceActionOpen&&r.round===1&&r.p1.pose==="walk"&&r.p2.pose==="walk"&&r.p1.actionState===0&&r.p2.actionState===0&&
           r.p1.facing===-1&&r.p2.facing===-1&&r.p1.x>=190&&r.p1.x<=740&&r.p2.x-r.p1.x>=23&&r.p2.x-r.p1.x<=45&&
           r.p1.y===570&&r.p2.y===570&&!r.p1.inAir&&!r.p2.inAir&&!r.p1.isTouchSide&&!r.p2.isTouchSide&&overlap(rect(marker,r.p2),rect(body,r.p1))){
           control.selected={tick:r.tick,p1:r.p1,p2:r.p2,roll:.008537563202985932};return control.selected.roll;
@@ -96,7 +99,7 @@ try{
        media.p2Inputs.push([type,e.code]);
    },true);
    Object.defineProperty(window,"__arcadeCompleteMedia",{get:()=>media});
- },{sameFacing,warmHurt,skillLine,moveLine,attackLine,marker:readOriginalNarutoNeutralRange("zhao3"),attackRange:readOriginalNarutoNeutralRange("attack"),body:readStockFirstJFrame("ichigo",1).body,warmBody:readIchigoNarutoJ1TargetBody(784)});
+ },{sameFacing,warmHurt,walkIdle,skillLine,moveLine,attackLine,marker:readOriginalNarutoNeutralRange("zhao3"),attackRange:readOriginalNarutoNeutralRange("attack"),body:readStockFirstJFrame("ichigo",1).body,warmBody:readIchigoNarutoJ1TargetBody(784)});
  // Existing browser fixtures use a Playwright clock solely to exercise real
  // requestAnimationFrame callbacks quickly; no game clock is assigned/skipped.
  const now=Date.UTC(2026,0,1);await p.clock.install({time:now});await p.clock.pauseAt(now+1000);
@@ -163,7 +166,7 @@ try{
  }
  assert.equal(w.a.loaded.jobs,6);assert.equal(w.g.scope,"stock-mode20-naruto-first-stage");assert.equal(w.g.mode,20);assert.equal(w.g.scene,"muyecun");
 
- const fixture=warmHurt?"controlled legal Naruto J1 -> warmed ordinary hurt F784 -> original zhao3; no HP/actor/clock injection":sameFacing?"controlled legal same-facing walking zhao3 original AI draw; no injected actor state, HP or clock":"representative roster-only initSingle .1; restored immediately; native AI draws";
+ const fixture=walkIdle?"controlled legal Naruto warm walk and same-facing stationary target, real player footwork, no state injection":warmHurt?"controlled legal Naruto J1 -> warmed ordinary hurt F784 -> original zhao3; no HP/actor/clock injection":sameFacing?"controlled legal same-facing walking zhao3 original AI draw; no injected actor state, HP or clock":"representative roster-only initSingle .1; restored immediately; native AI draws";
  const attempts=[],ordinaryContacts=[],boundaries=[],lastRows=[];
  let current=w,last=-1,latest=null,active=null,held=null,retreat=false;
  const at=(r,k)=>r.cpu?.decision?.tick===r.tick?r.cpu.decision.draws.find(x=>x.id===k):null;
@@ -216,7 +219,10 @@ try{
      // Genuine P1 footwork as in the observed source receipt; no attacks
      // or synthetic inputs influence the CPU action lottery.
      const dx=r.p2.x-r.p1.x,gap=Math.abs(dx),toward=dx>0?"KeyD":"KeyA";
-     if(sameFacing){
+     if(walkIdle){
+       if(dx<60)retreat=true;
+       if(retreat&&r.p1.x<=90)await hold(null);else await hold(retreat?"KeyA":"KeyD");await update(16);
+     }else if(sameFacing){
        if(dx<60)retreat=true;
        await hold(retreat?"KeyA":"KeyD");await update(16);
      }else{await hold(gap>40?toward:null);await update(gap>100?65:33);}
@@ -249,7 +255,7 @@ try{
  if(warmHurt){assert(control.first&&control.selected);const t=attempts[0];assert(t&&t.grantState.p1.pose==="hurt"&&t.grantState.p1.frame===784&&t.grantState.p1.actionState===21&&t.grantState.p1.hitGap===0);}
  if(sameFacing){
    assert(control.selected,"Original same-facing winning zhao3 draw must actually be selected");
-   const t=attempts[0];assert(t);assert(t.grantState.p1.facing===-1&&t.grantState.p2.facing===-1&&t.grantState.p1.x<t.grantState.p2.x&&t.grantState.p1.pose==="walk"&&t.grantState.p2.pose==="walk");
+   const t=attempts[0];assert(t);assert(t.grantState.p1.facing===-1&&t.grantState.p2.facing===-1&&t.grantState.p1.x<t.grantState.p2.x&&t.grantState.p1.pose===(walkIdle?"idle":"walk")&&t.grantState.p2.pose==="walk");
  }
  assert(zhao3,"Zhao3 source action proof: "+status);
 }finally{await browser.close();}
