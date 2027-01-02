@@ -13,6 +13,7 @@ OUTER=(47078,0,0,47078,-8,-312)
 GROUPS={
  "motion":({1,*range(10,23),*range(53,78),*range(1037,1082)},{1041:46,1060:529}),
  "j1":(set(range(161,178)),{163:113}),
+ "j2":(set(range(187,210)),{191:113}),
  "dash":(set(range(26,40)),{27:46}),
  "encounter":({*range(928,999),*range(1012,1019),*range(1117,1187),*range(1194,1219)},{1012:526,1120:536}),
 }
@@ -61,7 +62,7 @@ def export(assets,jar,out,group):
   for depth,(sid,m,name,col) in sorted(layers.items()):
    assert m[1:3]==(0,0)
    if name:
-    assert name in ["AImain","bdmn","k1atm"] and sid==(6 if name=="AImain" else 5)
+    assert name in ["AImain","bdmn",("k2atm" if group=="j2" else "k1atm")] and sid==(6 if name=="AImain" else 5)
     marks[name]=m;continue
    gain,add=col;assert gain[:3]==(256,256,256) and add==(0,0,0,0) and 0<=gain[3]<=256
    if sid in NESTED:
@@ -79,7 +80,10 @@ def export(assets,jar,out,group):
    else:leaves.add(sid)
    paint.append([depth,sid,m[0]/65536,m[3]/65536,m[4]/20,m[5]/20,gain[3]/256])
   assert len(paint)<=2 and (paint or group=="encounter" and f in [1217,1218] or group=="dash" and 30<=f<=34)
-  rows[f]={"paint":paint,"body":marks.get("bdmn"),"hit":marks.get("k1atm"),**({"label":label} if label else {})}
+  rows[f]={"paint":paint,"body":marks.get("bdmn"),"hit":marks.get("k2atm" if group=="j2" else "k1atm"),**({"label":label} if label else {})}
+ if group=="j2":
+  assert rows[187]["label"]=="砍2" and [f for f,r in rows.items() if r["hit"]]==[192,193,194]
+  assert all(rows[f]["hit"]==(99794,0,0,22811,736,-802) for f in [192,193,194])
  if group=="j1":
   assert [f for f,r in rows.items() if r["hit"]]==[163,164,165]
   assert all(r["body"]==(28581,0,0,121791,-331,-1043) for r in rows.values())
@@ -145,6 +149,9 @@ def export(assets,jar,out,group):
    # owner of the same PCM in the motion pack.
    assert (out.parent/"motion"/file).read_bytes()==wav_bytes
    file="../stock-konan-motion/"+file
+  elif group=="j2":
+   assert (out.parent/"j1"/file).read_bytes()==wav_bytes
+   file="../stock-konan-j1/"+file
   else:(out/file).write_bytes(wav_bytes)
   row=dict(path=file,id=i,hz=hz,count=n,sha256=W["sha"](wav_bytes),source=digest)
   if frame in ENVELOPES:

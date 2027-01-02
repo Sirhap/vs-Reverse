@@ -68,6 +68,30 @@ try{
  assert(result.reactions.find(r=>r.f===1194).calls[0].matrix[0]<0);assert.deepEqual(result.reactions.slice(-2).map(r=>[r.f,r.pixels,r.calls.length]),[[1217,0,0],[1218,0,0]]);
  assert.deepEqual(result.pcm,[[22050,5088,1],[22050,17897,1],[22050,20553,1],[11025,8064,2],[22050,51260,1],[22050,13717,1]]);
  assert(result.speaksSame&&result.absent);
+ const edge=await page.evaluate(async()=>{
+  const M=await import("./original-stock-konan.mjs"),K=await import("./stock-konan-first-j.mjs");
+  const first=await M.loadOriginalKonanFirstJ(),extra=await M.loadKonanTrainingExtras(undefined,first),pack=extra.fields.konanJ2;
+  const seed={id:"konan",actorSymbol:561,x:100,y:570,facing:1,pose:"idle",frame:1,vecX:0,vecY:0};
+  const go=(f,opts={})=>{
+   let a=K.enterKonanFirstJ(seed,{attack:true},{alive:true,grounded:true});
+   while(a.frame<f)a=K.stepKonanFirstJ(a,{animation:true});
+   return K.stepKonanFirstJ(a,{chainPack:pack,input:{attack:true},...opts});
+  };
+  const shared=pack.sound(191)===first.sound(163),j2=go(169),grants=[168,169,174,175].map(f=>go(f).frame);
+  const blocks=[{worldRan:false},{input:{attack:true,up:true}},{input:{attack:true,down:true}},{input:{attack:true,jump:true}},{chainPack:first}].map(o=>go(169,o).frame);
+  const markers=[191,192,193,194,195].filter(f=>pack.attackArea(f,0,0,1));
+  const distinct=K.readKonanFirstJHitVO(first,j2)===null&&K.readKonanSecondJHitVO(pack,j2).id==="k2"&&K.readKonanSecondJHitVO(pack,{...j2})===null;
+  extra.dispose();const expired=!M.isOriginalKonanSecondJ(pack)&&go(169).frame===169&&!K.readKonanSecondJHitVO(pack,j2);
+  first.dispose();return {shared,grants,blocks,markers,distinct,expired};
+ });
+ assert.deepEqual(edge,{shared:true,grants:[168,187,187,175],blocks:[169,169,169,169,169],markers:[192,193,194],distinct:true,expired:true});
+ const damaged=await browser.newPage({serviceWorkers:"block"});await damaged.route("**/stock-konan-j2/actor.png*",r=>r.abort());
+ await damaged.goto(new URL("core/original-stock-konan.mjs",url).href);
+ assert(await damaged.evaluate(async()=>{
+  const M=await import("./original-stock-konan.mjs"),first=await M.loadOriginalKonanFirstJ(),extra=await M.loadKonanTrainingExtras(undefined,first);
+  const onlyFirst=M.isOriginalKonanFirstJ(first)&&first.sound(163)?.length===5088&&!extra.fields.konanJ2;
+  extra.dispose();first.dispose();return onlyFirst;
+ }));await damaged.close();console.log(JSON.stringify({j2Boundaries:edge,j2BadAtlasKeepsJ1:true}));
  if(process.env.BVN_KONAN_SCREENSHOT)await page.locator("canvas").screenshot({path:process.env.BVN_KONAN_SCREENSHOT});
  for(const [path,group] of [["motion/actor.png","Motion"],["j1/sound-113.wav","FirstJ"],["encounter/sound-1.wav","Encounter"]]){
   const broken=await browser.newPage({serviceWorkers:"block"});await broken.route("**/stock-konan-"+path+"*",r=>r.abort());

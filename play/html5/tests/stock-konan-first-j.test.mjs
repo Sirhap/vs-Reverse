@@ -39,3 +39,13 @@ test("Konan original F23 loop is silent and raw speed 10; K F58 launches with 16
  for(let n=1;n<=4;n++)j=stepStockJumpWorld(j,{jump:n===2},{animate:n%2===0});
  assert.equal(j.frame,58);assert.equal(j.vecY,-16);assert.equal(j.jumpTimes,1);
 });
+
+test("unauthenticated or absent J2 art cannot turn an ordinary or frozen J1 into 砍2",()=>{
+ const opt={alive:true,grounded:true},input={attack:true},fake={row(){return {label:"砍2"};}};
+ let s=enterKonanFirstJ(actor,input,opt);
+ for(let f=162;f<=169;f++)s=stepKonanFirstJ(s,{animation:true,input,chainPack:fake});
+ assert.equal(s.frame,169);assert.equal(stepKonanFirstJ(s,{worldRan:false,input,chainPack:fake}),s);
+ assert.throws(()=>stepKonanFirstJ({...s},{input,chainPack:fake}),TypeError);
+ for(let f=170;f<178;f++){s=stepKonanFirstJ(s,{animation:true,input,chainPack:fake});assert.equal(s.frame,f);assert.equal(s.actionLabel,"砍1");}
+ assert.equal(stepKonanFirstJ(s,{animation:true,input}).frame,1);
+});
