@@ -353,14 +353,14 @@ export function ownsArcadeSakuraZhao1InterruptionHit(hit,mission,entry,v){
 export const ownsArcadeSakuraSkill2=(a,mission)=>a?.active==="sakura-skill2"&&ownsArcadeSakuraSpecial(a,mission);
 export const ownsArcadeSakuraLift=(a,mission)=>liftAuthority.get(a?.sakuraLift)?.mission===mission&&!!mission&&a.id==="ichigo"&&["suigetsu-hurt","suigetsu-fall","suigetsu-land"].includes(a.active);
 // Keep exact source wall receipts distinct. W+J needs its own preceding
-// F323 warm airborne hit; 招2 needs its own steel cast against warm ground F1.
+// F315→F323 or F323→F329 warm airborne hit; 招2 uses a steel cast against warm F1.
 export function ownsArcadeSakuraSpecialWallHit(hit,mission,entry,victim,owner){
  const record=contacts.get(hit);
  if(!record?.wallKind||!ownsArcadeCandidateHit(hit,mission,entry,victim)||sakuraSpecialAuthority.get(record.strike)?.current(hit.frame)!==true||
    owner&&(owner.skill2!==record.strike||!ownsArcadeSakuraSpecial(owner,mission)))return false;
- if(record.wallKind==="skill2-final"){
-  const prior=liftAuthority.get(victim?.sakuraLift);
-  return hit.sourceAction==="sakura-skill2"&&record.strike===prior?.strike&&prior.mission===mission&&prior.entry===entry&&prior.sourceAction==="sakura-skill2"&&prior.window===323;
+ if(record.wallKind==="skill2-middle"||record.wallKind==="skill2-final"){
+  const prior=liftAuthority.get(victim?.sakuraLift),middle=record.wallKind==="skill2-middle";
+  return hit.sourceAction==="sakura-skill2"&&hit.window===(middle?323:329)&&record.strike===prior?.strike&&prior.mission===mission&&prior.entry===entry&&prior.sourceAction==="sakura-skill2"&&prior.window===(middle?315:323);
  }
  return record.wallKind==="zhao2-ground"&&hit.sourceAction==="sakura-zhao2"&&hit.window===425;
 }
@@ -397,14 +397,17 @@ export function openArcadeSakuraSpecialStrike({resources,receipts,mission,entry,
   const side=s.facing===-1?v.x<=stage.left+10:v.x>=stage.right-10;
   const wallOwner=v.isTouchSide===true&&v.defending===false&&v.hp>vo.power&&side&&
    position.skill2===strike&&position.id==="sakura"&&position.actorSymbol===629&&position.slot==="p2"&&position.frame===s.frame&&position.cachedBodyFrame===s.frame&&position.facing===s.facing&&Math.sign(v.x-position.x)===s.facing;
-  const finalWall=wallOwner&&sourceAction==="sakura-skill2"&&h.window===329&&signedLift&&prior?.mission===mission&&prior.entry===entry&&prior.sourceAction===sourceAction&&prior.window===323&&prior.strike===strike&&
+  const airborneWall=wallOwner&&sourceAction==="sakura-skill2"&&signedLift&&prior?.mission===mission&&prior.entry===entry&&prior.sourceAction===sourceAction&&prior.strike===strike&&
    v.inAir===true&&v.grounded===false&&v.isTouchBottom===false&&v.y<stage.playerBottom&&v.actionState===21&&v.pose==="hurt"&&v.suigetsuHurtHold===15&&
    Number.isInteger(v.hurtAge)&&v.hurtAge>=4&&v.hurtAge<=15&&v.frame===777+Math.min(v.hurtAge,7);
+  const finalWall=airborneWall&&h.window===329&&prior.window===323;
+  const middleWall=airborneWall&&h.window===323&&prior.window===315&&position.actionState===11&&position.grounded===true&&position.inAir===false&&
+   position.isTouchBottom===true&&position.y===stage.playerBottom&&position.isTouchSide===false&&v.facing===-s.facing;
   const groundZhao2Wall=wallOwner&&sourceAction==="sakura-zhao2"&&h.window===425&&s.steel===true&&position.steel===true&&position.grounded===true&&!position.inAir&&position.isTouchBottom===true&&position.y===stage.playerBottom&&
    v.pose==="idle"&&neutral(v,"ichigo")&&v.cachedBodyFrame===1&&!v.inAir&&v.isTouchBottom===true&&v.y===stage.playerBottom&&!v.hurt&&!v.strike;
-  const recoil=finalWall||groundZhao2Wall?stockHitWallRecoil(position,v,vo):null;
+  const recoil=middleWall||finalWall||groundZhao2Wall?stockHitWallRecoil(position,v,vo):null;
   const hit=f({sourceAction,window:h.window,wall:v.isTouchSide===true,recoil:recoil?.x??null,...(recoil?{recoilDamping:recoil.dampingX}:{}),attacker:"sakura",target:"ichigo",frame:h.frame,rect:f({...h.rect,x:h.rect.x+dx,y:h.rect.y+dy}),hitVO:vo,power:vo.power,hpBefore:v.hp,hpAfter:Math.max(0,v.hp-vo.power),pushX:vo.hitx*s.facing,hurtTime:vo.hurtTime});
-  contacts.set(hit,{mission,entry,victim:v,strike,wallKind:recoil?(finalWall?"skill2-final":"zhao2-ground"):null});return hit;
+  contacts.set(hit,{mission,entry,victim:v,strike,wallKind:recoil?(middleWall?"skill2-middle":finalWall?"skill2-final":"zhao2-ground"):null});return hit;
  },retireBeforeThrow(){
   if(!zhao1||!sakuraSpecialAuthority.has(strike)||!valid()||!retireSakuraZhao1BeforeThrow(pack,s))return false;
   sakuraSpecialAuthority.delete(strike);return true;

@@ -214,3 +214,68 @@ test("signed Sasuke J2 second-window wall hurt permits exactly one original Type
    h.retire();renewed.retire();strike.retire();
  }
 },"sasuke"));
+
+// True candidate controller receipts and original body physics; the signed
+// browser lane independently establishes the real-input first-stage route.
+test("same original Sakura first W+J hit authorizes the genuine second airborne wall contact",async()=>withSignedResources(async({resources,receipts,mission})=>{
+ const {openArcadeSakuraSpecialStrike,ownsArcadeSakuraSpecialWallHit,beginArcadeSakuraLift}=await import(origin+"/core/stock-arcade-candidate-strike.mjs");
+ const {stepSuigetsuVictim}=await import(origin+"/core/stock-suigetsu-clock.mjs");
+ const {resolveStockVillageBodyPush}=await import(origin+"/core/stock-body-push.mjs");
+ const {stockHitEffectFreezeFrames}=await import(origin+"/core/stock-hit-effect-freeze.mjs");
+ const stage=resources.map.stage,entry=resources.p2.candidate,camera={zoom:2.5,targetRect:{x:0,y:0,width:320,height:240}};
+ const actor=(id,x,face,slot,hp)=>({id,actorSymbol:id==="sakura"?629:642,slot,x,y:570,facing:face,alive:true,grounded:true,inAir:false,isTouchBottom:true,isTouchSide:false,vecX:0,vecY:0,vec2X:0,vec2Y:0,frame:1,child:3,cachedBodyFrame:1,pose:"idle",active:"move",actionLabel:"站立",actionState:0,hp,hpMax:500,hitGap:0,isAllowBeHit:true,defending:false,steel:false,hurtOverride:false,defenseRate:1,flatDefense:0,gravity:4,isFighter:true,isApplyG:true});
+ const t=animation=>({stage,camera,animation,actionEnabled:true,speedPlus:.5});
+ const orient=(d,x)=>d<0?x:1000-x;
+ const make=(d,x=73.11666666666666)=>{
+   const seed=actor("sakura",orient(d,x),d,"p2",140),strike=openArcadeSakuraSpecialStrike({resources,receipts,mission,entry,attacker:seed,command:{action:"skill2"},enabled:true});
+   assert(strike);let owner={...seed,...strike.read(),skill2:strike};
+   const advance=animation=>{owner={...owner,...strike.step(owner,t(animation)),cachedBodyFrame:animation?strike.read().frame:owner.cachedBodyFrame};return owner;};
+   return {strike,advance,read:()=>owner,replace:v=>{owner=v;}};
+ };
+ const body=v=>{const r=stockSecondJWorldRect(readIchigoNarutoJ1TargetBody(v.frame),v);return r&&{x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top};};
+ const push=(v,owner,strike)=>{
+   const r=strike.body(),s=strike.read(),a=body(v);
+   const b=r&&{x:r.left+owner.x-s.x,y:r.top+owner.y-s.y,width:r.right-r.left,height:r.bottom-r.top};
+   const props=(a,b,heavy)=>({...a,body:a.cachedBodyFrame===a.frame?b:null,heavy,fighterId:a.id,destroyed:false,isCross:false,speedPlus:.5});
+   const p=resolveStockVillageBodyPush(props(v,a,3),props(owner,b,2),{renderHit:true,gameSpeedPlus:.5},entry);
+   return p?{v:{...v,x:p.xA},owner:{...owner,x:p.xB}}:{v,owner};
+ };
+ for(const d of [-1,1]){
+   const h=make(d);for(let i=0;h.read().frame<315;i++)h.advance(i%2===1);
+   const target=actor("ichigo",orient(d,37),-d,"p1",180),first=h.strike.contact(target,h.read());assert(first);
+   assert.deepEqual([first.window,first.wall,first.power,first.hpAfter],[315,false,30,150]);
+   let v=beginArcadeSakuraLift({hit:first,mission,entry,victim:target});assert(v);
+   assert.deepEqual([v.vecX,v.vecY,v.suigetsuHurtHold],[6*d,-7,15]);
+   for(let i=0;h.read().frame<323;i++){
+     const animation=i%2===1;v=stepSuigetsuVictim(v,t(animation));const p=push(v,h.advance(animation),h.strike);v=p.v;h.replace(p.owner);
+   }
+   assert.equal(h.read().frame,323);assert.deepEqual([v.frame,v.hurtAge,v.hitGap,v.inAir,v.isTouchSide,v.hp],[784,8,0,true,true,150]);
+   const second=h.strike.contact(v,h.read());assert(second,"original signed F323 body intersection");
+   assert.deepEqual([second.window,second.wall,second.power,second.hpAfter],[323,true,30,120]);
+   assert(ownsArcadeSakuraSpecialWallHit(second,mission,entry,v,h.read()),"same authentic first window must authorize second true wall");
+   assert.equal(second.recoil,-6*d*1.4);assert.equal(second.recoilDamping,.3*.5*6);
+   assert.equal(ownsArcadeSakuraSpecialWallHit({...second},mission,entry,v,h.read()),false);
+   assert.equal(ownsArcadeSakuraSpecialWallHit(second,{...mission},entry,v,h.read()),false);
+   assert.equal(ownsArcadeSakuraSpecialWallHit(second,mission,entry,{...v},h.read()),false);
+   assert.equal(ownsArcadeSakuraSpecialWallHit(second,mission,entry,v,{...h.read(),skill2:{}}),false);
+   const other=make(d,57);while(other.read().frame<323)other.advance(true);
+   const otherOwner={...other.read(),x:h.read().x,y:h.read().y},otherHit=other.strike.contact(v,otherOwner);
+   assert(otherHit,"a different real signed cast can physically overlap the same old lift");
+   assert.deepEqual([otherHit.window,otherHit.wall],[323,true]);
+   assert.equal(ownsArcadeSakuraSpecialWallHit(otherHit,mission,entry,v,otherOwner),false);
+   assert.equal(beginArcadeSakuraLift({hit:otherHit,mission,entry,victim:v}),null);
+   other.strike.retire();
+   const lift=beginArcadeSakuraLift({hit:second,mission,entry,victim:v});assert(lift);
+   assert.deepEqual([lift.hp,lift.frame,lift.hitGap,lift.vecX,lift.vecY,lift.suigetsuHurtHold],[120,777,4,6*d,-4,15]);
+   assert.equal(beginArcadeSakuraLift({hit:second,mission,entry,victim:v}),null);
+   assert.equal(h.strike.contact({...v,hp:120},h.read()),null);
+   assert.equal(stockHitEffectFreezeFrames(second.hitVO.hitType),3);
+   const firstWall=make(d,24);while(firstWall.read().frame<315)firstWall.advance(true);
+   const wallTarget={...actor("ichigo",orient(d,10),-d,"p1",180),isTouchSide:true};
+   const denied=firstWall.strike.contact(wallTarget,firstWall.read());assert(denied,"real first-window wall contact");
+   assert.deepEqual([denied.window,denied.wall],[315,true]);
+   assert.equal(ownsArcadeSakuraSpecialWallHit(denied,mission,entry,wallTarget,firstWall.read()),false);
+   assert.equal(beginArcadeSakuraLift({hit:denied,mission,entry,victim:wallTarget}),null);
+   firstWall.strike.retire();h.strike.retire();
+ }
+}));
