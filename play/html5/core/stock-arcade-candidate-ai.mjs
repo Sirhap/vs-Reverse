@@ -33,18 +33,33 @@ export function takeArcadeSasukeDownJGrant(a,v,command,mission,map){
    a.x!==r.x||a.facing!==r.facing||a.hp!==r.hp||a.qi!==r.qi||a.energy!==r.energy||v.x!==r.targetX||v.hp!==r.targetHp||v.facing!==r.targetFacing)return false;
  sasukeDownJCommands.delete(command);return true;
 }
-function warmWalk(a,id,slot,symbol,speed,loopFrame,map){
+function warmWalk(a,id,slot,symbol,speed,loopFrame,map,wall=false){
  return a?.id===id&&a.actorSymbol===symbol&&a.slot===slot&&a.active==="move"&&a.pose==="walk"&&a.actionState===0&&
-   a.frame>=10&&a.frame<loopFrame&&a.cachedBodyFrame===a.frame&&a.alive===true&&a.grounded===true&&!a.inAir&&a.isTouchBottom===true&&a.isTouchSide===false&&
+   a.frame>=10&&a.frame<loopFrame&&a.cachedBodyFrame===a.frame&&a.alive===true&&a.grounded===true&&!a.inAir&&a.isTouchBottom===true&&a.isTouchSide===wall&&
    a.y===map.stage.playerBottom&&[1,-1].includes(a.facing)&&a.vecX===speed*a.facing&&a.vecY===0&&!(a.vec2X??0)&&!(a.vec2Y??0)&&
    a.hitGap===0&&a.isAllowBeHit===true&&!a.defending&&!a.steel&&!a.hurtOverride&&[a.x,a.hp].every(Number.isFinite);
 }
 function sasukeWalkSkillPair(a,v,map,action){return warmWalk(a,"sasuke","p2",548,8,23,map)&&warmWalk(v,"ichigo","p1",642,6,26,map)&&
    Math.sign(v.x-a.x)===a.facing&&(a.facing===v.facing||action==="zhao3"&&a.facing===-v.facing);}
+// The true right wall clamps before the player's owed +3 walk step; a
+// close signed body push then moves only the non-wall opponent. Capture
+// that exact post-actor source position, never infer a permitted movement.
+function rightwallZhao3Pair(a,v,map,action){
+ return action==="zhao3"&&warmWalk(a,"sasuke","p2",548,8,23,map)&&warmWalk(v,"ichigo","p1",642,6,26,map,true)&&
+   a.facing===1&&v.facing===1&&!a.isCross&&!v.isCross&&v.x===map.stage.right-7&&a.x<v.x;
+}
+function rightwallZhao3Push(a,v,map,action,entry){
+ if(!rightwallZhao3Pair(a,v,map,action)||!isOriginalArcadeCandidateEntry(entry,"sasuke"))return null;
+ const body=readIchigoNarutoJ1TargetBody(v.frame),other=entry.movement.bodyArea(a.frame,a.x,a.y,a.facing);
+ const props=(q,b)=>({...q,body:b,fighterId:q.id,destroyed:false,isCross:!!q.isCross,heavy:3,speedPlus:.5});
+ const push=body&&other&&resolveStockVillageBodyPush(props(v,world(body,v)),props(a,other),{renderHit:true,gameSpeedPlus:.5},entry);
+ return push&&push.xA===v.x&&push.xB<a.x?push:null;
+}
 export function takeArcadeSasukeWalkSkill(a,v,command,mission,map,action){
- const r=sasukeWalkSkillCommands.get(command);if(!r||r.mission!==mission||r.map!==map||r.action!==action||command.action!==action||!sasukeWalkSkillPair(a,v,map,action)||
+ const r=sasukeWalkSkillCommands.get(command);if(!r||r.mission!==mission||r.map!==map||r.action!==action||command.action!==action||
+   !(r.rightwall?rightwallZhao3Pair(a,v,map,action):sasukeWalkSkillPair(a,v,map,action))||
    a.x!==r.x||a.frame!==r.frame||a.facing!==r.facing||a.hp!==r.hp||a.qi!==r.qi||a.energy!==r.energy||v.hp!==r.targetHp||v.facing!==r.targetFacing||
-   Math.abs(v.x-(r.targetX+3*r.targetFacing))>1e-8)return false;
+   Math.abs(v.x-(r.targetX+(r.rightwall?0:3*r.targetFacing)))>1e-8)return false;
  sasukeWalkSkillCommands.delete(command);return true;
 }
 function warmSakuraGuardZhao2(a,map){
@@ -131,7 +146,7 @@ import {STOCK_JUMP_PROFILES} from "./stock-jump.mjs";
 import {readIchigoNarutoJ1TargetBody} from "./stock-naruto-j.mjs";
 import {STOCK_ICHIGO_GROUND_U,isStockGroundProjectile} from "./stock-ichigo-ground-u.mjs";
 import {readStockGuardBody,ICHIGO_GUARD_PROFILE,ARCADE_ENEMY_GUARD_PROFILES,isStockArcadeEnemyGuard} from "./stock-guard.mjs";
-import {intersectStockBodies} from "./stock-body-push.mjs";
+import {intersectStockBodies,resolveStockVillageBodyPush} from "./stock-body-push.mjs";
 const f=Object.freeze, roles=new Map(), teamRoles=new Map(), stationary=["skill1","skill2","zhao1","zhao2","zhao3"], moving=["skill2","zhao1","zhao3"];
 const point=([a,b,c,d,tx,ty],[x,y])=>[tx+(a*x+c*y)/65536,ty+(b*x+d*y)/65536];
 // Team ground-only records may name a fighter that already has richer
@@ -227,8 +242,12 @@ export function sampleArcadeCandidateNeutral(args={}){
    sakuraNativeAirJCommands.set(command,{mission,map,track:cpu.jumpTrack,x:cpu.x,y:cpu.y,hp:cpu.hp,qi:cpu.qi,v:target.sakuraLift,targetHp:target.hp});
  if(level===1&&walkSkill==="skill1"&&command.inRange.skill1&&command.draws.some(r=>r.key==="skill1"&&r.pass)&&downJPair(cpu,target,map))
    sasukeDownJCommands.set(command,{mission,map,x:cpu.x,facing:cpu.facing,hp:cpu.hp,qi:cpu.qi,energy:cpu.energy,targetX:target.x,targetHp:target.hp,targetFacing:target.facing});
- if(level===1&&["skill2","zhao3"].includes(walkSkill)&&command.inRange[walkSkill]&&command.draws.some(r=>r.key===walkSkill&&r.pass)&&sasukeWalkSkillPair(cpu,target,map,walkSkill))
-   sasukeWalkSkillCommands.set(command,{mission,map,action:walkSkill,x:cpu.x,frame:cpu.frame,facing:cpu.facing,energy:cpu.energy,qi:cpu.qi,hp:cpu.hp,targetX:target.x,targetFacing:target.facing,targetHp:target.hp});
+ if(level===1&&["skill2","zhao3"].includes(walkSkill)&&command.inRange[walkSkill]&&command.draws.some(r=>r.key===walkSkill&&r.pass)){
+   const rightwall=rightwallZhao3Push(cpu,target,map,walkSkill,args.entry);
+   if(rightwall||sasukeWalkSkillPair(cpu,target,map,walkSkill))
+     sasukeWalkSkillCommands.set(command,{mission,map,action:walkSkill,x:rightwall?.xB??cpu.x,frame:cpu.frame,facing:cpu.facing,energy:cpu.energy,qi:cpu.qi,hp:cpu.hp,
+       targetX:rightwall?.xA??target.x,targetFacing:target.facing,targetHp:target.hp,rightwall:!!rightwall});
+ }
  return command;
 }
 export function sampleArcadeBleachFirstNeutral(args={}){
