@@ -7,6 +7,10 @@ import {claimArcadeCandidateHit} from "./stock-arcade-candidate-strike.mjs";
 import {createStockHitEffectTrack} from "./stock-hit-effect-track.mjs";
 import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
 import {isOriginalArcadeGroundU} from "./original-arcade-ground-u.mjs";
+import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
+import {isOriginalStockSakuraGuard} from "./original-stock-sakura-guard.mjs";
+import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
+import {isStockArcadeCandidateFirstStage} from "./stock-arcade-mission.mjs";
 const decay=(x,d)=>Math.sign(x)*Math.max(0,Math.abs(x)-d);
 function stepGuard(a,k,t,profile){
   const seed=a.active==="guard"?a:{...a,...createStockGuard(a,{profile}),justDefenseFrames:a.justDefenseFrames??0};
@@ -68,9 +72,11 @@ export function createArcadePlayerGuard(resources,entry,play){
 
 
 // Candidate guards must own their own encounter sprite; Naruto's pack contributes only common #571 art and #14 cue.
-export function createArcadeEnemyGuard(resources,entry,play){
+export function createArcadeEnemyGuard(resources,entry,play,receipts){
  const profile=ARCADE_ENEMY_GUARD_PROFILES[entry?.id],common=resources.p1?.guard;
- if(!profile||!isOriginalArcadeSecondFighter(entry)||!isVerifiedOriginalNarutoGuardPack(common))return null;
+ const sakura=entry?.id==="sakura"&&isStockArcadeCandidateFirstStage(resources?.mission)&&resources?.p2?.candidate===entry&&
+    resources.mission.p2.fighter==="sakura"&&isOriginalArcadeCandidateEntry(entry,"sakura")&&isOriginalStockSakuraGuard(entry.sakuraGuard)&&ownsStockBattleLoadingReceipts(resources,receipts);
+ if(!profile||(!sakura&&!isOriginalArcadeSecondFighter(entry))||!isVerifiedOriginalNarutoGuardPack(common))return null;
  const fx=createStockHitEffectTrack(m=>{
    const cell=common.layout.contact[Math.max(1,m.age)-1];return cell?{image:common.images.contact,cell}:null;
  });
@@ -93,7 +99,7 @@ export function createArcadeEnemyGuard(resources,entry,play){
      return {actor:{...blocked,isAllowBeHit:false},receipt,center};
    },
    draw(ctx,a,x,y){
-     return isStockArcadeEnemyGuard(a)&&entry.reactions.draw(ctx,a.frame,x,y,a.facing,0);
+     return isStockArcadeEnemyGuard(a)&&(sakura?entry.sakuraGuard.draw(ctx,a.frame,x,y,a.facing):entry.reactions.draw(ctx,a.frame,x,y,a.facing,0));
    },
    tick:fx.advance,drawFx:fx.draw,read:fx.witness,reset:fx.reset,
  });

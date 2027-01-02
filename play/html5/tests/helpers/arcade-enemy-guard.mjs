@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-export async function verifyArcadeEnemyGuard(page){
- const state=()=>page.evaluate(()=>window.bvnStockForestIntro.ground),start=await state(),key=page.keyboard,frames=new Set(),decisions=new Set();
- const roots={kakashi:[1140,1143,1147],lee:[969,972,975]}[start.id];assert(roots);
- await page.evaluate(()=>{window.cpuGuardAudio=[];const old=AudioBufferSourceNode.prototype.start;
+export async function verifyArcadeEnemyGuard(page,channel="bvnStockForestIntro"){
+ const state=()=>page.evaluate(channel=>window[channel].ground,channel),start=await state(),key=page.keyboard,frames=new Set(),decisions=new Set();
+ const roots={sakura:[908,911,915],kakashi:[1140,1143,1147],lee:[969,972,975]}[start.id];assert(roots);
+ await page.evaluate(()=>{window.cpuGuardAudio=[];window.sakuraGuardDraw=0;const paint=CanvasRenderingContext2D.prototype.drawImage;CanvasRenderingContext2D.prototype.drawImage=function(im,...a){if(this.canvas.id==="duel"&&im?.width===30&&im.height===99&&a.length===8)window.sakuraGuardDraw++;return Reflect.apply(paint,this,[im,...a]);};const old=AudioBufferSourceNode.prototype.start;
    AudioBufferSourceNode.prototype.start=function(...a){if(!this.loop&&this.buffer?.length===13824&&this.buffer.sampleRate===22050)window.cpuGuardAudio.push(this.buffer.length);
      return old.apply(this,a);};
  });
@@ -22,8 +22,8 @@ export async function verifyArcadeEnemyGuard(page){
  assert(decisions.has("defense")&&decisions.has("guard"));assert(guarded.p2.frame>=roots[0]&&guarded.p2.frame<=roots[1]);
  if(process.env.BVN_ARCADE_GUARD_SHOT)await page.screenshot({path:process.env.BVN_ARCADE_GUARD_SHOT});
  const idle=await until(g=>g.p2.pose==="idle"&&g.p1.pose==="idle","candidate recovers native guard");
- assert(frames.has(roots[2]));assert.equal(idle.p2.hp,guarded.p2.hp);
+ assert(frames.has(roots[2]));if(start.id==="sakura")assert((await page.evaluate(()=>window.sakuraGuardDraw))>0);assert.equal(idle.p2.hp,guarded.p2.hp);
  const full=await until(g=>g.p2.energy>=100,"candidate guard stamina returns");assert.equal(full.contacts.length,1);
- console.log(JSON.stringify({enemyGuard:start.id,frames:[...frames],decisions:[...decisions],beforeDistance:close.p2.x-close.p1.x,hit,energy:full.p2.energy}));
+ console.log(JSON.stringify({enemyGuard:start.id,frames:[...frames],decisions:[...decisions],beforeDistance:close.p2.x-close.p1.x,hit,energy:full.p2.energy,originalSakuraGuardDraw:await page.evaluate(()=>window.sakuraGuardDraw)}));
  await key.down("k");await page.clock.runFor(100);await key.up("k");
 }

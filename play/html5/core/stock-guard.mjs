@@ -62,6 +62,8 @@ export const IKKAKU_GUARD_PROFILE=Object.freeze({fighterId:"ikkaku",actorSymbol:
 export const ULQUIORRA_GUARD_PROFILE=Object.freeze({fighterId:"ulquiorra",actorSymbol:373,defenseType:1,speed:12,start:816,hold:819,recovery:822,body:marker([30392,72356,-405,-416],[65536,65536,-10,-485])});
 // Signed original forest encounter roots and BDMN transforms (base F2, not transformed actors).
 export const ARCADE_ENEMY_GUARD_PROFILES = Object.freeze({
+  sakura:Object.freeze({fighterId:"sakura",actorSymbol:629,defenseType:1,speed:6,start:908,hold:911,recovery:915,
+    body:marker([21529,72356,-216,-416],[65536,65582,-11,-464])}),
   gaara:Object.freeze({fighterId:"gaara",actorSymbol:500,defenseType:1,speed:8,start:981,hold:984,recovery:988,
     body:marker([18060,68300,-216,-356],[65536,65582,-10,-455])}),
   temari:Object.freeze({fighterId:"temari",actorSymbol:505,defenseType:1,speed:9,start:954,hold:957,recovery:960,

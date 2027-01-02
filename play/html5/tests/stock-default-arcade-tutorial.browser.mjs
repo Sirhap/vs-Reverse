@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import {createRequire} from "node:module";
 import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
@@ -544,7 +545,11 @@ try{
    const trial=process.env.BVN_CANDIDATE_TRIAL;
    if(trial==="ground-u-ko")await p.evaluate(()=>{localStorage.setItem("bvn33-native-fight-time","30");localStorage.setItem("bvn33-native-fighter-life","0.5");});
    if(trial==="walk-time")await p.evaluate(()=>localStorage.setItem("bvn33-native-fight-time","30"));
-   if(trial!=="natural-dash"&&(trial||seriesTrial))await p.evaluate(t=>{const normal=Math.random;let force=t==="dash",gtick=-1,roll=0,forcedCatch=false;Math.random=()=>{const stack=Error().stack;if(!stack.includes("stock-arcade-candidate-ai")||stack.includes("sampleArcadeForestNeutral")||stack.includes("sampleArcadeRooftopNeutral"))return normal();
+   if(trial==="sakura-cpu-guard"){
+    const defenseLine=readFileSync(new URL("../core/stock-arcade-candidate-ai.mjs",import.meta.url),"utf8").split("\n").findIndex(l=>l.includes('sample("defense"'))+1;assert(defenseLine>0);
+    await p.evaluate(line=>{const normal=Math.random;Math.random=()=>{const stack=Error().stack;if(!stack.includes("sampleArcadeCandidateNeutral"))return normal();const g=window.bvnStockCandidateIntro?.ground;
+      return g?.p1.pose==="attack"&&g.p2.pose==="idle"&&!g.contacts.length&&stack.includes("stock-arcade-candidate-ai.mjs:"+line+":")?.04:.95;};},defenseLine);
+   }else if(trial!=="natural-dash"&&(trial||seriesTrial))await p.evaluate(t=>{const normal=Math.random;let force=t==="dash",gtick=-1,roll=0,forcedCatch=false;Math.random=()=>{const stack=Error().stack;if(!stack.includes("stock-arcade-candidate-ai")||stack.includes("sampleArcadeForestNeutral")||stack.includes("sampleArcadeRooftopNeutral"))return normal();
      const g=window.bvnStockCandidateIntro?.ground;if(force){force=false;return 0;}
      if((t==="guard"||t==="guard-catch-far"||t==="guard-break")&&g?.p1.defenseActive&&(t==="guard-break"||!g.contacts.length)&&["idle","walk"].includes(g.p2.pose)){
        if(gtick!==g.tick){gtick=g.tick;roll=0;}const draw=++roll,dx=Math.abs(g.p1.x-g.p2.x);
@@ -698,7 +703,11 @@ try{
       const name=mission.p2.fighter==="sasuke"?"sasuke.mp3":"naruto.mp3";
       assert.deepEqual(r[5].tracks.map(t=>[t.id,t.url,t.rate]),[["ichigo","assets/bgm/ichigo.mp3",1],[mission.p2.fighter,"assets/bgm/"+name,mission.p2.fighter==="sakura"?.7:1],["map","assets/bgm/village.mp3",1]]);
       assert.equal(w.a.mission.index,0);assert.equal(w.a.loaded.jobs,6);assert.equal(w.a.series,null);
-      if(trial==="guard-break"){
+      if(trial==="sakura-cpu-guard"){
+        assert.equal(mission.p2.fighter,"sakura");
+        const {verifyArcadeEnemyGuard}=await import("./helpers/arcade-enemy-guard.mjs");await verifyArcadeEnemyGuard(p,"bvnStockCandidateIntro");
+        w=await wait(w=>w.a.phase==="candidate-combat-boundary","ordinary independent K boundary after actual guard recovery");
+      }else if(trial==="guard-break"){
         const {verifyArcadeGuardBreak}=await import("./helpers/arcade-guard-break.mjs");await verifyArcadeGuardBreak(p,"bvnStockCandidateIntro");
         w=await wait(w=>w.a.phase==="candidate-combat-boundary","later village unsupported K boundary");
       }else if(trial==="guard"||trial==="guard-catch-far"){
