@@ -9,6 +9,17 @@ const r=(a,d,x,y)=>F({x:(20+x)/20,y:(-479+y)/20,width:1319*a/65536/20,height:810
 const low=r(124910,67343,-1342,-902),high=r(150791,243654,-1591,-2531),body=readStockFirstJFrame("ichigo",1).body;
 export const readIchigoUpJAttack=f=>f>=243&&f<=248?low:f>=249&&f<=252?high:null;
 export const readIchigoUpJBody=f=>Number.isInteger(f)&&f>=238&&f<=264?body:null;
+// Shared immutable source HitVO, no victim/pair authority implied.
+export const readIchigoUpJHitVO=f=>Number.isInteger(f)&&f>=243&&f<=252?(f<249?first:last):null;
+// Active source-state tag can only be installed by enterIchigoUpJ. The
+// Arcade host separately checks its signed pack, battle and strike receipt.
+export const ownsIchigoUpJState=a=>a?.[upJTag]===true&&a.id==="ichigo"&&a.actorSymbol===642&&a.slot==="p1"&&a.alive===true&&a.grounded===true&&!a.inAir&&
+ a.active==="ichigo-up-j"&&a.pose==="attack"&&a.actionLabel==="砍技2"&&Number.isInteger(a.frame)&&a.frame>=238&&a.frame<=264&&a.actionState===(a.frame<254?11:40);
+export function readIchigoUpJSourceMarker(a){
+ if(!ownsIchigoUpJState(a)||a.cachedBodyFrame!==a.frame)return null;
+ const hitVO=readIchigoUpJHitVO(a.frame);return hitVO?F({attack:readIchigoUpJAttack(a.frame),hitVO}):null;
+}
+
 export function enterIchigoUpJ(a,input,{enabled}={}){
  if(enabled!==true||a?.id!=="ichigo"||a.slot!=="p1"||!a.alive||!a.grounded||a.inAir||![1,-1].includes(a.facing)||!input?.up||!input.attack||input.down||input.jump||input.super||input.assist||
   !((a.active==="move"&&a.actionState===0&&["idle","walk"].includes(a.pose))||a.active==="attack"&&a.actionLabel==="砍2"&&a.frame>=152&&a.frame<160&&a.actionGrants?.skill2==="砍技2"))return null;
@@ -29,7 +40,7 @@ export function resolveIchigoUpJHit(a,b){
  const marker=readIchigoUpJAttack(a?.frame);if(!marker||!valid(a,"ichigo",642)||a.active!=="ichigo-up-j"||a.actionState!==11||a.actionLabel!=="砍技2"||a.cachedBodyFrame!==a.frame||a.powerRate!==1||!valid(b,"naruto",737)||!vulnerable(b)||a.isTouchSide||b.isTouchSide)return null;
  const guarding=b.active==="guard"&&b.actionState===20&&b.defenseType===1;
  const bdy=guarding?readStockGuardBody(b.frame):readNarutoSecondJTargetBody(b.frame);if(!bdy)return null;
- const h=a.frame<249?first:last,c=contact(a,b,h,"p1","p2",marker,bdy);if(!c)return null;
+ const h=readIchigoUpJHitVO(a.frame);if(!h)return null;const c=contact(a,b,h,"p1","p2",marker,bdy);if(!c)return null;
  if(guarding&&b.defenseActive===true&&!stockGuardRearHit(b,a)){
   const cost=h.power/5,broke=b.energy<cost,hpAfter=Math.max(0,b.hp-h.power*(broke?.15:.05));
   const out=F({...c,kind:broke?"break":"block",hpAfter,hpLost:b.hp-hpAfter,energyCost:cost,energyBefore:b.energy,energyAfter:Math.max(0,b.energy-cost),hitGap:4,holdAnimation:broke?42:5,vectorX:(broke?5:h.hitx)*a.facing,dampingX:broke?.1:1,attackerQiGain:c.ownerQiDelta,victimQiGain:c.targetQiDelta,effectFacing:a.facing});hits.add(out);return out;

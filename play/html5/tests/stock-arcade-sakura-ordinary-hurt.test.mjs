@@ -19,3 +19,17 @@ test("source ordinary positive hity obeys real floor probe, gap, 14-frame hurt a
  assert.equal(s.energy,74);assert.equal(s.frame,939);assert.equal(s.hp,970);assert.equal(s.y,570);
  s=stepStockSakuraOrdinaryHurt(s,context,stage);assert.equal(s.pose,"idle");assert.equal(s.sakuraOrdinaryResume,true);assert.equal(s.isAllowBeHit,false);
 });
+
+
+test("original W+J Type4 uses shared ordinary negative launch and 18-animation hold, not a heavy knockdown",()=>{
+ let s=beginStockSakuraOrdinaryHurt(base,{hpAfter:940,vecX:1,vecY:-16,hold:18,active:"ichigo-up-j-hurt"});
+ assert.deepEqual([s.hp,s.frame,s.vecX,s.vecY,s.hurtHold,s.hitGap],[940,932,1,-16,18,4]);
+ const frames=new Set([932]);let after=0,min=s.y;
+ for(let i=1;i<220&&s.active!=="move";i++){
+   const old=s,animation=i%2===0;
+   s=stepStockSakuraOrdinaryHurt(s,{...context,animation},stage);
+   if(old.pose==="hurt"&&s.pose==="hurt"){after+=Number(animation);assert.equal(s.hurtAge,after);assert.equal(s.hitGap,Math.max(0,4-after));}
+   frames.add(s.frame);min=Math.min(min,s.y);
+ }
+ assert.equal(after,18);assert(min<500);assert([932,939,63,68,73,1].every(f=>frames.has(f)),[...frames]);assert.equal(s.hp,940);assert(s.isAllowBeHit);
+});
