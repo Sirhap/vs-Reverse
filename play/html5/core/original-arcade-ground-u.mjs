@@ -1,3 +1,4 @@
+import {loadOriginalIchigoAirJ} from "./original-stock-ichigo-air-j.mjs";
 import {loadOriginalStockGroundDashArt} from "./stock-ground-dash-art.mjs";
 import {loadOriginalStockGroundDashFx} from "./stock-ground-dash-fx.mjs";
 import {loadOriginalIchigoThirdJ,isOriginalIchigoThirdJ} from "./original-stock-ichigo-third-j.mjs";
@@ -31,10 +32,10 @@ export async function loadOriginalArcadeGroundU({signal}={}){
 
 export async function loadOriginalArcadeIchigoPacks(job){
  if(job.id!=="ichigo"||job.seat!==1)return null;
- const [base,arcadeGroundU,arcadeJumpFx,arcadeDashArt,arcadeDashFx,ichigoJ3]=await Promise.all([loadOriginalMode21FighterPacks({...job,ichigoGuard:true}),loadOriginalArcadeGroundU(job),
+ const [base,arcadeGroundU,arcadeJumpFx,arcadeDashArt,arcadeDashFx,ichigoJ3,arcadeAirJ]=await Promise.all([loadOriginalMode21FighterPacks({...job,ichigoGuard:true}),loadOriginalArcadeGroundU(job),
   job.arcadeFourth===true||job.arcadeVillageJump===true?loadOriginalStockGroundJumpFx({air:true}):null,
   job.arcadeVillageJump===true?loadOriginalStockGroundDashArt(job):null,job.arcadeVillageJump===true?loadOriginalStockGroundDashFx():null,
-  job.arcadeVillageJ3===true?loadOriginalIchigoThirdJ({signal:job.signal}):null]);
- if(!base||job.arcadeVillageJ3===true&&!isOriginalIchigoThirdJ(ichigoJ3)){for(const p of Object.values(base??{}))p.dispose?.();ichigoJ3?.dispose();arcadeGroundU?.dispose();arcadeJumpFx?.dispose();arcadeDashArt?.dispose();arcadeDashFx?.dispose();return null;}
- return Object.freeze({...base,...(ichigoJ3?{ichigoJ3}:{}),...(arcadeGroundU?{arcadeGroundU}:{}),...(arcadeDashArt?{arcadeDashArt}:{}),...(arcadeDashFx?{arcadeDashFx}:{}),...(isVerifiedOriginalStockAirJumpFx(arcadeJumpFx)?{arcadeJumpFx}:{})});
+  job.arcadeVillageJ3===true?loadOriginalIchigoThirdJ({signal:job.signal}):null,job.arcadeVillageJump===true?loadOriginalIchigoAirJ(job):null]);
+ if(!base||job.arcadeVillageJ3===true&&!isOriginalIchigoThirdJ(ichigoJ3)){for(const p of Object.values(base??{}))p.dispose?.();ichigoJ3?.dispose();arcadeGroundU?.dispose();arcadeJumpFx?.dispose();arcadeDashArt?.dispose();arcadeDashFx?.dispose();arcadeAirJ?.dispose();return null;}
+ return Object.freeze({...base,...(ichigoJ3?{ichigoJ3}:{}),...(arcadeGroundU?{arcadeGroundU}:{}),...(arcadeDashArt?{arcadeDashArt}:{}),...(arcadeDashFx?{arcadeDashFx}:{}),...(arcadeAirJ?{arcadeAirJ}:{}),...(isVerifiedOriginalStockAirJumpFx(arcadeJumpFx)?{arcadeJumpFx}:{})});
 }

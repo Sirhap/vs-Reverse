@@ -10,6 +10,8 @@ import {STOCK_JUMP_PROFILES} from "./stock-jump.mjs";
 // Source collision ties the floor cache to the pre-velocity probe. Main
 // stage bottom is its own surface and may retain a stale FloorVO pointer.
 const roster=map=>isVerifiedOriginalMode40MuyecunPack(map)?["ichigo","sakura","sasuke"]:isVerifiedOriginalMode40WuyingcunPack(map)?["ichigo","pain","konan"]:isVerifiedOriginalMode40PubuPack(map)?["ichigo","sasuke_xz","karin","juggo"]:isVerifiedOriginalMode40YuzhibocunPack(map)?["ichigo","itachi"]:isVerifiedOriginalMode40WenquanPack(map)?["ichigo","naruto_xianren","jiraiya","orochimaru"]:null;
+const arcadeJumpTracks=new WeakMap();
+export const ownsArcadeTieredJumpTrack=(track,actor,map)=>arcadeJumpTracks.get(track)===map&&!!track?.jumpState&&track.jumpState.fighter===actor?.id&&track.jumpState.frame===actor.frame&&track.jumpState.actionState===actor.actionState;
 export function readArcadeTieredSurface(a,map){
  if(!roster(map)||!a||a.inAir!==false)return null;
  if(a.isTouchBottom===true&&a.y===map.stage.playerBottom)return map.stage;
@@ -30,8 +32,9 @@ export function advanceArcadeTieredMovement(actor,input,{map,targetX,world,anima
  if(!track?.jumpState&&!r.jumpState)return null; // keep the existing ordinary walk lane
  const {jumpState,evidence,releaseRequired}=r;
  const child=r.actor.pose==="jump"?evidence.childFrame:r.actor.pose==="idle"?3:0;
+ const jumpTrack=Object.freeze({jumpState,evidence,releaseRequired});arcadeJumpTracks.set(jumpTrack,map);
  return {...actor,...r.actor,active:r.actor.pose==="jump"?"jump":"move",child,actionState:evidence.action,
    actionLabel:r.actor.pose==="jump"?({windup:"起跳",rise:"跳",midair:"跳中",descent:"跳中",fall:"落",drop:"落",landing:"落地"}[evidence.phase]):"站立",
    grounded:!r.actor.inAir,platformProbeX:actor.x,platformProbeFloor:r.actor.platformContact,cachedBodyFrame:animation?r.actor.frame:actor.cachedBodyFrame,
-   jumpTrack:{jumpState,evidence,releaseRequired}};
+   jumpTrack};
 }

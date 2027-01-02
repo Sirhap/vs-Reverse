@@ -383,3 +383,7 @@
 ### 分片：石田技2结束后原F63合法普通空中跳跃
 - 前次 1fb0ad1 已恢复F63原AIR权限，但真实 .0005<.01 合法 jump 在T82停机。现严格以原签F63 skill2 actor、真实AI抽样及六签为条件，同一原真实actor/HP/时钟交接原 native jump：保原剩2个jump，F53实际起跳减到1、airHit1、vecY−15；原F68触地同wall可由源动画到F69，不能人为插F68。另原 #172/#7与#196/#17已签图/PCM，原#387 F53/58/69/70真实绘制。
 - 净正常无参真实短：T82 F53向上，最低y308.75，T162实际land F69，F70后双idle可击，T167玩家真实后续J，原唯一kj2 Type3/80及P1 HP920/P2 HP1000/Qi23.6不改；seat2原air、land事件各一、原图18次，原双向source签测试与净正常实机均EXIT0。净Node30/30，原资产3171行均不变、库存4378，无新素材。真原log SHA db385afc34b403f55784077611cc98de694edc42d7ec48e172bae8986eb03df9。其他实际AIR J/U/I/L、落地J后续行为仍明确边界，非自然全关验收。
+
+### 分片：木叶一护普通空中 J，真实 Type1 接触和公共普通受击
+- 旧真实可信 K→J 触发 village-air-action RED；接入原 #642 F87–98 / F89 #73 原PCM剪辑 / F91–92唯一 tk marker / F94原跳招许可。原空中攻击耗该次air攻击及剩余jump，清旧向量/阻尼，F98回原fall/landing而不造新jump。真实签Map/mission/六签/airJ art与实际原jumpTrack/airJ owner，旧无权、复制track、提前windup/landing J不当有效招；F94后合法U、真正landing J及其他后续仍明确边界。净实际miss真实 K→F88..97→74..78→F1再地面J127，无伤/分。
+- 独立真实先接触 RED：T52 F91真实marker overlap仍停。净真实常规入口合法选Sakura，可信D近身/K低空/J：T52 F91 原 tk Type1/30，P2 HP1000→970、hitGap4/hold14、冻结3，P1/P2 Qi5.1/2.4、24分(keyMode1)，原P2 F932..939→可击idle、P1真落地。原hity+6不能减为0，原地面首次落地探针后位移实际Y573→570；源纯物理低耐、冷却、gap、普通恢复、保前一动作授权与随机槽测试。净真#73 PCM2778@44100 mono、原Type1 PCM7423@22050 mono，原空J图23/受击图34次。已有J3严格Type6授权改用同一普通Sakura受击物理，保−13/21hold/4gap/24freeze、原fall/landing；AIR J自己的原接触receipt独立一次，原先采敌方真实交叠再处理，未接真同时命中明确边界。仅Sakura底面普通活体、非墙非防守非致死；平台、空中目标、guard、KO及其他真实技能不宣称通过。净Node37/37；库存原3171资产记录不变。

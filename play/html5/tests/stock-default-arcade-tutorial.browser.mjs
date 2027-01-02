@@ -855,6 +855,32 @@ try{
         }
         assert(selected&&launched&&landed&&g.p2.pose==="idle");assert.equal(g.p2.hp,initial.p2.hp);assert.equal(g.score,initial.score);
         console.log(JSON.stringify({cpuJump:g.id,frames:[...frames],events:g.jumpEvents,actor:g.p2,decisions:g.decisions,fx:g.jumpFx}));
+      }else if(trial==="player-air-j-hit"){
+        const ground=()=>p.evaluate(()=>window.bvnStockCandidateIntro.ground),initial=await ground(),frames=new Set();let g=initial;
+        let maxY=initial.p2.y;
+        await p.evaluate(()=>{window.arcAirJProof={sound:[],air:0,hurt:0};const oldAudio=AudioBufferSourceNode.prototype.start,oldDraw=CanvasRenderingContext2D.prototype.drawImage;
+          AudioBufferSourceNode.prototype.start=function(...args){const b=this.buffer;if(!this.loop&&b?.numberOfChannels===1&&(b.sampleRate===44100&&b.length===2778||b.sampleRate===22050&&b.length===7423))window.arcAirJProof.sound.push([b.sampleRate,b.length]);return oldAudio.apply(this,args);};
+          CanvasRenderingContext2D.prototype.drawImage=function(im,...args){if(this.canvas.id==="duel"){if(im?.width===137&&im.height===787)window.arcAirJProof.air++;if(im?.width===122&&im.height===3249)window.arcAirJProof.hurt++;}return oldDraw.call(this,im,...args);};});
+        const until=async (cond,label)=>{for(let i=0;i<300;i++){g=await ground();frames.add(g.p2.frame);maxY=Math.max(maxY,g.p2.y);if(cond(g))return g;assert(!g.reason,JSON.stringify({label,reason:g.reason,p1:g.p1,p2:g.p2}));await p.clock.runFor(17);}assert.fail(label+JSON.stringify(g));};
+        await p.keyboard.down("d");await until(g=>g.p2.x-g.p1.x<48,"real approach");await p.keyboard.up("d");
+        await p.keyboard.down("k");await until(g=>g.p1.inAir&&g.p1.y<initial.p1.y-18,"real low air");await p.keyboard.up("k");
+        await p.keyboard.down("j");const hit=await until(g=>g.contacts.length===1,"real Air J Type1 hits ordinary target");await p.keyboard.up("j");
+        assert.equal(hit.contacts[0].hitType,1);assert.equal(hit.p2.hp,initial.p2.hp-30);assert.equal(hit.freeze,3);assert.deepEqual([hit.p2.frame,hit.p2.vecY,hit.p2.hurtHold,hit.p2.hitGap],[932,6,14,4]);assert(Math.abs(hit.p1.qi-5.1)<1e-9&&Math.abs(hit.p2.qi-2.4)<1e-9);
+        const done=await until(g=>g.p1.pose==="idle"&&g.p2.pose==="idle"&&g.p2.hittable,"true both recover after Air-J");
+        assert.equal(done.p2.hp,initial.p2.hp-30);assert.equal(done.score,initial.score+24);assert(frames.has(932)&&frames.has(939)&&maxY>570&&maxY<=573.001);
+        const media=await p.evaluate(()=>window.arcAirJProof);assert.deepEqual(media.sound,[[44100,2778],[22050,7423]]);assert(media.air>0&&media.hurt>0);
+        console.log(JSON.stringify({airJHit:hit.contacts[0],target:hit.p2,frames:[...frames],maxY,done:done.p2,score:done.score,media}));
+      }else if(trial==="player-air-j"){
+        const ground=()=>p.evaluate(()=>window.bvnStockCandidateIntro.ground),initial=await ground(),frames=new Set();let g=initial;
+        const until=async (cond,label)=>{for(let i=0;i<300;i++){g=await ground();frames.add(g.p1.frame);if(cond(g))return g;assert(!g.reason,JSON.stringify({label,reason:g.reason,p1:g.p1,p2:g.p2}));await p.clock.runFor(17);}assert.fail(label+JSON.stringify(g));};
+        await p.keyboard.down("a");await p.keyboard.down("k");
+        await until(g=>g.p1.inAir&&g.p1.y<initial.p1.y-30,"real jump before Air J");await p.keyboard.up("k");await p.keyboard.up("a");
+        await p.keyboard.down("j");const attack=await until(g=>g.p1.frame>=87&&g.p1.frame<=98,"real Air J F87");
+        await p.keyboard.up("j");await until(g=>g.p1.frame===91||g.p1.frame===92,"real source hit window");
+        const done=await until(g=>g.p1.pose==="idle","real fall and landing");
+        assert(frames.has(89)&&frames.has(91));assert.equal(done.p2.hp,initial.p2.hp);assert.equal(done.score,initial.score);
+        await p.keyboard.down("j");await until(g=>g.p1.frame>=127&&g.p1.frame<=138,"real ground J after Air J");await p.keyboard.up("j");
+        console.log(JSON.stringify({playerAirJ:{attack:attack.p1,done:done.p1,frames:[...frames],ground:g.p1}}));
       }else if(trial==="player-floor-dash-energy"){
         const ground=()=>p.evaluate(()=>window.bvnStockCandidateIntro.ground),initial=await ground(),after=[];let g=initial;
         const until=async (cond,label)=>{for(let i=0;i<450;i++){g=await ground();if(cond(g))return g;assert(!g.reason,JSON.stringify({label,reason:g.reason,p1:g.p1,p2:g.p2}));await p.clock.runFor(17);}assert.fail(label+JSON.stringify(g));};

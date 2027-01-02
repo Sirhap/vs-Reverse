@@ -6,6 +6,8 @@ import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import {decodeOriginalArcadeMission,createStockSingleArcade,noteStockArcadeResult,advanceStockArcadeStage} from "../core/stock-arcade-mission.mjs";
 import {loadOriginalMode40MuyecunPack} from "../core/original-mode40-muyecun-resources.mjs";
+import {ownsArcadeTieredJumpTrack} from "../core/stock-arcade-tiered-movement.mjs";
+import {stepArcadeIchigoAirJ,ownsArcadeIchigoAirJ} from "../core/stock-arcade-ichigo-air-j.mjs";
 import {stepArcadeIchigoFloorDash,ownsArcadeIchigoDashReceipt,ownsArcadeIchigoFloorDash} from "../core/stock-ground-dash.mjs";
 import {sampleArcadeCandidateNeutral as sample} from "../core/stock-arcade-candidate-ai.mjs";
 
@@ -94,4 +96,13 @@ test("a signed village map and mission cannot substitute for original Mode20 fig
   const fake=Object.freeze({frame:46,phase:"brake",events:[]});
   assert.equal(ownsArcadeIchigoDashReceipt(fake,empty),false);
   assert.equal(ownsArcadeIchigoFloorDash({...a,active:"dash",frame:46,arcadeIchigoDash:fake},empty),false);
+});
+
+test("an original signed village map or a lookalike jump cannot grant a Mode20 Air J",()=>{
+ const f=fixture("sakura",1),track={jumpState:{fighter:"ichigo",frame:59,actionState:14,phase:"rise",jumpDelay:0}};
+ const a={...f.target,active:"jump",pose:"jump",frame:59,inAir:true,actionState:14,jumpTrack:track};
+ const resources={mode:20,map,mission:f.mission,p1:{arcadeAirJ:{}}},c={mode:20,stage:map.stage,arcadeMission:f.mission};
+ assert.equal(ownsArcadeTieredJumpTrack(track,a,map),false);
+ assert.equal(stepArcadeIchigoAirJ(a,{attack:true},c,{resources,receipts:[]}),null);
+ assert.equal(ownsArcadeIchigoAirJ({...a,active:"ichigo-air-j",arcadeAirJ:{},frame:91},resources),false);
 });
