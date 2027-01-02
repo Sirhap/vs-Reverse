@@ -69,6 +69,8 @@ export function stepKonanFirstJ(a,{animation=false,worldRan=true,constrainedX=a.
  if(frame===(uu?548:du?474:u?428:up?373:follow?305:down?285:third?256:second?210:178))return Object.freeze({...a,x,frame:1,pose:"idle",actionState:0,actionLabel:"站立",soundFrame:null,vecX:0,dampingX:0,qiDelta:0});
  return own({...a,x,frame,vecX,dampingX,soundFrame:animation&&(uu?frame===500:du?[444,450].includes(frame):u?[392,398].includes(frame):up?[331,333].includes(frame):follow?frame===293:down?[270,272].includes(frame):third?[227,231].includes(frame):frame===(second?191:163))?frame:null,...(du||uu?{fire:animation&&frame===(uu?501:450)}:{}),qiDelta:animation&&uu&&frame===498?10:animation&&du&&frame===443?10:animation&&u&&frame===391?5:animation&&(up&&frame===330||down&&frame===270)?10:0,actionState:uu?11:du?(frame>=466?40:11):u?11:frame>=(up?364:follow?297:down?282:third?247:second?207:175)?40:up||down?11:10});
 }
+// Original F169 setDash; F175 endAct. Only the live root receipt grants this cancel.
+export const hasKonanFirstJDashGrant=a=>live.has(a)&&a.actionLabel==="砍1"&&a.frame>=169&&a.frame<175;
 export const readKonanFirstJHitVO=(pack,a)=>isOriginalKonanFirstJ(pack)&&live.has(a)&&a.actionLabel==="砍1"?hitVO:null;
 export function sampleKonanFirstJContact(pack,a,target,{animationTick,opposingPair}={}){
  if(!readKonanFirstJHitVO(pack,a)||animationTick!==true||opposingPair!==true||target?.fighterId!=="ichigo"||target.actorSymbol!==642||

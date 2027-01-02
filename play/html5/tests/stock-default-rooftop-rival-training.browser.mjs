@@ -120,7 +120,7 @@ try{
  if(fighter==="itachi")assert.deepEqual(w.s.events.find(e=>e.type==="load-complete"&&e.job.kind==="fight-bgm").job.tracks[1],{id:"itachi",url:"assets/bgm/sasuke.mp3",rate:.7});
  if(fighter==="kenshin")assert.deepEqual(w.s.events.find(e=>e.type==="load-complete"&&e.job.kind==="fight-bgm").job.tracks[1],{id:"kenshin",url:"assets/bgm/bleachboss.mp3",rate:1});
  w=await wait(w=>w.f?.actionEnabled&&w.f.overlayFrame===null,"original training");assert.equal(w.f.p2.id,fighter);assert.equal(w.f.p2.frame,1);
- assert.equal(await p.locator('#local-duel-controls [data-key="Numpad3"]').isHidden(),!["kenshin","didala","obito","renji","chad","sasuke_xz","ichigo_zero","ichigo_neixu","gaara"].includes(fighter));
+ assert.equal(await p.locator('#local-duel-controls [data-key="Numpad3"]').isHidden(),!["kenshin","konan","didala","obito","renji","chad","sasuke_xz","ichigo_zero","ichigo_neixu","gaara"].includes(fighter));
  await p.keyboard.down("ArrowLeft");await wait(w=>w.f?.p2.pose==="walk","keyboard rooftop rival walk");await p.keyboard.up("ArrowLeft");
  await wait(w=>w.f.p2.pose==="idle","settled after walk");
  const start=(await read()).f.p2.x;
@@ -144,7 +144,8 @@ try{
  assert(await p.evaluate(([a,b])=>bvnStockTrainingFightEvidence.rows.some(r=>r.p2.frame===a||r.p2.frame===b),spec.jump),"rooftop original jump frames");
  await p.keyboard.down("ArrowLeft");await wait(w=>w.f.p2.x-w.f.p1.x<31,"approach");await p.keyboard.up("ArrowLeft");await wait(w=>w.f.p2.pose==="idle"&&w.f.p2.x-w.f.p1.x<35&&w.f.p2.facing===-1&&w.f.p1.facing===1,"near standing");
  if(process.env.BVN_ROOFTOP_SCREENSHOT)await p.screenshot({path:process.env.BVN_ROOFTOP_SCREENSHOT});
- if(fighter==="konan"&&process.env.BVN_KONAN_UP_U){const {verifyKonanUpU}=await import("./helpers/konan-up-u.mjs");await verifyKonanUpU({p,cdp,wait,read});}
+ if(fighter==="konan"&&process.env.BVN_KONAN_GROUND_DASH){const {verifyKonanGroundDash}=await import("./helpers/konan-ground-dash.mjs");await verifyKonanGroundDash({p,cdp,wait,read});}
+ else if(fighter==="konan"&&process.env.BVN_KONAN_UP_U){const {verifyKonanUpU}=await import("./helpers/konan-up-u.mjs");await verifyKonanUpU({p,cdp,wait,read});}
  else if(fighter==="konan"&&process.env.BVN_KONAN_DOWN_U_CANCEL){const {verifyKonanDownUCancel}=await import("./helpers/konan-down-u-cancel.mjs");await verifyKonanDownUCancel({p,cdp,wait,read});}
  else if(fighter==="konan"&&process.env.BVN_KONAN_DOWN_U){const {verifyKonanDownU}=await import("./helpers/konan-down-u.mjs");await verifyKonanDownU({p,cdp,wait,read});}
  else if(fighter==="konan"&&process.env.BVN_KONAN_GROUND_U){const {verifyKonanGroundU}=await import("./helpers/konan-ground-u.mjs");await verifyKonanGroundU({p,cdp,wait,read});}

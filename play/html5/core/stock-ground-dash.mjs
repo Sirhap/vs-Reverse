@@ -1,3 +1,4 @@
+import {hasKonanFirstJDashGrant} from "./stock-konan-first-j.mjs";
 import {ownsArcadeTieredJumpTrack} from "./stock-arcade-tiered-movement.mjs";
 import {hasToushirouChainGrant} from "./stock-toushirou-first-j.mjs";
 import {hasYinChainGrant} from "./stock-yin-first-j.mjs";
@@ -306,6 +307,37 @@ export function stepToushirouGroundDash(entry,a,b,i,c){
   }else r=stepDash(a,b,i,startContext,opts,p);
  }
  if(!r)return null;toushirouGroundDashReceipts.set(r.dash,art);return {...r.actor,airDash:false,toushirouDash:r.dash};
+}
+// #561 F26–39: F27 authored #46 (no common dust/ghost sound), F30 dash(3),
+// F36 dashStop clears grants. The original ground action spends 20.
+const konanGroundDashReceipts=new WeakMap(),konanBishaGrants=freeze(["normal","up","super"]);
+export const isKonanGroundDashReceipt=(pack,d)=>!!pack&&konanGroundDashReceipts.get(d)===pack;
+export function stepKonanGroundDash(entry,a,b,i,c){
+ const art=entry?.dash,p={seat:2,entry:26,cue:27,launch:30,stop:36,idle:40,speed:STOCK_WALK_PROFILES.konan.speed,multiplier:3},opts={seat:2,cross:true,candidateGround:true,airOnly:false};
+ if(!isOriginalArcadeCandidateDash(art,"konan")||art.offset!==null||c.mode!==40||c.stage!==XIANSHI_STAGE||entry.id!=="konan"||a.id!=="konan"||a.actorSymbol!==561||a.slot!=="p2"||!a.alive||!Number.isFinite(a.energy)||a.energy<0)return null;
+ let n,from=a.konanDash?.from;
+ if(a.active==="dash"){
+  if(a.airDash||!isKonanGroundDashReceipt(art,a.konanDash)||a.konanDash.frame!==a.frame)return null;
+  n=stepDash(a,b,i,c,opts,p);
+ }else{
+  if(c.actionEnabled===false||!i.dash||i.down||i.assist||a.inAir||!a.grounded||a.hitGap||a.dashUsed||!canSpend(a,20))return null;
+  // Source floor handler checks L before movement or K; neutral J precedes L.
+  const input={...i,up:false,jump:false,attack:false};
+  if(a.active==="candidate-j"){
+   if(a.frame!==a.candidateJ?.frame||!hasKonanFirstJDashGrant(a.candidateJ)||i.attack&&!i.up&&!i.jump)return null;
+   from="砍1";
+   const old=advanceStockWalkPosition(resolveXianshiStage({...a,isFighter:true},{camera:stageCamera(c.camera)})),v={...old,facing:direction(a,i),active:"dash",pose:"dash",frame:p.entry,candidateJ:null,actionLabel:"瞬步",actionState:15,airDash:false,dashUsed:true,
+    vecX:0,vecY:0,dampingX:0,dampingY:0,gravityEnabled:false,isApplyG:false,isDashing:false,isCross:false,canBeHit:false,isAllowBeHit:false,cachedBodyFrame:null,attackEvent:null,dashCrossProof:true,...spend(a,20)};
+   n=advanceTimeline(v,c,[event("dash-enter",p.entry,v,2)],p);
+  }else{
+   if(a.active!=="move"||a.move?.jumpState||!["idle","walk"].includes(a.pose)||a.actionState!==0||i.skill||i.super||i.attack&&(i.up||!i.jump))return null;
+   from=a.pose;n=stepDash(a,b,input,c,opts,p);
+  }
+ }
+ if(!n)return null;
+ const r=freeze({...n.dash,from,bishaGrants:n.dash.frame>=p.launch&&n.dash.frame<p.stop?konanBishaGrants:empty});
+ konanGroundDashReceipts.delete(a.konanDash);konanGroundDashReceipts.set(r,art);
+ return {...n.actor,airDash:false,dashUsed:!!i.dash,konanDash:r};
 }
 const renjiAirProfile=freeze({seat:2,entry:31,launch:32,stop:43,idle:46,speed:STOCK_WALK_PROFILES.renji.speed,multiplier:2.3});
 const birth=seat=>seat===1?XIANSHI_STAGE.p1pos:XIANSHI_STAGE.p2pos;
