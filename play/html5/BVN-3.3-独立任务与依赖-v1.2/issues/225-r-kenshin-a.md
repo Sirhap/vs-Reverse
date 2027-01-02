@@ -40,3 +40,11 @@
 ## 执行接续
 
 - 2027-01-02 15:51：R-kenshin-A 官方 Codex Cloud 原 A–D 已远端发布至 `9f076022`，因正常额度耗尽停止；Dot-03a 保留唯一认领，由正常可用的 Dot 6.2 Astra High 独立子执行方接续同票剩余验收。Dot-Direct 小南票仍独立、不得争用彼此工作树。未验项不标完成。
+
+## E 中性空中上/下鬼步（#618）
+
+- 以 `1ec0c411` 为基线合并小南独立分片，不改其实现。先从无参正式首页选练习→现世→普通剑心 P2，真实键盘跳至 F53 后 ↑+L；旧版仍 F53、气 300→300，原要求的鬼步未出现。另发现触控 ↓ 被隐藏；只在本角色的练习入口展示上下方向，退出恢复原用途。
+- FighterKeyCtrl.as 94–97、199–207 和 FighterMcCtrler.as 1054–1061、2156–2231：上/下鬼步独立于普通瞬步授权。用真签动作源和已有独占时钟：气 60、体力 80，单跳后上鬼步先付普通空瞬 30，升至 #618 F48 / #25；下降 #618 F58 / #30。二跳已耗尽仍可上鬼步（不再付 30）。剑心 F48 子图静止，F58 四子帧；共用无伤、穿越、锁定对手、朝向、受击恢复及原蓝色残影，不用一护图。
+- `BVN_PREVIEW_URL=http://127.0.0.1:8139/html5/ BVN_ROOFTOP_FIGHTER=kenshin CHROMIUM_PATH=/tmp/chromium BVN_KENSHIN_GHOST=1 node tests/stock-default-rooftop-rival-training.browser.mjs`。云机系统启动器缺实际二进制，改用可工作的 Chromium 158.0.8127.0：上鬼步键盘 y=403→297.5，13 动画拍，黑/蓝像素 424344/2455；下鬼步真实浏览器双点触控 y=474.5→577.5，8 拍因严格过底提前结束，424154/2606。两次气均 300→240；期间对手/世界冻结，无接触或误播普通瞬步 #18、地面鬼步 #21，最终回标题。非物理手机测试。
+- `node --test tests/stock-kenshin-*.test.mjs tests/*ghost*.test.mjs tests/*dash*.test.mjs tests/stock-jump*.test.mjs tests/jump-preview-state.test.mjs` 124/124；含非本席、F3 #1411、伪造运动票据、气与过载体力不足、精确边界和二跳耗尽。离线清单重建后 `python3 tools/rebuild-offline-inventory.py --check` 通过。
+- 独立原音缺件：EffectCtrl.as 953–962 调主包 `snd_ghost_jump`；FighterEffectCtrl.as 146–152 只在鬼步的走路回调调 `ghost_step`。核对授权 ZIP 的全部 91 个 SWF 的 ExportAssets/SymbolClass，只有 effect.swf #313 XG_ghost_step / #21 snd_ghost_step，没有 snd_ghost_jump。这里有真实位移和残影，不伪造主音、不以 #21 填空。仅计中性空中入口；空中动作中的转换、整票和缺音仍未通过。

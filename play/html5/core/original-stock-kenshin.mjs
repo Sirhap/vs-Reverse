@@ -1,3 +1,4 @@
+import {makeStockShadowAtlas} from "./stock-ground-dash-shadow-paint.mjs";
 import {loadOriginalAirDashClip,isOriginalAirDashClip} from "./stock-ground-dash-fx.mjs";
 // Original ordinary Kenshin outer F2 #618; Battousai F3 #1411 is not the selectable entry.
 import {loadOriginalLaunchImpactMedia,isOriginalLaunchImpactMedia} from "./original-stock-renji-direction-media.mjs";
@@ -19,7 +20,7 @@ const point=([a,b,c,d,x,y],u,v)=>[(a*u+c*v)/65536+x/20,(b*u+d*v)/65536+y/20];
 const valid=(x,y,d)=>Number.isFinite(x)&&Number.isFinite(y)&&[1,-1].includes(d);
 async function load(group,{signal}={}){
  const dir=new URL("../assets/stock-kenshin-"+group+"/",import.meta.url),images=new Map(),sounds=new Map();
- const close=()=>{for(const i of images.values())i.close();images.clear();sounds.clear();};
+ const close=()=>{for(const i of images.values())i.close?.();images.clear();sounds.clear();};
  const bytes=async(path,type,max,pin)=>{
   const raw=await readWinnerAssetBytes(new URL(path,dir),type,max,{signal});
   if(await winnerDigest(raw)!==pin)throw Error("Kenshin source digest");return raw;
@@ -73,7 +74,9 @@ async function load(group,{signal}={}){
    },
    bodyArea:(f,x,y,d)=>box(1,f,x,y,d),attackArea:(f,x,y,d)=>box(2,f,x,y,d),
    draw(ctx,f,x,y,d,childTick=0,shadow=false){
-    const layers=row(f)?.[0],image=images.get(shadow?"shadow":"actor");if(!layers||!image||!valid(x,y,d)||!Number.isSafeInteger(childTick)||childTick<0)return false;
+    if(shadow==="ghost"&&group==="motion"&&own.has(pack)&&!images.has("ghost"))
+      images.set("ghost",makeStockShadowAtlas(images.get("actor"),[0,0,255],{allowPartialAlpha:true}));
+    const layers=row(f)?.[0],image=images.get(shadow==="ghost"?"ghost":shadow?"shadow":"actor");if(!layers||!image||!valid(x,y,d)||!Number.isSafeInteger(childTick)||childTick<0)return false;
     ctx.save();try{ctx.translate(x,y);ctx.scale(d,1);transform(ctx,m.outer);
      for(const [sym,mat] of layers){
       const tick=childTick;

@@ -1,5 +1,6 @@
 // Normal Kenshin, outer F2 #618. Only a live signed jump may spend the air hit.
-import {hasStockAirStrikeGrant,resumeJumpFromAction} from "./jump-preview-state.mjs";
+import {stepStockGhost,isFirstGhostActive} from "./stock-first-ghost-step.mjs";
+import {hasKenshinFreeAir,hasStockAirStrikeGrant,resumeJumpFromAction} from "./jump-preview-state.mjs";
 import {stepStockJumpPhysics} from "./stock-jump.mjs";
 import {stockSecondJIntersection} from "./stock-second-j.mjs";
 import {isOriginalKenshinAir} from "./original-stock-kenshin.mjs";
@@ -63,4 +64,15 @@ export function sampleKenshinAir(pack,a,target){
  const marker=pack.attackArea(a.frame,a.x,a.y,a.facing);
  const rect=marker&&stockSecondJIntersection(edges(marker),edges(target));
  return rect?{hitVO:a.kenshinAir.phase==="air-j"?tk:tz,rect}:null;
+}
+
+// FighterMcCtrler.renderAirAction independently polls vertical ghost, including
+// after jumpTimes reaches zero. This adapter accepts only the live #618 jump.
+export function stepKenshinFreeAirGhost(actor,target,input,opts){
+ if(actor.id!=="kenshin"||actor.slot!=="p2"||(actor.actorSymbol!=null&&actor.actorSymbol!==618))return null;
+ const a={...actor,actorSymbol:618};
+ if(!isFirstGhostActive(a)&&(!a.inAir||a.grounded||a.active!=="move"||a.frame!==a.move?.actor?.frame||!hasKenshinFreeAir(a.move)))return null;
+ return stepStockGhost(a,target,input,{...opts,vertical:{frames:{launch:48,fall:58},speed:12,
+   // #618 F48 symbol 25 is static; F58 symbol 30 has four child frames.
+   children:type=>type==="up"?0:4}});
 }

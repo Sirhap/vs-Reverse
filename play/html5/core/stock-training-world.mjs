@@ -1,3 +1,4 @@
+import {stepKenshinFreeAirGhost} from "./stock-kenshin-air.mjs";
 import {stepFirstGhost} from "./stock-first-ghost-step.mjs";
 import {isByakuyaAirBisha} from "./stock-byakuya-air-bisha.mjs";
 import {isToushirouBisha} from "./stock-toushirou-neutral-bisha.mjs";
@@ -390,6 +391,9 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
     stepFirstGhost(before.p1,before.p2,sampled[0]??{},{
       stage:before.stage,camera:before.camera,animation:effect.effectAnimation,world:before.tick,
       canStart:!prior.kon?.actor?.cinematic&&!prior.garra?.actor?.cinematic}):null;
+  const candidateGhost=!manuallyPaused&&before.freeze===0&&trainingCandidate(owner.resources)?.kenshinAir?
+    stepKenshinFreeAirGhost(before.p2,before.p1,sampled[1]??{},{stage:before.stage,camera:before.camera,
+      animation:effect.effectAnimation,world:before.tick,canStart:!prior.kon?.actor?.cinematic&&!prior.garra?.actor?.cinematic}):null;
   // EffectCtrl still animates ordinary visual effects while GameCtrl freezes non-caster sprites.
   // Do not admit a new ghost during an already exclusive assister cut-in.
 
@@ -585,7 +589,7 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
   const withForms=bp&&halfFormPack?wrapBankaiPlayerWorld(withBankai,halfFormPack,before,{allowEntry:prior.kon?.buff?.finished!==false&&!world.pauseWorld}):withBankai;
   const withBurst=bp?wrapFirstIchigoBurstWorld(withForms,bankaiPack?.burst,before):withForms;
   let next=manuallyPaused?{...before,outerTick:before.outerTick+1,animation:false,contacts:none}:
-    ghost?{...before,p1:ghost,outerTick:before.outerTick+1,animation:false,contacts:none,camera:stepBattleCamera(before.camera,before.p1,before.p2)}:
+    (ghost||candidateGhost)?{...before,...(ghost?{p1:ghost}:{p2:candidateGhost}),outerTick:before.outerTick+1,animation:false,contacts:none,camera:stepBattleCamera(before.camera,before.p1,before.p2)}:
     before.p1.energyBurst?.hold>0&&ownsStockEnergyBurst(bankaiPack?.burst,before.p1.energyBurst)?{...before,outerTick:before.outerTick+1,animation:false,contacts:none,p1:{...before.p1,energyBurst:stepStockEnergyBurst(bankaiPack.burst,before.p1.energyBurst,{effectAnimation:effect.effectAnimation})}}:
     before.p2.energyBurst?.hold>0&&ownsStockEnergyBurst(trainingCandidate(owner.resources)?.energyBurst,before.p2.energyBurst)?{...before,outerTick:before.outerTick+1,animation:false,contacts:none,p2:{...before.p2,energyBurst:stepStockEnergyBurst(trainingCandidate(owner.resources).energyBurst,before.p2.energyBurst,{effectAnimation:effect.effectAnimation})}}:
     ["renji-ground-bisha","renji-upper-bisha","renji-super-bisha"].includes(before.p2.active)&&before.p2.renjiBisha.casterOnly?stepRenjiCasterOnly(trainingCandidate(owner.resources).renjiBisha,before,{animation:effect.effectAnimation}):
