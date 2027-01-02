@@ -132,7 +132,7 @@ import {enterIchigoNeixuFirstJ,stepIchigoNeixuFirstJ,readIchigoNeixuFirstJHitVO,
 import {isFirstGhostActive} from "./stock-first-ghost-step.mjs";
 import {stepKenshinAir,sampleKenshinAir} from "./stock-kenshin-air.mjs";
 import {stepKenshinDefense,clearKenshinDefense,readIchigoJAgainstKenshinDefense,resolveKenshinDefense} from "./stock-kenshin-defense.mjs";
-import {enterKenshinFirstJ,stepKenshinFirstJ,readKenshinFirstJHitVO} from "./stock-kenshin-first-j.mjs";
+import {enterKenshinFirstJ,stepKenshinFirstJ,readKenshinFirstJHitVO,hasKenshinJ3UpUGrant} from "./stock-kenshin-first-j.mjs";
 import {enterChadFirstJ,stepChadFirstJ,readChadFirstJHitVO,readChadJ234HitVO} from "./stock-chad-first-j.mjs";
 import {enterUryuuFirstJ,stepUryuuFirstJ} from "./stock-uryuu-first-j.mjs";
 import {advanceUryuuTrainingArrows} from "./stock-uryuu-training-arrow.mjs";
@@ -1782,6 +1782,19 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
      if(n.move?.jumpState)return n;
     }
   }
+  // #618 F203 setJump shares its exact signed window with W+U and L.
+  // Earlier upper-U/floor-L admission has already had its source turn. A
+  // down+K at J3 is ordinary K (no jumpDown grant in that source timeline).
+  if(id==="kenshin"&&entry.kenshinChain&&c.mode===40&&a.slot==="p2"&&(a.actorSymbol==null||a.actorSymbol===618)&&
+     a.alive&&a.grounded&&!a.inAir&&!fixed.inAir&&!a.hitGap&&a.active==="candidate-j"&&a.frame===a.candidateJ?.frame&&a.actionLabel==="砍3"&&
+     c.actionEnabled!==false&&input.jump&&!input.attack&&hasKenshinJ3UpUGrant(a.candidateJ,entry.kenshinChain)){
+    const budget=a.move?.jumpState?.jumpTimes??a.move?.evidence?.jumpTimes;
+    if(Number.isInteger(budget)&&budget>0&&budget<=2){
+     const walk={...createStockWalk(id,a),vecX:a.vecX,vecY:a.vecY,gravity:a.gravity,isTouchBottom:a.isTouchBottom,platformContact:a.platformContact,actionState:a.actionState};
+     const n=base({...a,...walk,candidateJ:null,ichigoJSource:null,active:"move",move:createJumpPreviewState(walk)},b,{...input,down:false},{...c,roleAirJump:true,groundJumpTimes:budget});
+     if(n.move?.jumpState)return n;
+    }
+  }
   let j=a.candidateJ,dirStart=null;
   if(id==="konan"&&isKonanDefenseEntry(entry)&&c.mode===40&&a.slot==="p2"&&(a.actorSymbol==null||a.actorSymbol===561)){
    // Native floor order: direction skills precede defense, then jumpDown.
@@ -1807,6 +1820,15 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   }
   if(id==="kenshin"&&entry.kenshinDownU&&c.mode===40&&a.slot==="p2"){
    const g=stepKenshinDefense(entry,a,input,c,fixed,clear);
+   if(g?.grant==="roof-drop"){
+    // doDefense precedes jumpDown in the ground controller, even on a
+    // fresh stand/walk. Preserve state20 and physical old motion; the
+    // shared jump state owns the +1 Y, velocity5 and zero jump budget.
+    const walk={...createStockWalk(id,a),vecX:a.vecX,vecY:a.vecY,gravity:a.gravity,isTouchBottom:a.isTouchBottom,platformContact:a.platformContact,actionState:20};
+    const n=base({...a,...clearKenshinDefense(a),...walk,active:"move",move:createJumpPreviewState(walk)},b,input,{...c,roleAirJump:true});
+    if(n.move?.evidence.event!=="drop")throw Error("Expected source Kenshin roof drop");
+    return n;
+   }
    if(g?.grant==="down-u"||g?.grant==="down-j"){
     const start=advanceStockWalkPosition(fixed);
     dirStart=enterKenshinFirstJ(start,input,{alive:a.alive,grounded:a.grounded,enabled:c.actionEnabled!==false,actorSnapshot:a,roleEntry:entry,mode:c.mode});

@@ -1,0 +1,25 @@
+import assert from "node:assert/strict";import {createRequire} from "node:module";
+const {chromium}=createRequire(import.meta.url)("playwright"),b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+try{const p=await b.newPage({serviceWorkers:"block"});await p.goto(new URL("core/stock-training-candidate-lane.mjs",process.env.BVN_PREVIEW_URL).href);const r=await p.evaluate(async()=>{
+const R=await import("./original-arcade-second-stage.mjs"),H=await import("./stock-training-candidate-lane.mjs"),A=await import("./local-duel-actors.mjs"),S=await import("./xianshi-stage.mjs");
+const e=await R.loadOriginalArcadeSecondFighter({id:"kenshin",seat:2,training:true}),h=H.createTrainingCandidateHooks(e),stage=S.XIANSHI_STAGE;
+const mk=(id,slot,x,y,f)=>({...A.createLocalStockActor(id,{slot,x,y,facing:f}),actorSymbol:id==="kenshin"?618:642,energy:100,energyMax:100,qi:0});
+const c=t=>({mode:40,stage,animation:t%2===0,actionEnabled:true,tick:t,outerTick:t,camera:{zoom:1,targetRect:{x:0,y:0,width:1000,height:600}}}),mark=k=>[k.frame,k.active,k.pose,k.actionState,k.x,k.y,k.vecY,k.move?.jumpState?.jumpTimes??null,k.move?.jumpState?.airHitTimes??null,k.move?.evidence?.event??null,k.energy,k.inAir===true,k.defenseActive===true];
+let bases=[];for(const d of [-1,1]){
+ let y=570,x=500,b=mk("ichigo","p1",500+d*380,y,-d),a=mk("kenshin","p2",x,y,d);const valid=[];for(let t=1;t<200;t++){a=h.stepActor(a,b,a.frame===1||a.frame===164||a.frame===180?{attack:true}:{},c(t));if(a.actionLabel==="砍3"&&[202,203,210,211].includes(a.frame)&&!valid.some(x=>x.frame===a.frame)){valid.push({a,t,frame:a.frame});}if(a.frame===211)break;}
+ for(const row of valid){const {a,t,frame}=row;const controls=[{jump:true},{jump:true,down:true},{jump:true,attack:true},{jump:true,dash:true},{jump:true,up:true,skill:true},{jump:true,skill:true}];const out=controls.map(i=>mark(h.stepActor(a,b,i,c(t+1))));bases.push({d,frame,cases:out});}
+ for(const frame of [203,210]){const {a,t}=valid.find(r=>r.frame===frame);let q=h.stepActor(a,b,{jump:true},c(t+1));const rows=[mark(q)];for(let n=t+2;n<t+200;n++){q=h.stepActor(q,b,{},c(n));rows.push(mark(q));if(q.active==="move"&&q.frame===1)break;}
+ bases.push({d,from:frame,events:rows.filter((x,i)=>x[9]&&(i===0||rows[i-1][9]!==x[9])),frames:[...new Set(rows.map(x=>x[0]))],minY:Math.min(...rows.map(x=>x[5])),start:rows[0],end:rows.at(-1)});}
+}
+const floors=[];for(const i of [0,1]){const f=stage.floors[i],d=i===0?1:-1;for(const path of ["stand","walk","guard"]){
+ let x=(f.xFrom+f.xTo)/2,a=mk("kenshin","p2",x,f.y,d),b=mk("ichigo","p1",500,570,-d),t=1;
+ if(path==="walk")a=h.stepActor(a,b,d===1?{right:true}:{left:true},c(t++));else if(path==="guard")for(;t<12;t++)a=h.stepActor(a,b,{down:true},c(t));
+ const prior=mark(a);a=h.stepActor(a,b,{down:true,jump:true},c(t++));const rows=[mark(a)];for(;t<250;t++){a=h.stepActor(a,b,{},c(t));rows.push(mark(a));if(a.frame===1&&a.active==="move"&&a.y===570)break;}
+ floors.push({i,d,path,prior,entry:rows[0],end:rows.at(-1),minY:Math.min(...rows.map(x=>x[5])),frames:[...new Set(rows.map(x=>x[0]))],events:rows.filter((x,i)=>x[9]&&(i===0||rows[i-1][9]!==x[9]))});
+ }}
+const hold=[];for(const f of stage.floors){const mid=(f.xFrom+f.xTo)/2;let a=mk("kenshin","p2",mid,f.y,1),b=mk("ichigo","p1",mid+28,f.y,-1),freeze=0,tick=0,hitTick=null;for(let t=1;t<180;t++){if(freeze>1){freeze--;continue;}tick++;const w={...c(t),tick,outerTick:t};b=h.stepActor(b,a,{attack:tick===14},w);a=h.stepActor(a,b,{down:true,jump:hitTick!==null&&tick===hitTick+1},w);if(hitTick!==null&&tick===hitTick+1){hold.push({frame:a.frame,active:a.active,hiting:a.defenseHiting,energy:a.energy,hp:a.hp});break;}({p1:b,p2:a}=h.pushBodies(b,a,w));const q=h.resolveContacts(b,a,w);b=q.p1;a=q.p2;freeze=q.freeze;if(q.contacts.some(x=>x.kenshinOwnGuard&&x.kind==="block"))hitTick=tick;}}
+const a=mk("kenshin","p2",500,570,1),b=mk("ichigo","p1",900,570,-1),bottom=mark(h.stepActor(a,b,{down:true,jump:true},c(1)));e.dispose();return {bases,floors,bottom,hold,platform:stage.floors};
+});console.log(JSON.stringify(r));assert.equal(r.bottom[0],828);assert.equal(r.bottom[1],"kenshin-guard");for(const z of r.bases){if(z.cases){if(z.frame>=203&&z.frame<=210){assert.equal(z.cases[0][0],43);assert.equal(z.cases[1][0],43);assert(z.cases[2][0]>=203&&z.cases[2][0]<=211);assert.equal(z.cases[3][0],27);assert([444,445].includes(z.cases[4][0]));assert.equal(z.cases[5][0],43);}else assert(z.cases.every(x=>x[0]>=194&&x[0]<=218));}else{assert([63,64].includes(z.events[2][0]));assert.deepEqual(z.events.map(x=>[x[9],x[0]===64?63:x[0],x[7]]),[["admit",43,2],["launch",48,1],["land",63,2],["idle",1,null]]);assert(z.minY<440);assert.equal(z.end[5],570);}}
+assert.equal(r.hold.length,2);assert(r.hold.every(x=>x.active==="kenshin-guard"&&x.hiting&&x.hp===998&&x.energy===92));
+for(const z of r.floors){assert.equal(z.entry[0],58);assert.equal(z.entry[3],20);assert.equal(z.entry[7],0);assert.equal(z.entry[6],5);assert(!z.entry[12]);assert.equal(z.end[5],570);assert.equal(z.end[0],1);assert(z.events.some(x=>x[9]==="land"));}
+}finally{await b.close();}
