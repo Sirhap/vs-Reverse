@@ -37,7 +37,7 @@ const {readIchigoNarutoJ1TargetBody}=await import(origin+"/core/stock-naruto-j.m
 const {stockSecondJWorldRect}=await import(origin+"/core/stock-second-j.mjs");
 const {createStockSeriesResult,openStockSeriesRound,settleStockNormalJKoResult}=await import(origin+"/core/stock-series-result.mjs");
 test.after(()=>hooks.deregister());
-async function withSignedResources(callback){
+async function withSignedResources(callback,candidate="sakura"){
  const keep=new Map(["location","fetch","createImageBitmap","OfflineAudioContext","AudioBuffer","Path2D","OffscreenCanvas"].map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
  let executor,resources;
  try{
@@ -57,10 +57,10 @@ async function withSignedResources(callback){
       return r;
     }
    };
-   const source=await decodeOriginalArcadeMission(await readFile(new URL("assets/stock-arcade/mission.json",root))),mission=createStockSingleArcade(source,{comicType:0,p1:"ichigo",assist:"kon",aiLevel:1},()=>.5);
+   const source=await decodeOriginalArcadeMission(await readFile(new URL("assets/stock-arcade/mission.json",root))),mission=createStockSingleArcade(source,{comicType:0,p1:"ichigo",assist:"kon",aiLevel:1},()=>candidate==="sakura"?.5:.9);
    const catalog=await loadOriginalLoadingCatalog();assert(catalog);
    let now=0,boundary;
-   let loading=createStockInitialLoading({fighters:["ichigo","sakura"],assists:["kon","sai"],mapId:"muyecun",fighterModel:catalog.fighterModel,mapModel:catalog.mapModel},{now,mode:20});
+   let loading=createStockInitialLoading({fighters:["ichigo",candidate],assists:["kon","sai"],mapId:"muyecun",fighterModel:catalog.fighterModel,mapModel:catalog.mapModel},{now,mode:20});
    function update(cb){loading=updateStockInitialLoading(loading,{now,callback:cb});for(const e of loading.events)if(e.type==="load-job")assert(executor.dispatch(e));}
    executor=createStockLoadingFighterExecutor({mode:20,mission,loadFighterPacks:async j=>j.seat===1?loadOriginalArcadeIchigoPacks(j):{candidate:await loadOriginalArcadeCandidateEntry({...j,includeReactions:true,combat:true,arcadeGuard:true})},
       loadKonPacks:loadOriginalMode21KonPacks,loadSaiPacks:loadArcadeEnemySaiResources,loadMapPack:loadOriginalMode40MuyecunPack,loadBgmTrack:loadOriginalFightBgmTrack,onCallback:update,onBoundary:b=>{boundary=b;}});
@@ -166,3 +166,51 @@ test("Sakura ordinary grounded wall pursuit completes its old movement on TIME O
  // Preserve the old off-wall clear walking path independently of the new rule.
  assert(admits({...s,p1:{...a,x:300},p2:{...b,x:600,isTouchSide:false}}));
 }));
+
+
+// Source component test: authentic same strike crosses the original J2
+// second wall window and J3, not a browser/AI or injected actual fight.
+test("signed Sasuke J2 second-window wall hurt permits exactly one original Type6 J3 rehit",async()=>withSignedResources(async({mission,resources,receipts,source})=>{
+ const {openArcadeCandidateStrike,ownsArcadeSasukeJ3Strike}=await import(origin+"/core/stock-arcade-candidate-strike.mjs");
+ const {beginArcadeCandidateHurt,readArcadeSasukeJ3WallRehit}=await import(origin+"/core/stock-arcade-candidate-hurt.mjs");
+ const {stockHitEffectFreezeFrames}=await import(origin+"/core/stock-hit-effect-freeze.mjs");
+ const stage=resources.map.stage,entry=resources.p2.candidate;
+ assert.equal(mission.p2.fighter,"sasuke");
+ for(const [facing,priorFrame,retire] of [[-1,198,false],[1,198,false],[-1,192,false],[-1,198,true]]){
+   const wall=facing<0?stage.left+10:stage.right-10;
+   const actor=(id,x,face,slot,hp)=>({id,actorSymbol:id==="sasuke"?548:642,slot,x,y:570,facing:face,alive:true,grounded:true,inAir:false,isTouchBottom:true,isTouchSide:slot==="p1",vecX:0,vecY:0,vec2X:0,vec2Y:0,frame:1,child:3,cachedBodyFrame:1,pose:"idle",active:"move",actionLabel:"站立",actionState:0,hp,hpMax:500,hitGap:0,isAllowBeHit:true,defending:false,steel:false,hurtOverride:false,defenseRate:1,flatDefense:0});
+   const seed=actor("sasuke",wall-facing*20,facing,"p2",420),target=actor("ichigo",wall,-facing,"p1",450);
+   const strike=openArcadeCandidateStrike({mission,entry,resources,receipts,seat:2,attacker:seed,input:{attack:true},enabled:true,preempted:false});assert(strike);
+   const step=(input={},animationTick=true)=>assert(strike.step({worldRan:true,animationTick,constrainedX:wall-facing*20,input}));
+   while(strike.read().frame<172)step();
+   step({attack:true},false);while(strike.read().frame<priorFrame)step();
+   const owner=()=>({...seed,...strike.read(),pose:strike.read().actionLabel==="砍2"?"j2":"j3",active:"attack",strike,cachedBodyFrame:strike.read().frame});
+   const priorOwner=owner(),flags=sampleWall=>({hitEnabled:true,simultaneous:false,earlierContact:false,sampleWall,attackerX:owner().x});
+   const prior=strike.contact(target,flags(322));assert(prior);assert.deepEqual([prior.sourceAction,prior.window,prior.wall,prior.hpAfter],["sasuke-j2",priorFrame,true,420]);
+   const h=beginArcadeCandidateHurt({resources,receipts,hit:prior,entry,mission,victim:target,attacker:priorOwner,sampleWall:322});assert(h);
+   for(let i=0;i<26;i++)h.step({worldRan:true,animation:i%2===1,constrainedX:wall});
+   while(strike.read().frame<205)step();
+   step({attack:true},false);while(strike.read().frame<230)step();
+   const a=owner(),v={...target,...h.read(),pose:"hurt",active:"hurt",actionLabel:"被打",hurt:h};
+   assert(ownsArcadeSasukeJ3Strike(strike,mission,230));
+   assert.deepEqual([v.frame,v.age,v.hitGap,v.isAllowBeHit,v.hp],[784,13,0,true,420]);
+   const hit=strike.contact(v,flags(350));assert(hit);
+   assert.deepEqual([hit.sourceAction,hit.frame,hit.wall,hit.power,hit.hpAfter,hit.hitVO.hitType],["sasuke-j3",230,true,80,340,6]);
+   const opts={resources,receipts,hit,entry,mission,victim:v,attacker:a,sampleWall:350};
+   if(retire)h.retire();
+   const recoil=readArcadeSasukeJ3WallRehit(opts);
+   if(priorFrame!==198||retire){assert.equal(recoil,null,"authentic wrong J2 window or retired prior cannot authorize wall J3");assert.equal(beginArcadeCandidateHurt(opts),null);h.retire();strike.retire();continue;}
+   assert(recoil,"source original same-strike warm second-window J2 hurt should allow J3 wall");
+   assert.equal(recoil.x,-8*facing*1.4);assert.equal(recoil.dampingX,.3*.5*6);
+   for(const bad of [
+      {...opts,hit:{...hit}},{...opts,mission:{...mission}},{...opts,receipts:[...receipts].reverse()},
+      {...opts,sampleWall:349},{...opts,attacker:{...a,strike:{...strike}}},{...opts,victim:{...v}},
+      {...opts,victim:{...v,hitGap:1}},{...opts,victim:{...v,hurt:{...h}}},{...opts,victim:{...v,isTouchSide:false}},
+      {...opts,victim:{...v,inAir:true}},{...opts,victim:{...v,hp:80}},{...opts,victim:{...v,x:wall-facing*7}}
+   ])assert.equal(readArcadeSasukeJ3WallRehit(bad),null);
+   const renewed=beginArcadeCandidateHurt(opts);assert(renewed);assert.deepEqual([renewed.read().frame,renewed.read().age,renewed.read().hitGap,renewed.read().hp,renewed.read().vecX],[777,0,4,340,8*facing]);
+   assert.equal(beginArcadeCandidateHurt(opts),null);assert.equal(readArcadeSasukeJ3WallRehit(opts),null);
+   step();assert.equal(strike.contact({...v,hp:340},flags(351)),null);assert.equal(stockHitEffectFreezeFrames(6),24);
+   h.retire();renewed.retire();strike.retire();
+ }
+},"sasuke"));
