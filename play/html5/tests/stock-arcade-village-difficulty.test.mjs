@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import {decodeOriginalArcadeMission,createStockSingleArcade,noteStockArcadeResult,advanceStockArcadeStage} from "../core/stock-arcade-mission.mjs";
 import {loadOriginalMode40MuyecunPack} from "../core/original-mode40-muyecun-resources.mjs";
+import {stepArcadeIchigoFloorDash,ownsArcadeIchigoDashReceipt,ownsArcadeIchigoFloorDash} from "../core/stock-ground-dash.mjs";
 import {sampleArcadeCandidateNeutral as sample} from "../core/stock-arcade-candidate-ai.mjs";
 
 const assets=new URL("../assets/",import.meta.url);
@@ -81,4 +82,16 @@ test("signed village height accepts only original surface or a live jump; higher
   const below=sample({...f,cpu,target:{...f.target,isTouchBottom:true}});assert(below);assert.equal(draw(below,"jumpDown").threshold,2);
   assert.equal(sample({...f,cpu:{...cpu,platformContact:{...floor}},rng:()=>assert.fail("forged surface consumed RNG")}),null);
   assert.equal(sample({...f,target:{...target,platformContact:{...floor}},rng:()=>assert.fail("forged surface consumed RNG")}),null);
+});
+
+test("a signed village map and mission cannot substitute for original Mode20 fighter, art and battle receipts",()=>{
+  const f=fixture("sakura",1),a=Object.freeze({...f.target,active:"move",grounded:true,isTouchBottom:true,energy:100,energyOverLoad:false,vecX:0,vecY:0,hitGap:0});
+  const c={mode:20,stage:map.stage,arcadeMission:f.mission,camera:{zoom:1,targetRect:{x:0,width:800}},animation:true};
+  const empty=Object.freeze({mode:20,map,mission:f.mission,p1:{arcadeDashArt:{},arcadeDashFx:{}}});
+  assert.equal(stepArcadeIchigoFloorDash(a,{dash:true},c,{resources:empty,receipts:[]}),null);
+  assert.equal(stepArcadeIchigoFloorDash(a,{dash:true},{...c,mode:40},{resources:empty,receipts:[]}),null);
+  assert.equal(a.energy,100);assert.equal(a.frame,1);
+  const fake=Object.freeze({frame:46,phase:"brake",events:[]});
+  assert.equal(ownsArcadeIchigoDashReceipt(fake,empty),false);
+  assert.equal(ownsArcadeIchigoFloorDash({...a,active:"dash",frame:46,arcadeIchigoDash:fake},empty),false);
 });

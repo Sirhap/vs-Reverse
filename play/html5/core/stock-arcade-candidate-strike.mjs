@@ -1,3 +1,4 @@
+import {ownsArcadeIchigoFloorDash,isArcadeIchigoDashBrake} from "./stock-ground-dash.mjs";
 import {beginStockSakuraSkill2,stepStockSakuraSkill2,readStockSakuraSkill2Hit,isStockSakuraSkill2State} from "./stock-sakura-skill2.mjs";
 import {isOriginalStockSakuraSkill2} from "./original-stock-sakura-skill2.mjs";
 // Isolated original neutral J1 vs a genuinely rendered standing opponent, no trades or KO owner.
@@ -51,10 +52,10 @@ function isGroundRole(a,id){return a?.id===id&&a.actorSymbol===STOCK_WALK_PROFIL
   [a.x,a.y].every(Number.isFinite)&&[1,-1].includes(a.facing);}
 function neutral(a,id){return isGroundRole(a,id)&&a.actionState===0&&a.vecY===0&&
   (a.pose==="idle"&&a.frame===1&&a.vecX===0||a.pose==="walk"&&Number.isInteger(a.frame)&&a.frame>=10&&a.frame<STOCK_WALK_PROFILES[id].loopFrame&&a.vecX===STOCK_WALK_PROFILES[id].speed*a.facing);}
-function liveBody(v,entry,tiered=false){
+function liveBody(v,entry,tiered=false,resources){
   if(v.cachedBodyFrame!==v.frame)return null;
   if(v.id==="ichigo"){
-    if(tiered&&v.pose==="jump")return stockSecondJWorldRect(readIchigoNarutoJ1TargetBody(1),v);
+    if(tiered&&(v.pose==="jump"||isArcadeIchigoDashBrake(v,resources)))return stockSecondJWorldRect(readIchigoNarutoJ1TargetBody(1),v);
     if(v.active==="guard"&&v.guardProfile===ICHIGO_GUARD_PROFILE)return stockSecondJWorldRect(readStockGuardBody(v.frame,ICHIGO_GUARD_PROFILE),v);
     const bound=v.active==="shikamaru-bind"&&v.actionState===21&&v.frame===777;
     const allowed=neutral(v,"ichigo")||bound||v.pose==="hurt"&&v.actionState===21&&v.frame>=778&&v.frame<=784||
@@ -134,8 +135,8 @@ function openStrike({mission,entry,seat,attacker,input,enabled,preempted,resourc
     // Airborne reaction/landing grants are separate source actions. Do not
     // silently eat a real geometry overlap when this bounded ground lane
     // cannot own its hit outcome, and do not manufacture overlap if no body.
-    if(!(tiered||villageJump)||!live.has(strike)||!animation||contacted||v.pose!=="jump"||v.hitGap!==0||v.isAllowBeHit!==true)return false;
-    const target=liveBody(v,entry,true);if(!target)return false;
+    if(!(tiered||villageJump)||!live.has(strike)||!animation||contacted||v.pose!=="jump"&&!isArcadeIchigoDashBrake(v,resources)||v.hitGap!==0||v.isAllowBeHit!==true)return false;
+    const target=liveBody(v,entry,true,resources);if(!target)return false;
     const delta=attackerX-s.x,b={...target,left:target.left-delta,right:target.right-delta};
     if(seat===1)return !!stockSecondJIntersection(stockSecondJWorldRect(ichigoFrame()?.attack,s),b);
     if(!forest&&id==="sakura"){const opts={animationTick:true,opposed:true,hitGap:0,previousContact:false};return !!(ownsStockSakuraJ2State(s)?sakuraChain()&&readStockSakuraJ2Hit(s,flat(b),opts):readStockSakuraJ1Hit(s,flat(b),opts));}
@@ -143,10 +144,10 @@ function openStrike({mission,entry,seat,attacker,input,enabled,preempted,resourc
     const a=entry.firstJ.attackArea(s.frame,s.x,s.y,s.facing);return !!(a&&stockSecondJIntersection(edges(a),b));
   },contact(v,{hitEnabled,simultaneous,earlierContact,attackerX=s.x,sampleWall}={}){
     if(!live.has(strike)||!owned(entry)||!animation||contacted||hitEnabled!==true||simultaneous!==false||earlierContact!==false||
-      !isGroundRole(v,seat===1?entry.id:"ichigo")||villageJump&&v.pose==="jump"||forest&&!(tiered?readArcadeTieredSurface(v,resources.map)&&v.pose!=="jump":onPlatform(v,resources.map,attacker.platformContact))||v.cachedBodyFrame!==v.frame||!tiered&&v.y!==s.y||v.hitGap!==0||v.isAllowBeHit!==true||
+      !isGroundRole(v,seat===1?entry.id:"ichigo")||villageJump&&(v.pose==="jump"||ownsArcadeIchigoFloorDash(v,resources))||forest&&!(tiered?readArcadeTieredSurface(v,resources.map)&&v.pose!=="jump":onPlatform(v,resources.map,attacker.platformContact))||v.cachedBodyFrame!==v.frame||!tiered&&v.y!==s.y||v.hitGap!==0||v.isAllowBeHit!==true||
       (v.defending!==false&&!(seat===2&&v.active==="guard"&&v.guardProfile===ICHIGO_GUARD_PROFILE||seat===1&&isStockArcadeEnemyGuard(v)))||v.steel!==false||v.hurtOverride!==false||v.defenseRate!==1||v.flatDefense!==0||
       !Number.isFinite(v.hp)||v.hp<=0||!Number.isFinite(v.hpMax)||v.hp>v.hpMax)return null;
-    const original=liveBody(v,entry,tiered),b=original?{...original}:null;if(!b||!Number.isFinite(attackerX))return null;
+    const original=liveBody(v,entry,tiered,resources),b=original?{...original}:null;if(!b||!Number.isFinite(attackerX))return null;
     const delta=attackerX-s.x;b.left-=delta;b.right-=delta;
     let rect,vo;
     if(seat===1){
@@ -182,15 +183,15 @@ export function openArcadeSakuraSkill2Strike({resources,receipts,mission,entry,a
  const strike=f({read:()=>s,body(){if(!valid()||!isStockSakuraSkill2State(s))return null;const b=s.phase==="attack"?null:entry.movement.body({...s,child:0});return s.phase==="attack"?entry.sakuraSkill2.body(s):b?edges(b):null;},
  step(position,t){if(!valid()||!isStockSakuraSkill2State(s))return null;animation=t.animation;s=stepStockSakuraSkill2(s,{stage:resources.map.stage,camera:{zoom:t.camera.zoom,autoZoomMin:1,screenRect:t.camera.targetRect},animation,speedPlus:t.speedPlus??.5,position});return s;},
  unsupportedAirHit(v,position){
-  if(!valid()||!isStockSakuraSkill2State(s)||!animation||v?.pose!=="jump"||!v.jumpTrack?.jumpState||v.hitGap!==0||v.isAllowBeHit!==true)return false;
-  const b=liveBody(v,entry,true);if(!b)return false;
+  if(!valid()||!isStockSakuraSkill2State(s)||!animation||!(v?.pose==="jump"&&v.jumpTrack?.jumpState||isArcadeIchigoDashBrake(v,resources))||v.hitGap!==0||v.isAllowBeHit!==true)return false;
+  const b=liveBody(v,entry,true,resources);if(!b)return false;
   const dx=position.x-s.x,dy=position.y-s.y;return !!readStockSakuraSkill2Hit(s,{left:b.left-dx,right:b.right-dx,top:b.top-dy,bottom:b.bottom-dy},{animation,opposingPair:true,spent});
  },
  contact(v,position){
   if(!valid()||!isStockSakuraSkill2State(s)||!animation||v?.id!=="ichigo"||v.actorSymbol!==642||v.slot!=="p1"||!v.alive||v.hitGap!==0||v.isAllowBeHit!==true||v.steel!==false||v.hurtOverride!==false||v.defenseRate!==1||v.flatDefense!==0||v.hp<=0)return null;
   const signedLift=ownsArcadeSakuraLift(v,mission)&&v.active==="suigetsu-hurt"&&v.cachedBodyFrame===v.frame;
   if(!signedLift&&(!v.grounded||v.inAir||v.isTouchBottom!==true))return null;
-  const b=signedLift?stockSecondJWorldRect(readIchigoNarutoJ1TargetBody(v.frame),v):liveBody(v,entry);
+  const b=signedLift?stockSecondJWorldRect(readIchigoNarutoJ1TargetBody(v.frame),v):liveBody(v,entry,false,resources);
   if(!b)return null;
   const dx=position.x-s.x,dy=position.y-s.y;const h=readStockSakuraSkill2Hit(s,{left:b.left-dx,right:b.right-dx,top:b.top-dy,bottom:b.bottom-dy},{animation,opposingPair:true,spent});
   if(!h)return null;spent.push(h.window);

@@ -853,6 +853,39 @@ try{
         }
         assert(selected&&launched&&landed&&g.p2.pose==="idle");assert.equal(g.p2.hp,initial.p2.hp);assert.equal(g.score,initial.score);
         console.log(JSON.stringify({cpuJump:g.id,frames:[...frames],events:g.jumpEvents,actor:g.p2,decisions:g.decisions,fx:g.jumpFx}));
+      }else if(trial==="player-floor-dash-energy"){
+        const ground=()=>p.evaluate(()=>window.bvnStockCandidateIntro.ground),initial=await ground(),after=[];let g=initial;
+        const until=async (cond,label)=>{for(let i=0;i<450;i++){g=await ground();if(cond(g))return g;assert(!g.reason,JSON.stringify({label,reason:g.reason,p1:g.p1,p2:g.p2}));await p.clock.runFor(17);}assert.fail(label+JSON.stringify(g));};
+        const nLaunch=g=>g.playerDash?.events?.filter(e=>e.type==="dash-launch").length??0;
+        for(let i=0;i<6;i++){
+          const dir=i%2?"d":"a";await p.keyboard.down(dir);await p.keyboard.down("l");
+          const launch=await until(g=>nLaunch(g)===i+1,"physical distinct L "+(i+1));
+          after.push([launch.p1.energy,launch.playerDash.overloaded]);assert.deepEqual(after.at(-1),[Math.max(0,80-i*20),i===5]);
+          await p.keyboard.up("l");await p.keyboard.up(dir);
+          await until(g=>g.p1.frame===1&&g.p1.pose==="idle","real F49 return");
+        }
+        const idle=g;assert.equal(idle.p1.energy,0);assert(idle.playerDash.overloaded);
+        await p.keyboard.down("l");await p.clock.runFor(68);g=await ground();
+        assert.equal(nLaunch(g),6);assert.equal(g.reason,null);assert.equal(g.p1.frame,1);await p.keyboard.up("l");
+        const first=await until(g=>g.p1.energy>0,"real energy recovery");assert.equal(first.p1.energy,.6);assert.equal(first.playerDash.energyCooldown,0);
+        const clear=await until(g=>!g.playerDash.overloaded,"overload clears above 30");assert(clear.p1.energy>30&&clear.p1.energy<=30.600001);
+        assert.equal(clear.p1.hp,initial.p1.hp);assert.equal(clear.score,initial.score);console.log(JSON.stringify({floorDashEnergy:after,denied:true,first:first.p1.energy,cleared:clear.p1.energy,launches:nLaunch(clear)}));
+      }else if(trial==="player-floor-dash"){
+        const ground=()=>p.evaluate(()=>window.bvnStockCandidateIntro.ground),initial=await ground(),frames=new Set();let g=initial;
+        await p.evaluate(()=>{window.arcFloorDashProof={audio:0,actor:0,dust:0,shadow:0};const oldAudio=AudioBufferSourceNode.prototype.start,oldDraw=CanvasRenderingContext2D.prototype.drawImage;
+          AudioBufferSourceNode.prototype.start=function(...args){const b=this.buffer;if(!this.loop&&b?.numberOfChannels===1&&b.sampleRate===22050&&b.length===17952)window.arcFloorDashProof.audio++;return oldAudio.apply(this,args);};
+          CanvasRenderingContext2D.prototype.drawImage=function(im,...args){if(this.canvas.id==="duel"){if(im?.width===76&&im.height===193){if(this.globalAlpha<1)window.arcFloorDashProof.shadow++;else window.arcFloorDashProof.actor++;}if(im?.width===110&&im.height===538)window.arcFloorDashProof.dust++;}return oldDraw.call(this,im,...args);};});
+        const until=async (cond,label)=>{for(let i=0;i<250;i++){g=await ground();frames.add(g.p1.frame);if(cond(g))return g;assert(!g.reason,JSON.stringify({label,reason:g.reason,p1:g.p1,p2:g.p2}));await p.clock.runFor(17);}assert.fail(label+JSON.stringify(g));};
+        await p.keyboard.down("a");await p.keyboard.down("l");
+        const launch=await until(g=>g.playerDash?.events?.some(e=>e.type==="dash-launch"),"real original L launch");
+        await p.keyboard.up("a");await p.keyboard.up("l");
+        assert.equal(launch.p1.energy,80);assert.equal(launch.p1.facing,-1);assert.equal(launch.p1.hittable,false);assert.equal(launch.p1.vecX,-15);assert.equal(launch.p1.energyCooldown,23);
+        const brake=await until(g=>g.p1.frame===46,"real F46 brake");assert(brake.p1.hittable);assert.equal(brake.p1.dampingX,7.5);assert.equal(brake.p1.energyCooldown,12);
+        const idle=await until(g=>g.p1.pose==="idle"&&g.p1.frame===1,"real F49 returns F1");
+        assert(idle.p1.x<initial.p1.x);assert.equal(idle.p1.hp,initial.p1.hp);assert.equal(idle.score,initial.score);
+        await p.keyboard.down("j");await until(g=>g.p1.frame>=127&&g.p1.frame<=138,"real J after L");await p.keyboard.up("j");
+        const media=await p.evaluate(()=>window.arcFloorDashProof);assert.equal(media.audio,1);assert(media.actor>0&&media.dust>0&&media.shadow>0);
+        console.log(JSON.stringify({playerFloorDash:{launch:launch.p1,brake:brake.p1,idle:idle.p1,states:[...frames],proof:g.playerDash,media,attack:g.p1}}));
       }else if(trial==="player-jump"){
         const getGround=()=>p.evaluate(()=>window.bvnStockCandidateIntro.ground),initial=await getGround();
         assert(s.playable); const logs=[]; let g=initial;

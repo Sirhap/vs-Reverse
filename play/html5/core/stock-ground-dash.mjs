@@ -13,14 +13,15 @@ import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 
 import {isOriginalArcadeCandidateDash} from "./original-arcade-candidate-dash.mjs";
 import {isOriginalMode22SasukePlayerEntry} from "./original-arcade-candidate-entry.mjs";
-import {isStockArcadeNarutoFirstStage} from "./stock-arcade-mission.mjs";
+import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
+import {isStockArcadeCandidateFirstStage,isStockArcadeNarutoFirstStage} from "./stock-arcade-mission.mjs";
 import {isVerifiedOriginalMode40MuyecunPack} from "./original-mode40-muyecun-resources.mjs";
 import {isOriginalChadAir} from "./original-stock-chad.mjs";
 import {hasSasukeXzDashGrant} from "./stock-sasuke-xz-first-j.mjs";
 import {hasKenpachiGroundChainGrant} from "./stock-kenpachi-first-j.mjs";
 import {hasKarinChainGrant,hasKarinChainAttackGrant} from "./stock-karin-first-j.mjs";
 import {hasChadGroundChainGrant} from "./stock-chad-first-j.mjs";
-import {isOriginalAirDashClip} from "./stock-ground-dash-fx.mjs";
+import {isOriginalAirDashClip,isVerifiedStockGroundDashFx} from "./stock-ground-dash-fx.mjs";
 const freeze=Object.freeze,empty=freeze([]);
 // Signed first-form P1 ground dash on the ordinary Mode40 host; separate
 // from the old birth-only fixture and the already-admitted air dash.
@@ -55,6 +56,37 @@ export function stepIchigoFloorDash(pack,a,input,c){
  if(!out)return null;ichigoFloorDashReceipts.add(out.dash);return {...out,actor:{...out.actor,ichigoFloorDash:out.dash}};
 }
 
+// The first signed Mode20 village player owns its own timeline receipts.
+// Do not relax the existing Mode40 or Naruto host admissions.
+const arcadeIchigoDashRecords=new WeakMap();
+export function ownsArcadeIchigoDashReceipt(d,resources,mission){
+ const o=arcadeIchigoDashRecords.get(d);
+ return !!o&&!!(resources||mission)&&(!resources||o.resources===resources)&&(!mission||o.resources.mission===mission)&&ownsStockBattleLoadingReceipts(o.resources,o.receipts);
+}
+export function ownsArcadeIchigoFloorDash(a,resources,mission){
+ const d=a?.arcadeIchigoDash;
+ return ownsArcadeIchigoDashReceipt(d,resources,mission)&&a.id==="ichigo"&&a.slot==="p1"&&a.actorSymbol===642&&a.active==="dash"&&!a.airDash&&d.frame===a.frame;
+}
+export const isArcadeIchigoDashBrake=(a,resources)=>ownsArcadeIchigoFloorDash(a,resources)&&a.arcadeIchigoDash.phase==="brake"&&a.frame>=46&&a.frame<49;
+export function stepArcadeIchigoFloorDash(a,input,c,{resources,receipts}={}){
+ const m=resources?.mission,stage=resources?.map?.stage,p=STOCK_GROUND_DASH.ichigo;
+ if(resources?.mode!==20||c?.mode!==20||c.arcadeMission!==m||c.stage!==stage||!c.camera||!isStockArcadeCandidateFirstStage(m)||
+    m.p1.fighter!=="ichigo"||!isVerifiedOriginalMode40MuyecunPack(resources.map)||!ownsStockBattleLoadingReceipts(resources,receipts)||
+    !isVerifiedOriginalStockGroundDashArt(resources.p1?.arcadeDashArt)||!isVerifiedStockGroundDashFx(resources.p1?.arcadeDashFx)||
+    a?.id!=="ichigo"||a.slot!=="p1"||a.actorSymbol!==642||!a.alive||!Number.isFinite(a.energy)||a.energy<0||
+    a.inAir||!a.grounded||!a.isTouchBottom||a.y!==stage.playerBottom||a.vec2X)return null;
+ const continuing=ownsArcadeIchigoFloorDash(a,resources);
+ if(a.active==="dash"&&!continuing)return null;
+ if(!continuing){
+   if(c.actionEnabled===false||!input?.dash||input.attack||input.jump||input.up||input.down||input.skill||input.super||input.assist||
+      a.hitGap||a.hurt||a.strike||a.active!=="move"||!["idle","walk"].includes(a.pose)||a.actionState!==0)return null;
+   if(a.dashUsed||!canSpend(a,20))return freeze({actor:a,dash:null,blocked:a.dashUsed?"release":"energy"});
+ }
+ const r=stepDash({...a,move:null},null,input,c,{seat:1,cross:false,airOnly:false,candidateGround:true,stage},p);
+ if(!r)return null;
+ arcadeIchigoDashRecords.set(r.dash,{resources,receipts});
+ return freeze({actor:{...r.actor,child:r.actor.active==="dash"?0:3,arcadeIchigoDash:r.actor.active==="dash"?r.dash:null},dash:r.dash});
+}
 export const STOCK_GROUND_DASH=freeze({
   ichigo:freeze({seat:1,entry:34,launch:35,stop:46,idle:49,speed:STOCK_WALK_PROFILES.ichigo.speed}),
   naruto:freeze({seat:2,entry:34,launch:35,stop:44,idle:49,speed:STOCK_WALK_PROFILES.naruto.speed}),
