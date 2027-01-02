@@ -582,7 +582,7 @@ export function readArcadeSasukeZhao3FirstLiftKind(v,mission,entry,owner){
  if(!o||o.mission!==mission||o.entry!==entry||o.sourceAction!=="sasuke-zhao3"||o.window!==460||o.firstFrame!==460||
   o.strike!==owner?.sasukeZhao3||!ownsArcadeSasukeZhao3(owner,mission)||!ownsArcadeSakuraLift(v,mission)||
   v.active!=="suigetsu-hurt"||v.currentHurtDamage!==50||v.hp!==o.hpAfter||v.facing!==o.firstFacing)return null;
- return o.wall===false?"open":o.wall===true&&o.firstKind==="rightwall-idle"?"rightwall-idle":null;
+ return o.wall===false?"open":o.wall===true&&["rightwall-idle","rightwall-walk"].includes(o.firstKind)?o.firstKind:null;
 }
 export const ownsArcadeSasukeZhao3FirstLift=(v,mission,entry,owner)=>!!readArcadeSasukeZhao3FirstLiftKind(v,mission,entry,owner);
 export function retireArcadeSasukeZhao3FirstLift(v,mission,entry,owner){

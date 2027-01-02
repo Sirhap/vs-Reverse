@@ -1622,7 +1622,7 @@ test("original rightwall same-direction Sasuke walk W+U consumes the exact sampl
 },"sasuke"));
 
 
-test("original rightwall walk Sasuke W+U F460 hits the actual same-facing warm idle wall target",async()=>withSignedResources(async({resources,receipts,mission})=>{
+for(const continuousD of [false,true])test("original rightwall walk Sasuke W+U F460 hits the actual same-facing "+(continuousD?"continuous D warm walk":"warm idle")+" wall target",async()=>withSignedResources(async({resources,receipts,mission})=>{
  const entry=resources.p2.candidate,stage=resources.map.stage,camera={zoom:2.5,targetRect:{x:0,y:0,width:320,height:240}};
  const {sampleArcadeCandidateNeutral}=await import(origin+"/core/stock-arcade-candidate-ai.mjs");
  const {openArcadeSasukeZhao3}=await import(origin+"/core/stock-arcade-sasuke-zhao1.mjs");
@@ -1650,15 +1650,19 @@ test("original rightwall walk Sasuke W+U F460 hits the actual same-facing warm i
    // Player real releases D after F455; original wall clamp and old-step
    // physics continue, with capture's animation body readiness preserved.
    const old=resolveStagePosition(v,{stage,camera:{zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect}});
-   const moved=stepStockWalk(advanceStockWalkPosition(old),{right:i===0,animate:animation,targetX:a.x});
+   const moved=stepStockWalk(advanceStockWalkPosition(old),{right:continuousD||i===0,animate:animation,targetX:a.x});
    v={...v,...moved,cachedBodyFrame:animation?moved.frame:v.cachedBodyFrame};
    const n=lane.step(a,t(animation));assert(n);a={...a,...n,active:"sasuke-zhao3",cachedBodyFrame:animation?n.frame:a.cachedBodyFrame,grounded:!n.inAir};push();
  }
- assert.deepEqual([a.frame,a.facing,a.inAir,a.isTouchSide,v.frame,v.facing,v.isTouchSide,v.x],[460,1,true,false,1,1,true,stage.right-10]);
+ if(continuousD){
+   assert.deepEqual([a.frame,a.facing,a.inAir,a.isTouchSide,v.facing,v.isTouchSide,v.x,v.pose,v.vecX],[460,1,true,true,1,true,stage.right-7,"walk",6]);
+   assert(v.frame>=10&&v.frame<26);assert.equal(a.x,stage.right-10+a.vecX*.5);assert(a.x>v.x);
+ }else assert.deepEqual([a.frame,a.facing,a.inAir,a.isTouchSide,v.frame,v.facing,v.isTouchSide,v.x],[460,1,true,false,1,1,true,stage.right-10]);
  const hit=lane.sample(a,v,body(v));assert(hit,"real F460 marker overlaps current true wall body");
  assert.equal(hit?.hitVO?.id,"zh3","current original wall-origin sameface F460 must pay");
  assert.deepEqual([hit.frame,hit.hpAfter,hit.wall,hit.recoil,hit.hurtVelocity.x,hit.hurtVelocity.y],[460,450,true,-7*1.4,7,-13]);assert.equal(hit.recoilDamping,.3*.5*6);
- for(const [owner,target] of [[{...a,isTouchSide:true},v],[a,{...v,isTouchSide:false}],[a,{...v,pose:"walk",frame:10,cachedBodyFrame:10,vecX:6}],[a,{...v,steel:true}],[a,{...v,defending:true}],[a,{...v,hp:50}],[a,{...v,hitGap:1}]]){
+ const badSurface=continuousD?[[{...a,isTouchSide:false},v],[{...a,x:a.x-.5},v],[{...a,vecX:a.vecX-1},v],[a,{...v,isTouchSide:false}],[a,{...v,x:v.x-.5}],[a,{...v,vecX:5}],[a,{...v,pose:"idle",frame:1,cachedBodyFrame:1,vecX:0}]]:[[{...a,isTouchSide:true},v],[a,{...v,isTouchSide:false}],[a,{...v,pose:"walk",frame:10,cachedBodyFrame:10,vecX:6}]];
+ for(const [owner,target] of [...badSurface,[a,{...v,steel:true}],[a,{...v,defending:true}],[a,{...v,hp:50}],[a,{...v,hitGap:1}]]){
    const bad=lane.sample(owner,target,body(target));assert(!bad||bad.boundary,"wrong real surface must not mint wall-origin hit");
  }
  assert.equal(stockHitEffectFreezeFrames(hit.hitVO.hitType),24);assert.equal(beginArcadeSakuraLift({hit:{...hit},mission,entry,victim:v}),null);
@@ -1672,12 +1676,14 @@ test("original rightwall walk Sasuke W+U F460 hits the actual same-facing warm i
    const animation=i%2===1;v=stepSuigetsuVictim(v,t(animation));const n=lane.step(a,t(animation));assert(n);
    a={...a,...n,active:"sasuke-zhao3",cachedBodyFrame:animation?n.frame:a.cachedBodyFrame,grounded:!n.inAir};push();
  }
- assert.deepEqual([a.frame,a.facing,a.inAir,a.isTouchSide,v.frame,v.facing,v.hurtAge,v.suigetsuHurtHold,v.hitGap,v.isTouchSide,v.inAir,v.hp],[468,1,true,false,784,1,8,24,0,true,true,450]);
+ assert.deepEqual([a.frame,a.facing,a.inAir,a.isTouchSide,v.frame,v.facing,v.hurtAge,v.suigetsuHurtHold,v.hitGap,v.isTouchSide,v.inAir,v.hp],[468,1,true,continuousD,784,1,8,24,0,true,true,450]);
+ if(continuousD){assert.equal(a.x,stage.right-10+(a.vecX+a.dampingX)*.5);assert(a.x>v.x);assert.equal(v.x,stage.right-7.25);assert.equal(a.vec2X,0);}
  const end=lane.sample(a,v,body(v));assert(end,"same cast F468 original warm wall intersection");
- assert.equal(end?.hitVO?.id,"zh31","authentic first rightwall idle payment must admit the terminal");
+ assert.equal(end?.hitVO?.id,"zh31","authentic first rightwall payment must admit the matching terminal");
  assert.deepEqual([end.frame,end.power,end.hpAfter,end.wall,end.recoil,end.hurtVelocity.x,end.hurtVelocity.y],[468,60,390,true,-14,10,-8]);assert.equal(end.recoilDamping,.3*.5*6);
  assert.equal(stockHitEffectFreezeFrames(end.hitVO.hitType),24);
- for(const [owner,target] of [[{...a,isTouchSide:true},v],[a,{...v,isTouchSide:false}],[a,{...v,facing:-1}],[a,{...v,hurtAge:7}],[a,{...v,hp:449}],[a,{...v,hitGap:1}],[a,{...v,sakuraLift:{}}],[a,{...v,hp:60}]]){
+ const terminalBad=continuousD?[[{...a,isTouchSide:false},v],[{...a,x:v.x-1},v],[{...a,x:a.x-.5},v],[{...a,vecX:a.vecX-1},v],[{...a,vec2X:1},v],[a,{...v,x:a.x+.5}]]:[[{...a,isTouchSide:true},v]];
+ for(const [owner,target] of [...terminalBad,[a,{...v,isTouchSide:false}],[a,{...v,facing:-1}],[a,{...v,hurtAge:7}],[a,{...v,hp:449}],[a,{...v,hitGap:1}],[a,{...v,sakuraLift:{}}],[a,{...v,hp:60}]]){
    const bad=lane.sample(owner,target,body(target));assert(!bad||bad.boundary,"wrong current rightwall receipt or surface must not pay");
  }
  const args={hit:end,mission,entry,victim:v,attacker:a};
