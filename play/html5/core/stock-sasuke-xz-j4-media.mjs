@@ -1,3 +1,4 @@
+import {isVerifiedOriginalNarutoGuardPack} from "./original-naruto-guard-pack.mjs";
 import {startStockAttachedFire,stepStockAttachedFire,drawStockAttachedFire} from "./stock-attached-fire.mjs";
 import {isOriginalKenshinChain} from "./original-stock-kenshin.mjs";
 import {isOriginalStockGuardBreakEffects} from "./original-stock-guard-break-effects.mjs";
@@ -35,21 +36,27 @@ export function createKonanJ3Media(entry,{getSfxGain,magicAudio}={}){
  const heavyReady=(isOriginalKonanThirdJ(entry.konanJ3)||isOriginalKonanDownJ(entry.konanDownJ)||isOriginalKonanGroundU(entry.konanGroundU)||isOriginalKonanDownU(entry.konanDownU)||isOriginalKonanUpU(entry.konanUpU))&&isOriginalTentenType6(entry.konanType6)&&isOriginalIchigoHurtVoice(entry.konanHurtVoice);
  const lightReady=isOriginalKonanUpJ(entry.konanUpJ)&&entry.konanMagic&&magicAudio;
  const uReady=isOriginalKonanGroundU(entry.konanGroundU)&&isOriginalStockGuardBreakEffects(entry.konanType5),duReady=isOriginalKonanDownU(entry.konanDownU),uuReady=isOriginalKonanUpU(entry.konanUpU)&&entry.konanCatchFx&&entry.konanFire;
- if(!heavyReady&&!lightReady)return null;
+ const guardReady=isVerifiedOriginalNarutoGuardPack(entry.konanGuard)&&isOriginalStockGuardBreakEffects(entry.konanType5);
+ if(!heavyReady&&!lightReady&&!guardReady)return null;
  const heavy=heavyReady?createHeavyMedia(entry.konanType6,entry.konanHurtVoice.audio,["k3","kj1","zh2"],{getSfxGain}):null,launch=entry.konanLaunch;
- if(!launch&&!lightReady&&!uReady&&!duReady&&!uuReady)return heavy;
+ if(!launch&&!lightReady&&!uReady&&!duReady&&!uuReady&&!guardReady)return heavy;
  const floor=launch?createStockHitEffectTrack(e=>launch.floor.readFloor(e.source===543?"normal-floor":"low-floor",e.age),{spliceOnExpiry:true}):null;
  const magic=lightReady?createStockHitEffectTrack(e=>{const cell=entry.konanMagic.frames[Math.max(0,e.age-1)];return cell?{image:entry.konanMagic.image,cell}:null;}):null;
- const type5=uReady?createStockHitEffectTrack(e=>entry.konanType5.read(e.age)):null;
+ const type5=uReady||guardReady?createStockHitEffectTrack(e=>entry.konanType5.read(e.age)):null;
+ const guard=guardReady?createStockHitEffectTrack(e=>{const cell=entry.konanGuard.layout.contact[Math.max(1,e.age)-1];return cell?{image:entry.konanGuard.images.contact,cell}:null;}):null;
  const cast=duReady?createStockHitEffectTrack(()=>null):null;
  const upper=uuReady?createStockHitEffectTrack(e=>e.source===397?entry.konanCatchFx.read(e.age):entry.konanFire.read(825,Math.max(0,e.age-1))):null;
  const quality=stockQualityProfile(loadStockQuality());let fireShine=0,attachedFire=null;
- const buffers={...(uReady?{6:entry.konanType5.audio}:{}),...(launch?{16:launch.floor.audio[16],22:launch.floor.audio[22]}:{}),...(lightReady?{3:magicAudio}:{}),...(uuReady?{25:entry.konanCatchFx.audio,15:entry.konanFire.voice,293:entry.konanUpU.sound("child20")}:{})};
+ const buffers={...(uReady||guardReady?{6:entry.konanType5.audio}:{}),...(guardReady?{14:entry.konanGuard.audio.contact}:{}),...(launch?{16:launch.floor.audio[16],22:launch.floor.audio[22]}:{}),...(lightReady?{3:magicAudio}:{}),...(uuReady?{25:entry.konanCatchFx.audio,15:entry.konanFire.voice,293:entry.konanUpU.sound("child20")}:{})};
  const audio=createLocalRoundAudio(buffers,Object.keys(buffers).map(Number),{getSfxGain});
  let flyVoice=null;
  return Object.freeze({...heavy,unlock(){heavy?.unlock();audio.unlock();},
   step(animation,contacts,battle,prior,worldRan){
-   heavy?.step(animation,contacts,battle,prior,worldRan);floor?.advance(animation);magic?.advance(animation);type5?.advance(animation);cast?.advance(animation);upper?.advance(animation);
+   heavy?.step(animation,contacts,battle,prior,worldRan);floor?.advance(animation);magic?.advance(animation);type5?.advance(animation);guard?.advance(animation);cast?.advance(animation);upper?.advance(animation);
+   if(guard)for(const h of contacts)if(h.attacker==="p1"&&h.target==="p2"&&h.effectType===2&&["block","break"].includes(h.kind)){
+    guard.mark({source:571,...h.hitCenter,age:0,add:true,facing:h.facing});guard.cue(14);audio.play(14);
+    if(h.kind==="break"){type5.mark({source:679,...h.hitCenter,age:0,add:true,facing:battle.p2.facing});type5.cue(6);audio.play(6);type5.startShakeX(6,400);}
+   }
    if(upper){attachedFire=stepStockAttachedFire(attachedFire,animation,battle.p1);const loss=stockShineLoss(quality,animation);if(loss)fireShine=Math.max(0,fireShine-loss);
     if(worldRan)for(const child of battle.p2.konanUpUChildren??[])if(child.frame===20&&!(prior?.p2?.konanUpUChildren??[]).some(old=>old.id===child.id&&old.frame===20)){audio.play(293);upper.cue(293);}
     for(const h of contacts)if(h.kind==="hit"&&h.attacker==="p2"&&h.detachedSymbol===342){
@@ -72,8 +79,8 @@ export function createKonanJ3Media(entry,{getSfxGain,magicAudio}={}){
     }
    }
   },
-  draw(ctx){floor?.draw(ctx);heavy?.draw(ctx);magic?.draw(ctx);type5?.draw(ctx);upper?.draw(ctx);if(upper)drawStockAttachedFire(ctx,entry.konanFire,attachedFire);},drawReaction(ctx,a){if(!launch)return false;ctx.save();try{if(attachedFire&&!attachedFire.finished&&a.slot==="p1")ctx.filter="brightness(0)";return drawFirstFormLaunch(ctx,a,launch);}finally{ctx.restore();}},
-  shine:ctx=>{heavy?.shine(ctx);type5?.shine(ctx,0);cast?.shine(ctx,0);if(fireShine>5){ctx.save();try{ctx.globalCompositeOperation="lighter";ctx.globalAlpha=fireShine/100;ctx.fillStyle="#ffff67";ctx.fillRect(0,0,800,600);}finally{ctx.restore();}}},shiftY:()=> (heavy?.shiftY()??0)+(floor?.shiftY()??0)+(type5?.shiftY()??0)+(upper?.shiftY()??0),witness:()=>({...heavy?.witness(),flyVoice,...(floor?{floor:floor.witness()}:{}),...(magic?{magic:magic.witness()}:{}),...(type5?{type5:type5.witness()}:{}),...(cast?{cast:cast.witness()}:{}),...(upper?{upU:upper.witness(),fireShine,attachedFire}:{} )}),
+  draw(ctx){floor?.draw(ctx);heavy?.draw(ctx);magic?.draw(ctx);type5?.draw(ctx);guard?.draw(ctx);upper?.draw(ctx);if(upper)drawStockAttachedFire(ctx,entry.konanFire,attachedFire);},drawReaction(ctx,a){if(!launch)return false;ctx.save();try{if(attachedFire&&!attachedFire.finished&&a.slot==="p1")ctx.filter="brightness(0)";return drawFirstFormLaunch(ctx,a,launch);}finally{ctx.restore();}},
+  shine:ctx=>{heavy?.shine(ctx);type5?.shine(ctx,0);cast?.shine(ctx,0);if(fireShine>5){ctx.save();try{ctx.globalCompositeOperation="lighter";ctx.globalAlpha=fireShine/100;ctx.fillStyle="#ffff67";ctx.fillRect(0,0,800,600);}finally{ctx.restore();}}},shiftX:()=>type5?.shiftX()??0,shiftY:()=> (heavy?.shiftY()??0)+(floor?.shiftY()??0)+(type5?.shiftY()??0)+(upper?.shiftY()??0),witness:()=>({...heavy?.witness(),flyVoice,...(floor?{floor:floor.witness()}:{}),...(magic?{magic:magic.witness()}:{}),...(type5?{type5:type5.witness()}:{}),...(guard?{guard:guard.witness()}:{}),...(cast?{cast:cast.witness()}:{}),...(upper?{upU:upper.witness(),fireShine,attachedFire}:{} )}),
   dispose(){heavy?.dispose();audio.destroy();}
  });
 }

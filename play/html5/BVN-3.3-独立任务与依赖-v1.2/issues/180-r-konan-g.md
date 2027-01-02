@@ -32,6 +32,7 @@
 | U | 招1 F390；F391 加5气，F428 回站 | G5 站/走、F239/F277/F355授U已单片验 |
 | 下+U | 招2 F442；F443 加10气、F450 发 zh2mc、F457 授上必/砍技2/招1，F466 清、F474 回站 | G6a 独立原子体/F239授下U、G6b F457授上J/U已单片验；上必仍属X |
 | 上+U | 招3 F497；F498 加10气，F501 发 aabb，F548 回站 | G7 站/走、真双标记独立子体已单片验 |
+| 地面 S 防御/恢复 | F928–931 根防御/hold，F934防御恢复；原 setDefenseAction 授下J/下U/跳下，超必X | G10a 原防御/恢复、S+J/U派生/破防已单片验；G10b 台面S+K待 |
 
 摔1/摔2及必杀属于 [R-konan-X](182-r-konan-x.md) 的交叉边界；这里只登记地面源授权，不把投技、必杀、空中整招算进进度。
 
@@ -150,3 +151,17 @@
 - 最终无冲突串行合并98310311（剑心新下J授予、宁次91514ef最终空行为与83e2eb4佐助街机J3），相关Node34/34（b1f7d7623fe5b0f266d7a531ed05e5df549c9a69f6cf1e4d05ec1d679061925b），小南G9签名exit0 SHA c61aeff142c70b1c387d84fd92952b163afd95464a38a58e5aff81fed16049db 与前版一致；剑心新下J独立真实签名浏览器exit0（6eee680a6556e233c0b52924d8abf389e555e7333458d1e865f0236dee4f03cb），宁次 BVN_NEJI_AIR_SCOPE=1 真实默认完整范围exit0（fb05fe83a9a71bbd2ccf5141ab3235e1124c09255cd4546b60a0f898a7f40832），保留原方向/空瞬后空击一次/真实落地重授及台面drop/裸底拒和title=true。已验G9真实五路线与G5/G6不重复长跑。库存4470项/3241原资产逐条原样，release 21595134d0becb31ec389cc35e46ad3bb14688e8039a832806a308d658a51f3c --check。
 
 - 最终再串行合并37d3cf0（另方Mode20小樱投射释放前墙受击中断），G9实际运行及真测文件与9831031冻结树逐字一致；对方代码和夹具完整保留。相关Node4/4、库存重建校验通过；新release `ed805a6b53ce7ad3bf716d1de07a72c8487ec693e00992eed740af10fa93ec84`。未重复已验真实路径。
+
+### 分片 G10a：普通小南原防御/恢复及合法下J、下U派生
+
+- 从授权SWF #561原标签和已签 encounter F928–945 确认「防御」F928、3次根推进到F931（F932/933同原图但源 goFrame(防御,true,3) 停931），「防御恢复」F934，延迟idle，原BDMN=(28581,0,0,121791,-331,-1043) 全段不变；复用已有 ARCADE_ENEMY_GUARD_PROFILES.konan speed10/defenseType1 和公共 createTrainingLightGuard，不改他角色。源 doDefense 旧运动支出后 dampingPercent(1,1)，新守方向/即时判定、延时ready、hold/recovery 公共源时钟。
+- 原 setDefenseAction 清旧动作而授下J、下U、超必、jumpDown；源站定S+J或S+U的原技能先于防御，走中不直接授下J/U，先入防后原授予。F934仅清isDefensing、idle才清授予，真正持守与恢复可派生；受击hold内不能派生，待持时/速度结束再受理。超必X、台面S+K待G10b，此片不冒称已支持下落。保留原首J、下J及下U自己的画/气/碰撞。
+- 源 doDefenseHit 对普通原一护J1 Type1 power40：体扣8、初HP扣2、owner方向rawX±3/damp1、hitGap4、holdAnimation5、目标qi+3.2；defenseType1原映射防御2 #571、#14 PCM22050单声道13824。体正好8可防至0且非破防；7不足则再扣4HP，源被打F946–953、rawX±5/damp.1、42回调、overload=false、原#571/#14及 break_def #679/#6（11025单声道9216）和水平震动。背击不进防御结算，原J1全40伤。共享原guard及破防媒体签名门槛，缺盾图或PCM只拒小南新守/派生，旧J1继续可用。
+- 修正此前小南公共clear整动作结束时体被createLocalStockActor重置100的问题：保留真实体、energyCooldown、overload，不重复公共guard动画已经消费的恢复tick；正常idle、破防恢复均保留物理速度/生命原约束，真正退出guard后可再次真实受击。原FighterMain.renderEnergy允许达到100.6的自然跨上限恢复（不是人为钳100）。非封顶独立签名双方向：体100→92、8→0、7→0 HP994，真实恢复末体40而非100，背击HP960；hold5…0、F934恢复/授予、F928 warm未ready至F930才就绪、伪授予/假签名拒。站立S+J/S+U/S+J+U=[269,442,269]，原走中先929再269，活守及F934授[269,442]，idle移除旧签。
+- RED在f3dbcc0真实默认入口15条S采样均F1/state0；云机重置后恢复同小南源至7c69355，第一次实盘已F931守但测试见证错嵌剑心条件，修正为小南独立见证（保留剑心完整字段）后完整真实默认 Mode40 exit0。近物理键S正防1000→998/100→92、#571实画18/#14逐样1；真实S+J于hold期间拒绝，F934物理下U新子#282完整F2–29、F3真70伤至930；反向可信触控S正防同2chip、原盾17画/#14一次；实际面对背面全40至960、零盾图音；真实走中S+J先F928后F270→273、真70伤。六次真实L体100.6→80.6→60.6→40.6→20.6→.6→0/overload=true，随后物理S低体防守真实P1 J1破防1000→994（2+4）、体0，原盾19画/破防33画/#14/#6各1，原42回调及F946–953回站、真实体恢复38非重置100。原K真实跨身、旧J1 20伤、P1反击1000→960、title=true。未写状态/坐标/HP/体，练习满气300不冒称直接非封顶。
+- 真实默认入口 BVN_ROOFTOP_FIGHTER=konan BVN_KONAN_GROUND_GUARD=1 node play/html5/tests/stock-default-rooftop-rival-training.browser.mjs。独立原签名 stock-konan-ground-guard.browser.mjs 绿、相关Node27/27、G8/G9签名重复验证保持完整；下一G10b真实台面S+K及源防御下落边界。整R-konan-G继续认领中。
+- 日志 SHA256：源RED 6c7c7c351b5e18138db04b0b027077e2cdf9f4e4814074dbd8bd324181da651c、真实默认完整 c32aa5481f518867f42855d1d2ab9daf62397dad1fae80c03b324e2d11624dd3、原签名含两项缺媒 2344c11d943f8aa708153d2d7348cdb189aaf74eedfbae79ee4c773ef350b111、Node 014ee50828be2d85d153bcc6f398e63db13afb0a7d7d2d34b92eac47423c266d、G8 6b0e9caf9590acb141fef1c90b4ca6f4281521f5a43f61109721deb5aae78435、G9 c61aeff142c70b1c387d84fd92952b163afd95464a38a58e5aff81fed16049db。
+
+- 最终f99a5b9（剑心上U原钢体及独立鸣人69f1cde、李洛克153阻塞记录76a04f5）无冲突合并。相关Node35/35 SHA 0e603ec1f79eab9ebb01d07c47f51b926979425788550f4da6bea9592e75a372、小南G10a原签名复验exit0 SHA 2344c11d943f8aa708153d2d7348cdb189aaf74eedfbae79ee4c773ef350b111、剑心上U真实签名浏览器exit0 SHA 0fefb47bcb4a648e2fca7a4db39024b8c4eacb09f33d2e74bc6d9a00954db0ae；源守与旧首J缺媒2项回归保持，保留所有新增剑心程序/原资源和他方记录。已真实完整验证的六路小南不机械重复。库存4476→4477（只增加 core/stock-konan-defense.mjs），3245旧资产逐条原样，release 2db8fa60adf6855381687a55c1b92c54e19aeaeba9de530af3a69da793a62cc5 --check。
+
+- 最终再串行合并f04c40d（另方Mode20小樱上J空挥后原空中水平转向），G10a实际运行及真测文件与f99a5b9冻结树逐字一致；对方代码和夹具完整保留。相关Node4/4、库存重建校验通过；新release `970c2341802bbb5a93f9c1ae0cabd590e0c9e69c62a9d4608291d3fae641ef7b`。未重复已验真实路径。
