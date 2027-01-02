@@ -563,3 +563,9 @@
 - 最新peer master7062f86（Konan训练上U）全保留；原该Arcade路径试验字节不变。最新相关Node13/13 SHA256 `5bad857349f3b980706ecf5600cb21afe776852ecb079341d708c99a994178fb`，库存release `78b105edb5f6690625931cf13aa2186cb32e6b247b0c93e124f15e0e659b3ef7`，父新登记签资产均保留，不冒称最新peer另跑实际。
 
 - 发布前再合入peer191945f1（Kenshin训练下U），保留其全部路径与新增签资产；本片Arcade源码/测试未因peer改动。最新相关Node13/13 SHA256 `7b02bbd75a78dad71c4da985a216e42d4c658e468d5f4fb386551616e96f7d1a`，库存release `b5df7a935d532e65f8c00a6badf60f1f6f16812db430e823c34c07ed04597e6d`，父资产全部逐行一致，不冒称最新peer另跑实际。
+### P0-08a：鸣人普通跳上真实屋面后的中立 AI（小片验收通过，非整票完成）
+
+- 原证：普通鸣人 #737，`FighterMcCtrler.idle` 重置动作集合；`FighterAILogic.updateMoveAI` 与 `updateJumpDownAI` 的源顺序/距离、屋面与目标高度相差超过 50 时 Level1 下落阈值 2（20%）；`renderFloorAction` 的移动/K 优先级保留。只接纳首关 Mode20 P2 已签原跳真实着陆并持续持有地图原 `FloorVO` 的屋面中立，拒绝复制/伪造 FloorVO、无原跳许可、离开平台、异角色与未验空攻。未加入任意屋面通行许可。
+- 真实受控合法首关（真实菜单生命 50%、30 秒、COM1；原 RNG 调用点受控、未注入位置/时钟/伤害），实际 Chromium EXIT0 `PASS_ROOF_NEUTRAL_WITH_DROP_BOUNDARY`。T682 原跳落在实屋面，T690 回 F1；T691 开始在原屋面多拍正常中立，T695 P2 x144.1/y458.95、F1、预算2，目标 P1 x142.1/y570、F1；签名原 `FloorVO` x27.3..154.393505859375、y458.95。T696 源 `jump-down` 阈值2、roll .01 命中，移动与普通跳均未中，精确暂停在尚未实现的 `roof-drop`（P2 仍在原屋面站立，不声称已下落）。双方 HP500/Qi0、无接触，报告 errors/external 空。原跳图、发跳/落地 FX 与原 PCM 各一次为本回放必要真实前置，不归为新增动作。
+- 源级 RED 复现旧 `naruto-jump-roof-neutral` 卡点，GREEN 覆盖原有效屋面、多拍中立、同向移动优先级、假的/缺失原着陆及真实下落中奖仍显式边界；相关 Node55/55。离线库存重建/核验 `eacf29616582a8e64b71aa7889635461036461dbceba8b55626a52fe0731f7e4`。尚未验原屋面主动降落、屋面攻击/技能、其他角色或最终通关。
+- 对齐最新master3f78d3e（先前正式CPU原跳及训练Konan/Kenshin peer）并保留原Scene。最新相关Node16/16 SHA256 `d03cb467cb9f8c468c0c6b3edfd6e0055503e9cc588fc1c0d138b58071ae93f2`，库存release `67f3239840e7fc5d1efcfc82c79b04c21b87bf2aefe34bf94c67a7ec0b857564`，无新资产且全部父签行保持。真实受控原跳及屋面中立完成，此片仍明确 roof-drop 边界，下一小片仅原合法下跳，08a2/3、P0 17/20。

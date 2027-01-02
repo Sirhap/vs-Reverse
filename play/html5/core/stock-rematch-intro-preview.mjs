@@ -507,7 +507,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
       const result=play.result?.read();
       const witness=(a,k)=>Object.freeze({id:a.id,x:a.x,y:a.y,facing:a.facing,hp:a.hp,frame:a.frame,pose:a.pose,actionState:a.actionState,inAir:a.inAir===true,alive:a.alive!==false,
         ...(initialArcade&&narutoU?{isTouchSide:a.isTouchSide===true,renderX:a.renderX,hitGap:a.hitGap??0}:{}),
-        ...(arcadeJumpFx&&a.slot==="p2"?{jumpEvidence:a.move?.evidence??null,bodyFrame:a.cachedBodyFrame}:{}),
+        ...(arcadeJumpFx&&a.slot==="p2"?{jumpEvidence:a.move?.evidence??null,bodyFrame:a.cachedBodyFrame,platformContact:resources.map.stage.floors.includes(a.platformContact)?a.platformContact:null}:{}),
         ...(zhao3?.breakfall&&a.id==="ichigo"?{l:!!k.dash,breakfall:a.breakfallWitness??null}:{}),
         ...(sasukePlayer&&a.id==="sasuke"?{l:!!k.dash,vecX:a.vecX,energyCooldown:a.energyCooldown,energyOverLoad:a.energyOverLoad,isCross:a.isCross===true,canBeHit:a.canBeHit}:{}),
         qi:a.qi??0,energy:a.energy??100,down:!!k.down,guarding:a.defenseActive===true,j:!!k.attack,k:!!k.jump,o:!!k.assist,...(groundU?{u:!!k.skill}:{}),left:!!k.left,right:!!k.right,admitted:a.attackEvent});

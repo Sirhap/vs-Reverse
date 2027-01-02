@@ -36,13 +36,13 @@ function walk(id,slot,x,dir,frame,qi){let a=createLocalStockActor(id,{slot,x,y:5
  const v=id==="naruto"?8:6;const move=createJumpPreviewState({...a.move.actor,pose:"walk",frame,vecX:dir*v});
  return {...a,...move.actor,move,actionLabel:"走",cachedBodyFrame:frame,grounded:true,isTouchBottom:true,inAir:false,renderX:x,renderY:570,qi,energyMax:100,isAllowBeHit:true,canBeHit:true,hp:slot==="p1"?500:420};}
 function setup(dir=-1,{jumpPack=pack,jumpFx=fx,center=172.6}={}){
- let i=0,enabledTape=false;const cam={zoom:1,targetRect:{x:dir===1&&center>800?200:0,y:0,width:800,height:600}};
- const cpu=createArcadeFirstStageContact({mission,map,jumpPack,jumpFx,rng:()=>enabledTape?tape[i++]??.95:.95});
+ let i=0,enabledTape=false,override=null;const cam={zoom:1,targetRect:{x:dir===1&&center>800?200:0,y:0,width:800,height:600}};
+ const cpu=createArcadeFirstStageContact({mission,map,jumpPack,jumpFx,rng:()=>override?override():enabledTape?tape[i++]??.95:.95});
  const p2=walk("naruto","p2",center,dir,17,6.4),p1=walk("ichigo","p1",center+dir*24.5,dir,16,13.6);
  const world={mode:20,arcadeMission:mission,stage:map.stage,phase:"battle",animation:true,freeze:0,contacts:[],tick:719,outerTick:719,p1,p2,camera:cam};
  cpu.afterWorld(world,{tick:718},true);enabledTape=true;
  const w={...world,tick:720,outerTick:720};cpu.afterWorld(w,world,true);
- return {cpu,w};
+ return {cpu,w,setRng:f=>override=f};
 }
 test("natural signed COM1 ground walk-to-jump winner preserves actual RNG and move direction",()=>{
  for(const dir of [-1,1]){
@@ -90,4 +90,49 @@ test("air direction draw is preserved; a winning second-jump roll needs the actu
  const draw=[.95,.95,.95,.95,.95,.95,.95,.0007,.95,.95,.95];
  const sample=jumpGranted=>{let i=0;return traceStockNarutoAirJumpJ({cpu,target,moveFrame:60,rng:()=>draw[i++]??.95,level:1,attackRange:false,skillRange:false,groundTarget:true,jumpGranted});};
  const closed=sample(false),open=sample(true);assert(closed.draws.find(d=>d.id==="jump").passed);assert.equal(closed.boundary,null);assert(closed.commands.left&&!closed.commands.attack);assert.equal(open.boundary,"air-jump");assert.equal(open.commands,null);
+});
+
+function genuineRoof(){
+ const {cpu,w,setRng}=setup(-1,{center:155}),step=makeLocalStockStep({capabilities:{p1:["walk"],p2:["walk","jump","ground-j1","guard"]}});
+ const p1={...w.p1,...createLocalStockActor("ichigo",{slot:"p1",x:w.p1.x,y:570,facing:1}),renderX:w.p1.x,renderY:570,qi:13.6,hp:500,isAllowBeHit:true,canBeHit:true};
+ let prior={...w,p1},a=w.p2;
+ for(let tick=721;tick<900;tick++){
+  const animation=tick%2===0,ctx={...w,animation,tick,outerTick:tick,actionEnabled:true},next=step(a,p1,cpu.next({enabled:true}),ctx);
+  a={...next,renderX:next.x,renderY:next.y};const row={...w,p1,p2:a,tick,outerTick:tick,animation};cpu.afterWorld(row,prior,true);prior=row;
+  if(a.move.evidence.event==="idle"){
+   assert.equal(a.y,map.stage.floors[0].y);assert.equal(a.platformContact,map.stage.floors[0]);assert.equal(a.cachedBodyFrame,1);return {cpu,row,setRng,step};
+  }
+  assert.equal(cpu.read().reason,null,JSON.stringify(cpu.read()));
+ }
+ assert.fail("genuine normal jump must reach its actual roof");
+}
+test("genuine signed jump roof idle uses real FloorVO and ordinary neutral rolls, then reports actual winning drop without manufacturing fall",()=>{
+ const {cpu,row,setRng,step}=genuineRoof();
+ assert.equal(cpu.read().reason,null);assert.equal(cpu.read().phase,"naruto-jump-roof-neutral");assert.equal(cpu.read().decision.action,"roof-idle");
+ assert.equal(cpu.read().decision.draws.find(d=>d.id==="jump-down").threshold,2);assert.equal(cpu.read().decision.draws.find(d=>d.id==="jump-down").ok,false);
+ assert.deepEqual(cpu.next({enabled:true}),{left:false,right:false,attack:false});
+ let n=0;setRng(()=>n++===12?.01:.95);
+ const t=row.tick+2,next=step(row.p2,row.p1,cpu.next({enabled:true}),{...row,animation:true,tick:t,outerTick:t,actionEnabled:true});
+ const after={...row,p2:{...next,renderX:next.x,renderY:next.y},tick:t,outerTick:t};cpu.afterWorld(after,row,true);
+ assert.equal(cpu.read().reason,"roof-drop");assert.equal(cpu.read().decision.action,"roof-drop");assert.equal(cpu.read().decision.draws.find(d=>d.id==="jump-down").roll,.01);
+ assert(cpu.read().decision.draws.find(d=>d.id==="jump-down").ok);assert.equal(after.p2.frame,1);assert.equal(after.p2.platformContact,map.stage.floors[0]);assert.equal(after.p2.move.jumpState,null);
+});
+test("an elevated idle without the genuine earlier source jump and copied FloorVO are not roof admission",()=>{
+ const {cpu,row}=genuineRoof();
+ const fake={...row.p2,platformContact:{...row.p2.platformContact}};
+ cpu.afterWorld({...row,p2:fake,tick:row.tick+2,outerTick:row.tick+2},row,true);assert.equal(cpu.read().reason,"naruto-jump-roof-ownership");
+ const unowned=createArcadeFirstStageContact({mission,map,jumpPack:pack,jumpFx:fx,rng:()=>.95});
+ unowned.afterWorld(row,{...row,tick:row.tick-1},true);assert.equal(unowned.read().reason,"actor-state");
+});
+test("same-face original roof motion wins before a drop lottery and stays on the same signed floor",()=>{
+ const {cpu,row,setRng,step}=genuineRoof();
+ const target={...row.p1,facing:row.p2.facing};let n=0;setRng(()=>n++===12?.01:.95);
+ const same={...row,p1:target,tick:row.tick+2,outerTick:row.tick+2};cpu.afterWorld(same,row,true);
+ assert.equal(cpu.read().reason,null);assert.equal(cpu.read().decision.action,"roof-walk");
+ assert(cpu.read().decision.draws.find(d=>d.id==="jump-down").ok);
+ assert.deepEqual(cpu.next({enabled:true}),{left:true,right:false,attack:false});
+ const next=t=>{const a=step(same.p2,target,cpu.next({enabled:true}),{...same,animation:true,tick:t,outerTick:t,actionEnabled:true});return {...same,p2:{...a,renderX:a.x,renderY:a.y},tick:t,outerTick:t};};
+ const a=next(same.tick+2);cpu.afterWorld(a,same,true);assert.equal(cpu.read().reason,null);assert.equal(a.p2.platformContact,map.stage.floors[0]);assert.equal(a.p2.pose,"walk");
+ const b=step(a.p2,target,cpu.next({enabled:true}),{...a,animation:true,tick:a.tick+1,outerTick:a.tick+1,actionEnabled:true});
+ assert(b.x<a.p2.x);assert.equal(b.platformContact,map.stage.floors[0]);
 });
