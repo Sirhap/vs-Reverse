@@ -4,9 +4,9 @@
 
 **阻塞任务：** [R-kakashi](155-r-kakashi.md)
 
-**状态：** 认领中（A1 已验，本次仅 A2 普通二段跳）
+**状态：** 未完成（A1 落地接 J、A2 普通二段跳已验证，其余分片待做）
 
-**认领方：** Codex Cloud-157，2027-01-02 20:29 UTC+08:00。核二段跳原时序、横向输入、体力及着地边界。
+**认领方：** 无。Codex Cloud-157 于 2027-01-02 20:34 UTC+08:00 释放认领。
 
 ## 验收
 
@@ -17,7 +17,8 @@
 
 - 普通外层 F2 → #642，授权原件 `assets/fighter/kakashi.swf` SHA-256 `b99c838c6544afaa4edee34c50f8b27036f3cdd683ec6932fc43a8a8c5b8f958`。与 `stock-kakashi-motion`、`stock-kakashi-j1`、`stock-kakashi-encounter` 三个已签包相符。原图层、身体框及攻击框逐帧比对 F44–68 和 F140–156，只有 F143–144 有 k1atm。取原 SWF 的 #40、#54 解码，分别与对应 WAV 的 8064 个采样一致。
 - **A1 已验**　地面普通 K，F44 起跳、F49 跳、F54 跳中、F64 落地，F66–68 允许接普通 J，未接则 F69 回站。普通跳跃到顶时控制器直接设置 falling，未经过另有标签的 F59「落」。F59 另随跌落路径验证。
-- **后续待验**　二跳、移向、台面下落、空中瞬步与受击恢复。F81 跳砍（tk，类型 1，30 伤，F89 授跳招、F93 idle）、F108 跳招（F114 发 tzatm，tz 类型 6，50 伤，F127 idle）各拆一片，含许可、禁止、命中、空挥与落地。#642 无「空中必杀」标签，`FighterMcCtrler.setBishaAIR` 先检查标签，故该默认授权不适用。实战禁用输入仍待验。
+- **A2 已验**　普通 K 二段跳、左右空移、提前按键、第三跳限制与落地恢复。
+- **后续待验**　台面下落、空中瞬步与受击恢复。F81 跳砍（tk，类型 1，30 伤，F89 授跳招、F93 idle）、F108 跳招（F114 发 tzatm，tz 类型 6，50 伤，F127 idle）各拆一片，含许可、禁止、命中、空挥与落地。#642 无「空中必杀」标签，`FighterMcCtrler.setBishaAIR` 先检查标签，故该默认授权不适用。实战禁用输入仍待验。
 
 ## A1 · 普通落地接 J（2027-01-02）
 
@@ -33,5 +34,21 @@ node --test --test-concurrency=1 tests/stock-kakashi-first-j.test.mjs tests/*lan
 node tests/stock-kakashi-first-j.browser.mjs
 node tests/original-stock-kakashi.browser.mjs
 node tests/original-stock-kakashi-encounter.browser.mjs
+python3 tools/rebuild-offline-inventory.py --check
+```
+
+## A2 · 普通二段跳（2027-01-02）
+
+- 原 `FighterMain.jumpTimes=2`，普通 #642 速度 10、跳力 16。`FighterMcCtrler.renderJumpAnimate` 到 F54 后经 5 次动画回调恢复 K，`doAirJump` 延迟 1 次回调再启 F49。`FighterKeyCtrl.jump` 排除 J。普通二跳检查剩余次数，30 点体力门槛属于 `doDashAir`。空移由 `doAirMove` 读取水平输入，每 world 5 px。落地恢复 2 次，回站才重新接受地面 K。
+- 修前公共时钟两项 Node 已绿，正式 Mode40 持 K 却停在 F54、y=441、纵速 0。只为已签普通 P2 的常规跳跃接入公共空跳授权及原跳跃特效包，保留平台下落和其他模式的现有范围。
+- 无参数首页练习，沿用 A1 选人和现世。Chromium 实键 K 朝右、模拟触屏 K 朝左（横移均用方向键），两次都从 F54 经 12 world 到第二次 F49，y=438.9、纵速 −16、剩余 0，最高 y=306.9。分别横移 +25 / −25 px。持续按过第二次重新授权也无第三跳。提前短按只跳一次，最高 y=438。三路都无攻击接触，F64 落回 y=570、F1 回站，退标题后旧战斗停止。未验实体触屏。
+- 两向核对角色源裁片、身体框及空攻击框。原 `EffectModel` 的 jump / jump_air / touch_floor 分别绑定 `effect.swf` #181 / #172（加色）/ #196，原件 SHA-256 `4aadb18ae015df5907876504f6b61c108ea8c401c1c4fb48b3ebe813ba05a2cc`。#7 与 #17 从授权包解码后逐采样匹配。实机画布与运行中音源捕获双跳 #7、#7、#17，提前短按 #7、#17。#7 是单声道公共效果，未触发角色 F46 的双声道 #40。
+- Chromium 另以已签角色调用训练入口函数，两向 18 例通过。体力 0 和 29 均可二跳且不扣体力，下降期补按可跳，错误形态、Mode22、J+K 不获二跳，禁用输入及主地面下+K 不起跳。低体力由独立测试设置初值，正式对局未改状态。Node 97/97，离线库存 4510 项校验通过。
+- 沿用上方预览服务器和环境变量，复验命令如下。
+
+```sh
+BVN_KAKASHI_SECOND_JUMP=1 node tests/stock-default-kakashi-training.browser.mjs
+node tests/stock-kakashi-second-jump.browser.mjs
+node --test --test-concurrency=1 tests/stock-kakashi-second-jump.test.mjs tests/stock-kakashi-first-j.test.mjs tests/stock-kakashi-landing-j.test.mjs tests/stock-jump.test.mjs tests/stock-jump-ledge-admission.test.mjs tests/jump-preview-state.test.mjs tests/stock-held-k-landing.test.mjs tests/stock-gaara-second-jump.test.mjs tests/stock-air-dash-jump-priority.test.mjs
 python3 tools/rebuild-offline-inventory.py --check
 ```

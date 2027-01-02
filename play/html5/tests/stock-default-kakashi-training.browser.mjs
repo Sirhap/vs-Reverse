@@ -66,6 +66,7 @@ try{
  await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.pose==="idle","Kakashi source hurt recovery");
  const d=await p.evaluate(()=>({rows:window.bvnStockTrainingFightEvidence.rows,hud:window.bvnStockTrainingFightEvidence.hud,obs:window.kakashiObserved}));
  assert(d.hud.draws.some(r=>r.id==="portrait-kakashi"&&r.seat==="p2"));assert(d.obs.actor>0);assert(d.obs.sounds.includes(8064)&&d.obs.sounds.includes(16128));
+ if(process.env.BVN_KAKASHI_SECOND_JUMP==="1")await (await import("./verify-kakashi-second-jump.mjs")).verifyKakashiSecondJump({p,wait,read,cdp});
  if(process.env.BVN_KAKASHI_LANDING==="1")await (await import("./verify-kakashi-landing-j.mjs")).verifyKakashiLandingJ({p,read,wait,cdp});
  await p.keyboard.down("Escape");w=await wait(w=>w.pause?.open,"pause");await p.keyboard.up("Escape");
  const titleRow=w=>w.pause.paint.rows.find(r=>r.key==="game-title");

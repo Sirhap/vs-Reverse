@@ -136,7 +136,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     if(disposed||active||buildRequest?.resources!==resources||transfer?.overlay.frame!==26||
        !script.isStockTrainingBattleBuildRequest(buildRequest))return false;
     const candidate=trainingCandidate(resources);
-    if((candidate?.id==="sasuke"&&candidate.airU||candidate?.itachiAirU||candidate?.juggoAir||["gaara","neji","konan"].includes(candidate?.id))&&!isVerifiedOriginalStockAirJumpFx(narutoJumpPack))return false;
+    if((candidate?.id==="sasuke"&&candidate.airU||candidate?.itachiAirU||candidate?.juggoAir||["gaara","neji","konan","kakashi"].includes(candidate?.id))&&!isVerifiedOriginalStockAirJumpFx(narutoJumpPack))return false;
     const uryuuMedia=candidate?.id==="uryuu"?createUryuuTrainingArrowMedia(candidate,narutoFx,{getSfxGain}):null;
     if(candidate?.id==="uryuu"&&!uryuuMedia)return false;
     const useNarutoGuard=(narutoGuard||!!resources.kenpachi||!!resources.byakuya||!!resources.white2||!!resources.minato||!!resources.shishio||!!resources.madara||!!resources.nemu||!!resources.tsuchikage||!!resources.kimimaro||!!resources.jiraiya||!!resources.soifon||!!resources.yamamoto||!!resources.padipata||!!resources.yin)&&!candidate;
@@ -385,7 +385,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     if(groundUAudio)for(const [target,type] of targets)target.addEventListener(type,event=>{
       if(event.isTrusted)groundUAudio.unlock();},{signal:lifecycle.signal});
     const dashReceipts=new WeakSet();
-    const sharedGroundJump=useNarutoJumpPack??((candidate?.itachiAirU||candidate?.juggoAir||candidate?.id==="sasuke_xz"||candidate?.id==="sasuke"&&candidate.airU||["sasuke_zy","kakashi_sw","soifon","ulquiorra","mayuri","orochimaru","pain","madara","uryuu","chad","ichigo_zero","aizen","didala","grimmjow","ikkaku","toushirou","toushirou_wanjie","yin","orihime","naruto_yw","obito","renji","byakuya","byakuya_wanjie","ichigo_wanjie","ichigo_xuhua_half","ichigo_neixu","kenshin","kenpachi","gaara","neji","konan"].includes(candidate?.id))?narutoJumpPack:null);
+    const sharedGroundJump=useNarutoJumpPack??((candidate?.itachiAirU||candidate?.juggoAir||candidate?.id==="sasuke_xz"||candidate?.id==="sasuke"&&candidate.airU||["sasuke_zy","kakashi_sw","soifon","ulquiorra","mayuri","orochimaru","pain","madara","uryuu","chad","ichigo_zero","aizen","didala","grimmjow","ikkaku","toushirou","toushirou_wanjie","yin","orihime","naruto_yw","obito","renji","byakuya","byakuya_wanjie","ichigo_wanjie","ichigo_xuhua_half","ichigo_neixu","kenshin","kenpachi","gaara","neji","konan","kakashi"].includes(candidate?.id))?narutoJumpPack:null);
     const jumpAudio=sharedGroundJump?createLocalRoundAudio(sharedGroundJump.audio,[7,17],{getSfxGain}):null;
     const jumpFx=jumpAudio?createStockGroundJumpFx(sharedGroundJump,jumpAudio,{seat:candidate?2:null,bankaiAirU:bisha?.bankai?.airU,itachiAirU:candidate?.itachiAirU}):null;
     if(jumpAudio)for(const [target,type] of targets)
