@@ -139,7 +139,16 @@ export const hasByakuyaGroundBishaGrant=move=>byakuyaGroundBishaGrants.has(move)
 export const hasByakuyaAirDashGrant=move=>byakuyaAirDashGrants.has(move);
 export const hasItachiAirDashGrant=move=>itachiAirDashGrants.has(move);
 export const hasStockAirStrikeGrant=(move,fighter)=>stockAirStrikeGrants.has(move)&&move.actor.id===fighter;
-export const consumeKonanAirStrikeGrant=move=>hasStockAirStrikeGrant(move,"konan")&&stockAirStrikeGrants.delete(move);
+const konanAirDashGrants=new WeakSet();
+export const hasKonanAirDashGrant=move=>konanAirDashGrants.has(move);
+export function consumeKonanAirStrikeGrant(move){
+ if(!hasStockAirStrikeGrant(move,"konan"))return false;
+ konanAirDashGrants.delete(move);return stockAirStrikeGrants.delete(move);
+}
+export function consumeKonanAirDashGrant(move){
+ if(!konanAirDashGrants.delete(move))return false;
+ stockAirStrikeGrants.delete(move);return true;
+}
 export const hasItachiAirStrikeGrant=move=>hasStockAirStrikeGrant(move,"itachi");
 const toushirouAirDashGrants=new WeakSet(),gaaraAirDashGrants=new WeakSet(),gaaraAirMovementReceipts=new WeakSet(),nejiAirDashGrants=new WeakSet(),nejiAirMovementReceipts=new WeakSet();
 export const hasNejiAirDashGrant=move=>nejiAirDashGrants.has(move);
@@ -178,6 +187,7 @@ function seal(actor, jumpState, releaseRequired, row) {
   if(actor.id==="karin"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)karinAirDashGrants.add(sealed);
   if(actor.id==="kenshin"&&jumpState?.inAir&&["rise","midair","descent","fall","drop"].includes(jumpState.phase))kenshinFreeAir.add(sealed);
   if(actor.id==="kenshin"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)kenshinAirDashGrants.add(sealed);
+  if(actor.id==="konan"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)konanAirDashGrants.add(sealed);
   if(actor.id==="kenpachi"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)kenpachiAirDashGrants.add(sealed);
   if(actor.id==="ichigo_zero"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)zeroAirDashGrants.add(sealed);
   if(actor.id==="sasuke"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)sasukeAirDashGrants.add(sealed);

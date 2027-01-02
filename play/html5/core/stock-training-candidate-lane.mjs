@@ -1027,7 +1027,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    if(air){
     if(air.phase==="return"){const m=air.move;return {...a,...m.jumpState,...m.actor,move:m,konanAirJ:null,konanAirU:null,active:"move",actionLabel:"落",grounded:!m.jumpState.inAir,cachedBodyFrame:null};}
     const gap=Math.max(0,(a.hitGap??0)-Number(c.animation));
-    return {...a,...air,actorSymbol:561,active:u?"konan-air-u":"konan-air-j",konanAirJ:u?null:air,konanAirU:u?air:null,candidateJ:null,grounded:!air.inAir,hitGap:gap,canBeHit:!gap,isAllowBeHit:!gap,cachedBodyFrame:c.animation?air.frame:a.cachedBodyFrame};
+    return {...a,...air,actorSymbol:561,active:u?"konan-air-u":"konan-air-j",konanAirJ:u?null:air,konanAirU:u?air:null,konanDash:null,candidateJ:null,grounded:!air.inAir,hitGap:gap,canBeHit:!gap,isAllowBeHit:!gap,cachedBodyFrame:c.animation?air.frame:a.cachedBodyFrame};
    }
   }
   if(id==="konan"&&c.mode===40&&a.slot==="p2"&&(a.actorSymbol==null||a.actorSymbol===561)){

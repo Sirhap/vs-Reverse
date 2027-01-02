@@ -10,7 +10,7 @@ import {hasIkkakuChainGrant} from "./stock-ikkaku-first-j.mjs";
 import {createStockWalk,advanceStockWalkPosition,STOCK_WALK_PROFILES} from "./stock-walk.mjs";
 import {readRenjiGroundDashEntry} from "./stock-renji-ground-dash-entry.mjs";
 import {stepStockJumpPhysics} from "./stock-jump.mjs";
-import {createJumpPreviewState,resumeJumpAfterDash,hasKarinAirDashGrant,hasIkkakuAirDashGrant,hasYinAirDashGrant,hasKenshinAirDashGrant,hasKenpachiAirDashGrant,hasZeroAirDashGrant,hasSasukeAirDashGrant,hasSasukeXzAirDashGrant,hasChadAirDashGrant,hasToushirouAirDashGrant,hasItachiAirDashGrant,hasByakuyaAirDashGrant,hasJuggoAirDashGrant,hasGaaraAirDashGrant,hasNejiAirDashGrant,retireNejiAirMovementReceipt} from "./jump-preview-state.mjs";
+import {createJumpPreviewState,resumeJumpAfterDash,hasKarinAirDashGrant,hasIkkakuAirDashGrant,hasYinAirDashGrant,hasKenshinAirDashGrant,hasKenpachiAirDashGrant,hasZeroAirDashGrant,hasSasukeAirDashGrant,hasSasukeXzAirDashGrant,hasChadAirDashGrant,hasToushirouAirDashGrant,hasItachiAirDashGrant,hasByakuyaAirDashGrant,hasJuggoAirDashGrant,hasGaaraAirDashGrant,hasNejiAirDashGrant,retireNejiAirMovementReceipt,hasKonanAirDashGrant,consumeKonanAirDashGrant} from "./jump-preview-state.mjs";
 import {resolveXianshiStage,XIANSHI_STAGE} from "./xianshi-stage.mjs";
 import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 
@@ -344,16 +344,23 @@ export function stepToushirouGroundDash(entry,a,b,i,c){
  if(!r)return null;toushirouGroundDashReceipts.set(r.dash,art);return {...r.actor,airDash:false,toushirouDash:r.dash};
 }
 // #561 F26–39: F27 authored #46 (no common dust/ghost sound), F30 dash(3),
-// F36 dashStop clears grants. The original ground action spends 20.
+// F36 dashStop clears grants. Ground costs 20; the same signed ordinary
+// clip in the air costs 30, clears jumps, and leaves original air-hit allowance.
 const konanGroundDashReceipts=new WeakMap(),konanBishaGrants=freeze(["normal","up","super"]);
 export const isKonanGroundDashReceipt=(pack,d)=>!!pack&&konanGroundDashReceipts.get(d)===pack;
 export function stepKonanGroundDash(entry,a,b,i,c){
- const art=entry?.dash,p={seat:2,entry:26,cue:27,launch:30,stop:36,idle:40,speed:STOCK_WALK_PROFILES.konan.speed,multiplier:3},opts={seat:2,cross:true,candidateGround:true,airOnly:false};
+ const art=entry?.dash,p={seat:2,entry:26,cue:27,launch:30,stop:36,idle:40,fallFrom:40,speed:STOCK_WALK_PROFILES.konan.speed,multiplier:3,deferLanding:true},opts={seat:2,cross:true,candidateGround:true,airOnly:false};
  if(!isOriginalArcadeCandidateDash(art,"konan")||art.offset!==null||c.mode!==40||c.stage!==XIANSHI_STAGE||entry.id!=="konan"||a.id!=="konan"||a.actorSymbol!==561||a.slot!=="p2"||!a.alive||!Number.isFinite(a.energy)||a.energy<0)return null;
  let n,from=a.konanDash?.from;
  if(a.active==="dash"){
-  if(a.airDash||!isKonanGroundDashReceipt(art,a.konanDash)||a.konanDash.frame!==a.frame)return null;
-  n=stepDash(a,b,i,c,opts,p);
+  if(!isKonanGroundDashReceipt(art,a.konanDash)||a.konanDash.frame!==a.frame||a.frame>=p.idle||Boolean(a.airDash)!==Boolean(a.konanDash.air))return null;
+  n=stepDash(a,b,i,c,{...opts,airOnly:a.airDash===true},p);
+ }else if(a.inAir){
+  // Ordinary L shares the root clip, not either W/S+L ghost step. The
+  // native doDashAir retains the prior facing (unlike doDash on floor).
+  if(a.active!=="move"||a.grounded||c.worldRan===false||a.dashUsed||i.up||i.down||i.skill||i.super||a.move?.actor.frame!==a.frame||a.move.actor.facing!==a.facing||!hasKonanAirDashGrant(a.move))return null;
+  n=stepDash(a,b,i,c,{...opts,airOnly:true},p);if(!n||!consumeKonanAirDashGrant(a.move))return null;
+  from="jump";
  }else{
   if(c.actionEnabled===false||!i.dash||i.down||i.assist||a.inAir||!a.grounded||a.hitGap||a.dashUsed||!canSpend(a,20))return null;
   // Source floor handler checks L before movement or K; neutral J precedes L.
@@ -370,9 +377,9 @@ export function stepKonanGroundDash(entry,a,b,i,c){
   }
  }
  if(!n)return null;
- const r=freeze({...n.dash,from,bishaGrants:n.dash.frame>=p.launch&&n.dash.frame<p.stop?konanBishaGrants:empty});
+ const r=freeze({...n.dash,from,air:from==="jump",bishaGrants:n.dash.frame>=p.launch&&n.dash.frame<p.stop?konanBishaGrants:empty});
  konanGroundDashReceipts.delete(a.konanDash);konanGroundDashReceipts.set(r,art);
- return {...n.actor,airDash:false,dashUsed:!!i.dash,konanDash:r};
+ return {...n.actor,airDash:n.actor.airDash===true,dashUsed:!!i.dash,konanDash:r};
 }
 const renjiAirProfile=freeze({seat:2,entry:31,launch:32,stop:43,idle:46,speed:STOCK_WALK_PROFILES.renji.speed,multiplier:2.3});
 const birth=seat=>seat===1?XIANSHI_STAGE.p1pos:XIANSHI_STAGE.p2pos;
