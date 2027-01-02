@@ -360,7 +360,7 @@ export function resumeJumpFromAction(previous,physics,world,{fromFrame,jumpTimes
 // endGhostStep calls idle() (root F1, restores jump capacity), then writes
 // the saved upward velocity/damping. The NEXT ordinary air poll enters F69.
 // Retain that physical velocity rather than manufacturing a landing or jump.
-export function resumeJumpFromGroundGhost(previous,physics,world){
+export function resumeJumpFromGroundGhost(previous,physics,world,event="ghost-up-end"){
   const jump={...physics,phase:"idle",frame:STOCK_JUMP_PROFILES[physics.fighter].frames.idle,
     actionState:0,controllerOnFloor:true,jumping:false,falling:false,landingGrant:false,
     jumpTimes:STOCK_JUMP_PROFILES[physics.fighter].jumpCapacity,jumpGranted:true,dropGranted:true,
@@ -368,7 +368,7 @@ export function resumeJumpFromGroundGhost(previous,physics,world){
   const walk=createStockWalk(jump.fighter,{x:jump.x,y:jump.y,facing:jump.facing});
   return seal(projectWalk(walk,jump),jump,false,{...previous.evidence,tick:world,animation:true,
     x:jump.x,y:jump.y,frame:jump.frame,phase:jump.phase,action:0,childFrame:0,
-    jumpTimes:jump.jumpTimes,inAir:jump.inAir,event:"ghost-up-end"});
+    jumpTimes:jump.jumpTimes,inAir:jump.inAir,event});
 }
 
 export function jumpPreviewDrawable(state, idleFrame = 2) {

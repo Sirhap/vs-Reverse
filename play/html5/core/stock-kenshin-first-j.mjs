@@ -24,6 +24,16 @@ export const isKenshinUpJClock=(s,pack)=>isOriginalKenshinUpJ(pack)&&upClocks.ge
 const downClocks=new WeakMap(),downClock=(s,pack)=>{downClocks.set(s,pack);return own(s);};
 export const isKenshinDownJClock=(s,pack)=>isOriginalKenshinDownJ(pack)&&downClocks.get(s)===pack;
 const chainClocks=new WeakMap(),chain=(s,pack)=>{chainClocks.set(s,pack);return own(s);};
+// A live signed root, not merely a numeric attack-state or arbitrary label,
+ // authorizes floor ghost cancellation while the original controller permits it.
+export const ownsKenshinGroundAction=(e,a)=>{
+ const s=a?.candidateJ;
+ return a?.active==="candidate-j"&&a.frame===s?.frame&&a.actionLabel===s.actionLabel&&(
+  s.actionLabel==="砍1"&&isOriginalKenshinFirstJ(e?.firstJ)&&live.has(s)||
+  isOriginalKenshinChain(e?.kenshinChain)&&chainClocks.get(s)===e.kenshinChain||
+  isKenshinDownJClock(s,e?.kenshinDownJ)||isKenshinUpJClock(s,e?.kenshinUpJ)||
+  isKenshinGroundUClock(s,e?.kenshinGroundU)||isKenshinDownUClock(s,e?.kenshinDownU));
+};
 export const hasKenshinEarlyWankaiGrant=(s,pack)=>isOriginalKenshinFirstJ(pack)&&live.has(s)&&s.actionLabel==="砍1"&&[156,157].includes(s.frame);
 export const hasKenshinUpperBishaGrant=(s,pack)=>isOriginalKenshinFirstJ(pack)&&live.has(s)&&s.actionLabel==="砍1"&&s.frame>=164&&s.frame<168;
 export const hasKenshinNeutralBishaGrant=(s,pack)=>isOriginalKenshinChain(pack)&&chainClocks.get(s)===pack&&s.actionLabel==="砍2"&&s.frame>=180&&s.frame<186;

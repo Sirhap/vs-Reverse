@@ -66,45 +66,61 @@ export function stepFirstGhost(actor,target,input,opts={}){
 // and the owned neutral/air handoff adapters.
 export const isEndedStockGhost=(g,sourceSymbol)=>owned.has(g)&&g.phase==="ended"&&(sourceSymbol===undefined||g.sourceSymbol===sourceSymbol);
 export function stepStockGhost(actor,target,input,{stage,camera,animation=false,canStart=false,world=0,
-  walk=STOCK_WALK_PROFILES.ichigo,neutral=neutralActor,vertical=null}={}){
+  walk=STOCK_WALK_PROFILES.ichigo,neutral=neutralActor,vertical=null,floorPolicy=null}={}){
   if(!actor.alive||stage!==XIANSHI_STAGE)return null;
   if(isFirstGhostActive(actor)){
     if(!isGroundGhostActive(actor))return stepVertical(actor,target,{stage,camera,animation,world,vertical});
     const fixed=resolveStagePosition({...actor,isFighter:true},{stage,camera:viewCamera(camera)});
-    let a=casterAssistGauge(advanceStockWalkPosition(fixed),animation);
+    const physical=floorPolicy?.physics?stepStockJumpPhysics(floorPolicy.physics(actor),{stage,camera:viewCamera(camera)}):null;
+    let a=casterAssistGauge(physical?{...actor,...project(physical)}:advanceStockWalkPosition(fixed),animation);
     const g=actor.ghostStep,base=walk;
     if(animation){
       a=stepStockGuardEnergyAnimation(a);
-      if(g.remaining===0)return {...neutral({...a,facing:facing(a,target),isCross:false,isAllowBeHit:true,canBeHit:true,isApplyG:true},true),
-        ghostStep:receipt({...g,phase:"ended",remaining:0,steps:g.steps+1}),ichigoDashRecovery:true};
-      a={...a,frame:a.frame+1===base.loopFrame?base.walkStart:a.frame+1,
+      if(g.remaining===0){
+        const face=facing(a,target),idle=neutral({...a,facing:face,isCross:false,isAllowBeHit:true,canBeHit:true,isApplyG:true},true);
+        // Original #618 can cross the edge of a signed platform while world
+        // controls are frozen. idle clears raw vectors; the next air poll falls.
+        const move=physical?.inAir?resumeJumpFromGroundGhost(actor.move,{...physical,facing:face,vecX:0,vecY:0,dampingX:0,dampingY:0,isApplyG:true},world,"ghost-ground-end"):null;
+        return {...idle,...(move?{...project(move.jumpState),move,frame:move.actor.frame,pose:move.actor.pose,cachedBodyFrame:null}:{}),
+          ...(floorPolicy?{ghostChildFrame:0}:{}),ghostStep:receipt({...g,phase:"ended",remaining:0,steps:g.steps+1}),ichigoDashRecovery:true};
+      }
+      a={...a,frame:floorPolicy?.walkStop?Math.min(base.stopFrame,a.frame+1):a.frame+1===base.loopFrame?base.walkStart:a.frame+1,
+        ...(floorPolicy?.walkChildren?{ghostChildFrame:nextChild(a.ghostChildFrame,floorPolicy.walkChildren)}:{}),
         ghostStep:receipt({...g,remaining:g.remaining-1,steps:g.steps+1})};
     }
     return a;
   }
-  if(!canStart||!input.dash||!!input.down===!!input.up||input.attack||input.skill||input.super||input.jump||input.assist||
-     actor.hitGap||actor.qi<60||!Number.isFinite(actor.energy))return null;
   const air=actor.inAir&&!actor.grounded,move=actor.active==="move",
-    ground=actor.grounded&&!actor.inAir&&actor.y===stage.playerBottom,
+    ground=actor.grounded&&!actor.inAir&&(floorPolicy?floorPolicy.onFloor:actor.y===stage.playerBottom),
     neutralMove=move&&["idle","walk"].includes(actor.pose)&&!actor.move?.jumpState,
     guard=actor.active==="guard"&&actor.actionState===20&&actor.defenseActive!==false,
     airborne=air&&move&&actor.pose==="jump"&&!!actor.move?.jumpState;
-  if(!(ground&&(neutralMove||guard)||airborne))return null;
-  const type=input.up?"up":air?"down":"ground",j=actor.move?.jumpState,
-    // W+L calls ordinary doDash / doDashAir earlier. The latter checks
-    // remaining jumps before it spends 30 and clears them. If the ghost
-    // cannot start, return to the ORIGINAL dash path (no duplicate payment).
-    dashCost=type==="up"&&(ground&&neutralMove&&!actor.dashUsed?20:airborne&&j.horizontalAirGrant&&j.jumpTimes>0?30:0)||0,
-    paidDash=dashCost>0&&canSpend(actor,dashCost)?dashCost:0;
-  const paid=paidDash?pay(actor,paidDash):actor;
+  const both=ground&&floorPolicy?.doubleDirection&&input.up&&input.down;
+  if(!canStart||!input.dash||!!input.down===!!input.up&&!both||input.attack||input.skill||input.super||input.jump||input.assist||
+     actor.hitGap||actor.qi<60||!Number.isFinite(actor.energy))return null;
+  if(!(ground&&(neutralMove||guard||floorPolicy?.allowed)||airborne))return null;
+  let type=!both&&input.up?"up":air?"down":"ground";
+  const j=actor.move?.jumpState;
+  // W+L first polls ordinary L if the live source grant exists. No L when
+  // S is held (including both vertical directions). Fall back to the original
+  // dash lane if the more expensive ghost cannot be entered.
+  const dashCost=type==="up"&&(ground&&(floorPolicy?floorPolicy.dashGrant:neutralMove&&!actor.dashUsed)?20:airborne&&j.horizontalAirGrant&&j.jumpTimes>0?30:0)||0,
+    paidDash=dashCost>0&&canSpend(actor,dashCost)?dashCost:0,paid=paidDash?pay(actor,paidDash):actor;
   if(!canSpend(paid,80))return null;
+  let cost=pay(paid,80),ghostCount=1;
+  // Native floor polls ghostStep then ghostJump in the same call. When both
+  // directions are held, the latter can spend another independent 60/80;
+  // target lists deduplicate, and its upward motion wins before animation.
+  if(both&&actor.qi>=120&&canSpend(cost,80)){cost=pay(cost,80);type="up";ghostCount=2;}
   const dir=facing(actor,target),elapsed=Number(animation),jumps=(paidDash===30?0:j?.jumpTimes??2)-Number(type==="up");
-  const cost=pay(paid,80),g=receipt({sourceSymbol:actor.actorSymbol??642,phase:"active",remaining:12-elapsed,steps:elapsed,type,fromFloor:ground,dashCost:paidDash,jumpTimes:jumps});
-  const base={...casterAssistGauge(cost,animation),ghostStep:g,qi:actor.qi-60,energyCooldown:24-elapsed,facing:dir,active:"ghost-step",isAllowBeHit:false,canBeHit:false,isCross:true,
+  const g=receipt({sourceSymbol:actor.actorSymbol??642,phase:"active",remaining:12-elapsed,steps:elapsed,type,fromFloor:ground,dashCost:paidDash,jumpTimes:jumps,
+    ...(floorPolicy?{ghostCount,fromFrame:actor.frame,fromAction:actor.active,fromState:actor.actionState}: {})});
+  const base={...casterAssistGauge(cost,animation),ghostStep:g,qi:actor.qi-60*ghostCount,energyCooldown:24-elapsed,facing:dir,active:"ghost-step",isAllowBeHit:false,canBeHit:false,isCross:true,
     defenseActive:false,defenseHiting:false,cachedBodyFrame:null,ichigoDashRecovery:true,footstepFrame:null,attackEvent:null,swingFrame:null};
   if(type==="ground"){
     const fixed=resolveStagePosition({...actor,isFighter:true},{stage,camera:viewCamera(camera)}),a=advanceStockWalkPosition(fixed);
-    return {...base,x:a.x,y:a.y,pose:"walk",actionState:20,actionLabel:"走",frame:walk.walkStart+elapsed,vecX:8*dir,vecY:0};
+    return {...base,x:a.x,y:a.y,pose:"walk",actionState:floorPolicy?.actionState??20,actionLabel:"走",frame:walk.walkStart+elapsed,vecX:8*dir,vecY:0,
+      ...(floorPolicy?{dampingX:0,dampingY:0,isApplyG:actor.isApplyG!==false,ghostChildFrame:2+elapsed}:{})};
   }
   const physical=stepStockJumpPhysics(vertical?.physics?vertical.physics(actor):jumpPhysics(actor),{stage,camera:viewCamera(camera)});
   if(vertical?.requireAir&&!physical.inAir)return null; // native floor callback already preempted the air poll
@@ -112,6 +128,6 @@ export function stepStockGhost(actor,target,input,{stage,camera,animation=false,
   const frames=vertical?.frames??STOCK_JUMP_FRAMES,root=type==="up"?frames.launch:frames.fall;
   const ghostPhysics={...physical,frame:root,facing:dir,vecX:0,vecY:type==="up"?-12:15,dampingX:0,dampingY:type==="up"?.1:0,
     isApplyG:paidDash?false:physical.isApplyG,jumpTimes:jumps};
-  return {...base,...project(ghostPhysics),pose:"jump",frame:root,actionLabel:type==="up"?"跳":"落",actionState:paidDash?15:actor.actionState,
+  return {...base,...project(ghostPhysics),pose:"jump",frame:root,actionLabel:type==="up"?"跳":"落",actionState:paidDash?15:floorPolicy?.actionState??actor.actionState,
     ghostPhysics,ghostChildFrame:vertical?.children(type)===0?0:2+elapsed};
 }

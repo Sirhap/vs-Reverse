@@ -157,7 +157,7 @@ export function stepKenshinFloorDash(entry,a,b,i,c){
   if(a.airDash||!isKenshinFloorDashReceipt(entry,a.kenshinFloorDash)||a.kenshinFloorDash.frame!==a.frame)return null;
   n=stepDash(a,b,i,c,opts,p);
  }else{
-  if(c.actionEnabled===false||!i.dash||i.down||i.up||i.assist||a.inAir||!a.grounded||a.hitGap||a.dashUsed||!canSpend(a,20))return null;
+  if(c.actionEnabled===false||!i.dash||i.down||i.assist||a.inAir||!a.grounded||a.hitGap||a.dashUsed||!canSpend(a,20))return null;
   const j3=a.active==="candidate-j"&&a.frame===a.candidateJ?.frame&&a.actionLabel==="砍3"&&hasKenshinJ3UpUGrant(a.candidateJ,entry.kenshinChain);
   if(j3){
    from=a.frame;
@@ -166,7 +166,7 @@ export function stepKenshinFloorDash(entry,a,b,i,c){
    n=advanceTimeline(v,c,[event("dash-enter",p.entry,v,2)],p);
   }else{
    if(a.active!=="move"||a.move?.jumpState||!["idle","walk"].includes(a.pose)||a.actionState!==0||i.skill||i.super||i.attack&&!i.jump)return null;
-   from=a.pose;n=stepDash(a,b,{...i,jump:false,attack:false},c,opts,p);
+   from=a.pose;n=stepDash(a,b,{...i,up:false,jump:false,attack:false},c,opts,p);
   }
  }
  if(!n)return null;
