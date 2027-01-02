@@ -22,7 +22,7 @@ export function createSasukeShockMedia(source,j4,strike,{getSfxGain,fly=false,at
  const sound=createLocalRoundAudio({11:source.voice},[11],{getSfxGain}),quality=stockQualityProfile(loadStockQuality());
  const victimSeat=attackerSeat==="p1"?"p2":"p1";
  let attached=null,shine=0,voiceDecision=null;
- return Object.freeze({unlock:()=>sound.unlock(),tintedImage:(actor,image)=>actor.slot===victimSeat&&attached&&!attached.finished?shockTint(image):image,
+ return Object.freeze({unlock:()=>sound.unlock(),reset(){track.reset();attached=null;shine=0;voiceDecision=null;},tintedImage:(actor,image)=>actor.slot===victimSeat&&attached&&!attached.finished?shockTint(image):image,
   step(animation,contacts,battle){
    track.advance(animation);shine=Math.max(0,shine-stockShineLoss(quality,animation));
    const v=battle[victimSeat];

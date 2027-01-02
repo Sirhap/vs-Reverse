@@ -11,7 +11,7 @@ import {readStockFirstJFrame} from "../core/stock-first-j.mjs";
 const {chromium}=createRequire(import.meta.url)("playwright");
 const url=new URL(process.env.BVN_PREVIEW_URL);
 assert(!url.search&&!url.hash&&["127.0.0.1","localhost"].includes(url.hostname));
-const upperJ=process.env.BVN_SASUKE_UPPER_J_REPLAY==="1",sj3Wall=process.env.BVN_SASUKE_J3_WALL_REPLAY==="1",sj3=sj3Wall||process.env.BVN_SASUKE_J3_REPLAY==="1",j3=process.env.BVN_SAKURA_J3_REPLAY==="1",j2=sj3||!j3&&process.env.BVN_SASUKE_J2_REPLAY==="1",opponent=j3?"sakura":"sasuke";
+const upperJHeavy=process.env.BVN_SASUKE_UPPER_J_HEAVY_REPLAY==="1",upperJ=upperJHeavy||process.env.BVN_SASUKE_UPPER_J_REPLAY==="1",sj3Wall=process.env.BVN_SASUKE_J3_WALL_REPLAY==="1",sj3=sj3Wall||process.env.BVN_SASUKE_J3_REPLAY==="1",j3=process.env.BVN_SAKURA_J3_REPLAY==="1",j2=sj3||!j3&&process.env.BVN_SASUKE_J2_REPLAY==="1",opponent=j3?"sakura":"sasuke";
 const reportPath=j3?process.env.BVN_ARCADE_SAKURA_J3_REPORT:process.env.BVN_ARCADE_SASUKE_U_REPORT;
 const save=async value=>{if(reportPath)await writeFile(reportPath,JSON.stringify(value,null,2)+"\n");console.log(JSON.stringify(value));};
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true});
@@ -57,7 +57,7 @@ try{
   };Object.defineProperty(window,"__sasukeUControl",{get:()=>c});
  },{skillLine,attackLine,moveLine,j2,j3,sj3,sj3Wall,upperJ,opponent,range:readArcadeCandidateNeutralGrant(opponent,upperJ?"skill2":j2||j3?"attack":"zhao1").body,body:readStockFirstJFrame("ichigo",1).body});
  await p.addInitScript(()=>{
-  const media={audio:[],fx:[],paintCount:0,p2Inputs:[],keys:[],guardPaint:[],zhaoPaint:[],zhao1Paint:[],sakuraJ1Paint:[],sakuraSkill2Paint:[],sasukeJ2Paint:[],sasukeJ3Paint:[],sakuraJ3Paint:[],sasukeUpperJPaint:[]},started=new WeakMap();
+  const media={audio:[],fx:[],paintCount:0,p2Inputs:[],keys:[],guardPaint:[],zhaoPaint:[],zhao1Paint:[],sakuraJ1Paint:[],sakuraSkill2Paint:[],sasukeJ2Paint:[],sasukeJ3Paint:[],sakuraJ3Paint:[],sasukeUpperJPaint:[],sasukeShockPaint:[],sasukeShockTintPaint:[]},started=new WeakMap();
   const snap=()=>{
    const a=window.bvnStockArcadeEvidence,c=window.bvnStockCandidateIntro?.ground,n=window.bvnLocalDuelEvidence?.rows?.at(-1),r=c??n;
    return {phase:a?.phase??null,tick:r?.tick??-1,round:r?.round??null};
@@ -67,7 +67,7 @@ try{
    const ret=Reflect.apply(draw,this,[im,...args]);
    if(this.canvas.id==="duel"){
     media.paintCount++;
-    if(im.width===101&&im.height===649&&args.length===8)media.guardPaint.push({...snap(),source:args.slice(0,4)});
+    if(im.width===101&&im.height===649&&args.length===8){media.guardPaint.push({...snap(),source:args.slice(0,4)});if(typeof OffscreenCanvas!=="undefined"&&im instanceof OffscreenCanvas)media.sasukeShockTintPaint.push({...snap(),source:args.slice(0,4)});}
     if(im.width===78&&im.height===523&&args.length===8)media.sakuraJ3Paint.push({...snap(),source:args.slice(0,4)});
     if(im.width===132&&im.height===1369&&args.length===8)media.sasukeUpperJPaint.push({...snap(),source:args.slice(0,4)});
     if(im.width===122&&im.height===449&&args.length===8)media.sasukeJ3Paint.push({...snap(),source:args.slice(0,4)});
@@ -76,6 +76,7 @@ try{
     if(im.width===444&&im.height===4815&&args.length===8)media.zhaoPaint.push({...snap(),source:args.slice(0,4)});
     if(im.width===52&&im.height===205&&args.length===8)media.sakuraJ1Paint.push({...snap(),source:args.slice(0,4)});
     if(im.width===161&&im.height===1471&&args.length===8)media.sakuraSkill2Paint.push({...snap(),source:args.slice(0,4)});
+    if(args.length===8&&((im.width===154&&im.height===725&&this.globalCompositeOperation==="hard-light")||(im.width===113&&im.height===1283&&this.globalCompositeOperation==="lighter")))media.sasukeShockPaint.push({...snap(),symbol:im.width===154?701:131,source:args.slice(0,4)});
     if(this.globalCompositeOperation==="lighter"&&args.length===8){
      const symbol=({"162x1135":603,"116x605":519,"59x184":662,"197x1773":651,"283x2547":507})[im.width+"x"+im.height];
      if(symbol&&media.fx.length<512)media.fx.push({...snap(),symbol,source:args.slice(0,4)});
@@ -185,7 +186,7 @@ try{
   const rows=[],contacts=new Map(),inputs=[];
   const observe=g=>{if(!g?.p1||!g?.p2)return;latest=g;if(rows.at(-1)?.tick===g.tick)return;
    assert.deepEqual([g.p1.id,g.p2.id],["ichigo",opponent]);
-   rows.push({tick:g.tick,round:g.round,time:g.time,freeze:g.freeze,phase:g.phase,p1:g.p1,p2:g.p2,score:g.score,decision:g.decisions?.at(-1),reason:g.reason,...(j3?{heavy:g.sakuraSkill2Heavy}: sj3?{heavy:g.sasukeJ3Fx}:{})});
+   rows.push({tick:g.tick,round:g.round,time:g.time,freeze:g.freeze,phase:g.phase,p1:g.p1,p2:g.p2,score:g.score,decision:g.decisions?.at(-1),reason:g.reason,...(j3?{heavy:g.sakuraSkill2Heavy}: sj3?{heavy:g.sasukeJ3Fx}:upperJHeavy?{shock:g.sasukeUpJShock}:{})});
    for(const h of g.contacts??[])contacts.set([h.round,h.tick,h.frame,h.attacker,h.target].join(":"),h);
    const land=[...contacts.values()].find(h=>h.attacker==="p2"&&h.target==="p1"&&h.sourceAction===(upperJ?"sasuke-up-j":j3?"sakura-j3":sj3?"sasuke-j3":j2?"sasuke-j2":"sasuke-zhao1"));
    if(land&&g.p1.pose==="idle"&&g.p2.pose==="idle"&&g.p1.hittable&&g.p2.hittable&&g.p1.frame===1&&g.p2.frame===1&&!g.freeze)done=g;
@@ -219,7 +220,7 @@ try{
   await update(0);assert.deepEqual(await prefs(),applied);assert.deepEqual(external,[]);check();
   const evidence=await p.evaluate(()=>window.__firstNaturalMedia),control=await p.evaluate(()=>window.__sasukeUControl);
   assert.deepEqual(evidence.p2Inputs,[]);assert(evidence.keys.every(k=>["KeyA","KeyD","KeyJ"].includes(k.code)));
-  const heldForHeavy=upperJ&&(sourceStop==="sasuke-up-j-heavy-boundary"||latest?.reason==="sasuke-up-j-heavy-boundary")&&[...contacts.values()].some(h=>h.sourceAction==="sasuke-up-j"&&h.hitType===1);
+  const heldForHeavy=upperJ&&!upperJHeavy&&(sourceStop==="sasuke-up-j-heavy-boundary"||latest?.reason==="sasuke-up-j-heavy-boundary")&&[...contacts.values()].some(h=>h.sourceAction==="sasuke-up-j"&&h.hitType===1);
   const status=heldForHeavy?"PASS_WITH_HEAVY_BOUNDARY":boundary(current)||latest?.reason||sourceStop?"BOUNDARY":done?"PASS":"INCONCLUSIVE";
   const report={status,scope:upperJ?"controlled original Sasuke W+J source lottery, near-wall normal ground input; no combat state injection":sj3Wall?"controlled original Sasuke J1→J2→J3 source lotteries, real left wall; no combat state injection":sj3?"controlled native Sasuke J1→J2→J3 source lotteries, no combat state injection":j3?"controlled native Sakura J1→J2→J3 left-wall source follow, no combat state injection":j2?"controlled native ordinary Sasuke J1→J2 source follow; not natural RNG, no combat state injection":"controlled legal same-facing ordinary Sasuke zhao1; not natural RNG, no combat state injection",settings,mission,control,done:done?{tick:done.tick,p1:done.p1,p2:done.p2,score:done.score}:null,phase:current.a?.phase,sourceStop,reason:latest?.reason,notice:current.notice,contacts:[...contacts.values()],rows,inputs,media:evidence,errors,external};await save(report);
   if(status!=="PASS"&&status!=="PASS_WITH_HEAVY_BOUNDARY"){process.exitCode=2;}
@@ -234,6 +235,20 @@ try{
    assert(evidence.audio.some(x=>x.event==="start"&&x.samples===19584&&x.rate===44100&&x.channels===2));
    assert(evidence.audio.some(x=>x.event==="start"&&x.samples===8064&&x.rate===44100&&x.channels===1));
    if(heldForHeavy)assert([341,342,343].includes(latest.p2.frame));else assert(done.p1.frame===1&&done.p2.frame===1);
+   if(upperJHeavy){
+    const hits=[...contacts.values()].filter(h=>h.sourceAction==="sasuke-up-j");
+    assert.deepEqual(hits.map(h=>[h.frame,h.hpAfter,h.hitType]),[[312,470,1],[320,440,1],[329,410,1],[341,330,9]]);
+    const last=hits.at(-1),strike=rows.find(r=>r.tick===last.tick),frozen=rows.filter(r=>r.tick>=last.tick&&r.tick<last.tick+24);
+    assert.equal(last.wall,true);assert(Math.abs(last.recoil-14)<1e-8);assert.deepEqual(last.hurtVelocity,{x:-10,y:0});
+    assert(strike&&strike.freeze===24&&strike.p1.hp===330&&strike.p1.hitGap===4&&strike.p1.frame===777);
+    assert(frozen.length>=20&&frozen.every(r=>r.p1.hp===330&&r.p1.frame===777&&r.p1.hitGap===4&&r.p2.frame===341&&r.p2.x===strike.p2.x));
+    assert(rows.some(r=>r.tick===last.tick+24&&r.freeze===0));
+    for(const frame of [795,805,814,823])assert(rows.some(r=>r.tick>=last.tick&&r.p1.frame===frame),"missing original living fly recovery frame "+frame);
+    assert(evidence.sasukeShockPaint.some(p=>p.symbol===701));assert(evidence.sasukeShockPaint.some(p=>p.symbol===131));assert(evidence.sasukeShockTintPaint.length>0&&rows.some(r=>r.shock?.attached?.tinted===true)&&!rows.at(-1).shock?.attached?.tinted);
+    assert.equal(evidence.audio.filter(x=>x.event==="start"&&x.samples===17792&&x.rate===22050&&x.channels===1&&x.tick>=last.tick-1).length,1);
+    assert.deepEqual([done.p1.hp,done.p2.hp,done.p1.y,done.p2.y,done.score],[330,420,570,570,64]);
+    assert(Math.abs(done.p1.qi-27.2)<1e-8&&Math.abs(done.p2.qi-45.3)<1e-8);
+   }
   }else if(j3){
    assert(control.first&&control.follow&&control.third&&control.mission===1);
    assert(control.third.p1.isTouchSide&&control.third.p1.pose==="hurt"&&control.third.p2.pose==="j2");

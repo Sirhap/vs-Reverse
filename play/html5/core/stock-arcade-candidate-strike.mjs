@@ -197,7 +197,7 @@ export function openArcadeSasukeUpJStrike({resources,receipts,mission,entry,atta
  const lane=f({read:()=>s,body(){return live()?readSasukeUpJGeometry(pack,s)?.body:null;},
    step(position,t,constrainedX){if(!live()||!ownsArcadeSasukeUpJ(position,mission)||!Number.isFinite(constrainedX))return null;
      animation=t.animation;s=stepSasukeUpJ(pack,s,{animation,constrainedX});return s;},
-   contact(v,owner){
+   contact(v,owner,sampleWall){
      if(!live()||!animation||!ownsArcadeSasukeUpJ(owner,mission)||owner.cachedBodyFrame!==s.frame||
        v?.slot!=="p1"||v.id!=="ichigo"||v.actorSymbol!==642||!v.alive||v.hitGap!==0||v.isAllowBeHit!==true||v.cachedBodyFrame!==v.frame)return null;
      const b=liveBody(v,entry,true,resources,mission);if(!b)return null;
@@ -206,7 +206,7 @@ export function openArcadeSasukeUpJStrike({resources,receipts,mission,entry,atta
      const vo=h.hitVO,recoil=stockHitWallRecoil(owner,v,vo),hit=f({sourceAction:"sasuke-up-j",window:h.window,attacker:"sasuke",target:"ichigo",
        frame:s.frame,power:vo.power,hitVO:vo,hpBefore:v.hp,hpAfter:Math.max(0,v.hp-vo.power),pushX:vo.hitx*s.facing,hurtTime:vo.hurtTime,
        wall:v.isTouchSide===true,recoil:recoil?.x??null,...(recoil?{recoilDamping:recoil.dampingX}:{}),rect:f({...h.rect,x:h.rect.x+dx,y:h.rect.y+dy})});
-     contacts.set(hit,{mission,entry,victim:v,strike:lane});return hit;
+     contacts.set(hit,{mission,entry,victim:v,strike:lane,sampleWall});return hit;
    },retire(){sasukeUpJAuthorities.delete(lane);}});
  sasukeUpJAuthorities.set(lane,{mission,current:(frame,face)=>live()&&s.frame===frame&&s.facing===face&&s.pose==="attack"});
  return lane;

@@ -3,12 +3,12 @@
 import {readArcadeTieredSurface} from "./stock-arcade-tiered-movement.mjs";
 import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
 import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
-import {claimArcadeCandidateHit,ownsArcadeCandidateHit,ownsArcadeSakuraZhao1InterruptionHit,ownsArcadeSasukeJ2Strike,ownsArcadeSasukeJ3Strike} from "./stock-arcade-candidate-strike.mjs";
+import {claimArcadeCandidateHit,ownsArcadeCandidateHit,ownsArcadeSakuraZhao1InterruptionHit,ownsArcadeSasukeJ2Strike,ownsArcadeSasukeJ3Strike,ownsArcadeSasukeUpJ} from "./stock-arcade-candidate-strike.mjs";
 import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
 import {readIchigoNarutoJ1TargetBody} from "./stock-naruto-j.mjs";
 import {stockSecondJWorldRect} from "./stock-second-j.mjs";
 import {ICHIGO_GUARD_PROFILE,stockGuardRearHit,stockHitWallRecoil} from "./stock-guard.mjs";
-const resumeOwners=new WeakMap(),interruptionOwners=new WeakMap(),sasukeJ2WallHurtOwners=new WeakMap();
+const resumeOwners=new WeakMap(),interruptionOwners=new WeakMap(),sasukeJ2WallHurtOwners=new WeakMap(),sasukeUpperHurtOwners=new WeakMap();
 export function isArcadeSakuraZhao1InterruptedHurt(a,mission){
  const own=interruptionOwners.get(a?.hurt);if(!own||own.mission!==mission||!isOriginalArcadeCandidateEntry(own.entry,"sakura"))return false;
  const r=a.hurt.read();return a.retainedGrant==="sakura-zhao1-prethrow"&&a.retainedGrantFrame===own.frame&&a.id==="sakura"&&a.slot==="p2"&&a.actorSymbol===629&&a.alive&&a.grounded&&!a.inAir&&a.isTouchBottom&&
@@ -56,6 +56,50 @@ export function readArcadeSasukeJ3WallRehit(args={}){
  const recoil=stockHitWallRecoil(a,v,hit.hitVO);
  return recoil&&hit.recoil===recoil.x?recoil:null;
 }
+// Only the three actually paid light windows of this live cast may
+// provide the final Type9 hurt-chain total.  An old or unrelated hurt is not proof.
+function matchingUpperPair({resources,receipts,mission,entry,victim:v,attacker:a,hit,sampleWall}){
+ const stage=resources?.map?.stage;
+ return resources?.mode===20&&resources.mission===mission&&resources.p2?.candidate===entry&&
+   ownsStockBattleLoadingReceipts(resources,receipts)&&isOriginalArcadeCandidateEntry(entry,"sasuke")&&
+   ownsArcadeSasukeUpJ(a,mission)&&a.slot==="p2"&&a.actorSymbol===548&&a.grounded===true&&!a.inAir&&a.isTouchBottom===true&&
+   a.isTouchSide===false&&a.actionState===11&&a.cachedBodyFrame===a.frame&&a.y===stage.playerBottom&&
+   v?.id==="ichigo"&&v.actorSymbol===642&&v.slot==="p1"&&v.alive===true&&v.grounded===true&&!v.inAir&&
+   v.isTouchBottom===true&&v.y===a.y&&v.facing===-a.facing&&Math.sign(v.x-a.x)===a.facing&&
+   v.hitGap===0&&v.isAllowBeHit===true&&v.cachedBodyFrame===v.frame&&
+   v.defending===false&&v.steel===false&&v.hurtOverride===false&&v.defenseRate===1&&v.flatDefense===0&&
+   hit?.sourceAction==="sasuke-up-j"&&hit.frame===a.frame&&hit.hpBefore===v.hp&&hit.hpAfter>0&&
+   Number.isInteger(sampleWall)&&ownsArcadeCandidateHit(hit,mission,entry,v,sampleWall,a.sasukeUpJ);
+}
+function upperPrior(args){
+ const {victim:v,attacker:a,mission,entry,sampleWall}=args,prior=sasukeUpperHurtOwners.get(v?.hurt);
+ if(!prior||prior.mission!==mission||prior.entry!==entry||prior.cast!==a?.sasukeUpJ||prior.facing!==a?.facing||
+   prior.sampleWall>=sampleWall||!matchingUpperPair(args)||v.active!=="hurt"||v.pose!=="hurt"||v.frame!==784||
+   v.actionState!==21)return null;
+ const r=v.hurt.read();
+ return !r.finished&&!r.justHurtResume&&r.actionState===21&&r.hp===v.hp&&r.frame===v.frame&&r.age===v.age&&
+   r.hitGap===v.hitGap&&r.cachedBodyFrame===v.cachedBodyFrame&&r.isAllowBeHit===v.isAllowBeHit?prior:null;
+}
+function upperLightReceipt(args){
+ const {hit,victim:v,attacker:a,mission,entry,sampleWall}=args;
+ if(!matchingUpperPair(args)||hit.hitVO?.id!=="kj21"||hit.hitVO.hitType!==1||hit.hitVO.hurtType!==0||
+   hit.power!==30||hit.hitVO.hitx!==1||hit.hitVO.hity!==0||hit.hurtTime!==400||hit.hpAfter!==v.hp-30)return null;
+ if(hit.window===312&&!hit.wall&&["idle","walk"].includes(v.pose)&&v.actionState===0)
+   return {mission,entry,cast:a.sasukeUpJ,facing:a.facing,window:312,damage:30,sampleWall};
+ const prior=upperPrior(args);
+ if(hit.wall===true&&prior&&(hit.window===320&&prior.window===312||hit.window===329&&prior.window===320))
+   return {...prior,window:hit.window,damage:prior.damage+30,sampleWall};
+ return null;
+}
+export function readArcadeSasukeUpJWallFinish(args={}){
+ const {hit,victim:v,attacker:a,resources}=args,prior=upperPrior(args),stage=resources?.map?.stage;
+ if(!prior||prior.window!==329||prior.damage!==90||hit.window!==341||![341,342,343].includes(hit.frame)||
+   hit.hitVO?.id!=="kj2"||hit.hitVO.hitType!==9||hit.hitVO.hurtType!==1||hit.hitVO.hitx!==10||hit.hitVO.hity!==0||
+   hit.hitVO.isBreakDef!==false||hit.hurtTime!==0||hit.power!==80||hit.hpAfter!==v.hp-80||hit.pushX!==10*a.facing||
+   v.isTouchSide!==true||hit.wall!==true||Math.abs(v.x-(a.facing===1?stage.right-10:stage.left+10))>3)return null;
+ const recoil=stockHitWallRecoil(a,v,hit.hitVO);
+ return recoil&&hit.recoil===recoil.x&&hit.recoilDamping===recoil.dampingX?f({damage:prior.damage,recoil}):null;
+}
 export function beginArcadeCandidateHurt(args={}){
  if(args.hit?.sourceAction==="sasuke-j3"&&args.hit.wall&&!readArcadeSasukeJ3WallRehit(args))return null;
  return startHurt(args,false);
@@ -78,6 +122,7 @@ function startHurt({hit,victim,entry,mission,guardBreak=false,attacker,resources
     hit.hurtTime===500&&hit.hpAfter>0&&signedSasukeWallPair({resources,receipts,mission,entry,victim,attacker})&&attacker.pose==="j2"&&
     ownsArcadeSasukeJ2Strike(attacker.strike,mission,attacker.frame)&&hit.frame===attacker.frame&&Number.isInteger(sampleWall)&&
     ownsArcadeCandidateHit(hit,mission,entry,victim,sampleWall,attacker.strike);
+  const upper=!forest&&!guardBreak&&hit?.sourceAction==="sasuke-up-j"?upperLightReceipt({hit,victim,entry,mission,attacker,resources,receipts,sampleWall}):null;
   const hpAfter=guardBreak?victim.hp-chip-extra:hit?.hpAfter;
   const owns=forest?isOriginalArcadeSecondFighter:isOriginalArcadeCandidateEntry;
   const sakuraJ3=!forest&&!guardBreak&&hit?.sourceAction==="sakura-j3"&&isOriginalArcadeCandidateEntry(entry,"sakura")&&victim?.id==="ichigo"&&victim.actorSymbol===642&&victim.slot==="p1"&&
@@ -109,9 +154,10 @@ function startHurt({hit,victim,entry,mission,guardBreak=false,attacker,resources
       else{frame=start+Math.min(age,7);cached=frame;}
     }
     return read();
-  },retire(){retired=true;resumeOwners.delete(controller);interruptionOwners.delete(controller);sasukeJ2WallHurtOwners.delete(controller);}});
+  },retire(){retired=true;resumeOwners.delete(controller);interruptionOwners.delete(controller);sasukeJ2WallHurtOwners.delete(controller);sasukeUpperHurtOwners.delete(controller);}});
   if(!forest&&!guardBreak&&victim.id==="sakura"&&victim.actorSymbol===629&&victim.slot==="p2"&&hit.attacker==="ichigo"&&hit.frame===131&&hit.hitVO.id==="k1"&&hit.power===40&&((victim.pose==="idle"&&victim.frame===1)||(victim.pose==="hurt"&&victim.retainedGrant==="idle"&&victim.retainedGrantFrame===1)))resumeOwners.set(controller,{mission,entry});
   if(interrupted)interruptionOwners.set(controller,{mission,entry,frame:hit.interruptedFrame});
+  if(upper)sasukeUpperHurtOwners.set(controller,upper);
   if(priorSasukeWall)sasukeJ2WallHurtOwners.set(controller,{mission,entry,strike:attacker.strike,facing:attacker.facing,sampleWall});
   return controller;
 }
