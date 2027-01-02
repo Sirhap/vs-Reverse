@@ -44,7 +44,9 @@ export function stepKonanFirstJ(a,{animation=false,worldRan=true,constrainedX=a.
  if(second&&a.frame>=199&&a.frame<207&&input?.attack===true&&!input.up&&!input.down&&!input.jump&&isOriginalKonanSecondJ(chainPack)&&isOriginalKonanThirdJ(thirdPack)){
   return own({...a,x,actionLabel:"砍3",frame:225+Number(animation),soundFrame:null});
  }
- if(down&&a.frame>=277&&a.frame<282&&upAttack(input)&&isOriginalKonanDownJ(downPack)&&isOriginalKonanUpJ(upPack)){
+ // F457 grants skill2 and zhao1 until F466 endAct; the detached #282 is owned separately.
+ const downUGrant=du&&a.frame>=457&&a.frame<466&&isOriginalKonanDownU(downUPack);
+ if((down&&a.frame>=277&&a.frame<282&&isOriginalKonanDownJ(downPack)||downUGrant)&&upAttack(input)&&isOriginalKonanUpJ(upPack)){
   const frame=329+Number(animation);
   return own({...a,x,actionLabel:"砍技2",actionState:11,frame,vecX:0,dampingX:0,soundFrame:null,qiDelta:frame===330?10:0});
  }
@@ -56,7 +58,7 @@ export function stepKonanFirstJ(a,{animation=false,worldRan=true,constrainedX=a.
   const frame=442+Number(animation);
   return own({...a,x,actionLabel:"招2",actionState:11,frame,vecX:0,dampingX:0,soundFrame:null,fire:false,qiDelta:frame===443?10:0});
  }
- if(neutralSkill(input)&&isOriginalKonanGroundU(uPack)&&(third&&a.frame>=239&&a.frame<247&&isOriginalKonanThirdJ(thirdPack)||down&&a.frame>=277&&a.frame<282&&isOriginalKonanDownJ(downPack)||up&&a.frame>=355&&a.frame<364&&isOriginalKonanUpJ(upPack))){
+ if(neutralSkill(input)&&isOriginalKonanGroundU(uPack)&&(third&&a.frame>=239&&a.frame<247&&isOriginalKonanThirdJ(thirdPack)||down&&a.frame>=277&&a.frame<282&&isOriginalKonanDownJ(downPack)||up&&a.frame>=355&&a.frame<364&&isOriginalKonanUpJ(upPack)||downUGrant)){
   const frame=390+Number(animation);
   return own({...a,x,actionLabel:"招1",actionState:11,frame,vecX:0,dampingX:0,soundFrame:null,qiDelta:frame===391?5:0});
  }
