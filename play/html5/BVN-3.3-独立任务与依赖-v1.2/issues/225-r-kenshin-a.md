@@ -26,3 +26,8 @@
 - A 已发布 `4969973cde79a5e5ad8f90479fbb8548e3947a4c`。A 的 j=true 仍 F48 红例已修。用已验签 SWF、fighter.xml、固定摘要 FFDec 26.6.0，`python3 tools/export-stock-kenshin.py --air-only <assets> <ffdec.jar> <out>` 导出 #618 的 61 个根帧与 #83 十子帧。核对外层、每帧 bdmn、tkatm/tzatm 矩阵及四份音效 SoundInfo 和 PCM，清单 SHA-256 971ecb478290245bc32caf05f42b9ae44d0a2df5e6bcdf79f65e854d38138b16。未取音乐。
 - P2 练习用真实跳跃授权，F80 后横移，F82 原 #39 截至 out44=5286。实测推翻最初单次命中假设。F83–89 tk 持续，GameMainLogicCtrler.as 305 每次重读实时交集，FighterMcCtrler.as 929/1739/1898 在 4 个动画回调后重新允许受击。A 浏览器命令近身键盘 F83、87 两次各30至940，x=-1/y=7，首交集宽19.94219高44.71463，5286样本一次、Type1 7423样本两次，原空中图40绘制。跳高后可信触控 J F80–97→58→63…67→1，36绘制，零接触无命中声，正常退出。
 - 旧预览进程的音频白名单对新 #39 返回404，正式第二加载任务拒绝。库存重建后重启预览服务转200，另加 `BVN_ROOFTOP_RIVAL_MISSING=airVoice` 断供 #60，实际 blocked=1、仅完成一护、admitted=false。合并 812e863 后 `node --test tests/stock-kenshin-*.test.mjs tests/stock-gaara-landing-j.test.mjs tests/stock-jump*.test.mjs tests/jump-preview-state.test.mjs` 64/64。待验跳招派生、落地段与空中瞬步。
+
+## C 跳招、跳砍续招与着地
+
+- B 已发布 `7d2d69a9c9fb1aed98211684b28bcd83c256ff25`。#618 全动作_1.as 跳招 105→110→128，先以真签跳跃接 U 复现无 F105。`node tests/original-stock-kenshin-air.browser.mjs`（同 A 环境）原包独立时钟 32 个帧变化，F106 气 201→206，F110 下冲，F128 触地。触地同拍有动画回调时直接绘制 F129，仍只播一次 F128 音。F130 endAct，F149 回站立。
+- A 同一无参首页浏览器命令实测，可信触屏 U 在 F113 命中 tz Type7 80→920，F85 提前键盘 U 被拒至 F97，F91 后 U 成功于 F112 命中。拉远后 U 零接触，仍有原落地段至 F148，Canvas 空招绘制 92 次。#57/60/90 分别实播 5938/6345/9216 样本各一次。复用签名火焰、击飞和落地效果。B 的 Node 回归 64/64。空中 L 与鬼步仍待验。

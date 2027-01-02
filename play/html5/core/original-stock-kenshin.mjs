@@ -1,4 +1,6 @@
 // Original ordinary Kenshin outer F2 #618; Battousai F3 #1411 is not the selectable entry.
+import {loadOriginalLaunchImpactMedia,isOriginalLaunchImpactMedia} from "./original-stock-renji-direction-media.mjs";
+import {loadOriginalStockFireImpact,isOriginalStockFireImpact} from "./original-stock-fire-impact.mjs";
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const pins=Object.freeze({air:"971ecb478290245bc32caf05f42b9ae44d0a2df5e6bcdf79f65e854d38138b16",
  motion:"5b982a81f849541a66423e528907357d527bec8efdbd0aa6d5a1beb14219a605",
@@ -89,6 +91,8 @@ export const loadOriginalKenshinFirstJ=o=>load("j1",o),isOriginalKenshinFirstJ=p
 export const loadOriginalKenshinEncounter=o=>load("encounter",o),isOriginalKenshinEncounter=p=>own.get(p)==="encounter";
 export const isOriginalKenshinAir=p=>own.get(p)==="air";
 export async function loadKenshinTrainingExtras(signal){
- const air=await load("air",{signal});
- return {ready:isOriginalKenshinAir(air),fields:{kenshinAir:air},dispose:()=>air?.dispose()};
+ const [kenshinAir,kenshinLaunch,kenshinFire]=await Promise.all([
+  load("air",{signal}),loadOriginalLaunchImpactMedia({signal}),loadOriginalStockFireImpact({signal})]);
+ return {ready:isOriginalKenshinAir(kenshinAir)&&isOriginalLaunchImpactMedia(kenshinLaunch)&&isOriginalStockFireImpact(kenshinFire),
+  fields:{kenshinAir,kenshinLaunch,kenshinFire},dispose(){kenshinAir?.dispose();kenshinLaunch?.dispose();kenshinFire?.dispose();}};
 }

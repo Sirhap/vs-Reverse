@@ -60,4 +60,34 @@ export async function verifyKenshinAir({p,hold,read,wait}){
   }
   await idle();
  }
+ for(const route of ["direct","early","chain","miss"]){
+  await approach();
+  if(route==="miss"){
+   await p.keyboard.down("ArrowRight");await wait(w=>w.f.p2.x-w.f.p1.x>164,"clear the landing radius");await p.keyboard.up("ArrowRight");await idle();
+  }
+  const t=(await read()).f.tick,before=await proof();
+  await launch(true);
+  if(route==="early"||route==="chain"){
+   await hold("Numpad1",65);
+   await wait(w=>w.f.p2.frame===(route==="early"?85:91),"J cancel boundary",10);
+   await p.keyboard.down("Numpad4");await p.clock.runFor(85);await p.keyboard.up("Numpad4");
+  }else await hold("Numpad4",100);
+  await p.clock.runFor(1900);
+  const trace=await rows(t),after=await proof(),sounds=after.sounds.slice(before.sounds.length);
+  const contacts=trace.flatMap(r=>r.contacts),frames=[...new Set(trace.map(r=>r.p2.frame))];
+  console.log(JSON.stringify({route,frames,contacts,sounds,paints:after.paints-before.paints}));
+  if(route==="early"){assert(!frames.includes(106)&&frames.includes(97));continue;}
+  if(route==="chain")assert(frames.includes(91)&&!frames.includes(97));
+  else assert(after.keys.includes("Numpad4"));
+  assert(frames.includes(110)&&frames.includes(129)&&frames.includes(148));
+  assert(trace.some(r=>r.p2.frame===110&&r.p2.vecY===24));
+  assert(trace.some(r=>r.p2.frame===130&&r.p2.actionState===40));
+  for(const n of [5938,6345,9216])assert.equal(sounds.filter(x=>x===n).length,1,"original cue "+n);
+  if(route==="miss")assert.equal(contacts.length,0);
+  else{
+   assert.equal(contacts.length,1);
+   assert.equal(contacts[0].id,"tz");assert.equal(contacts[0].hitType,7);assert.equal(contacts[0].hpAfter,920);
+  }
+  await idle();
+ }
 }

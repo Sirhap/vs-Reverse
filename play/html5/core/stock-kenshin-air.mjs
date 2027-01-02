@@ -6,11 +6,13 @@ import {isOriginalKenshinAir} from "./original-stock-kenshin.mjs";
 const clocks=new WeakMap();
 const tk=Object.freeze({id:"tk",power:30,hitType:1,hitx:1,hity:7,hurtTime:300,hurtType:0,isBreakDef:false});
 
-function enter(k){
- return {...k,phase:"air-j",actionLabel:"跳砍",actionState:10,frame:80,pose:"attack",
+const tz=Object.freeze({id:"tz",power:80,hitType:7,hitx:10,hity:5,hurtTime:0,hurtType:1,isBreakDef:false});
+export const isKenshinAirLanding=s=>clocks.has(s)&&s.landNow===true;
+function enter(k,j){
+ return {...k,phase:j?"air-j":"air-u",actionLabel:j?"跳砍":"跳招",actionState:j?10:11,frame:j?80:105,pose:"attack",
   vecX:0,vecY:0,dampingX:0,dampingY:0,isApplyG:true,jumpTimes:0,airHitTimes:0,
   jumping:false,falling:false,controllerOnFloor:false,horizontalAirGrant:false,
-  bodyWarm:false,skillGrant:false,soundFrame:null,childTick:0};
+  bodyWarm:false,skillGrant:false,soundFrame:null,childTick:0,floorGrant:false,landNow:false,shine:false};
 }
 export function stepKenshinAir(pack,a,input,c){
  if(!isOriginalKenshinAir(pack)||a.id!=="kenshin"||a.slot!=="p2"||a.actorSymbol!==618||!a.alive)return null;
@@ -18,16 +20,30 @@ export function stepKenshinAir(pack,a,input,c){
  const enabled=c.actionEnabled!==false;
  if(active){
   if(clocks.get(old)!==pack)return null;
- }else if(!enabled||a.active!=="move"||!input.attack||!hasStockAirStrikeGrant(a.move,a.id)||a.frame!==old.frame)return null;
+ }else if(!enabled||a.active!=="move"||(!input.attack&&!input.skill)||!hasStockAirStrikeGrant(a.move,a.id)||a.frame!==old.frame)return null;
  if(c.worldRan===false)return a;
  const physics=stepStockJumpPhysics({...old,x:a.x,y:a.y,facing:a.facing},c);
  if(!active&&!physics.inAir)return null;
- const n=active?{...physics,soundFrame:null}:enter(physics);
+ // The touchFloor callback takes precedence over polling. An airborne J only
+ // grants U at F91. It does not restore the consumed jump or air hit.
+ const cancel=active&&enabled&&old.skillGrant&&input.skill;
+ const n=!active||cancel?enter(physics,!active&&input.attack):{...physics,soundFrame:null,landNow:false,shine:false};
+ if(n.floorGrant&&!n.inAir){
+  Object.assign(n,{frame:128,phase:"floor",actionLabel:"跳招3",vecX:0,vecY:0,
+   jumpTimes:2,airHitTimes:1,childTick:0,floorGrant:false,landNow:true,soundFrame:128});
+ }
  if(enabled&&n.phase==="air-j")n.x+=(Number(!!input.right)-Number(!!input.left))*12*(c.speedPlus??.5);
  if(c.animation){
   n.frame++;n.bodyWarm=true;
   if(n.frame===82)n.soundFrame=82;
   if(n.frame===91)n.skillGrant=true;
+  if(n.frame===106||n.frame===109)n.soundFrame=n.frame;
+  if(n.frame===126)n.frame=110;
+  if(n.frame===110)Object.assign(n,{vecY:24,floorGrant:true,childTick:0,actionLabel:"跳招2"});
+  else if(n.floorGrant)n.childTick++;
+  if(n.frame===129)n.shine=true;
+  if(n.frame===130)n.actionState=40;
+  if(n.frame===149)return {...a,...n,active:"idle",pose:"idle",frame:1,grounded:true,actionState:0,kenshinAir:null};
   if(n.frame===98){
    const move=resumeJumpFromAction(a.move,{...n,skillGrant:false},c.tick,{fromFrame:98,jumpTimes:0,deferLanding:true});
    return {...a,...move.actor,move,active:"move",pose:"jump",actionLabel:"落",actionState:0,
@@ -35,7 +51,8 @@ export function stepKenshinAir(pack,a,input,c){
   }
  }
  clocks.set(n,pack);
- return {...a,...n,kenshinAir:Object.freeze(n),active:"kenshin-air",candidateJ:null,
+ const qi=c.animation&&n.frame===106?Math.min(300,a.qi+5):a.qi;
+ return {...a,...n,qi,kenshinAir:Object.freeze(n),active:"kenshin-air",candidateJ:null,
   grounded:!n.inAir,cachedBodyFrame:n.bodyWarm?n.frame:null};
 }
 
@@ -45,5 +62,5 @@ export function sampleKenshinAir(pack,a,target){
     a.frame!==a.kenshinAir.frame||!a.kenshinAir.bodyWarm||!target)return null;
  const marker=pack.attackArea(a.frame,a.x,a.y,a.facing);
  const rect=marker&&stockSecondJIntersection(edges(marker),edges(target));
- return rect?{hitVO:tk,rect}:null;
+ return rect?{hitVO:a.kenshinAir.phase==="air-j"?tk:tz,rect}:null;
 }
