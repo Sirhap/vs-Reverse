@@ -1,5 +1,5 @@
 import {uryuuGuard} from "./stock-uryuu-defense.mjs";
-import {stepStockJumpPhysics} from "./stock-jump.mjs";
+import {createStockJump,stepStockJumpPhysics,STOCK_JUMP_PROFILES} from "./stock-jump.mjs";
 // Original Uryuu #387 F292–327 upper ground U. The F303–304 zh3
 // rectangle belongs to the fighter, not a detached projectile.
 import {isOriginalUryuuUpU,isOriginalUryuuGroundU,isOriginalUryuuUpJ,isOriginalUryuuDownJ} from "./original-stock-uryuu.mjs";
@@ -82,6 +82,29 @@ export function stepUryuuUpJ(pack,a,{animation=false,worldRan=true,stage,camera,
  return own(pack,q);
 }
 export const ownsUryuuUpJState=(pack,a)=>isOriginalUryuuUpJ(pack)&&states.get(a)===pack&&a.id==="uryuu"&&a.actorSymbol===387&&((a.phase==="attack"&&a.actionLabel==="砍技2"&&a.frame>=361&&a.frame<385)||(a.phase==="fall"&&a.frame===63)||(a.phase==="land"&&a.frame>=68&&a.frame<71));
+// F385 idle() -> fall() clears actions/states but does not clear the
+// remaining counts (FighterAction.clearState/clearAction). This grounded
+// cast has spent neither of FighterMain's two jumps nor its one air attack.
+export function seedUryuuUpJFallJump(pack,a,{x=a?.x,y=a?.y}={}){
+ if(!ownsUryuuUpJState(pack,a)||a.phase!=="fall"||a.frame!==63||a.inAir!==true||a.grounded!==false||![x,y].every(Number.isFinite))return null;
+ return createStockJump("uryuu",{x,y,facing:a.facing,vecX:a.vecX,vecY:a.vecY,dampingX:a.dampingX,dampingY:a.dampingY,
+   vec2X:a.vec2X,vec2Y:a.vec2Y,damping2X:a.damping2X,damping2Y:a.damping2Y,gravity:a.gravity,isApplyG:a.isApplyG,
+   inAir:true,isTouchBottom:false,isTouchSide:a.isTouchSide,platformContact:a.platformContact,phase:"fall",frame:63,actionState:0,
+   controllerOnFloor:false,falling:true,jumping:false,jumpGranted:true,dropGranted:false,horizontalAirGrant:true,landingGrant:true,
+   jumpTimes:STOCK_JUMP_PROFILES.uryuu.jumpCapacity,airHitTimes:1});
+}
+// FighterMcCtrler.renderAirAction runs attack, skill, bisha, jump, dash;
+// an AIR action can consume the grant before a lower-priority request.
+export function selectUryuuSkill2NativeJumpAction({state,airGrant,landingGrant,attack,airAttack,skillAIR,bishaAIR,jump,dash,energy,energyOverLoad}={}){
+ if(state?.fighter!=="uryuu")return null;
+ if(landingGrant&&attack)return "landing-j";
+ if(airGrant&&state.inAir){
+  if(state.airHitTimes>0){if(airAttack)return "attackAIR";if(skillAIR)return "skillAIR";if(bishaAIR)return "bishaAIR";}
+  if(jump&&state.jumpGranted&&state.jumpTimes>0)return "jump";
+  if(dash&&state.jumpTimes>0&&(energy>=30||!energyOverLoad))return "air-dash";
+ }
+ return "jump-motion";
+}
 export function sampleUryuuUpJ(pack,a,actor,target){
  if(!isOriginalUryuuUpJ(pack)||states.get(a)!==pack||a.phase!=="attack"||![366,367].includes(a.frame)||!target)return null;
  const marker=pack.attackArea(a.frame,actor.x,actor.y,actor.facing);

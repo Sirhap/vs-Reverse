@@ -16,7 +16,7 @@ try{
  p.on("pageerror",e=>errors.push(e.message));
  await c.addInitScript(({skillLine,dashLine,jumpLine,recovery})=>{
   const real=Math.random;
-  const observed=window.uryuuSkill2Observed={roster:0,draws:[],castFrames:[],victimArt:[],audio:[],keys:[]};let skillIndex=0;
+  const observed=window.uryuuSkill2Observed={roster:0,draws:[],castFrames:[],victimArt:[],rivalJumpArt:[],airArt:[],audio:[],keys:[]};let skillIndex=0;
   Math.random=function(){
     const stack=Error().stack;
     if(stack.includes("initSingle")){observed.roster++;return .1;}
@@ -36,6 +36,8 @@ try{
   CanvasRenderingContext2D.prototype.drawImage=function(im,...a){
     const g=window.bvnStockBleachFirstIntro?.ground;
     if(this.canvas.id==="duel"&&g?.p2.active==="uryuu-arcade-skill2"&&im.width===512&&im.height===344)observed.castFrames.push(g.p2.frame);
+    if(this.canvas.id==="duel"&&g?.p2.active==="native-jump"&&im.width===512&&im.height===108)observed.rivalJumpArt.push(g.p2.frame);
+    if(this.canvas.id==="duel"&&g?.p2.active==="native-jump"&&im.width===111&&im.height===101)observed.airArt.push(g.p2.frame);
     if(this.canvas.id==="duel"&&g?.p1.active==="naruto-ordinary-air-hurt"&&a.length===8&&im?.width===52&&im.height===160)observed.victimArt.push([g.p1.frame,im.width,im.height,a[0],a[1]]);
     return draw.call(this,im,...a);
   };
@@ -67,12 +69,12 @@ try{
  w=await wait(r=>r.a?.mission,"true opposite faction");assert.deepEqual([w.a.mission.p1.fighter,w.a.mission.p2.fighter,w.a.mission.map,w.a.mission.aiLevel],["naruto",rival,"jianchang",level]);
  w=await wait(r=>["bleach-first-active","bleach-first-combat-boundary","bleach-first-loaded","loading-failed"].includes(r.a.phase),"actual source intro+round");
  assert.equal(w.a.phase,"bleach-first-active",JSON.stringify(w.a));assert.equal(w.a.loaded.jobs,6);
- let held=null,jumping=false,pressed=false,cast=null,hit=null,completed=false,attackAfter=false,rows=[],frames=new Set(),hurtFrames=new Set(),jumpFrames=new Set(),lastTick=-1,recoveryChoice=null,recoveryEvidence=[];
+ let held=null,jumping=false,pressed=false,cast=null,hit=null,completed=false,attackAfter=false,rows=[],frames=new Set(),hurtFrames=new Set(),jumpFrames=new Set(),lastTick=-1,recoveryChoice=null,recoveryEvidence=[],nativeRows=[],nativeFx=[];
  for(let i=0;i<650;i++){
   w=await read();const g=w.g.ground;
   if(errors.length)throw Error(errors.join(";"));
   for(const d of g.decisions)if(d.sourceFrame!==undefined&&!recoveryEvidence.some(r=>r.tick===d.tick))recoveryEvidence.push(d);
-  if(recovery==="jump"&&g.reason==="bleach-first-jump"){recoveryChoice=g.decisions.at(-1);break;}
+  if(recovery==="jump"){recoveryChoice??=g.decisions.find(d=>d.sourceFrame===63&&d.action==="jump");if(g.p2.active==="native-jump"){const j=g.p2.nativeJump;nativeRows.push({tick:g.tick,frame:g.p2.frame,phase:j.phase,x:g.p2.x,y:g.p2.y,vecY:g.p2.vecY,jumpTimes:j.jumpTimes,airHitTimes:j.airHitTimes,inAir:g.p2.inAir,bodyFrame:g.p2.cachedBodyFrame,event:g.p2.move?.evidence?.event});}for(const e of g.jumpFx??[])if(e.seat===2&&!nativeFx.some(x=>x.key===e.key&&x.tick===e.tick))nativeFx.push(e);if(g.reason==="bleach-first-jump")break;}
   if(g.reason||w.a.phase!=="bleach-first-active")throw Error("skill2 boundary "+JSON.stringify({reason:g.reason,p1:g.p1,p2:g.p2,contacts:g.contacts,decisions:g.decisions.slice(-5)}));
   cast??=g.decisions.find(d=>d.action==="skill2"&&d.skill2Draw?.pass);
   if(g.p2.active==="uryuu-arcade-skill2")frames.add(g.p2.frame);
@@ -90,10 +92,22 @@ try{
  if(held)await p.keyboard.up(held);if(pressed)await p.keyboard.up("k");
  if(completed){await p.keyboard.down("j");for(let i=0;i<6;i++){await p.clock.runFor(17);const g=(await read()).g.ground;if(g.p1.active==="attack"){attackAfter=true;break;}}await p.keyboard.up("j");}
  w=await read();const g=w.g.ground,obs=await p.evaluate(()=>window.uryuuSkill2Observed);
- console.log(JSON.stringify({mission:w.a.mission,recovery,recoveryChoice,recoveryEvidence,reason:g.reason,completed,attackAfter,cast,hit,frames:[...frames],jumpFrames:[...jumpFrames],hurtFrames:[...hurtFrames],rows,obs,final:{tick:g.tick,p1:g.p1,p2:g.p2,contacts:g.contacts}}));
+ console.log(JSON.stringify({mission:w.a.mission,recovery,recoveryChoice,recoveryEvidence,nativeRows,nativeFx,reason:g.reason,completed,attackAfter,cast,hit,frames:[...frames],jumpFrames:[...jumpFrames],hurtFrames:[...hurtFrames],rows,obs,final:{tick:g.tick,p1:g.p1,p2:g.p2,contacts:g.contacts}}));
  assert(cast&&cast.skill2Draw.roll===.005&&cast.skill2Draw.pass&&jumpFrames.size>0);
  assert(hit);
- if(recovery==="jump"){assert.equal(g.reason,"bleach-first-jump");assert.equal(recoveryChoice?.sourceFrame,63);assert.equal(recoveryChoice.action,"jump");assert.equal(recoveryChoice.sourceSelection.key,"jump");assert(recoveryChoice.sourceSelection.pass&&recoveryChoice.sourceSelection.threshold>0&&recoveryChoice.sourceSelection.roll===.0005);assert(recoveryChoice.drawKeys.includes("skillAIR"));assert.equal(g.p2.frame,63);assert.equal(g.p1.hp,920);assert.equal(g.contacts.filter(h=>h.id==="kj2").length,1);assert.deepEqual(errors,[]);}
+ if(recovery==="jump"){
+  assert.equal(g.reason,null,"original F63 selected jump must enter signed native CPU jump");assert(completed&&attackAfter);
+  assert.equal(recoveryChoice?.sourceFrame,63);assert.equal(recoveryChoice.action,"jump");assert.equal(recoveryChoice.sourceSelection.key,"jump");assert(recoveryChoice.sourceSelection.pass&&recoveryChoice.sourceSelection.threshold===.01&&recoveryChoice.sourceSelection.roll===.0005);assert(recoveryChoice.drawKeys.includes("skillAIR"));
+  const launch=nativeRows.find(r=>r.phase==="rise"&&r.frame===53&&r.vecY===-15);assert(launch&&launch.jumpTimes===1&&launch.airHitTimes===1&&launch.inAir);
+  // If stage contact and the 30 Hz actor callback share one world wall,
+  // the source enters F68 then immediately animates to F69. Require the
+  // real land event and next source frame, not a fabricated extra F68 wall.
+  assert(nativeRows.some(r=>r.frame===58&&r.phase==="midair")&&nativeRows.some(r=>[68,69].includes(r.frame)&&r.phase==="landing"&&r.event==="land"&&!r.inAir));assert(nativeRows.some(r=>r.frame===70&&r.phase==="landing"));
+  assert(nativeRows.some(r=>r.y<launch.y)&&nativeRows.every(r=>r.jumpTimes>=0));assert.equal(nativeFx.filter(e=>e.key==="air").length,1);assert.equal(nativeFx.filter(e=>e.key==="land").length,1);
+  assert(obs.rivalJumpArt.includes(53)&&obs.rivalJumpArt.includes(58)&&(obs.rivalJumpArt.includes(68)||obs.rivalJumpArt.includes(69))&&obs.rivalJumpArt.includes(70)&&obs.airArt.length>0);
+  assert(obs.audio.filter(a=>a.join()==="8064,11025,1").length===3&&obs.audio.filter(a=>a.join()==="3990,22050,1").length===2);
+  assert.equal(g.p1.hp,920);assert.equal(g.p2.hp,1000);assert(Math.abs(g.p2.qi-23.6)<1e-8);assert.equal(g.contacts.filter(h=>h.id==="kj2").length,1);assert.equal(g.p2.pose,"idle");assert(g.p2.canBeHit);assert.equal(g.p2.uryuuSkill2Jump,false);assert.equal(g.p2.uryuuUpJ,null);assert.equal(g.p2.nativeJump,null);assert.deepEqual([g.p2.jumpTimes,g.p2.airHitTimes],[2,1]);assert.deepEqual(errors,[]);
+ }
  else {
  assert(completed&&attackAfter);
  assert.deepEqual([hit.hitType,hit.hitVO.power,hit.hpBefore-hit.hpAfter,hit.hitVO.hity,hit.hurtVelocity.y,hit.hitVO.hurtType],[3,80,80,-8,-11,0]);assert([366,367].includes(hit.sourceFrame)&&hit.victimY<554&&hit.victimFrame>=54&&hit.victimFrame<=78);

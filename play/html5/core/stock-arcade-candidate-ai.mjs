@@ -1,3 +1,4 @@
+import {selectUryuuSkill2NativeJumpAction} from "./stock-uryuu-ground.mjs";
 import {ownsArcadeIchigoFloorDash} from "./stock-ground-dash.mjs";
 import {readIchigoThirdJBody} from "./stock-ichigo-third-j.mjs";
 import {ownsArcadeIchigoJ3Lift} from "./stock-arcade-ichigo-j3.mjs";
@@ -282,7 +283,7 @@ function sampleNeutral({mission,map,level,cpu,target,moveFrame,otherTargets,defe
   if(!defense&&Array.isArray(otherTargets))for(const shot of otherTargets){if((shot.phase==="flight"||bleach&&isNarutoDownShotActive(shot))&&sample("bulletDefense",prob("bulletDefense",2,{bulletDx:Math.abs(shot.x-cpu.x),bulletDy:Math.abs(shot.y-cpu.y)}))){defense=true;break;}}
   if(cpu.pose==="hurt"&&cpu.qi>=150&&cpu.hp<=cpu.hpMax*.6)sample("specialSkill",prob("specialSkill",0));
   if(cpu.qi>=200&&cpu.actionState===10&&dist<=80&&(!jumpGeometry||Math.abs(deltaY)<=80))sample("ghostStep",prob("ghostStep",0));
-  const jumpAction=jumpRole?(bleach&&cpu.id==="renji"&&isStockArcadeOppositeWinnerSecondStage(mission)?
+  const jumpAction=jumpRole?(bleach&&cpu.id==="uryuu"&&cpu.uryuuSkill2Jump===true&&isArcadeBleachNativeJump(cpu,mission)?selectUryuuSkill2NativeJumpAction({state:jumpState,airGrant,landingGrant,attack,airAttack,skillAIR:grants.has("skillAIR"),bishaAIR:grants.has("bishaAIR"),jump,dash,energy:cpu.energy,energyOverLoad:cpu.energyOverLoad}):bleach&&cpu.id==="renji"&&isStockArcadeOppositeWinnerSecondStage(mission)?
     selectArcadeRenjiJumpAction({jumpState,airAttack,skillAIR:grants.has("skillAIR"),landingAttack:landingGrant&&attack,jump,dash:airGrant&&dash,energy:cpu.energy,energyOverLoad:cpu.energyOverLoad}):
     grants.has("bishaAIR")?"bishaAIR":grants.has("skillAIR")?"skillAIR":airAttack?"attackAIR":
     landingGrant&&attack?"landing-j":airGrant&&dash?"air-dash":jump&&jumpState.jumpGranted&&jumpState.jumpTimes>0?"jump":"jump-motion"):null;

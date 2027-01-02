@@ -42,7 +42,7 @@ import {enterIchigoZeroFirstJ,stepIchigoZeroFirstJ} from "./stock-ichigo-zero-fi
 import {enterUryuuFirstJ,stepUryuuFirstJ,spawnUryuuFirstArrow,spawnUryuuGroundArrow,stepUryuuFirstArrow,isOwnedUryuuFirstArrow} from "./stock-uryuu-first-j.mjs";
 import {stockSecondJIntersection} from "./stock-second-j.mjs";
 import {isOriginalUryuuEncounter,isOriginalUryuuGroundU,isOriginalUryuuGroundArrow,isOriginalUryuuDownJ,isOriginalUryuuUpJ} from "./original-stock-uryuu.mjs";
-import {enterUryuuGroundU,stepUryuuGroundU,ownsUryuuGroundUState,enterUryuuDownJ,stepUryuuDownJ,ownsUryuuDownJState,enterUryuuUpJ,stepUryuuUpJ,ownsUryuuUpJState} from "./stock-uryuu-ground.mjs";
+import {enterUryuuGroundU,stepUryuuGroundU,ownsUryuuGroundUState,enterUryuuDownJ,stepUryuuDownJ,ownsUryuuDownJState,enterUryuuUpJ,stepUryuuUpJ,ownsUryuuUpJState,seedUryuuUpJFallJump} from "./stock-uryuu-ground.mjs";
 const f=Object.freeze,actors=f({renji:f({symbol:696,hurt:1035,heavy:3,energy:100,enter:enterRenjiFirstJ,step:stepRenjiFirstJ}),uryuu:f({symbol:387,hurt:985,heavy:2,energy:150,enter:enterUryuuFirstJ,step:stepUryuuFirstJ}),chad:f({symbol:541,hurt:859,heavy:5,energy:100,enter:enterChadFirstJ,step:stepChadFirstJ}),ichigo_zero:f({symbol:270,hurt:604,heavy:3,energy:100,enter:enterIchigoZeroFirstJ,step:stepIchigoZeroFirstJ})});
 const nativeJumpOwners=new WeakMap(),fallOwners=new WeakMap(),lockedHits=new WeakMap(),terminal=new WeakMap(),targetOwners=new WeakMap();
 export const isArcadeBleachJ4Fall=(a,mission)=>fallOwners.get(a)===mission&&a.active==="j4-fall"&&a.j4Jump?.fighter===a.id&&a.j4Jump.frame===a.frame;
@@ -261,7 +261,7 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
   const launch=animation&&polled.jumpDelay>0&&s.jumpDelay===0&&s.frame===STOCK_JUMP_PROFILES[a.id].frames.launch;
   const event=launch?(polled.inAir?"air-launch":"launch"):prior.phase!=="landing"&&polled.phase==="landing"?"land":null;
   const child=s.frame===a.frame?a.child+Number(animation):0;const ready=animation||!a.justHurtResume;
-  if(s.phase==="idle")return own({...a,...s,active:"move",pose:"idle",nativeJump:null,chadAirSpent:false,nativeAirHit:false,move:null,actionLabel:"站立",grounded:true,child:3,cachedBodyFrame:1});
+  if(s.phase==="idle")return own({...a,...s,active:"move",pose:"idle",nativeJump:null,chadAirSpent:false,nativeAirHit:false,...(a.uryuuSkill2Jump?{uryuuSkill2Jump:false}:{}),move:null,actionLabel:"站立",grounded:true,child:3,cachedBodyFrame:1});
   return own({...a,...s,active:"native-jump",pose:"jump",nativeJump:f(s),grounded:!s.inAir,actionLabel:s.phase==="landing"?"落地":s.phase==="fall"?"落":"跳",child,cachedBodyFrame:animation?s.frame:a.cachedBodyFrame,canBeHit:ready,isAllowBeHit:ready,justHurtResume:!ready,move:event?{evidence:{tick,event}}:null});
  }
  function projectChadAir(a,s,tick,animation){
@@ -288,6 +288,12 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
   if(a.active==="native-air-j"){
    const cam={zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect};
    return projectChadAir(a,stepChadAir(entry.arcadeChadAir,a.chadAir,{},{animation,stage,camera:cam,speedPlus,x:a.x,y:a.y}),tick,animation);
+  }
+  if(actionEnabled&&command.action==="jump"&&isArcadeUryuuSkill2(a,mission)&&a.uryuuUpJ.phase==="fall"&&a.frame===63&&a.inAir){
+   const cam={zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect};
+   const seed=seedUryuuUpJFallJump(entry.uryuuUpJ,a.uryuuUpJ,{x:a.x,y:a.y});if(!seed)return null;
+   const prior=stepStockJumpPhysics(seed,{stage,camera:cam,speedPlus});
+   return advanceNativeJump({...a,uryuuUpJ:null,uryuuSkill2Hit:false,uryuuSkill2Jump:true,candidateJ:null,chadAirSpent:false,nativeAirHit:false},prior,command,{animation,actionEnabled,tick,speedPlus});
   }
   if(a.active==="native-jump"){
    const cam={zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect},prior=stepStockJumpPhysics({...a.nativeJump,x:a.x,y:a.y},{stage,camera:cam,speedPlus});
