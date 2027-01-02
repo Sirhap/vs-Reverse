@@ -1,8 +1,11 @@
+import {loadOriginalTentenType6,isOriginalTentenType6} from "./original-tenten-type6.mjs";
+import {loadOriginalIchigoHurtVoice,isOriginalIchigoHurtVoice} from "./original-stock-ichigo-hurt-voice.mjs";
 // Original Konan F2 #561, layered paper animation and actual terminal absence.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const root=new URL("../assets/",import.meta.url),owned=new WeakMap(),pins=Object.freeze({
  motion:"98c879c060570f8bc2223495c9cd3abeebca8bbd8118ffaf579bf7ab7217e938",
  dash:"0703b03ea2571e1f179c364e9cb3d9fd972a664030562b17412d1cc7c53372c0",
+ j3:"fd516b18716fa795fd36117d291997a4769f741ddbb9855bfd348da051798bc2",
  j2:"0e727ca7aed7761504e131894aeea53655ab2e7b78967d64672a444b395c914c",
  j1:"9500e68787bf0faa09248ea82d4cd3d53f55a62385aacb68e9d5eee6fd08f142",
  encounter:"7ba78d5128cee86f98d8052263f3a4dd626bda2ca51cf51cbdda40d2fd61a792",
@@ -87,8 +90,11 @@ export const loadOriginalKonanFirstJ=o=>load("j1",o),isOriginalKonanFirstJ=p=>ow
 export const loadOriginalKonanEncounter=o=>load("encounter",o),isOriginalKonanEncounter=p=>owned.get(p)==="encounter";
 export const loadOriginalKonanDash=o=>load("dash",o),isOriginalKonanDash=p=>owned.get(p)==="dash";
 export const isOriginalKonanSecondJ=p=>owned.get(p)==="j2";
+export const isOriginalKonanThirdJ=p=>owned.get(p)==="j3";
 export async function loadKonanTrainingExtras(signal,firstJ){
  const konanJ2=await load("j2",{signal,firstJ});
  // A missing derivative must not disable verified motion / the original first attack.
- return {fields:konanJ2?{konanJ2}:{},dispose(){konanJ2?.dispose();}};
+ const [konanJ3,konanType6,konanHurtVoice]=konanJ2?await Promise.all([load("j3",{signal}),loadOriginalTentenType6({signal}),loadOriginalIchigoHurtVoice({signal})]):[];
+ const thirdReady=isOriginalKonanThirdJ(konanJ3)&&isOriginalTentenType6(konanType6)&&isOriginalIchigoHurtVoice(konanHurtVoice);
+ return {fields:konanJ2?{konanJ2,...(thirdReady?{konanJ3,konanType6,konanHurtVoice}:{})}:{},dispose(){konanJ2?.dispose();konanJ3?.dispose();konanType6?.dispose();konanHurtVoice?.dispose();}};
 }

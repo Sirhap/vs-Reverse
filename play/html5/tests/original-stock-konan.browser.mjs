@@ -92,6 +92,37 @@ try{
   const onlyFirst=M.isOriginalKonanFirstJ(first)&&first.sound(163)?.length===5088&&!extra.fields.konanJ2;
   extra.dispose();first.dispose();return onlyFirst;
  }));await damaged.close();console.log(JSON.stringify({j2Boundaries:edge,j2BadAtlasKeepsJ1:true}));
+ const third=await page.evaluate(async()=>{
+  const M=await import("./original-stock-konan.mjs"),K=await import("./stock-konan-first-j.mjs");
+  const first=await M.loadOriginalKonanFirstJ(),extra=await M.loadKonanTrainingExtras(undefined,first),{konanJ2,konanJ3}=extra.fields;
+  const seed={id:"konan",actorSymbol:561,x:100,y:570,facing:1,pose:"idle",frame:1,vecX:0,vecY:0};
+  const go=(f,opts={})=>{
+   let a=K.enterKonanFirstJ(seed,{attack:true},{alive:true,grounded:true});
+   while(a.frame<169)a=K.stepKonanFirstJ(a,{animation:true});
+   a=K.stepKonanFirstJ(a,{chainPack:konanJ2,input:{attack:true}});
+   while(a.frame<f)a=K.stepKonanFirstJ(a,{animation:true});
+   return K.stepKonanFirstJ(a,{chainPack:konanJ2,thirdPack:konanJ3,input:{attack:true},...opts});
+  };
+  const boundaries=[198,199,206,207].map(f=>go(f).frame);
+  const blocks=[{worldRan:false},{input:{attack:true,up:true}},{input:{attack:true,down:true}},{input:{attack:true,jump:true}},{thirdPack:konanJ2}].map(o=>go(199,o).frame);
+  const j3=go(199),markers=[232,233,234,235,236].filter(f=>konanJ3.attackArea(f,0,0,1));
+  const distinct=K.readKonanSecondJHitVO(konanJ2,j3)===null&&K.readKonanThirdJHitVO(konanJ3,j3).id==="k3"&&K.readKonanThirdJHitVO(konanJ3,{...j3})===null;
+  const four=konanJ3.row(233).paint.map(r=>[r[0],r[1],r[2],r[4],r[5]]);
+  const pcm=[227,231].map(f=>{const b=konanJ3.sound(f);return [b.sampleRate,b.numberOfChannels,b.length];});
+  extra.dispose();first.dispose();return {boundaries,blocks,markers,distinct,four,pcm};
+ });
+ assert.deepEqual(third.boundaries,[198,225,225,207]);assert.deepEqual(third.blocks,[199,199,199,199,199]);assert.deepEqual(third.markers,[233,234,235]);assert(third.distinct);
+ assert.deepEqual(third.four,[[23,140,1,-21.25,-68.35],[24,142,1.447509765625,111.15,-22],[25,142,1.447509765625,88.2,-38.85],[26,142,1.447509765625,81.8,-8.5]]);
+ assert.deepEqual(third.pcm,[[22050,1,7267],[22050,1,8261]]);console.log(JSON.stringify({j3:third}));
+ for(const missing of ["stock-konan-j3/sound-89.wav","stock-konan-j3/actor.png","stock-type6-impact/manifest.json"]){
+  const broken=await browser.newPage({serviceWorkers:"block"});await broken.route("**/"+missing+"*",r=>r.abort());
+  await broken.goto(new URL("core/original-stock-konan.mjs",url).href);
+  assert(await broken.evaluate(async()=>{
+   const M=await import("./original-stock-konan.mjs"),first=await M.loadOriginalKonanFirstJ(),extra=await M.loadKonanTrainingExtras(undefined,first);
+   const usable=M.isOriginalKonanFirstJ(first)&&M.isOriginalKonanSecondJ(extra.fields.konanJ2)&&!extra.fields.konanJ3;
+   extra.dispose();first.dispose();return usable;
+  }));await broken.close();
+ }
  if(process.env.BVN_KONAN_SCREENSHOT)await page.locator("canvas").screenshot({path:process.env.BVN_KONAN_SCREENSHOT});
  for(const [path,group] of [["motion/actor.png","Motion"],["j1/sound-113.wav","FirstJ"],["encounter/sound-1.wav","Encounter"]]){
   const broken=await browser.newPage({serviceWorkers:"block"});await broken.route("**/stock-konan-"+path+"*",r=>r.abort());

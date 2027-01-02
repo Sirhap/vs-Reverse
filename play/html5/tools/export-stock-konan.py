@@ -14,11 +14,14 @@ GROUPS={
  "motion":({1,*range(10,23),*range(53,78),*range(1037,1082)},{1041:46,1060:529}),
  "j1":(set(range(161,178)),{163:113}),
  "j2":(set(range(187,210)),{191:113}),
+ "j3":(set(range(225,256)),{227:89,231:138}),
  "dash":(set(range(26,40)),{27:46}),
  "encounter":({*range(928,999),*range(1012,1019),*range(1117,1187),*range(1194,1219)},{1012:526,1120:536}),
 }
 NESTED={15:12}
 AUDIO={
+ 89:(22050,7267,1669,"65304ccf219c0549b79da1b18abaf22fb0680e93dd50e589d10a8d333fe1af25",None),
+ 138:(22050,8261,1633,"aa640383ff8f8cbe1cf42541a72e6825ffbd731531d7a307f536c7807b7a3302",None),
  1:(22050,13717,1669,"0c3aa40034db0805127204d72576e0a1baf04656eb9680c9701be3eec933979a",None),
  113:(22050,5088,1633,"1c0b563df93789997aebb9984a38745bb958d10bb6e37b57c543378e7061526f",None),
  526:(11025,8064,0,"55a1a086b0289c2dae66749411e14c1e44fe39d1ac577bbf963aa9660db5e00d","ff030c00000026"),
@@ -62,7 +65,7 @@ def export(assets,jar,out,group):
   for depth,(sid,m,name,col) in sorted(layers.items()):
    assert m[1:3]==(0,0)
    if name:
-    assert name in ["AImain","bdmn",("k2atm" if group=="j2" else "k1atm")] and sid==(6 if name=="AImain" else 5)
+    assert name in ["AImain","bdmn",({"j2":"k2atm","j3":"k3atm"}.get(group,"k1atm"))] and sid==(6 if name=="AImain" else 5)
     marks[name]=m;continue
    gain,add=col;assert gain[:3]==(256,256,256) and add==(0,0,0,0) and 0<=gain[3]<=256
    if sid in NESTED:
@@ -79,8 +82,12 @@ def export(assets,jar,out,group):
      children[sid]=bank
    else:leaves.add(sid)
    paint.append([depth,sid,m[0]/65536,m[3]/65536,m[4]/20,m[5]/20,gain[3]/256])
-  assert len(paint)<=2 and (paint or group=="encounter" and f in [1217,1218] or group=="dash" and 30<=f<=34)
-  rows[f]={"paint":paint,"body":marks.get("bdmn"),"hit":marks.get("k2atm" if group=="j2" else "k1atm"),**({"label":label} if label else {})}
+  assert len(paint)<=(4 if group=="j3" else 2) and (paint or group=="encounter" and f in [1217,1218] or group=="dash" and 30<=f<=34)
+  rows[f]={"paint":paint,"body":marks.get("bdmn"),"hit":marks.get({"j2":"k2atm","j3":"k3atm"}.get(group,"k1atm")),**({"label":label} if label else {})}
+ if group=="j3":
+  assert rows[225]["label"]=="砍3" and [f for f,r in rows.items() if r["hit"]]==[233,234,235]
+  assert all(rows[f]["hit"]==(98023,0,0,81334,887,-783) for f in [233,234,235])
+  assert len(rows[231]["paint"])==4 and len({tuple(layer[2:6]) for layer in rows[231]["paint"][1:]})==3
  if group=="j2":
   assert rows[187]["label"]=="砍2" and [f for f,r in rows.items() if r["hit"]]==[192,193,194]
   assert all(rows[f]["hit"]==(99794,0,0,22811,736,-802) for f in [192,193,194])
