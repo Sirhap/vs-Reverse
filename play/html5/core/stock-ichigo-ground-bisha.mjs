@@ -67,6 +67,15 @@ export function advanceIchigoGroundBishaShot(pack,s,{animation=false,worldRan=tr
 const hitRows=new WeakMap();
 const small=F({id:"bs1",power:80,hitType:5,hitx:5,hity:0,hurtTime:1000,hurtType:0,isBreakDef:false,checkDirect:true});
 const large=F({id:"bs",power:240,hitType:5,hitx:10,hity:0,hurtTime:0,hurtType:1,isBreakDef:false,checkDirect:true});
+export const readIchigoGroundBishaShotVO=s=>s?.symbol===340?large:s?.symbol===107?small:null;
+export function readIchigoGroundBishaShotOverlap(pack,s,body){
+ if(!isOriginalIchigoGroundBisha(pack)||!isIchigoGroundBishaShot(s,pack)||s.phase!=="flight")return null;
+ return stockSecondJIntersection(stockSecondJWorldRect(pack.shotBody(s.issuedAt),s),body);
+}
+export function stopIchigoGroundBishaShot(pack,s){
+ if(!isOriginalIchigoGroundBisha(pack)||!isIchigoGroundBishaShot(s,pack)||s.phase!=="flight")return null;
+ return own(shots,pack,{...s,phase:"hit",frame:s.symbol===340?36:5});
+}
 export const isIchigoGroundBishaHit=(c,target)=>hitRows.has(c)&&(!target||hitRows.get(c)===target);
 export function resolveIchigoGroundBishaContact(pack,s,target,owner,{animation=false,stage,mode=40}={}){
  if(!animation||mode!==40||stage!==XIANSHI_STAGE||!isOriginalIchigoGroundBisha(pack)||!isIchigoGroundBishaShot(s,pack)||s.phase!=="flight"||owner?.id!=="ichigo"||owner.slot!=="p1")return null;

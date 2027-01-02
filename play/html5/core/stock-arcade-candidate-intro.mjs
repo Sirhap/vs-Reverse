@@ -132,12 +132,13 @@ export function mountStockArcadeCandidateIntro({resources,loadingReceipts,transf
       // This route temporarily exposes/hides buttons on a shared, same-document
       // controls tree. Preserve their inherited visibility for the next real mode.
       priorTouchVisibility=[...controls.querySelectorAll("[data-key]")].map(b=>[b,b.hidden]);
-      if(bleach){
+      const villageBisha=!second&&!bleach&&mission.p2.fighter==="sakura";
+      if(bleach||villageBisha){
         superButton=controls.ownerDocument.createElement("button");superButton.type="button";superButton.dataset.key="KeyI";
         superButton.textContent="必";superButton.setAttribute("aria-label","一号必杀 I");controls.querySelector('.p1 [data-key="KeyU"]').after(superButton);
       }
       active=true;controls.hidden=false;touch=bindSampledTouchControls(controls,{enabled:()=>active,bufferTaps:false});
-      input=bindLocalDuelInput(window,{touch,enabled:()=>active,allowP2:false,p1Assist:true,p1Skill:true,p1Super:bleach,dashSeat:"p1"});
+      input=bindLocalDuelInput(window,{touch,enabled:()=>active,allowP2:false,p1Assist:true,p1Skill:true,p1Super:bleach||villageBisha,dashSeat:"p1"});
       for(const b of controls.querySelectorAll('[data-key^="Arrow"],[data-key^="Numpad"]'))b.hidden=true;
       for(const b of controls.querySelectorAll('.p1 [data-key]'))b.hidden=false;
       if(opposite||oppositeThird||oppositeFourth||oppositeFifth||oppositeSixth||oppositeSeventh||oppositeEighth||bleach||rooftop||waterfall||uchiha||hotSprings||fiveKage||madara||!second&&!bleach){window.addEventListener("keydown",ground.unlock,{signal:owner.signal});controls.addEventListener("pointerdown",ground.unlock,{signal:owner.signal});}

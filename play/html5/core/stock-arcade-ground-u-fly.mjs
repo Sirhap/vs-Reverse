@@ -15,6 +15,11 @@ const defs=Object.freeze({
  neji:{beaten:962,fly:975,land:980,bounce:990,down:999,getUp:1008,idle:1016,children:1},
  kakashi:{beaten:1164,fly:1177,land:1184,bounce:1193,down:1200,getUp:1208,idle:1215,children:10,step:1210,stop:1214,recoverySpeed:8},
 });
+export function startArcadeIchigoGroundBishaFly(v,h){
+ const vo=h?.hitVO;if(v?.id!=="sakura"||vo?.id!=="bs"||vo.power!==240||vo.hitType!==5||vo.hurtType!==1||vo.hity!==0||
+   !v.alive||!v.grounded||v.inAir||v.isTouchSide||v.hp<=240||![10,-10].includes(h.pushX))return null;
+ return {...beginHorizontalFly(v,h,defs.sakura,false,"ground-u-fly"),qi:Math.min(300,v.qi+19.2),bishaHurt:null,hurtAge:0,hurtHold:null,retainedGrant:v.pose==="hurt"?v.retainedGrant:v.pose,retainedGrantFrame:v.pose==="hurt"?v.retainedGrantFrame:v.frame,hurt:null,strike:null};
+}
 export function startArcadeGroundUFly(v,hit){return start(v,hit,false);}
 export function startArcadeGroundUDeathActor(v,hit){return start(v,hit,true);}
 // #642 tz has positive +5, equal to (not above) the native heavy-down

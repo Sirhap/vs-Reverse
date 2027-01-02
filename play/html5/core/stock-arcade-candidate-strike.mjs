@@ -1,3 +1,4 @@
+import {ownsArcadeIchigoGroundBisha} from "./stock-arcade-ichigo-ground-bisha.mjs";
 import {enterIchigoUpJ,advanceIchigoUpJ,ownsIchigoUpJState,readIchigoUpJBody,readIchigoUpJSourceMarker} from "./stock-ichigo-up-j.mjs";
 import {isOriginalIchigoUpJCombat} from "./stock-ichigo-up-j-media.mjs";
 import {ownsArcadeVillageKon,ownsArcadeVillageKonBuff} from "./stock-arcade-one-tail-kon.mjs";
@@ -67,6 +68,7 @@ function neutral(a,id){return isGroundRole(a,id)&&a.actionState===0&&a.vecY===0&
 function liveBody(v,entry,tiered=false,resources,mission=resources?.mission){
   if(v.cachedBodyFrame!==v.frame)return null;
   if(v.id==="ichigo"){
+    if(ownsArcadeIchigoGroundBisha(v,resources))return stockSecondJWorldRect(readIchigoNarutoJ1TargetBody(1),v);
     if(ownsArcadeIchigoUpJStrike(v,mission))return stockSecondJWorldRect(readIchigoUpJBody(v.frame),v);
     if(ownsArcadeIchigoJ3Strike(v,mission))return stockSecondJWorldRect(readIchigoThirdJBody(v.frame),v);
     if(tiered&&(v.pose==="jump"||isArcadeIchigoDashBrake(v,resources)))return stockSecondJWorldRect(readIchigoNarutoJ1TargetBody(1),v);

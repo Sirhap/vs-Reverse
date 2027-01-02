@@ -551,6 +551,7 @@ try{
        const r=window.bvnLocalDuelEvidence?.rows.at(-1);return r&&r.p2.actionState===0&&Math.abs(r.p1.x-r.p2.x)<190?.04:.9;};
    },combat);
    const trial=process.env.BVN_CANDIDATE_TRIAL;
+   if(trial==="player-neutral-i")await p.evaluate(()=>localStorage.setItem("bvn33-native-fighter-life","2"));
    if(trial==="ground-u-ko")await p.evaluate(()=>{localStorage.setItem("bvn33-native-fight-time","30");localStorage.setItem("bvn33-native-fighter-life","0.5");});
    if(trial==="walk-time")await p.evaluate(()=>localStorage.setItem("bvn33-native-fight-time","30"));
    if(trial==="sakura-cpu-j2"){
@@ -857,6 +858,40 @@ try{
         }
         assert(selected&&launched&&landed&&g.p2.pose==="idle");assert.equal(g.p2.hp,initial.p2.hp);assert.equal(g.score,initial.score);
         console.log(JSON.stringify({cpuJump:g.id,frames:[...frames],events:g.jumpEvents,actor:g.p2,decisions:g.decisions,fx:g.jumpFx}));
+      }else if(trial==="player-neutral-i"){
+        const ground=()=>p.evaluate(()=>window.bvnStockCandidateIntro.ground),initial=await ground();let g=initial;const bulletSlots=new Set();
+        const until=async(cond,label)=>{for(let i=0;i<400;i++){g=await ground();for(const d of g.decisions)if(d.drawKeys?.includes("bulletDefense"))bulletSlots.add(d.wall);if(cond(g))return g;assert(!g.reason,JSON.stringify({label,reason:g.reason,p1:g.p1,p2:g.p2}));await p.clock.runFor(17);}assert.fail(label+JSON.stringify(g));};
+        await p.keyboard.down("i");await p.clock.runFor(68);await p.keyboard.up("i");g=await ground();assert.equal(g.p1.qi,0);assert(!g.reason);
+        const warm=[];for(let n=0;n<17;n++){
+          await until(g=>g.p1.pose==="idle"&&g.p2.pose==="idle"&&g.p2.hittable,"real warm idle");
+          if(g.p1.qi>=100)break;
+          if(g.p2.x-g.p1.x>=40){await p.keyboard.down("d");await until(g=>g.p2.x-g.p1.x<40,"real warm approach");await p.keyboard.up("d");}
+          const count=g.contacts.length;await p.keyboard.down("j");const h=await until(g=>g.contacts.length>count,"real warm ordinary J");await p.keyboard.up("j");warm.push(h.contacts.at(-1));
+        }
+        await until(g=>g.p1.pose==="idle"&&g.p2.pose==="idle"&&g.p2.hittable,"real charged neutral");assert(g.p1.qi>=100);
+        await p.keyboard.down("a");await p.keyboard.down("l");await until(g=>g.p1.pose==="dash","real retreat before I");await p.keyboard.up("l");await p.keyboard.up("a");await until(g=>g.p1.pose==="idle","retreat restores neutral");
+        await p.keyboard.down("d");await p.clock.runFor(51);await p.keyboard.up("d");await until(g=>g.p1.pose==="idle"&&g.p1.facing===1,"real facing target");
+        await p.evaluate(()=>{window.arcBishaProof={sound:[],atlas:0,face:0};const oldAudio=AudioBufferSourceNode.prototype.start,oldDraw=CanvasRenderingContext2D.prototype.drawImage;
+          AudioBufferSourceNode.prototype.start=function(...args){const b=this.buffer;if(!this.loop&&b?.numberOfChannels===1&&([12647,12750,11291,22219,21629].includes(b.length)&&b.sampleRate===22050||b.length===13248&&b.sampleRate===11025))window.arcBishaProof.sound.push([b.sampleRate,b.length]);return oldAudio.apply(this,args);};
+          CanvasRenderingContext2D.prototype.drawImage=function(im,...args){if(this.canvas.id==="duel"){if(im?.width===304&&im.height===4303)window.arcBishaProof.atlas++;if(im?.width===169&&im.height===120)window.arcBishaProof.face++;}return oldDraw.call(this,im,...args);};});
+        const before=g;await p.keyboard.down("i");await p.clock.runFor(100);await p.keyboard.up("i");g=await ground();
+        assert(g.p1.frame>=486&&g.p1.frame<600,JSON.stringify({expected:"real neutral I entry",before:before.p1,after:g.p1,reason:g.reason,warm:warm.length}));
+        assert(Math.abs(g.p1.qi-(before.p1.qi-100))<1e-7);
+        const entry=g.p1,blackout=await until(g=>g.p1.casterOnly&&g.ichigoBisha?.face,"real F488 cut-in");
+        const held=await until(g=>g.p1.frame>=500&&g.p1.casterOnly,"caster-only original frozen world");
+        assert.deepEqual([held.p2.x,held.p2.y,held.p2.frame,held.time,held.p2.energy,held.p2.fzqi],[blackout.p2.x,blackout.p2.y,blackout.p2.frame,blackout.time,blackout.p2.energy,blackout.p2.fzqi]);
+        assert(held.p1.energyCooldown<blackout.p1.energyCooldown,JSON.stringify({blackout:blackout.p1,held:held.p1}));
+        assert(held.ichigoBisha.face[1]-blackout.ichigoBisha.face[1]>held.p1.frame-blackout.p1.frame,"face has independent external stage clock");
+        await until(g=>g.p1.frame>=516&&!g.p1.casterOnly,"original F516 restores world");
+        const done=await until(g=>g.p1.pose==="idle"&&g.p2.pose==="idle"&&g.p2.hittable&&g.ichigoBisha.shots.length===0,"original I action/projectiles conclude");
+        const fired=done.ichigoBisha.events.filter(e=>e.type==="bisha-shot");assert.deepEqual(fired.map(e=>e.frame),[519,530,551]);
+        const hits=done.contacts.filter(h=>h.sourceAction==="ichigo-ground-bisha");
+        assert.deepEqual(hits.map(h=>h.issuedAt),[519,530,551],"all three original real hits");assert(bulletSlots.size>0,"original AI actually sampled detached bulletDefense");
+        const damage=hits.reduce((n,h)=>n+(h.issuedAt===551?240:80),0),points=hits.reduce((n,h)=>n+(h.issuedAt===551?544:128),0);
+        assert.equal(done.p2.hp,before.p2.hp-damage);assert.equal(done.score-before.score,points);
+        const media=await p.evaluate(()=>window.arcBishaProof);assert(media.atlas>0&&media.face>0);
+        assert.deepEqual(media.sound,[[11025,13248],[22050,12647],[22050,12750],[22050,11291],[22050,12750],[22050,11291],[22050,22219],[22050,21629]]);
+        console.log(JSON.stringify({neutralI:{warm:warm.length,qiBefore:before.p1.qi,entry,blackout:blackout.p1,held:held.p1,fired,hits,done:[done.p1,done.p2],damage,scoreDelta:points,bulletDraws:[...bulletSlots],faceClock:[blackout.ichigoBisha.face,held.ichigoBisha.face],media}}));
       }else if(trial==="player-kon"){
         const ground=()=>p.evaluate(()=>window.bvnStockCandidateIntro.ground),initial=await ground();let g=initial;
         await p.evaluate(()=>{window.arcKonProof={sound:[],actor:0,portal:0,flash:0,buff:0};const oldAudio=AudioBufferSourceNode.prototype.start,oldDraw=CanvasRenderingContext2D.prototype.drawImage;
