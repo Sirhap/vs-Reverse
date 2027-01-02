@@ -11,6 +11,7 @@ import { DEFAULT_STAGE_SPEED_PLUS, XIANSHI_STAGE } from "./xianshi-stage.mjs";
 // Naruto keeps symbol #49 from F64 into F69 instead of placing it again.
 // These source child clips loop without a "stop": four frames except Killer Bee's six.
 const CHILD_BY_ROOT = Object.freeze({
+  kenshin_bdz:Object.freeze({47:643,52:644,57:644}),
   kenshin:Object.freeze({53:30,58:30}), // original four-frame midair child
   ichigo_neixu_wanjie:Object.freeze({43:767,48:772,53:772}),
   ichigo_neixu:Object.freeze({52:295,58:298,63:298}), // original inner hollow 6/3 frame child loops
@@ -66,7 +67,7 @@ function advanceVisibleChild(fighter, oldRoot, root, prior) {
   const source = CHILD_BY_ROOT[fighter];
   const symbol = source[root];
   if (symbol === undefined) return 0;
-  const length=fighter==="ichigo_neixu"?(symbol===295?6:3):fighter==="mayuri"?3:fighter==="kenpachi"?(symbol===50?9:6):fighter==="killerbee"||fighter==="juggo"||fighter==="naruto_xianren"&&symbol===51?6:4;
+  const length=fighter==="ichigo_neixu"?(symbol===295?6:3):fighter==="mayuri"?3:fighter==="kenpachi"?(symbol===50?9:6):fighter==="kenshin_bdz"||fighter==="killerbee"||fighter==="juggo"||fighter==="naruto_xianren"&&symbol===51?6:4;
   const before=source[oldRoot]===symbol&&prior>=1&&prior<=length?prior:1;
   return before===length?1:before+1;
 }
@@ -311,9 +312,9 @@ export function stepJumpPreview(state, sample = {}, {
     // #602 F10–13 and #566 F10–22 retain their 12-frame walk MovieClip across the root loop.
     // Source entering goFrame and looping goFrame each render the child
     // immediately; renderAnimate then advances it once on that wall.
-    if(old.id==="kenshin"&&actor.pose==="walk"){
+    if((old.id==="kenshin"||old.id==="kenshin_bdz")&&actor.pose==="walk"){
       const prior=old.pose==="walk"?Math.max(1,state.evidence.childFrame):1;
-      childFrame=(prior-1+Number(old.pose!=="walk")+Number(animation))%4+1;
+      childFrame=(prior-1+Number(old.pose!=="walk")+Number(animation))%(old.id==="kenshin_bdz"?2:4)+1;
     }
     if((old.id==="sasuke_xz"||old.id==="sasuke_zy"||old.id==="itachi"||old.id==="pain")&&actor.pose==="walk"){
       const before=old.pose==="walk"?state.evidence.childFrame:1;

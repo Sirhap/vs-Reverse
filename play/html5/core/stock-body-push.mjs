@@ -1,3 +1,4 @@
+import {ownsKenshinBdz} from "./stock-training-kenshin-wankai.mjs";
 import {isBankaiFullTransform} from "./stock-ichigo-wanjie-full-transform.mjs";
 import {isOriginalMode22SasukePlayerEntry} from "./original-arcade-candidate-entry.mjs";
 import {ownsNarutoFourTail} from "./stock-arcade-naruto-four-tail-clock.mjs";
@@ -60,6 +61,12 @@ export function resolveStockBodyPush(actorA,actorB,options){return push(actorA,a
 export function resolveStockVillageBodyPush(a,b,options,entry){
   if(!isOriginalArcadeCandidateEntry(entry,b?.fighterId)||a?.fighterId!=="ichigo"||b.actorSymbol!==(entry.id==="sakura"?629:548)||
     a.heavy!==3||b.heavy!==(entry.id==="sakura"?2:3))return null;
+  return push(a,b,options,b);
+}
+// Same selected #618 seat after its signed outer F3 handoff. The source
+// retains weight 2, and the new cached #1411 bdmn supplies real geometry.
+export function resolveStockKenshinBdzBodyPush(a,b,options,entry){
+  if(!isOriginalArcadeSecondFighter(entry,"kenshin")||!ownsKenshinBdz(entry,b)||a?.fighterId!=="ichigo"||a.actorSymbol!==642||a.heavy!==3||b.heavy!==2)return null;
   return push(a,b,options,b);
 }
 export function resolveStockForestBodyPush(a,b,options,entry){

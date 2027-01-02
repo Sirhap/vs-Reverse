@@ -14,6 +14,7 @@ const WALK_ROOT_FRAME = 10;
 // MainTimeline.frame2 sets the raw speeds below. Each loop-control frame
 // immediately goes back to F10 and must not be selected as a visible cel.
 export const STOCK_WALK_PROFILES = Object.freeze({
+  kenshin_bdz:Object.freeze({speed:14,sprite:1411,walkStart:10,loopFrame:23,stopFrame:22,footstepFrames:Object.freeze([])}),
   kenshin:Object.freeze({speed:12,sprite:618,walkStart:10,loopFrame:21,stopFrame:20,footstepFrames:Object.freeze([])}),
   ichigo_neixu_wanjie:Object.freeze({speed:11,sprite:1055,walkStart:10,loopFrame:19,footstepFrames:Object.freeze([11,15])}),
   ichigo_neixu:Object.freeze({speed:9,sprite:729,walkStart:10,loopFrame:26,footstepFrames:Object.freeze([12,20])}),

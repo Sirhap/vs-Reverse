@@ -74,7 +74,7 @@ try{
   assert(blocked>0&&!fail.admitted&&!fail.f&&await p.locator("#local-duel-controls").isHidden());
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log(JSON.stringify({missing:"stock-air-dash-fx/air.png",blocked,admitted:false}));
  }else{
- w=await wait(w=>w.s?.stage==="fighter"||w.t?.menuInput&&w.notice?.startsWith("练习素材已准备好"),"stock practice package",fighter==="kenshin"&&(process.env.BVN_KENSHIN_GHOST_CANCEL||process.env.BVN_KENSHIN_GROUND_CHAIN||process.env.BVN_KENSHIN_DOWN_J||process.env.BVN_KENSHIN_UP_J||process.env.BVN_KENSHIN_GROUND_U||process.env.BVN_KENSHIN_DOWN_U||process.env.BVN_KENSHIN_DOWN_J_GRANTS||process.env.BVN_KENSHIN_UP_U||process.env.BVN_KENSHIN_FLOOR_DASH||process.env.BVN_KENSHIN_J3_JUMP||process.env.BVN_KENSHIN_FLOOR_DIRECTION||process.env.BVN_KENSHIN_THROW1||process.env.BVN_KENSHIN_THROW2||process.env.BVN_KENSHIN_SUPER_BISHA)?5:22);
+ w=await wait(w=>w.s?.stage==="fighter"||w.t?.menuInput&&w.notice?.startsWith("练习素材已准备好"),"stock practice package",fighter==="kenshin"&&(process.env.BVN_KENSHIN_GHOST_CANCEL||process.env.BVN_KENSHIN_GROUND_CHAIN||process.env.BVN_KENSHIN_DOWN_J||process.env.BVN_KENSHIN_UP_J||process.env.BVN_KENSHIN_GROUND_U||process.env.BVN_KENSHIN_DOWN_U||process.env.BVN_KENSHIN_DOWN_J_GRANTS||process.env.BVN_KENSHIN_UP_U||process.env.BVN_KENSHIN_FLOOR_DASH||process.env.BVN_KENSHIN_J3_JUMP||process.env.BVN_KENSHIN_FLOOR_DIRECTION||process.env.BVN_KENSHIN_THROW1||process.env.BVN_KENSHIN_THROW2||process.env.BVN_KENSHIN_SUPER_BISHA||process.env.BVN_KENSHIN_WANKAI)?5:22);
  if(!w.s)await mid(w.t.rows.find(r=>r.key==="training"));
  await wait(w=>w.s?.stage==="fighter"&&w.s.inputReady,"fighters");
  await tap(40,125);await wait(w=>w.s.seats[0].frame===13&&!w.s.seats[1].hidden,"P1");
@@ -1419,6 +1419,7 @@ try{
  if(fighter==="ichigo_zero"&&process.env.BVN_ZERO_PROJECTILES==="1"){const {verifyIchigoZeroProjectileTraining}=await import("./verify-ichigo-zero-projectile-training.mjs");await verifyIchigoZeroProjectileTraining({p,cdp,wait,read});}
  if(fighter==="ichigo_zero"&&process.env.BVN_ZERO_DIRECTION==="1"){const {verifyIchigoZeroDirectionTraining}=await import("./verify-ichigo-zero-direction-training.mjs");await verifyIchigoZeroDirectionTraining({p,cdp,wait,read});}
  if(fighter==="ichigo_zero"&&process.env.BVN_ZERO_CHAIN==="1"){const {verifyIchigoZeroJ23Training}=await import("./verify-ichigo-zero-j23-training.mjs");await verifyIchigoZeroJ23Training({p,cdp,wait,read});}
+ if(fighter==="kenshin"&&process.env.BVN_KENSHIN_WANKAI){const {verifyKenshinWankai}=await import("./helpers/kenshin-wankai.mjs");await verifyKenshinWankai({p,cdp,read,wait});}
  if(fighter==="kenshin"&&process.env.BVN_KENSHIN_SUPER_BISHA){const {verifyKenshinSuperBisha}=await import("./helpers/kenshin-super-bisha.mjs");await verifyKenshinSuperBisha({p,cdp,read,wait});}
  if(fighter==="kenshin"&&process.env.BVN_KENSHIN_UPPER_BISHA){const {verifyKenshinUpperBisha}=await import("./helpers/kenshin-upper-bisha.mjs");await verifyKenshinUpperBisha({p,cdp,read,wait});}
  if(fighter==="kenshin"&&process.env.BVN_KENSHIN_NEUTRAL_BISHA){const {verifyKenshinNeutralBisha}=await import("./helpers/kenshin-neutral-bisha.mjs");await verifyKenshinNeutralBisha({p,cdp,read,wait});}

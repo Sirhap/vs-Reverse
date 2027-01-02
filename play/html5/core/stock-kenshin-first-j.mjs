@@ -24,6 +24,7 @@ export const isKenshinUpJClock=(s,pack)=>isOriginalKenshinUpJ(pack)&&upClocks.ge
 const downClocks=new WeakMap(),downClock=(s,pack)=>{downClocks.set(s,pack);return own(s);};
 export const isKenshinDownJClock=(s,pack)=>isOriginalKenshinDownJ(pack)&&downClocks.get(s)===pack;
 const chainClocks=new WeakMap(),chain=(s,pack)=>{chainClocks.set(s,pack);return own(s);};
+export const hasKenshinEarlyWankaiGrant=(s,pack)=>isOriginalKenshinFirstJ(pack)&&live.has(s)&&s.actionLabel==="砍1"&&[156,157].includes(s.frame);
 export const hasKenshinUpperBishaGrant=(s,pack)=>isOriginalKenshinFirstJ(pack)&&live.has(s)&&s.actionLabel==="砍1"&&s.frame>=164&&s.frame<168;
 export const hasKenshinNeutralBishaGrant=(s,pack)=>isOriginalKenshinChain(pack)&&chainClocks.get(s)===pack&&s.actionLabel==="砍2"&&s.frame>=180&&s.frame<186;
 export const hasKenshinJ3UpUGrant=(s,pack)=>isOriginalKenshinChain(pack)&&chainClocks.get(s)===pack&&s.actionLabel==="砍3"&&s.frame>=203&&s.frame<=210;
