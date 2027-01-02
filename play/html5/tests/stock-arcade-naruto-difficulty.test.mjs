@@ -371,3 +371,30 @@ test("actual prior inner keep resets moveFrame to 60; original fly draw order th
  assert.equal(used.length,13);assert.equal(d.moveFrame,60);assert.equal(d.inAttackRange,false);
  assert.equal(cpu.read().reason,null);assert.deepEqual(cpu.next({enabled:true}),{left:false,right:false,attack:false});
 });
+
+// Actual unseeded Mode20 T684 both warm ground-walk, same direction:
+// P1 x271.1 / render271.6 F15, P2 x295.6 / render295.1 F14 both left.
+// Prove the original winning whitelisted move is not dropped merely because
+// the target is walking away. Component snapshots reflect the real sample.
+test("original COM1 Naruto zhao3 on same-directed warm walk and authentic forward range, not rear or stale body",()=>{
+ const m=mission(1),src=world(m,{distance:24.5});
+ const makeWalk=(a,frame,x,renderX,facing)=>({...a,pose:"walk",actionLabel:"走",frame,cachedBodyFrame:frame,x,renderX,facing,hp:a.slot==="p1"?500:420,qi:a.slot==="p1"?13.6:6.4});
+ const decide=(facing,changes={},opt={})=>{
+   const base=570, x1=271.1, x2=295.6;
+   const p1=makeWalk(src.p1,15,facing===-1?x1:2*base-x1,facing===-1?271.6:2*base-271.6,facing);
+   const p2=makeWalk(src.p2,14,facing===-1?x2:2*base-x2,facing===-1?295.1:2*base-295.1,facing);
+   let n=0;
+   const cpu=make({mission:m,map,narutoZhao3:opt.pack??true,rng:()=>n++===4?.008537563202985932:.95});
+   assert(cpu);cpu.afterWorld({...src,p1:{...p1,...changes.p1},p2:{...p2,...changes.p2},tick:684,outerTick:684}, {...src,tick:682},true);return cpu;
+ };
+ for(const face of [-1,1]){
+   const result=decide(face);
+   assert.equal(result.read().decision.draws.find(x=>x.id==="zhao3").ok,true);
+   assert.equal(result.read().reason,null);
+   assert.equal(result.next({enabled:true}).zhao3,true);
+ }
+ for(const changes of [{p1:{cachedBodyFrame:14}},{p2:{cachedBodyFrame:13}},{p1:{hp:90}},{p1:{isTouchSide:true}},{p2:{isTouchSide:true}},{p1:{frame:1,cachedBodyFrame:1,pose:"idle"}},{p1:{x:355,renderX:355}}]){
+   assert.notEqual(decide(-1,changes).next({enabled:true}).zhao3,true);
+ }
+ assert.notEqual(decide(-1,{}, {pack:false}).next({enabled:true}).zhao3,true);
+});

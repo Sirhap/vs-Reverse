@@ -5,9 +5,12 @@ import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 import {setTimeout as sleep} from "node:timers/promises";
 import {writeFile} from "node:fs/promises";
+import {readFileSync} from "node:fs";
+import {readOriginalNarutoNeutralRange} from "../core/stock-cpu-opening-trial.mjs";
+import {readStockFirstJFrame} from "../core/stock-first-j.mjs";
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(!url.search&&!url.hash&&["127.0.0.1","localhost"].includes(url.hostname));
-const reportPath=process.env.BVN_ARCADE_ZHAO3_REPORT;
+const reportPath=process.env.BVN_ARCADE_ZHAO3_REPORT,sameFacing=process.env.BVN_ARCADE_ZHAO3_SAME_FACING==="1";
 const save=async value=>{
  if(reportPath)await writeFile(reportPath,JSON.stringify(value,null,2)+"\n");
  console.log(JSON.stringify(value));
@@ -21,10 +24,34 @@ try{
    if(new URL(r.request().url()).origin===url.origin)return r.continue();
    external.push(r.request().url());return r.abort();
  });
- await p.addInitScript(()=>{
-   const original=Math.random;let calls=0;
-   Math.random=()=>{if(!Error().stack?.includes("initSingle"))return original();calls++;Math.random=original;return .1;};
+ const source=readFileSync(new URL("../core/stock-arcade-level1-neutral.mjs",import.meta.url),"utf8").split("\n");
+ const skillLine=source.findIndex(l=>l.includes('sample(k,prob("skill"'))+1,moveLine=source.findIndex(l=>l.includes('const pursue=moveFrame<60||sample("move"'))+1;
+ assert(skillLine>0&&moveLine>0);
+ await p.addInitScript(({sameFacing,skillLine,moveLine,marker,body})=>{
+   Error.stackTraceLimit=50;
+   const original=Math.random;let calls=0,sourceTick=-1,n=0;
+   const control={selected:null,source:0};
+   const rect=(b,a)=>({left:a.x+(a.facing===1?b.x:-b.x-b.width),right:a.x+(a.facing===1?b.x+b.width:-b.x),top:a.y+b.y,bottom:a.y+b.y+b.height});
+   const overlap=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
+   Math.random=()=>{
+     const stack=Error().stack??"";
+     if(stack.includes("initSingle")&&!calls){calls++;if(!sameFacing)Math.random=original;return .1;}
+     const a=window.bvnStockArcadeEvidence,r=window.bvnLocalDuelEvidence?.rows?.at(-1);
+     if(!sameFacing||!r||a?.phase!=="active"||a?.mission?.index!==0||a.mission.p2.fighter!=="naruto"||a.mission.aiLevel!==1||!stack.includes("stock-arcade-level1-neutral.mjs"))return original();
+     control.source++;
+     if(!control.selected&&stack.includes("stock-arcade-level1-neutral.mjs:"+moveLine+":"))return .04;
+     if(stack.includes("stock-arcade-level1-neutral.mjs:"+skillLine+":")){
+       if(sourceTick!==r.tick){sourceTick=r.tick;n=0;}n++;
+       if(!control.selected&&n===3&&r.sourceActionOpen&&r.round===1&&r.p1.pose==="walk"&&r.p2.pose==="walk"&&r.p1.actionState===0&&r.p2.actionState===0&&
+          r.p1.facing===-1&&r.p2.facing===-1&&r.p1.x>=190&&r.p1.x<=740&&r.p2.x-r.p1.x>=23&&r.p2.x-r.p1.x<=45&&
+          r.p1.y===570&&r.p2.y===570&&!r.p1.inAir&&!r.p2.inAir&&!r.p1.isTouchSide&&!r.p2.isTouchSide&&overlap(rect(marker,r.p2),rect(body,r.p1))){
+          control.selected={tick:r.tick,p1:r.p1,p2:r.p2,roll:.008537563202985932};return control.selected.roll;
+       }
+     }
+     return .95;
+   };
    Object.defineProperty(window,"__arcadeRosterPin",{get:()=>({calls,restored:Math.random===original})});
+   Object.defineProperty(window,"__zhao3Control",{get:()=>control});
    const media={audio:[],fx:[],zhaoPaint:[],hurtPaint:[],paintCount:0,p2Inputs:[]},started=new WeakMap();
    const snap=()=>{
      const a=window.bvnStockArcadeEvidence,g=window.bvnLocalDuelEvidence,r=g?.rows?.at(-1);
@@ -62,7 +89,7 @@ try{
        media.p2Inputs.push([type,e.code]);
    },true);
    Object.defineProperty(window,"__arcadeCompleteMedia",{get:()=>media});
- });
+ },{sameFacing,skillLine,moveLine,marker:readOriginalNarutoNeutralRange("zhao3"),body:readStockFirstJFrame("ichigo",1).body});
  // Existing browser fixtures use a Playwright clock solely to exercise real
  // requestAnimationFrame callbacks quickly; no game clock is assigned/skipped.
  const now=Date.UTC(2026,0,1);await p.clock.install({time:now});await p.clock.pauseAt(now+1000);
@@ -115,7 +142,7 @@ try{
  assert.deepEqual(w.s.fighterChoices,["ichigo"]);await tap(40,125);
  w=await wait(r=>r.a?.mission,"native mission initialization");
  const mission=w.a.mission,settings={prior,applied};
- const rosterPin=await p.evaluate(()=>window.__arcadeRosterPin);assert.deepEqual(rosterPin,{calls:1,restored:true});
+ const rosterPin=await p.evaluate(()=>window.__arcadeRosterPin);assert.deepEqual(rosterPin,{calls:1,restored:!sameFacing});
  assert.deepEqual([mission.aiLevel,mission.index,mission.p1.fighter,mission.p1.assister,mission.p2.assister,mission.map],[1,0,"ichigo","kon","sai","muyecun"]);
  assert(["naruto","sakura","sasuke"].includes(mission.p2.fighter));
  if(mission.p2.fighter!=="naruto"){
@@ -129,9 +156,9 @@ try{
  }
  assert.equal(w.a.loaded.jobs,6);assert.equal(w.g.scope,"stock-mode20-naruto-first-stage");assert.equal(w.g.mode,20);assert.equal(w.g.scene,"muyecun");
 
- const fixture="representative roster-only initSingle .1; restored immediately; native AI draws";
+ const fixture=sameFacing?"controlled legal same-facing walking zhao3 original AI draw; no injected actor state, HP or clock":"representative roster-only initSingle .1; restored immediately; native AI draws";
  const attempts=[],ordinaryContacts=[],boundaries=[],lastRows=[];
- let current=w,last=-1,latest=null,active=null,held=null;
+ let current=w,last=-1,latest=null,active=null,held=null,retreat=false;
  const at=(r,k)=>r.cpu?.decision?.tick===r.tick?r.cpu.decision.draws.find(x=>x.id===k):null;
  function complete(t,r){
    t.recovery=r.tick;t.end=r;t.complete=true;active=null;
@@ -182,12 +209,15 @@ try{
      // Genuine P1 footwork as in the observed source receipt; no attacks
      // or synthetic inputs influence the CPU action lottery.
      const dx=r.p2.x-r.p1.x,gap=Math.abs(dx),toward=dx>0?"KeyD":"KeyA";
-     await hold(gap>40?toward:null);await update(gap>100?65:33);
+     if(sameFacing){
+       if(dx<60)retreat=true;
+       await hold(retreat?"KeyA":"KeyD");await update(16);
+     }else{await hold(gap>40?toward:null);await update(gap>100?65:33);}
      if(i%100===0)console.error("Mode20 zhao3 natural combat",i,r.clockTime,r.p1.hp,r.p2.hp,attempts.map(t=>[t.kind,t.grant,t.contacts.length,t.complete]));
    }
  }finally{await hold(null);}
  current=await read(last>=0?last:0);ingest(current.g?.rows??[]);
- const media=await p.evaluate(()=>window.__arcadeCompleteMedia);
+ const media=await p.evaluate(()=>window.__arcadeCompleteMedia),control=await p.evaluate(()=>window.__zhao3Control);
  function actual(t){
    const end=t.recovery??last,within=(items,fn)=>items.filter(v=>v.tick>=t.grant-2&&v.tick<=end+4&&fn(v));
    const zhaoDraw=within(media.zhaoPaint,()=>true),hurtDraw=within(media.hurtPaint,()=>true);
@@ -204,10 +234,14 @@ try{
  }
  const proofs=attempts.map(actual),zhao3=proofs.some(p=>p.pass);
  const status=zhao3?"PASS":current.a?.phase?.includes("boundary")||boundaries.length?"BOUNDARY":"INCONCLUSIVE";
- const receipt={fixture,status,settings,mission,rosterPin,loaded:w.a.loaded,phase:current.a?.phase,notice:current.notice,last:latest,
+ const receipt={fixture,status,settings,mission,rosterPin,control,loaded:w.a.loaded,phase:current.a?.phase,notice:current.notice,last:latest,
    ordinaryContacts,boundaries,attempts,proofs,pass:{zhao3},media:{audio:media.audio,fx:media.fx,zhaoPaint:media.zhaoPaint,hurtPaint:media.hurtPaint,p2Inputs:media.p2Inputs}};
  await save(receipt);
  assert.deepEqual(media.p2Inputs,[]);assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  if(process.env.BVN_ARCADE_ZHAO3_SHOT)await p.screenshot({path:process.env.BVN_ARCADE_ZHAO3_SHOT});
+ if(sameFacing){
+   assert(control.selected,"Original same-facing winning zhao3 draw must actually be selected");
+   const t=attempts[0];assert(t);assert(t.grantState.p1.facing===-1&&t.grantState.p2.facing===-1&&t.grantState.p1.x<t.grantState.p2.x&&t.grantState.p1.pose==="walk"&&t.grantState.p2.pose==="walk");
+ }
  assert(zhao3,"Zhao3 source action proof: "+status);
 }finally{await browser.close();}

@@ -218,7 +218,8 @@ function create(rng,level=1,mission=null,map=null,narutoZhao3=false,chain=null,j
       return;
     }
     const zhao3Grant=narutoZhao3&&blocked==="zhao3"&&ready&&a.active==="move"&&a.actionState===0&&
-      a.grounded&&b.grounded&&a.y===map.stage.playerBottom&&b.y===a.y&&a.facing===-b.facing&&
+      a.grounded&&b.grounded&&a.y===map.stage.playerBottom&&b.y===a.y&&
+      (a.facing===-b.facing||level===1&&a.pose==="walk"&&b.pose==="walk"&&a.facing===b.facing&&b.facing===Math.sign(a.renderX-b.renderX))&&
       a.hp>90&&b.hp>80&&a.canBeHit!==false&&a.isAllowBeHit!==false&&!(a.hitGap>0)&&!a.isTouchSide&&!b.isTouchSide&&a.cachedBodyFrame===a.frame&&b.cachedBodyFrame===b.frame;
     if(zhao3Grant){
       commands=Object.freeze({...still,zhao3:true});phase="zhao3-grant";
