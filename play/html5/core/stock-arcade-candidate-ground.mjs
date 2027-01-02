@@ -43,7 +43,7 @@ import {stockJAllowsCatch} from "./stock-j-action.mjs";
 import {createArcadeCandidateDash} from "./stock-arcade-candidate-dash.mjs";
 import {createArcadePlayerGuard,createArcadeEnemyGuard} from "./stock-arcade-player-guard.mjs";
 import {stepStockGuardEnergyAnimation,ICHIGO_GUARD_PROFILE,isStockArcadeEnemyGuard,readStockGuardBody} from "./stock-guard.mjs";
-import {beginArcadeCandidateGroundKo} from "./stock-normal-j-ko.mjs";
+import {beginArcadeCandidateGroundKo,refreshStockSakuraSkill2LockedHurt} from "./stock-normal-j-ko.mjs";
 import {drawCandidateRoundActor} from "./stock-arcade-candidate-round-actors.mjs";
 import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
 import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
@@ -132,7 +132,26 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
    const actor={...cast[i],...pos,child:2};return make(forest?resolveStagePosition({...actor,platformContact:null},{stage:resources.map.stage}):actor,i);};
  const uMedia=resources.p1?.arcadeGroundU,jumpMedia=jumpCapable?resources.p1.arcadeJumpFx:null;
  const jumpFx=jumpMedia?createStockGroundJumpFx(jumpMedia,{play:id=>playBuffer(jumpMedia.audio[id])}):null;
- const ko=koPack.api.createLocalKoRuntime({...koPack,candidateEntry:e,playCandidateBuffer,isCandidateVoiceBusy,random:rng,arcadeGetsuga:uMedia?{contactMedia:{readImpact:uMedia.readImpact,readFloor:(kind,age)=>uMedia.readFloor(kind==="normal-floor"?543:261,age)},audio:{play:id=>playBuffer(uMedia.audio[id])}}:null,advanceCandidateWinner(a,b,t){
+ const ko=koPack.api.createLocalKoRuntime({...koPack,candidateEntry:e,playCandidateBuffer,isCandidateVoiceBusy,random:rng,arcadeGetsuga:uMedia?{contactMedia:{readImpact:uMedia.readImpact,readFloor:(kind,age)=>uMedia.readFloor(kind==="normal-floor"?543:261,age)},audio:{play:id=>playBuffer(uMedia.audio[id])}}:null,afterSakuraSkill2KoWorld(winner,victim,death,animation,tick){
+    if(death.sakuraSkill2Middle!==true||death.phase!=="beaten")return {winner,victim};
+    const pushed=pushBodies(victim,winner),a=pushed.p2,v=pushed.p1;
+    const hit=animation&&ownsArcadeSakuraSkill2(a,m)&&a.skill2.lockedFatalFollowup(v,a);
+    if(!hit)return {winner:a,victim:v};
+    // Original checkHit still runs against a warm corpse after the HP lock.
+    // Only the authentic remaining F329 nonwall window may reset its hurt.
+    const d=sakuraHeavy&&refreshStockSakuraSkill2LockedHurt(death,hit,a,v);
+    if(!d){reason="sakura-skill2-locked-contact-boundary";return {winner:a,victim:v};}
+    const row={round:clock.snapshot().round,tick,kind:"hit",sourceAction:"sakura-skill2",hpLocked:true,window:329,attacker:"p2",target:"p1",frame:329,
+      hpBefore:0,hpAfter:0,hitType:3,hitVO:hit.hitVO,wall:false,recoil:null,hurtVelocity:d.hurtVelocity,
+      hitCenter:{x:hit.rect.x+hit.rect.width/2,y:hit.rect.y+hit.rect.height/2}};
+    // Original doHurt suppresses the ordinary heavy-hurt voice on a corpse.
+    sakuraHeavy.mark({source:651,...row.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});sakuraHeavy.flash(.2);sakuraHeavy.startShake(6,400);sakuraHeavy.cue(9);playBuffer(e.sakuraHeavy.audio[9]);
+    record(contacts,row,48);
+    return {winner:{...a,qi:Math.min(300,a.qi+10.2)},
+      victim:{...v,frame:d.frame,cachedBodyFrame:null,actionState:21,phase:d.phase,hitGap:4,canBeHit:false,isAllowBeHit:false,
+        vecX:d.hurtVelocity.x,vecY:d.hurtVelocity.y,vec2X:0,vec2Y:0,dampingX:.1,dampingY:.5,damping2X:0,damping2Y:0,isApplyG:true,qi:Math.min(300,v.qi+4.8)},
+      death:d,freeze:stockHitEffectFreezeFrames(3),contact:row};
+  },advanceCandidateWinner(a,b,t){
     if(!a.alive||a.pose==="hurt")return null;const next=stepActor(a,b,{},t);if(b.active==="ground-u-fly"&&!b.alive)groundU?.advanceKoShots({animation:t.animation,stage:battle.stage,speedPlus:t.speedPlus});return {...next,renderX:next.x,renderY:next.y};
   }});
  const result=resultPack.createStockRematchTimeResult({...resultPack.props,mode:20,mission:m,resources,receipts,candidateEntry:e,arcadeActors:spawn,arcadeActorRetain:villageDifficulty?(fresh,values,old)=>({...fresh,...values,fzqi:old.fzqi,attackRate:old.attackRate??1}):null,playCandidateBuffer,ko});
@@ -638,6 +657,19 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
    }
    if(hit.sourceAction==="sakura-skill2"||hit.sourceAction==="sakura-zhao2"){
      const wallFollow=hit.wall&&ownsArcadeSakuraSpecialWallHit(hit,m,e,victim,owner);
+     if(hit.sourceAction==="sakura-skill2"&&hit.hpAfter===0&&!one&&!hit.wall&&!forest&&!t.timeoutHpLocked&&
+        !sakuraShots.length&&!groundU?.targets().length&&!bisha?.hasPending()&&!konOverlap&&!(kon&&(kon.state()?.active||kon.buff()&&!kon.buff().finished))){
+       const d=beginArcadeCandidateGroundKo({resources,receipts,mission:m,entry:e,hit,victim,attacker:owner,autoEndRoundAble:t.actionEnabled,endLocked:battle.phase!=="battle",isTimerOver:clock.snapshot().isTimerOver,allowLoseHPBefore:!t.timeoutHpLocked});
+       if(d?.sakuraSkill2Middle===true){
+         const v={...victim,hp:0,alive:false,isAlive:false,active:"hurt",pose:"ko-hurt",actionState:21,actionLabel:"被打",frame:d.frame,phase:d.phase,cachedBodyFrame:null,
+           hitGap:4,isAllowBeHit:false,canBeHit:false,vecX:d.hurtVelocity.x,vecY:d.hurtVelocity.y,vec2X:0,vec2Y:0,dampingX:.1,dampingY:.5,damping2X:0,damping2Y:0,
+           isApplyG:true,sakuraLift:null,strike:null,hurt:null,qi:Math.min(300,victim.qi+2.4)};
+         const o={...owner,qi:Math.min(300,owner.qi+5.1)};
+         const row={round:clock.snapshot().round,tick:t.outerTick,kind:"ko",sourceAction:hit.sourceAction,window:hit.window,attacker:"p2",target:"p1",frame:hit.frame,
+           hpBefore:hit.hpBefore,hpAfter:0,hitType:2,hitVO:hit.hitVO,wall:false,recoil:null,hurtVelocity:d.hurtVelocity,hitCenter:{x:hit.rect.x+hit.rect.width/2,y:hit.rect.y+hit.rect.height/2}};
+         record(contacts,row,48);return {p1:v,p2:o,ko:d,contacts:[row],freeze:3};
+       }
+     }
      if(victim.active==="guard"||hit.wall&&!wallFollow||wallFollow&&(sakuraShots.length||groundU?.targets().length||bisha?.hasPending())||hit.hpAfter===0||t.timeoutHpLocked){reason=hit.sourceAction+"-contact-boundary";return {p1:a,p2:b};}
      const lift=beginArcadeSakuraLift({hit,mission:m,entry:e,victim});if(!lift){reason=hit.sourceAction+"-lift";return {p1:a,p2:b};}
      victim.hurt?.retire();victim.strike?.retire();const v={...lift,qi:Math.min(300,victim.qi+Math.min(20,hit.power*.08))},o={...owner,...(wallFollow?{vec2X:hit.recoil,vec2Y:0,damping2X:hit.recoilDamping,damping2Y:0}:{}),qi:Math.min(300,owner.qi+Math.min(15,hit.power*.17))};

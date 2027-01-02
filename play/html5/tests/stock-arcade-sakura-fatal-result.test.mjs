@@ -615,3 +615,140 @@ test("same signed guard-to-zhao2 F415 can be interrupted once by original nonwal
  assert.deepEqual([v.frame,v.cachedBodyFrame,v.isAllowBeHit,v.justHurtResume],[1,null,false,true]);assert(frames.has(939));
  h=hurt.step({animation:true,worldRan:true});assert.deepEqual([h.frame,h.cachedBodyFrame,h.finished,h.isAllowBeHit],[1,1,true,true]);hurt.retire();assert(!isArcadeSakuraInterruptedHurt(v,mission));
 },"sakura"));
+
+test("ordinary Sakura W+J second source window can kill the same signed nonwall airborne hurt target",async()=>withSignedResources(async({resources,receipts,mission})=>{
+ const {openArcadeSakuraSpecialStrike,ownsArcadeSakuraSpecialWallHit,beginArcadeSakuraLift}=await import(origin+"/core/stock-arcade-candidate-strike.mjs");
+ const {stepSuigetsuVictim}=await import(origin+"/core/stock-suigetsu-clock.mjs");
+ const {resolveStockVillageBodyPush}=await import(origin+"/core/stock-body-push.mjs");
+ const {stockHitEffectFreezeFrames}=await import(origin+"/core/stock-hit-effect-freeze.mjs");
+ const stage=resources.map.stage,entry=resources.p2.candidate,camera={zoom:2.5,targetRect:{x:0,y:0,width:320,height:240}};
+ const actor=(id,x,face,slot,hp)=>({id,actorSymbol:id==="sakura"?629:642,slot,x,y:570,facing:face,alive:true,grounded:true,inAir:false,isTouchBottom:true,isTouchSide:false,vecX:0,vecY:0,vec2X:0,vec2Y:0,frame:1,child:3,cachedBodyFrame:1,pose:"idle",active:"move",actionLabel:"站立",actionState:0,hp,hpMax:500,hitGap:0,isAllowBeHit:true,defending:false,steel:false,hurtOverride:false,defenseRate:1,flatDefense:0,gravity:4,isFighter:true,isApplyG:true});
+ const t=animation=>({stage,camera,animation,actionEnabled:true,speedPlus:.5});
+ const orient=(d,x)=>d<0?x:1000-x;
+ const make=(d,x=73.11666666666666)=>{
+   const seed=actor("sakura",orient(d,x),d,"p2",140),strike=openArcadeSakuraSpecialStrike({resources,receipts,mission,entry,attacker:seed,command:{action:"skill2"},enabled:true});
+   assert(strike);let owner={...seed,...strike.read(),skill2:strike};
+   const advance=animation=>{owner={...owner,...strike.step(owner,t(animation)),cachedBodyFrame:animation?strike.read().frame:owner.cachedBodyFrame};return owner;};
+   return {strike,advance,read:()=>owner,replace:v=>{owner=v;}};
+ };
+ const body=v=>{const r=stockSecondJWorldRect(readIchigoNarutoJ1TargetBody(v.frame),v);return r&&{x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top};};
+ const push=(v,owner,strike)=>{
+   const r=strike.body(),s=strike.read(),a=body(v);
+   const b=r&&{x:r.left+owner.x-s.x,y:r.top+owner.y-s.y,width:r.right-r.left,height:r.bottom-r.top};
+   const props=(a,b,heavy)=>({...a,body:a.cachedBodyFrame===a.frame?b:null,heavy,fighterId:a.id,destroyed:false,isCross:false,speedPlus:.5});
+   const p=resolveStockVillageBodyPush(props(v,a,3),props(owner,b,2),{renderHit:true,gameSpeedPlus:.5},entry);
+   return p?{v:{...v,x:p.xA},owner:{...owner,x:p.xB}}:{v,owner};
+ };
+ const {beginArcadeCandidateGroundKo,ownsStockNormalJKo,advanceStockGroundJDeath,stepStockSakuraSkill2KoHurtWorld}=await import(origin+"/core/stock-normal-j-ko.mjs");
+ const h=make(-1,105.11666666666666);for(let i=0;h.read().frame<315;i++)h.advance(i%2===1);
+ const target=actor("ichigo",69,1,"p1",60),first=h.strike.contact(target,h.read());assert(first);
+ let v=beginArcadeSakuraLift({hit:first,mission,entry,victim:target});assert(v);assert.equal(v.hp,30);
+ for(let i=0;h.read().frame<323;i++){
+   const animation=i%2===1;v=stepSuigetsuVictim(v,t(animation));
+   const p=push(v,h.advance(animation),h.strike);v=p.v;h.replace(p.owner);
+ }
+ const owner=h.read();assert.deepEqual([v.frame,v.hurtAge,v.hitGap,v.inAir,v.isTouchSide,v.hp],[784,8,0,true,false,30]);
+ const hit=h.strike.contact(v,owner);assert(hit);assert.deepEqual([hit.window,hit.wall,hit.power,hit.hpAfter],[323,false,30,0]);
+ const opts={mission,entry,resources,receipts,hit,victim:v,attacker:owner,autoEndRoundAble:true,endLocked:false,isTimerOver:false,allowLoseHPBefore:true};
+ for(const bad of [
+  {...opts,hit:{...hit}},{...opts,attacker:{...owner,skill2:{...h.strike}}},{...opts,victim:{...v}},
+  {...opts,victim:{...v,hitGap:1}},{...opts,victim:{...v,isTouchSide:true}},{...opts,victim:{...v,sakuraLift:{}}},
+  {...opts,autoEndRoundAble:false},{...opts,endLocked:true},{...opts,isTimerOver:true},{...opts,allowLoseHPBefore:false},
+  {...opts,mission:{...mission}},{...opts,receipts:[]}
+ ])assert.equal(beginArcadeCandidateGroundKo(bad),null);
+ const d=beginArcadeCandidateGroundKo(opts);assert(d,"real second nonwall source hit must issue ordinary KO");
+ assert(ownsStockNormalJKo(d,20,mission,entry));assert.deepEqual([d.hurtVelocity.x,d.hurtVelocity.y,d.initialHold,d.landOn],[-6,-4,15,16]);
+ assert.equal(beginArcadeCandidateGroundKo(opts),null);
+ assert(!ownsStockNormalJKo({...d},20,mission,entry));
+ let state=d,a={...v,hp:0,alive:false,isAlive:false,active:"hurt",pose:"ko-hurt",frame:777,actionState:21,cachedBodyFrame:null,hitGap:4,canBeHit:false,isAllowBeHit:false,
+   vecX:-6,vecY:-4,vec2X:0,vec2Y:0,dampingX:.1,dampingY:.5,damping2X:0,damping2Y:0,isApplyG:true};
+ assert.equal(stepStockSakuraSkill2KoHurtWorld({...state},a,{stage,camera}),null);
+ const frames=[],events=[];
+ for(let world=1;world<=40;world++){
+   if(state.phase==="beaten"){a=stepStockSakuraSkill2KoHurtWorld(state,a,{stage,camera});assert(a);}
+   const n=advanceStockGroundJDeath(state,{animationTick:world%2===0,grounded:!a.inAir});
+   state=n.state;a={...a,frame:state.frame,actionState:state.actionState};events.push(...n.events);
+   frames.push([world,state.frame,state.phase,a.y]);
+ }
+ assert.equal(frames[0][3],v.y-2);assert.deepEqual(frames.find(r=>r[0]===32).slice(1),[805,"bounce",570]);
+ assert.equal(state.phase,"dead");assert.equal(state.frame,814);
+ assert.deepEqual(events.filter(e=>["death-voice","floor-impact"].includes(e.type)).map(e=>e.type),["floor-impact","death-voice"]);
+ assert.equal(events.find(e=>e.type==="death-voice").soundId,4);
+ const series=createStockSeriesResult({mode:20,mission,candidateEntry:entry});
+ // Existing private receipt is recognized through the ordinary-KO result API.
+ assert(ownsStockNormalJKo(state,20,mission,entry));
+}));
+
+test("ordinary Sakura W+J final source window re-hurts the already dead same-cast nonwall target without second KO",async()=>withSignedResources(async({resources,receipts,mission})=>{
+ const {openArcadeSakuraSpecialStrike,ownsArcadeSakuraSpecialWallHit,beginArcadeSakuraLift}=await import(origin+"/core/stock-arcade-candidate-strike.mjs");
+ const {stepSuigetsuVictim}=await import(origin+"/core/stock-suigetsu-clock.mjs");
+ const {resolveStockVillageBodyPush}=await import(origin+"/core/stock-body-push.mjs");
+ const {stockHitEffectFreezeFrames}=await import(origin+"/core/stock-hit-effect-freeze.mjs");
+ const stage=resources.map.stage,entry=resources.p2.candidate,camera={zoom:2.5,targetRect:{x:0,y:0,width:320,height:240}};
+ const actor=(id,x,face,slot,hp)=>({id,actorSymbol:id==="sakura"?629:642,slot,x,y:570,facing:face,alive:true,grounded:true,inAir:false,isTouchBottom:true,isTouchSide:false,vecX:0,vecY:0,vec2X:0,vec2Y:0,frame:1,child:3,cachedBodyFrame:1,pose:"idle",active:"move",actionLabel:"站立",actionState:0,hp,hpMax:500,hitGap:0,isAllowBeHit:true,defending:false,steel:false,hurtOverride:false,defenseRate:1,flatDefense:0,gravity:4,isFighter:true,isApplyG:true});
+ const t=animation=>({stage,camera,animation,actionEnabled:true,speedPlus:.5});
+ const orient=(d,x)=>d<0?x:1000-x;
+ const make=(d,x=73.11666666666666)=>{
+   const seed=actor("sakura",orient(d,x),d,"p2",140),strike=openArcadeSakuraSpecialStrike({resources,receipts,mission,entry,attacker:seed,command:{action:"skill2"},enabled:true});
+   assert(strike);let owner={...seed,...strike.read(),skill2:strike};
+   const advance=animation=>{owner={...owner,...strike.step(owner,t(animation)),cachedBodyFrame:animation?strike.read().frame:owner.cachedBodyFrame};return owner;};
+   return {strike,advance,read:()=>owner,replace:v=>{owner=v;}};
+ };
+ const body=v=>{const r=stockSecondJWorldRect(readIchigoNarutoJ1TargetBody(v.frame),v);return r&&{x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top};};
+ const push=(v,owner,strike)=>{
+   const r=strike.body(),s=strike.read(),a=body(v);
+   const b=r&&{x:r.left+owner.x-s.x,y:r.top+owner.y-s.y,width:r.right-r.left,height:r.bottom-r.top};
+   const props=(a,b,heavy)=>({...a,body:a.cachedBodyFrame===a.frame?b:null,heavy,fighterId:a.id,destroyed:false,isCross:false,speedPlus:.5});
+   const p=resolveStockVillageBodyPush(props(v,a,3),props(owner,b,2),{renderHit:true,gameSpeedPlus:.5},entry);
+   return p?{v:{...v,x:p.xA},owner:{...owner,x:p.xB}}:{v,owner};
+ };
+ const kernel=await import(origin+"/core/stock-normal-j-ko.mjs"),{beginArcadeCandidateGroundKo,ownsStockNormalJKo,advanceStockGroundJDeath,stepStockSakuraSkill2KoHurtWorld}=kernel;
+ const h=make(-1,251.11666666666666);for(let i=0;h.read().frame<315;i++)h.advance(i%2===1);
+ const target=actor("ichigo",215,1,"p1",60),first=h.strike.contact(target,h.read());assert(first);
+ let v=beginArcadeSakuraLift({hit:first,mission,entry,victim:target});assert(v);assert.equal(v.hp,30);
+ for(let i=0;h.read().frame<323;i++){
+   const animation=i%2===1;v=stepSuigetsuVictim(v,t(animation));
+   const p=push(v,h.advance(animation),h.strike);v=p.v;h.replace(p.owner);
+ }
+ assert.deepEqual([v.frame,v.hurtAge,v.hitGap,v.inAir,v.isTouchSide,v.hp],[784,8,0,true,false,30]);
+ const middle=h.strike.contact(v,h.read());assert(middle);
+ const d=beginArcadeCandidateGroundKo({mission,entry,resources,receipts,hit:middle,victim:v,attacker:h.read(),autoEndRoundAble:true,endLocked:false,isTimerOver:false,allowLoseHPBefore:true});
+ assert(d);let state=d,a={...v,hp:0,alive:false,isAlive:false,active:"hurt",pose:"ko-hurt",frame:777,actionState:21,cachedBodyFrame:null,hitGap:4,canBeHit:false,isAllowBeHit:false,
+   vecX:-6,vecY:-4,vec2X:0,vec2Y:0,dampingX:.1,dampingY:.5,damping2X:0,damping2Y:0,isApplyG:true};
+ for(let world=1;h.read().frame<329;world++){
+   const animation=world%2===0;const stepped=stepStockSakuraSkill2KoHurtWorld(state,a,{stage,camera});assert(stepped);
+   state=advanceStockGroundJDeath(state,{animationTick:animation,grounded:!stepped.inAir}).state;
+   a={...stepped,frame:state.frame,actionState:state.actionState,grounded:!stepped.inAir,hitGap:Math.max(0,4-state.age),isAllowBeHit:state.age>=4,canBeHit:state.age>=4,cachedBodyFrame:animation?state.frame:a.cachedBodyFrame};
+   const p=push(a,h.advance(animation),h.strike);a=p.v;h.replace(p.owner);
+ }
+ assert.deepEqual([state.age,state.frame,a.frame,a.hitGap,a.isAllowBeHit,a.inAir,a.isTouchSide],[6,783,783,0,true,true,false]);
+ const owner=h.read(),hit=h.strike.lockedFatalFollowup(a,owner);assert(hit,"true F329 source rectangle");
+ assert.equal(hit.hitVO.power,60);
+ for(const [badDeath,badHit,badOwner,badTarget] of [
+   [{...state},hit,owner,a],[state,{...hit},owner,a],[state,hit,{...owner},a],
+   [state,hit,owner,{...a}],[state,hit,owner,{...a,alive:true}],[state,hit,owner,{...a,hp:1}],
+   [state,hit,owner,{...a,isTouchSide:true}],[state,hit,{...owner,skill2:{}},a],
+   [state,hit,owner,{...a,hitGap:1}],[state,hit,owner,{...a,isAllowBeHit:false}],
+   [d,hit,owner,a]
+ ])assert.equal(kernel.refreshStockSakuraSkill2LockedHurt(badDeath,badHit,badOwner,badTarget),null);
+ const refreshed=kernel.refreshStockSakuraSkill2LockedHurt?.(state,hit,owner,a);
+ assert(refreshed,"original warm corpse F329 must reset ordinary hurt, not create second KO");
+ assert(ownsStockNormalJKo(refreshed,20,mission,entry));assert.equal(refreshed.result,d.result);
+ assert.deepEqual([refreshed.frame,refreshed.age,refreshed.initialHold,refreshed.landOn,refreshed.hurtVelocity.x,refreshed.hurtVelocity.y],[777,0,18,19,-4,-8]);
+ assert.equal(kernel.refreshStockSakuraSkill2LockedHurt(state,hit,owner,a),null);
+ assert.equal(h.strike.lockedFatalFollowup(a,owner),null);
+ assert.equal(stockHitEffectFreezeFrames(hit.hitVO.hitType),24);
+ const originY=a.y;state=refreshed;a={...a,frame:777,cachedBodyFrame:null,actionState:21,hitGap:4,isAllowBeHit:false,canBeHit:false,vecX:-4,vecY:-8,vec2X:0,vec2Y:0,dampingX:.1,dampingY:.5,damping2X:0,damping2Y:0};
+ const events=[],frames=[];
+ for(let world=1;world<=46;world++){
+   if(state.phase==="beaten"){a=stepStockSakuraSkill2KoHurtWorld(state,a,{stage,camera});assert(a);}
+   const animation=world%2===0,n=advanceStockGroundJDeath(state,{animationTick:animation,grounded:!a.inAir});state=n.state;events.push(...n.events);
+   a={...a,frame:state.frame,actionState:state.actionState,cachedBodyFrame:state.phase==="beaten"?(animation?state.frame:a.cachedBodyFrame):null};
+   frames.push([world,state.frame,state.phase,a.y]);
+ }
+ assert.equal(frames[0][3],originY-4);
+ assert.deepEqual(frames.find(r=>r[0]===38).slice(1),[805,"bounce",570]);
+ assert.equal(state.phase,"dead");assert.equal(state.frame,814);assert.equal(state.result,d.result);
+ assert.equal(a.hp,0);assert.equal(a.alive,false);
+ assert.deepEqual(events.filter(e=>["death-voice","floor-impact"].includes(e.type)).map(e=>e.type),["floor-impact","death-voice"]);
+}));

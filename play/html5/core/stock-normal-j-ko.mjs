@@ -18,7 +18,8 @@ import {claimBleachNarutoFatal,claimBleachNarutoLockedHit} from "./stock-arcade-
 // It does not run movement, the HUD card, the timer, or the existing duel.
 
 import {readArcadeTieredSurface} from "./stock-arcade-tiered-movement.mjs";
-import {claimArcadeCandidateHit} from "./stock-arcade-candidate-strike.mjs";
+import {claimArcadeCandidateHit,ownsArcadeSakuraSkill2MiddleFatalHit,claimArcadeSakuraSkill2LockedFinalHit} from "./stock-arcade-candidate-strike.mjs";
+import {stepStockJumpPhysics} from "./stock-jump.mjs";
 import {isRoundCandidate,isForestRoundCandidate,isMatchingForestEnrollment} from "./stock-arcade-round-candidate.mjs";
 import {isStockArcadeCandidateFirstStage,isStockArcadeNarutoFirstStage,isStockArcadeBleachFirstStage} from "./stock-arcade-mission.mjs";
 import { isZeroHpGuardSurvivor, resolveStockGuardContact } from "./stock-guard.mjs";
@@ -279,6 +280,20 @@ export function beginStockTeamLeeVictoryKo({resources,member,opponent,entry,atta
 // and hp==0, or using another roll, never creates a result for these fighters.
 export function beginArcadeCandidateGroundKo({mission,entry,resources,receipts,hit,victim,attacker,autoEndRoundAble,endLocked,isTimerOver,allowLoseHPBefore}={}){
   const forest=isForestRoundCandidate(entry,mission?.p2?.fighter);
+  // F323 Type2 rehit during its own F315 ordinary lift. Source DIE does
+  // not teleport to ground; prove finite ground return under the same
+  // authored hurt-clock before entering the existing grounded death tail.
+  if(ownsArcadeSakuraSkill2MiddleFatalHit(hit,mission,entry,victim,attacker)){
+    if(forest||resources?.mode!==20||resources.mission!==mission||resources.p2?.candidate!==entry||
+      !ownsStockBattleLoadingReceipts(resources,receipts)||!isStockArcadeCandidateFirstStage(mission)||
+      autoEndRoundAble!==true||endLocked!==false||isTimerOver!==false||allowLoseHPBefore!==true)return null;
+    const stage=resources.map.stage,hurt={...victim,vecX:hit.pushX,vecY:-4,vec2X:0,vec2Y:0,dampingX:.1,dampingY:.5,damping2X:0,damping2Y:0,isApplyG:true};
+    let a=hurt;for(let i=0;i<32;i++)a=stepStockJumpPhysics(a,{stage,speedPlus:.5});
+    // A still airborne F16 death needs the original separate fly path.
+    if(a.inAir||!a.isTouchBottom||!claimArcadeCandidateHit(hit,mission,entry,victim))return null;
+    return makeGroundDeath(20,{fighterId:attacker.id,seat:2},{fighterId:victim.id,seat:1},hit.hitVO,
+      {x:hit.pushX,y:-4},fighters.ichigo,{mission,candidateEntry:entry,sakuraSkill2Middle:true,sakuraSkill2Cast:attacker.skill2,stage});
+  }
   const tiered=[3,4,5,6].includes(mission?.index),floor=tiered?readArcadeTieredSurface(victim,resources?.map):victim?.platformContact;
   const supported=forest&&isMatchingForestEnrollment(mission,entry,resources,receipts)&&floor&&
     (tiered?readArcadeTieredSurface(attacker,resources.map)===floor&&[attacker,victim].every(a=>a?.grounded===true):
@@ -358,6 +373,36 @@ function makeGroundDeath(mode,attacker,victim,source,velocity,b,extra={}){
   });
 }
 
+// Original renderHit still operates after GameEndCtrl locks HP. The warm
+// corpse can only receive the one remaining same-cast F329 window; reset the
+// ordinary hurt clock without changing the old winner/KO-card authority.
+export function refreshStockSakuraSkill2LockedHurt(death,hit,a,v){
+ const stage=death?.stage,vo=hit?.hitVO;
+ if(!owned.has(death)||death.sakuraSkill2Middle!==true||death.sakuraSkill2LockedFinal===true||
+    death.mode!==20||death.result.winner!==2||death.result.loser!==1||death.phase!=="beaten"||death.age!==6||death.frame!==783||
+    death.sakuraSkill2Cast!==a?.skill2||a.id!=="sakura"||a.actorSymbol!==629||a.slot!=="p2"||a.frame!==329||a.cachedBodyFrame!==329||
+    a.actionState!==11||a.alive!==true||a.grounded!==true||a.inAir!==false||a.isTouchBottom!==true||a.isTouchSide!==false||a.y!==stage.playerBottom||
+    v?.id!=="ichigo"||v.actorSymbol!==642||v.slot!=="p1"||v.alive!==false||v.isAlive!==false||v.hp!==0||v.pose!=="ko-hurt"||v.actionState!==21||
+    v.frame!==783||v.cachedBodyFrame!==783||v.hitGap!==0||v.isAllowBeHit!==true||v.inAir!==true||v.grounded!==false||v.isTouchBottom!==false||v.isTouchSide!==false||
+    v.y>=a.y||v.facing!==-a.facing||Math.sign(v.x-a.x)!==a.facing||v.steel!==false||v.defending!==false||v.hurtOverride!==false||
+    v.defenseRate!==1||v.flatDefense!==0||hit?.frame!==329||hit.window!==329||hit.sourceAction!=="sakura-skill2"||hit.wall!==false||
+    hit.hpBefore!==0||hit.hpAfter!==0||hit.power!==60||vo?.id!=="kj2"||vo.hitType!==3||vo.hitx!==4||vo.hity!==-5||vo.hurtTime!==500||
+    vo.hurtType!==0||vo.isBreakDef!==false||hit.pushX!==4*a.facing)return null;
+ const velocity=fighters.ichigo,initialHold=Math.round(vo.hurtTime*.03)+3;
+ const hurt={...v,vecX:hit.pushX,vecY:-8,vec2X:0,vec2Y:0,dampingX:.1,dampingY:.5,damping2X:0,damping2Y:0,isApplyG:true};
+ let ground=hurt;for(let i=0;i<2*(initialHold+1);i++)ground=stepStockJumpPhysics(ground,{stage,speedPlus:.5});
+ // Do not claim the independently-authored airborne fly/death branch.
+ if(ground.inAir||!ground.isTouchBottom||!claimArcadeSakuraSkill2LockedFinalHit(hit,death.mission,death.candidateEntry,v,a))return null;
+ return own({...death,sakuraSkill2LockedFinal:true,age:0,initialHold,landOn:initialHold+1,phase:"beaten",frame:velocity.hurt,
+  shape:velocity.hurtShape[0],hurtVelocity:Object.freeze({x:hit.pushX,y:-8})});
+}
+// World physics of the independently signed F323 ordinary-airborne KO.
+export function stepStockSakuraSkill2KoHurtWorld(death,actor,{stage,camera}={}){
+  if(!owned.has(death)||death.sakuraSkill2Middle!==true||death.phase!=="beaten"||stage!==death.stage||
+     actor?.id!=="ichigo"||actor.actorSymbol!==642||actor.slot!=="p1"||actor.alive!==false||actor.hp!==0||
+     actor.frame!==death.frame||actor.actionState!==21)return null;
+  return stepStockJumpPhysics(actor,{stage,camera:camera?{zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect}:undefined,speedPlus:.5});
+}
 /**
  * Advance only when the loser actually receives an animation callback, after
  * the KO-card thaw and world geometry exactly as source. A midair victim at

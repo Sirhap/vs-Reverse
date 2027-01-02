@@ -23,7 +23,7 @@ import {isRoundCandidate,isForestRoundCandidate} from "./stock-arcade-round-cand
 import {createZhao3KoFx} from "./stock-zhao3-ko-fx.mjs";
 import {ownsNarutoZhao3Death,ownsNarutoZhao3Fatal,advanceNarutoZhao3Death} from "./stock-naruto-zhao3-death.mjs";
 import {beginStockNormalKoShow, releaseStockNormalKoDelay, advanceStockNormalKoUi} from "./stock-normal-ko-show.mjs";
-import {advanceStockGroundJDeath,refreshStockGroundJLockedNarutoHurt,ownsStockMode22SasukeGroundKo,ownsStockNormalJKo} from "./stock-normal-j-ko.mjs";
+import {advanceStockGroundJDeath,stepStockSakuraSkill2KoHurtWorld,refreshStockGroundJLockedNarutoHurt,ownsStockMode22SasukeGroundKo,ownsStockNormalJKo} from "./stock-normal-j-ko.mjs";
 import {advanceStockGetsugaChipKo,ownsStockGetsugaChipKo} from "./stock-getsuga-chip-ko.mjs";
 import {advanceStockGetsugaChipKoWorld} from "./stock-getsuga-chip-ko-post-world.mjs";
 import {isIchigoGroundUFatalChip} from "./stock-ichigo-ground-u-guard.mjs";
@@ -39,7 +39,7 @@ const stepReciprocalHurt=makeLocalStockStep({capabilities:{p1:[],p2:[]}});
  * actor/cue output; normal local play never touches this controller. */
 const renderedVictims=new WeakMap();
 export const ownsRenderedGroundKoVictim=(actor,death)=>renderedVictims.get(actor)===death;
-export function createLocalKoRuntime({fx,cardArt,audio,mode22Resources=null,playMode22SasukeBuffer=null,advanceMode22Winner=null,candidateEntry=null,enhancedBackground=null,playCandidateBuffer=null,isCandidateVoiceBusy=()=>false,advanceCandidateWinner=null,afterCandidateGroundKoRender=null,afterArcadeNarutoZhao3KoRender=null,afterArcadeNarutoThrow2KoRender=null,afterNarutoUpperKoRender=null,afterNarutoDownKoRender=null,narutoJ4Floor=null,narutoDownJ=null,narutoAirUFloor=null,getsuga=null,arcadeGetsuga=null,schedule=(callback,ms)=>setTimeout(callback,ms),now=()=>performance.now(),random=Math.random}) {
+export function createLocalKoRuntime({fx,cardArt,audio,mode22Resources=null,playMode22SasukeBuffer=null,advanceMode22Winner=null,candidateEntry=null,enhancedBackground=null,playCandidateBuffer=null,isCandidateVoiceBusy=()=>false,advanceCandidateWinner=null,afterCandidateGroundKoRender=null,afterSakuraSkill2KoWorld=null,afterArcadeNarutoZhao3KoRender=null,afterArcadeNarutoThrow2KoRender=null,afterNarutoUpperKoRender=null,afterNarutoDownKoRender=null,narutoJ4Floor=null,narutoDownJ=null,narutoAirUFloor=null,getsuga=null,arcadeGetsuga=null,schedule=(callback,ms)=>setTimeout(callback,ms),now=()=>performance.now(),random=Math.random}) {
   let postFreeze=0;
   const shockSource=candidateEntry?.arcadeSasukeUpJShock,shockAttachment=createStockShockAttachment(shockSource,"p1");
   const shockQuality=stockQualityProfile(loadStockQuality());
@@ -253,11 +253,14 @@ export function createLocalKoRuntime({fx,cardArt,audio,mode22Resources=null,play
         return {state:{...state,...worldActors,[slot]:actor,freeze,tick:state.tick+1,animation:animationTick},
           cardCompleted,worldRan:true,cameraTween,winnerDelaySeconds};
       }
-      const fixed=resolveXianshiStage({...old,isFighter:true},{stage:state.stage,...(death.forestStage&&camera?{camera:{zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect}}:{})});
-      const x=fixed.x+fixed.vecX*DEFAULT_STAGE_SPEED_PLUS;
+      const airborneMiddle=death.sakuraSkill2Middle===true&&death.phase==="beaten";
+      const fixed=airborneMiddle?stepStockSakuraSkill2KoHurtWorld(death,old,{stage:state.stage,camera}):
+        resolveXianshiStage({...old,isFighter:true},{stage:state.stage,...(death.forestStage&&camera?{camera:{zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect}}:{})});
+      if(!fixed)throw Error("Lost signed Sakura middle KO actor");
+      const x=airborneMiddle?fixed.x:fixed.x+fixed.vecX*DEFAULT_STAGE_SPEED_PLUS;
       const y=fixed.y;
       const damp=death.phase==="beaten"?.1:2;
-      let vecX=Math.sign(fixed.vecX)*Math.max(0,Math.abs(fixed.vecX)-damp);
+      let vecX=airborneMiddle?fixed.vecX:Math.sign(fixed.vecX)*Math.max(0,Math.abs(fixed.vecX)-damp);
       const ownAnimation=(++resumed)%2===0;
       const nextDeath=advanceStockGroundJDeath(death,{animationTick:ownAnimation,grounded:!fixed.inAir});
       death=nextDeath.state;
@@ -280,7 +283,9 @@ export function createLocalKoRuntime({fx,cardArt,audio,mode22Resources=null,play
       }
       if(death.phase==="dead")vecX=0;
       let actor={...fixed,x,y,renderX:x,renderY:y,vecX,frame:death.frame,actionState:death.actionState,
-        alive:false,pose:"ko-hurt",phase:death.phase,hitGap:Math.max(0,4-death.age),...(afterCandidateGroundKoRender?{canBeHit:death.age>=4,isAllowBeHit:death.age>=4}:{})};
+        alive:false,pose:"ko-hurt",phase:death.phase,hitGap:Math.max(0,4-death.age),...(afterCandidateGroundKoRender?{canBeHit:death.age>=4,isAllowBeHit:death.age>=4}:{}),
+        ...(death.sakuraSkill2Middle===true?{grounded:!fixed.inAir,cachedBodyFrame:death.phase==="beaten"?(ownAnimation?death.frame:old.cachedBodyFrame):null,
+          canBeHit:death.age>=4,isAllowBeHit:death.age>=4}: {})};
       const winnerSlot=seat===1?"p2":"p1",advanceWinner=death.mode22Entry?advanceMode22Winner:(death.candidateEntry||death.mode===12&&(death.teamWinnerEntry||death.teamBaseWinner))?advanceCandidateWinner:null;
       let winner=advanceWinner?advanceWinner(state[winnerSlot],actor,{animation:ownAnimation,camera,tick:state.tick+resumed,outerTick:state.outerTick,actionEnabled:false}):null;
       const stillHurt=state[winnerSlot];
@@ -290,6 +295,16 @@ export function createLocalKoRuntime({fx,cardArt,audio,mode22Resources=null,play
           animation:ownAnimation,camera,tick:state.tick+resumed,outerTick:state.outerTick,stage:state.stage,mode:state.mode,actionEnabled:false
         });
         winner={...advanced,renderX:advanced.x,renderY:advanced.y};
+      }
+      let lockedSakuraContact=null;
+      if(winner&&death.sakuraSkill2Middle===true&&afterSakuraSkill2KoWorld){
+        const post=afterSakuraSkill2KoWorld(winner,actor,death,ownAnimation,state.outerTick);winner=post.winner;actor=post.victim;
+        if(post.death){
+          if(!ownsStockNormalJKo(post.death,state.mode,death.mission,candidateEntry)||post.death.result!==death.result||
+            post.death.sakuraSkill2Cast!==death.sakuraSkill2Cast||post.death.sakuraSkill2LockedFinal!==true||death.sakuraSkill2LockedFinal===true||
+            post.freeze!==24||!post.contact?.hpLocked)throw Error("Lost original Sakura locked F329 hit");
+          death=post.death;postFreeze=post.freeze;lockedSakuraContact=post.contact;
+        }
       }
       if(winner&&afterCandidateGroundKoRender&&ownAnimation){
         const victim=actor;renderedVictims.set(victim,death);
@@ -301,7 +316,8 @@ export function createLocalKoRuntime({fx,cardArt,audio,mode22Resources=null,play
         }
         renderedVictims.delete(victim);
       }
-      return {state:{...state,...(winner?{[winnerSlot]:winner}:{}),[slot]:actor,...(afterCandidateGroundKoRender?{freeze:postFreeze}:{} )},cardCompleted,worldRan:true,actorAnimation:ownAnimation};
+      return {state:{...state,...(winner?{[winnerSlot]:winner}:{}),[slot]:actor,...(afterCandidateGroundKoRender||death.sakuraSkill2LockedFinal===true?{freeze:postFreeze}:{}),
+        ...(lockedSakuraContact?{contacts:[lockedSakuraContact]}:{})},cardCompleted,worldRan:true,actorAnimation:ownAnimation};
     },
     shiftX:()=>zhao?zhaoFx.shiftX():arcadeFly||sakuraFatal||sasukeFatal?fatalTrack.shiftX():0,
     shiftY:()=>zhao?zhaoFx.shiftY():combinedFatalTrack()?fatalTrack.shiftY():airUFatal?airUFloorFx.shiftY():narutoFly()?j4FloorFx.shiftY():shiftY,
@@ -349,6 +365,7 @@ export function createLocalKoRuntime({fx,cardArt,audio,mode22Resources=null,play
     witness(){
       return ui?Object.freeze({phase:death?.phase??ui.phase,uiPhase:ui.phase,seat:death.result.loser,
         sourceFrame:ui.frame,actorFrame:death.frame,cause:"ko",impactTick,locked:ui.wallsLocked,
+        ...(death.sakuraSkill2Middle===true?{source:"sakura-skill2-middle-fatal",lockedFinal:death.sakuraSkill2LockedFinal===true}:{}),
         ...(zhao?{source:death.sourceStage==="mid"?"naruto-zhao3-mid":"naruto-zhao3-terminal",slowMotion,zhaoFx:zhaoFx.witness(),actorChildFrame:death.actor.childFrame}:{}),
         ...(narutoFly()?{source:superFatal?(death.first?"naruto-down-bisha-early-fatal":"naruto-down-bisha-final-fatal"):upperFatal?(death.first?"naruto-upper-bisha-early-fatal":"naruto-upper-bisha-final-fatal"):bishaEarly?(death.oneTail?"naruto-one-tail-neutral-early-fatal":"naruto-ground-bisha-early-fatal"):throw2Fatal?(death.first?"naruto-throw2-early-fatal":"naruto-throw2-fatal"):throw1Fatal?"naruto-throw1-fatal":airJFatal?"naruto-air-j-fatal":airUFatal?"naruto-air-u-fatal":zhao3Fatal?(death.first?"naruto-up-u-first-fatal":"naruto-up-u-second-fatal"):upJFatal?"naruto-up-j-last-clone-fatal":downJFatal?(["naruto-one-tail-upper","naruto-one-tail-air-i","naruto-one-tail-maximum","naruto-one-tail-neutral-final"].includes(death.move)?death.move+"-fatal":death.move==="ground-bisha"?"naruto-ground-bisha-fatal":"naruto-down-j-fatal"):"naruto-j4-fatal",slowMotion,actorChildFrame:death.actor.child,deathVoiceCues:j4DeathVoiceCues,floorFx:airUFatal?airUFloorFx.witness():j4FloorFx.witness()}:{}),
         ...(sasukeFatal?{source:"sasuke-bisha-fatal",slowMotion,actorChildFrame:death.actor.childFrame,fatalFx:fatalTrack.witness(),
