@@ -139,15 +139,20 @@ export const hasByakuyaGroundBishaGrant=move=>byakuyaGroundBishaGrants.has(move)
 export const hasByakuyaAirDashGrant=move=>byakuyaAirDashGrants.has(move);
 export const hasItachiAirDashGrant=move=>itachiAirDashGrants.has(move);
 export const hasStockAirStrikeGrant=(move,fighter)=>stockAirStrikeGrants.has(move)&&move.actor.id===fighter;
-const konanAirDashGrants=new WeakSet();
+const konanAirDashGrants=new WeakSet(),konanAirMovementReceipts=new WeakSet();
+export const hasKonanAirMovementReceipt=move=>konanAirMovementReceipts.has(move);
+export function retireKonanAirMovementReceipt(move){
+ if(!konanAirMovementReceipts.delete(move))return false;
+ stockAirStrikeGrants.delete(move);konanAirDashGrants.delete(move);return true;
+}
 export const hasKonanAirDashGrant=move=>konanAirDashGrants.has(move);
 export function consumeKonanAirStrikeGrant(move){
  if(!hasStockAirStrikeGrant(move,"konan"))return false;
- konanAirDashGrants.delete(move);return stockAirStrikeGrants.delete(move);
+ return retireKonanAirMovementReceipt(move);
 }
 export function consumeKonanAirDashGrant(move){
- if(!konanAirDashGrants.delete(move))return false;
- stockAirStrikeGrants.delete(move);return true;
+ if(!konanAirDashGrants.has(move))return false;
+ return retireKonanAirMovementReceipt(move);
 }
 export const hasItachiAirStrikeGrant=move=>hasStockAirStrikeGrant(move,"itachi");
 const toushirouAirDashGrants=new WeakSet(),gaaraAirDashGrants=new WeakSet(),gaaraAirMovementReceipts=new WeakSet(),nejiAirDashGrants=new WeakSet(),nejiAirMovementReceipts=new WeakSet();
@@ -188,6 +193,7 @@ function seal(actor, jumpState, releaseRequired, row) {
   if(actor.id==="karin"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)karinAirDashGrants.add(sealed);
   if(actor.id==="kenshin"&&jumpState?.inAir&&["rise","midair","descent","fall","drop"].includes(jumpState.phase))kenshinFreeAir.add(sealed);
   if(actor.id==="kenshin"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)kenshinAirDashGrants.add(sealed);
+  if(actor.id==="konan"&&jumpState?.inAir&&["rise","midair","descent","fall","drop"].includes(jumpState.phase))konanAirMovementReceipts.add(sealed);
   if(actor.id==="konan"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)konanAirDashGrants.add(sealed);
   if(actor.id==="kenpachi"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)kenpachiAirDashGrants.add(sealed);
   if(actor.id==="ichigo_zero"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)zeroAirDashGrants.add(sealed);
