@@ -1,3 +1,5 @@
+import {beginSakuraZhao2,stepSakuraZhao2,readSakuraZhao2Hit,isSakuraZhao2} from "./stock-sakura-zhao2.mjs";
+import {isOriginalSakuraZhao2} from "./original-stock-sakura-zhao2.mjs";
 import {resolveStagePosition} from "./xianshi-stage.mjs";
 import {payNormalGroundSteel} from "./stock-arcade-naruto-down-j.mjs";
 import {ownsArcadeIchigoGroundBisha} from "./stock-arcade-ichigo-ground-bisha.mjs";
@@ -166,7 +168,7 @@ function openStrike({mission,entry,seat,attacker,input,enabled,preempted,resourc
     ![1,2].includes(seat)||!(landing?villageJump&&seat===2&&entry.id==="sakura"&&isGroundRole(attacker,"sakura"):neutral(attacker,seat===1?"ichigo":entry.id))||enabled!==true||preempted!==false||
     input?.attack!==true||["left","right","jump","dash","skill","super","assist","guard","catch"].some(k=>input[k])||input.up&&!ichigoUpJ()||input.down&&(!ichigoDownJ()||input.up))return null;
   const id=attacker.id;if(forest&&id!=="ichigo"&&!forestActs[id])return null;const flags={fromWalk:attacker.pose==="walk",alive:true,grounded:true,preempted:false,enabled:true};
-  let s=landing?sakuraSkill2Authority.get(landing.owner.skill2)?.takeLandingJ(landing.owner,attacker,landing.command,enabled,landing.maxPush):id==="ichigo"?(input.down&&ichigoDownJ()?enterIchigoDownJ(attacker,input,{enabled}):input.up&&ichigoUpJ()?enterIchigoUpJ(attacker,input,{enabled}):readStockJAction(attacker,input,flags)==="砍1"?enterStockJAction(attacker):null):
+  let s=landing?sakuraSpecialAuthority.get(landing.owner.skill2)?.takeLandingJ(landing.owner,attacker,landing.command,enabled,landing.maxPush):id==="ichigo"?(input.down&&ichigoDownJ()?enterIchigoDownJ(attacker,input,{enabled}):input.up&&ichigoUpJ()?enterIchigoUpJ(attacker,input,{enabled}):readStockJAction(attacker,input,flags)==="砍1"?enterStockJAction(attacker):null):
     forest?forestActs[id][0](attacker,input,flags):id==="sakura"?enterStockSakuraJ1(attacker,input,flags):enterSasukeFirstJ(attacker,input,flags);
   if(!s)return null;
   const tiered=forest&&(isStockArcadeWinnerFourthStage(mission)||(isStockArcadeWinnerFifthStage(mission)||isStockArcadeWinnerSixthStage(mission)||isStockArcadeWinnerSeventhStage(mission)));
@@ -227,8 +229,8 @@ function openStrike({mission,entry,seat,attacker,input,enabled,preempted,resourc
     const paid=readArcadeSakuraJ1Steel(s,v,attacker);if(paid)contacted=true;
     return paid;
   },
-  unsupportedSakuraSkill2(v,attackerX=s.x){
-    if(seat!==1||!live.has(strike)||!animation||alreadyContacted()||!ownsArcadeSakuraSkill2(v,mission)||v.hitGap!==0||v.isAllowBeHit!==true)return false;
+  unsupportedSakuraSpecial(v,attackerX=s.x){
+    if(seat!==1||!live.has(strike)||!animation||alreadyContacted()||!ownsArcadeSakuraSpecial(v,mission)||v.hitGap!==0||v.isAllowBeHit!==true)return false;
     const own=stockSecondJWorldRect(ichigoFrame()?.attack,s),b=v.skill2.body(),dx=attackerX-s.x,tx=v.x-v.skill2.read().x,ty=v.y-v.skill2.read().y;
     return !!(own&&b&&stockSecondJIntersection(own,{left:b.left+tx-dx,right:b.right+tx-dx,top:b.top+ty,bottom:b.bottom+ty}));
   },
@@ -276,40 +278,46 @@ function openStrike({mission,entry,seat,attacker,input,enabled,preempted,resourc
 }
 
 // Mode20 Sakura #629 only; no fallback to generic J or unsigned training.
-const sakuraSkill2Authority=new WeakMap(),liftAuthority=new WeakMap();
-export const ownsArcadeSakuraSkill2=(a,mission)=>{const o=sakuraSkill2Authority.get(a?.skill2);return !!o&&o.mission===mission&&o.current(a.frame)&&a.active==="sakura-skill2";};
+const sakuraSpecialAuthority=new WeakMap(),liftAuthority=new WeakMap();
+export const ownsArcadeSakuraSpecial=(a,mission)=>{const o=sakuraSpecialAuthority.get(a?.skill2);return !!o&&o.mission===mission&&o.current(a.frame)&&a.active===o.sourceAction;};
+export const ownsArcadeSakuraSkill2=(a,mission)=>a?.active==="sakura-skill2"&&ownsArcadeSakuraSpecial(a,mission);
 export const ownsArcadeSakuraLift=(a,mission)=>liftAuthority.get(a?.sakuraLift)===mission&&!!mission&&a.id==="ichigo"&&["suigetsu-hurt","suigetsu-fall","suigetsu-land"].includes(a.active);
-export function openArcadeSakuraSkill2Strike({resources,receipts,mission,entry,attacker,command,enabled}={}){
- const valid=()=>resources?.mode===20&&isStockArcadeCandidateFirstStage(mission)&&resources.mission===mission&&resources.p2?.candidate===entry&&mission.p2.fighter==="sakura"&&isOriginalArcadeCandidateEntry(entry,"sakura")&&isOriginalStockSakuraSkill2(entry.sakuraSkill2)&&ownsStockBattleLoadingReceipts(resources,receipts);
+export function openArcadeSakuraSpecialStrike({resources,receipts,mission,entry,attacker,command,enabled}={}){
+ const zhao2=command?.action==="zhao2";
+ const sourceAction=zhao2?"sakura-zhao2":"sakura-skill2",pack=zhao2?entry?.sakuraZhao2:entry?.sakuraSkill2;
+ const signed=zhao2?isOriginalSakuraZhao2:isOriginalStockSakuraSkill2;
+ const begin=zhao2?beginSakuraZhao2:beginStockSakuraSkill2,step=zhao2?stepSakuraZhao2:stepStockSakuraSkill2;
+ const readHit=zhao2?readSakuraZhao2Hit:readStockSakuraSkill2Hit,isState=zhao2?isSakuraZhao2:isStockSakuraSkill2State;
+ const valid=()=>resources?.mode===20&&isStockArcadeCandidateFirstStage(mission)&&resources.mission===mission&&resources.p2?.candidate===entry&&mission.p2.fighter==="sakura"&&isOriginalArcadeCandidateEntry(entry,"sakura")&&signed(pack)&&ownsStockBattleLoadingReceipts(resources,receipts);
  if(!valid())return null;
- let s=beginStockSakuraSkill2(attacker,command,{enabled});if(!s)return null;
+ let s=begin(attacker,command,{enabled});if(!s)return null;
  let animation=false,spent=[];
  function takeLandingJ(owner,position,command,enabled,maxPush){
   if(!valid()||!ownsArcadeSakuraSkill2(owner,mission)||owner.skill2!==strike||owner.frame!==s.frame||owner.cachedBodyFrame!==s.frame||position?.id!==owner.id||position.actorSymbol!==owner.actorSymbol||position.slot!==owner.slot||position.y!==resources.map.stage.playerBottom||position.facing!==owner.facing||!Number.isFinite(maxPush)||Math.abs(owner.x-s.x)>maxPush+1e-8)return null;
   const next=enterStockSakuraLandingJ1(s,command,{enabled,position});if(next)strike.retire();return next;
  }
- const strike=f({read:()=>s,body(){if(!sakuraSkill2Authority.has(strike)||!valid()||!isStockSakuraSkill2State(s))return null;const b=s.phase==="attack"?null:entry.movement.body({...s,child:0});return s.phase==="attack"?entry.sakuraSkill2.body(s):b?edges(b):null;},
- step(position,t){if(!sakuraSkill2Authority.has(strike)||!valid()||!isStockSakuraSkill2State(s))return null;animation=t.animation;s=stepStockSakuraSkill2(s,{stage:resources.map.stage,camera:{zoom:t.camera.zoom,autoZoomMin:1,screenRect:t.camera.targetRect},animation,speedPlus:t.speedPlus??.5,position});return s;},
+ const strike=f({read:()=>s,body(){if(!sakuraSpecialAuthority.has(strike)||!valid()||!isState(s))return null;const b=s.phase==="attack"?null:entry.movement.body({...s,child:0});return s.phase==="attack"?pack.body(s):b?edges(b):null;},
+ step(position,t){if(!sakuraSpecialAuthority.has(strike)||!valid()||!isState(s))return null;animation=t.animation;s=step(s,{stage:resources.map.stage,camera:{zoom:t.camera.zoom,autoZoomMin:1,screenRect:t.camera.targetRect},animation,speedPlus:t.speedPlus??.5,position});return s;},
  unsupportedAirHit(v,position){
-  if(!sakuraSkill2Authority.has(strike)||!valid()||!isStockSakuraSkill2State(s)||!animation||!(v?.pose==="jump"&&v.jumpTrack?.jumpState||ownsArcadeIchigoAirJ(v,resources)||isArcadeIchigoDashBrake(v,resources)||ownsArcadeIchigoDownJStrike(v,mission)&&v.steel===true)||v.hitGap!==0||v.isAllowBeHit!==true)return false;
+  if(!sakuraSpecialAuthority.has(strike)||!valid()||!isState(s)||!animation||!(v?.pose==="jump"&&v.jumpTrack?.jumpState||ownsArcadeIchigoAirJ(v,resources)||isArcadeIchigoDashBrake(v,resources)||ownsArcadeIchigoDownJStrike(v,mission)&&v.steel===true)||v.hitGap!==0||v.isAllowBeHit!==true)return false;
   const b=liveBody(v,entry,true,resources);if(!b)return false;
-  const dx=position.x-s.x,dy=position.y-s.y;return !!readStockSakuraSkill2Hit(s,{left:b.left-dx,right:b.right-dx,top:b.top-dy,bottom:b.bottom-dy},{animation,opposingPair:true,spent});
+  const dx=position.x-s.x,dy=position.y-s.y;return !!readHit(s,{left:b.left-dx,right:b.right-dx,top:b.top-dy,bottom:b.bottom-dy},{animation,opposingPair:true,spent});
  },
  contact(v,position){
-  if(!sakuraSkill2Authority.has(strike)||!valid()||!isStockSakuraSkill2State(s)||!animation||v?.id!=="ichigo"||v.actorSymbol!==642||v.slot!=="p1"||!v.alive||v.hitGap!==0||v.isAllowBeHit!==true||v.steel!==false||v.hurtOverride!==false||v.defenseRate!==1||v.flatDefense!==0||v.hp<=0)return null;
+  if(!sakuraSpecialAuthority.has(strike)||!valid()||!isState(s)||!animation||v?.id!=="ichigo"||v.actorSymbol!==642||v.slot!=="p1"||!v.alive||v.hitGap!==0||v.isAllowBeHit!==true||v.steel!==false||v.hurtOverride!==false||v.defenseRate!==1||v.flatDefense!==0||v.hp<=0)return null;
   const signedLift=ownsArcadeSakuraLift(v,mission)&&v.active==="suigetsu-hurt"&&v.cachedBodyFrame===v.frame;
   if(!signedLift&&(!v.grounded||v.inAir||v.isTouchBottom!==true))return null;
   const b=signedLift?stockSecondJWorldRect(readIchigoNarutoJ1TargetBody(v.frame),v):liveBody(v,entry,false,resources);
   if(!b)return null;
-  const dx=position.x-s.x,dy=position.y-s.y;const h=readStockSakuraSkill2Hit(s,{left:b.left-dx,right:b.right-dx,top:b.top-dy,bottom:b.bottom-dy},{animation,opposingPair:true,spent});
+  const dx=position.x-s.x,dy=position.y-s.y;const h=readHit(s,{left:b.left-dx,right:b.right-dx,top:b.top-dy,bottom:b.bottom-dy},{animation,opposingPair:true,spent});
   if(!h)return null;spent.push(h.window);
-  const vo=h.hitVO,hit=f({sourceAction:"sakura-skill2",window:h.window,wall:v.isTouchSide===true,recoil:null,attacker:"sakura",target:"ichigo",frame:h.frame,rect:f({...h.rect,x:h.rect.x+dx,y:h.rect.y+dy}),hitVO:vo,power:vo.power,hpBefore:v.hp,hpAfter:Math.max(0,v.hp-vo.power),pushX:vo.hitx*s.facing,hurtTime:vo.hurtTime});
+  const vo=h.hitVO,hit=f({sourceAction,window:h.window,wall:v.isTouchSide===true,recoil:null,attacker:"sakura",target:"ichigo",frame:h.frame,rect:f({...h.rect,x:h.rect.x+dx,y:h.rect.y+dy}),hitVO:vo,power:vo.power,hpBefore:v.hp,hpAfter:Math.max(0,v.hp-vo.power),pushX:vo.hitx*s.facing,hurtTime:vo.hurtTime});
   contacts.set(hit,{mission,entry,victim:v});return hit;
- },retire(){sakuraSkill2Authority.delete(strike);}});
- sakuraSkill2Authority.set(strike,{mission,current:frame=>valid()&&isStockSakuraSkill2State(s)&&s.frame===frame,takeLandingJ});return strike;
+ },retire(){sakuraSpecialAuthority.delete(strike);}});
+ sakuraSpecialAuthority.set(strike,{mission,sourceAction,current:frame=>valid()&&isState(s)&&s.frame===frame,takeLandingJ});return strike;
 }
 export function beginArcadeSakuraLift({hit,mission,entry,victim}){
- if(hit?.sourceAction!=="sakura-skill2"||hit.hpAfter<=0||hit.wall||hit.hpBefore!==victim.hp||!claimArcadeCandidateHit(hit,mission,entry,victim))return null;
+ if(!["sakura-skill2","sakura-zhao2"].includes(hit?.sourceAction)||hit.hpAfter<=0||hit.wall||hit.hpBefore!==victim.hp||!claimArcadeCandidateHit(hit,mission,entry,victim))return null;
  const {hitVO:vo}=hit,token=f({});liftAuthority.set(token,mission);
  return {...victim,sakuraLift:token,hp:hit.hpAfter,active:"suigetsu-hurt",pose:"hurt",actionState:21,actionLabel:"被打",frame:777,cachedBodyFrame:null,
   hurt:null,strike:null,hurtAge:0,suigetsuHurtHold:Math.round(vo.hurtTime/1000*30)+3,hitGap:4,canBeHit:false,isAllowBeHit:false,
