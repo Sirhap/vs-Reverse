@@ -11,7 +11,7 @@ import {readStockFirstJFrame} from "../core/stock-first-j.mjs";
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(!url.search&&!url.hash&&["127.0.0.1","localhost"].includes(url.hostname));
 const reportPath=process.env.BVN_ARCADE_COMPLETE_REPORT;
-const focus=process.env.BVN_ARCADE_CHAIN_FOCUS??"naruto-j2";
+const j4Wall=process.env.BVN_ARCADE_NARUTO_J4_WALL==="1",focus=j4Wall?"naruto-j4":process.env.BVN_ARCADE_CHAIN_FOCUS??"naruto-j2";
 assert(["naruto-j2","naruto-j3","naruto-j4"].includes(focus));const wantJ3=focus!=="naruto-j2",wantJ4=focus==="naruto-j4";
 const save=async value=>{
  if(reportPath)await writeFile(reportPath,JSON.stringify(value,null,2)+"\n");
@@ -27,12 +27,12 @@ try{
    external.push(r.request().url());return r.abort();
  });
  const lines=readFileSync(new URL("../core/stock-arcade-level1-neutral.mjs",import.meta.url),"utf8").split("\n");
- const attackLine=lines.findIndex(l=>l.includes('sample("attack"'))+1;
- assert(attackLine>0);
+ const attackLine=lines.findIndex(l=>l.includes('sample("attack"'))+1,moveLine=lines.findIndex(l=>l.includes('const pursue=moveFrame<60||sample("move"'))+1;
+ assert(attackLine>0&&moveLine>0);
  const marker=readOriginalNarutoNeutralRange("attack"),body=readStockFirstJFrame("ichigo",1).body;
- await p.addInitScript(({attackLine,marker,body,wantJ3,wantJ4})=>{
+ await p.addInitScript(({attackLine,moveLine,marker,body,wantJ3,wantJ4,j4Wall})=>{
    Error.stackTraceLimit=50;
-   const native=Math.random,control={mission:0,source:0,high:0,forwarded:0,j1:null,j2:null,j3:null,j4:null};
+   const native=Math.random,control={mission:0,source:0,high:0,moved:0,forwarded:0,j1:null,j2:null,j3:null,j4:null};
    const rect=(r,a)=>({left:a.x+(a.facing===1?r.x:-r.x-r.width),right:a.x+(a.facing===1?r.x+r.width:-r.x),top:a.y+r.y,bottom:a.y+r.y+r.height});
    const overlaps=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
    Math.random=()=>{
@@ -45,9 +45,10 @@ try{
      }
      const caller=Number(stack.match(/at (?:Object\.)?afterWorld[^\n]*stock-arcade-level1-neutral\.mjs:(\d+):\d+/)?.[1]);
      control.source++;
+     if(j4Wall&&caller===moveLine&&!control.j1){control.moved++;return .04;}
      if(caller===attackLine&&r?.sourceActionOpen&&r.round===1&&r.p1.alive&&r.p2.alive&&!r.p1.inAir&&!r.p2.inAir&&r.p1.y===r.p2.y&&r.p1.facing===-r.p2.facing){
        const {p1,p2,tick}=r,gap=Math.abs(p1.x-p2.x),witness={tick,gap,p1:[p1.x,p1.frame,p1.hp,p1.pose],p2:[p2.x,p2.frame,p2.hp,p2.pose],caller};
-       if(!control.j1&&p1.pose==="idle"&&p1.frame===1&&p2.actionState===0&&["idle","walk"].includes(p2.pose)&&gap>=20&&gap<=35&&overlaps(rect(marker,p2),rect(body,p1))){
+       if(!control.j1&&(!j4Wall||p1.x>=53&&p1.x<=59&&p1.facing===1&&p2.facing===-1&&p2.x>p1.x)&&p1.pose==="idle"&&p1.frame===1&&p2.actionState===0&&["idle","walk"].includes(p2.pose)&&gap>=20&&gap<=(j4Wall?38:35)&&overlaps(rect(marker,p2),rect(body,p1))){
          control.j1={...witness,roll:.02586149};return control.j1.roll;
        }
        // The source itself only draws J for genuine J1 follow grant and
@@ -103,7 +104,7 @@ try{
        media.p2Inputs.push([type,e.code]);
    },true);
    Object.defineProperty(window,"__arcadeCompleteMedia",{get:()=>media});
- },{attackLine,marker,body,wantJ3,wantJ4});
+ },{attackLine,moveLine,marker,body,wantJ3,wantJ4,j4Wall});
  // Existing browser fixtures use a Playwright clock solely to exercise real
  // requestAnimationFrame callbacks quickly; no game clock is assigned/skipped.
  const now=Date.UTC(2026,0,1);await p.clock.install({time:now});await p.clock.pauseAt(now+1000);
@@ -244,7 +245,7 @@ try{
    await update(16);
    // The existing battle loop consumes virtual animation callbacks at the
    // native rate. Run only bounded real intervals, no timer/state assignment.
-   let lastRound=-1;
+   let lastRound=-1,wallRetreat=true;
    for(let i=0;i<1300&&!current.a?.series;i++){
      if(current.a?.phase?.includes("boundary")||current.a?.phase==="loading-failed"||chain.recovery&&(!wantJ4||chain.victimRecovery))break;
      const r=latest;
@@ -256,10 +257,13 @@ try{
      const dx=r.p2.x-r.p1.x,gap=Math.abs(dx),toward=dx>0?"KeyD":"KeyA";
      // Approach only with genuine movement; after selected continuation let
      // the original trajectory and hurt clock run without any player attack.
-     if(!firstCpuDraw&&!chain.continuation&&neutral(r.p1)&&gap>30)await hold(toward);else await hold(null);
-     await update(gap>80&&!firstCpuDraw&&!chain.continuation?65:8);
+     if(j4Wall&&!firstCpuDraw&&!chain.continuation&&neutral(r.p1)){
+       if(wallRetreat&&r.p1.x>55)await hold("KeyA");
+       else{wallRetreat=false;await hold(r.p1.facing!==1||r.p1.x<53?"KeyD":null);}
+     }else if(!firstCpuDraw&&!chain.continuation&&neutral(r.p1)&&gap>30)await hold(toward);else await hold(null);
+     await update(j4Wall&&r.p1.x<100?8:gap>80&&!firstCpuDraw&&!chain.continuation?65:8);
      if(!contactShot&&process.env.BVN_ARCADE_CONTACT_SHOT&&[...contacts.values()].some(h=>h.hit.sourceAction===(wantJ4?"naruto-ground-j4":wantJ3?"naruto-ground-j3":"naruto-ground-j2"))){await p.screenshot({path:process.env.BVN_ARCADE_CONTACT_SHOT});contactShot=true;}
-     if(i%110===0)console.error("Mode20 J2 controlled",i,r.round,r.clockTime,r.p1.hp,r.p2.hp,r.cpu?.phase);
+     if(i%110===0)console.error("Mode20 J2 controlled",i,r.round,r.clockTime,r.p1.hp,r.p2.hp,r.cpu?.phase,...(j4Wall?[r.p1.x,r.p2.x,r.p1.facing,r.p2.facing]:[]));
    }
  }finally{await hold(null);}
  current=await read(last>=0?last:0);ingest(current.g?.rows??[]);
@@ -278,9 +282,14 @@ try{
      if(process.env.BVN_ARCADE_COMPLETE_SHOT)await p.screenshot({path:process.env.BVN_ARCADE_COMPLETE_SHOT});
      throw Error("UNVERIFIED J4: "+JSON.stringify({reason:base.reason,phase:base.phase,control,c4:!!c4,e4:!!e4,exit:!!exit,victimExit:!!victimExit,hits:hits.map(h=>h.hit.sourceAction??h.hit.sourceFrame)}));
    }
-   assert.equal(control.mission,1);assert(control.j1&&control.j2&&control.j3&&control.j4);assert.equal(control.source,control.high+4);
+   assert.equal(control.mission,1);assert(control.j1&&control.j2&&control.j3&&control.j4);assert.equal(control.source,control.high+4+(j4Wall?control.moved:0));
    assert.deepEqual(hits.map(v=>[v.hit.id,v.hit.rawDamage,v.hit.hitType,v.hit.hpBefore,v.hit.hpAfter]),[["k1",20,2,500,480],["k1",20,2,480,460],["k3",40,2,460,420],["k4",50,3,420,370]]);
-   const landed=hits[3];assert(sourceHit(landed,"p2",[202,203],50));assert.equal(landed.hit.sourceAction,"naruto-ground-j4");
+   const landed=hits[3];assert(sourceHit(landed,"p2",[202,203],50));assert.equal(landed.hit.sourceAction,"naruto-ground-j4");if(j4Wall){
+    const pre=chain.trace.filter(r=>r.tick<landed.tick).at(-1);
+    assert(pre&&pre.p1.isTouchSide&&pre.p1.pose==="hurt"&&pre.p1.frame===784&&pre.p1.hitGap===0);
+    assert(hits.slice(0,3).every(v=>!v.p1.isTouchSide),"three preceding original hits before true wall");
+    assert.equal(landed.hit.wall,true);assert.equal(landed.hit.recoil,7);assert(Math.abs(landed.hit.recoilDamping-.9)<1e-8);
+   }
    assert.equal(landed.hit.hitVO.hurtTime,500);assert.equal(landed.hit.hitVO.hity,-7);assert.deepEqual(landed.hit.hurtVelocity,{x:-5,y:-13});
    assert.equal(landed.hit.hurt.initialHold,18);assert.equal(landed.hit.effectClass,"XG_qdjx");assert.equal(landed.p1.actionState,21);
    assert.equal(c4.decision.action,"naruto-j4");assert(c4.p2.frame>=178&&c4.p2.frame<=184);assert.equal(draw(c4.decision,"attack").threshold,1);assert.equal(draw(c4.decision,"attack").roll,.0049);
@@ -294,6 +303,8 @@ try{
    assert(minY<landed.p1.y-50&&victims.some(r=>r.p1.inAir),"true ordinary launch and real floor recovery");
    assert(victimFrames.includes(69)&&victimFrames.some(f=>f>=74&&f<=78));
    assert(frozen.length>=23&&frozen.length<=24,"actual source 24 outer-hitstop callbacks");
+   if(j4Wall){const after=chain.trace.find(r=>r.tick>=landed.tick+25&&!r.frozen);
+    assert(after&&after.p2.x!==landed.p2.x,"real post-freeze owner movement");}
    assert(Math.abs(landed.p1.qi-10.4)<1e-8&&Math.abs(landed.p2.qi-22.1)<1e-8);
    const swing=chain.trace.find(r=>r.p2.frame===200&&r.tick>=e4.tick),sounds=stageMedia.audio.filter(a=>a.event==="start"&&a.running&&!a.loop);
    const cue=(n)=>sounds.filter(a=>a.samples===n&&a.rate===22050&&a.channels===2&&Math.abs(a.tick-swing.tick)<=2);
@@ -303,7 +314,7 @@ try{
    const actualFx=stageMedia.fx.filter(a=>a.symbol===651&&a.tick>=landed.tick-1&&a.tick<=landed.tick+24);
    assert(actualFx.length>0&&stageMedia.j4Paint.some(a=>a.source[0]===107&&a.source[2]===32)&&stageMedia.j4Paint.some(a=>a.source[0]===141&&a.source[2]===41));
    assert.deepEqual(stageMedia.p2Inputs,[]);assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
-   await save({...info,status:"PASS",scope:"I1 controlled legal Naruto J1/J2/J3/J4 only, not natural RNG or complete Arcade series",frames:seen,victimFrames,minY,freezeSamples:frozen.length,cues:[...cue(6814),...cue(8261),...heavy],actualFx});
+   await save({...info,status:"PASS",scope:j4Wall?"controlled real Naruto J1/J2/J3/J4 true wall, not natural RNG":"I1 controlled legal Naruto J1/J2/J3/J4 only, not natural RNG or complete Arcade series",frames:seen,victimFrames,minY,freezeSamples:frozen.length,cues:[...cue(6814),...cue(8261),...heavy],actualFx});
    if(process.env.BVN_ARCADE_COMPLETE_SHOT)await p.screenshot({path:process.env.BVN_ARCADE_COMPLETE_SHOT});
  }else if(wantJ3){
    const c2=chain.continuation,e2=chain.entry,c3=chain.thirdContinuation,e3=chain.thirdEntry,exit=chain.recovery;

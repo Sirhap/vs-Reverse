@@ -1,6 +1,6 @@
 import {isStockArcadeNarutoFirstStage} from "./stock-arcade-mission.mjs";
 import {readStockArcadeCpuNarutoUpJBody} from "./stock-arcade-naruto-up-j.mjs";
-import {readStockArcadeCpuNarutoChainBody,sampleStockArcadeCpuNarutoChain,sampleStockArcadeCpuNarutoChainCounter,applyStockArcadeCpuNarutoJ4} from "./stock-arcade-naruto-j-chain.mjs";
+import {readStockArcadeCpuNarutoChainBody,sampleStockArcadeCpuNarutoChain,sampleStockArcadeCpuNarutoChainCounter,rememberStockArcadeCpuNarutoJ3,applyStockArcadeCpuNarutoJ4} from "./stock-arcade-naruto-j-chain.mjs";
 import {ownsLocalNarutoGroundBisha,readLocalNarutoGroundBishaBody} from "./local-naruto-ground-bisha.mjs";
 import {readLocalNarutoAirJBody,ownsLocalNarutoAirJ} from "./local-naruto-air-j.mjs";
 import {isOriginalNarutoGroundU} from "./original-naruto-ground-u.mjs";
@@ -203,7 +203,8 @@ export function resolveLocalStockContacts(p1,p2,opts){
       sourceAction:source+(hit&&counter?"-reciprocal":hit?"-fatal":"-counter-fatal"),
       attacker:hit?"p2":"p1",target:hit?"p1":"p2",sourceFrame:hit?b.frame:a.frame})]};
     if(hit&&source==="naruto-j4")return applyStockArcadeCpuNarutoJ4(result,hit,b,a,opts)??{...result,contacts:[Object.freeze({kind:"boundary",sourceAction:"naruto-j4-contact-owner",attacker:"p2",target:"p1",sourceFrame:b.frame})]};
-    return hit?applySurvivingStrike(result,hit,b,opts.trackQi):counter?applySurvivingStrike(result,counter,a,opts.trackQi):result;
+    if(hit){const paid=applySurvivingStrike(result,hit,b,opts.trackQi);return source==="naruto-j3"?rememberStockArcadeCpuNarutoJ3(paid,hit,b,a,opts):paid;}
+    return counter?applySurvivingStrike(result,counter,a,opts.trackQi):result;
   }
   const admitted=opts.mode===40&&opts.animation&&!opts.suppressContacts&&!opts.konOwnerBuff&&p2.active==="naruto-throw1";
   const a=admitted?sourceActor(p1):null,b=admitted?sourceActor(p2):null;

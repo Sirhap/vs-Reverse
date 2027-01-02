@@ -197,3 +197,66 @@ test("first-stage signed J3 continuation enters authentic J4, launches living vi
  assert.equal(victim.frame,1);assert.equal(victim.grounded,true);assert.equal(victim.hp,370);
  assert(frames.has(74)||frames.has(75));assert.equal(chain.retireStockArcadeCpuNarutoJ4Victim(victim).arcadeNarutoJ4Victim,null);
 });
+
+// Initial ordinary NEAR wall route from the genuine first J. Every frame is
+// advanced through the signed actor chain, current body push and contact; no
+// synthetic J3 receipt or forced touching-wall flag can admit the fourth J.
+test("same signed paid J3 -> true wall F202 applies original J4 hurt and owner recoil",async()=>{
+ const {pushLocalStockBodies}=await import("../core/local-duel-contact.mjs");
+ const {resetStockFighterLife}=await import("../core/stock-fighter-life.mjs");
+ const narutoJ=await import("../core/stock-naruto-j.mjs");
+ const w=world(run,{distance:32}),ctx={...w,actionEnabled:true,trackQi:true,cpuP2CatchVerified:true};
+ const base=makeLocalStockStep({narutoJ,capabilities:{p1:["walk","jump"],p2:["walk","jump","ground-j1"]}});
+ let a={...resetStockFighterLife(w.p1,.5),x:53.1,renderX:53.1},b={...resetStockFighterLife(w.p2,.5),x:85.1,renderX:85.1};
+ let freeze=0,rows=[],pre=null,paid=null,wallAt=null;
+ for(let i=0;i<180;i++){
+   if(freeze>0){freeze--;continue;}
+   const c={...ctx,animation:i%2===0,tick:i+3,outerTick:i+3};
+   const ready=b.actionGrants?.attack&&a.hitGap===0,keys=i===0||ready?{attack:true}:{};
+   a=base(a,b,{},c);b=chain.stepStockArcadeCpuNarutoChain(b,a,keys,c,{mission:run,map,pack,j4Pack})??base(b,a,keys,c);
+   a={...a,renderX:a.x,renderY:a.y};b={...b,renderX:b.x,renderY:b.y};
+   ({p1:a,p2:b}=pushLocalStockBodies(a,b));
+   if(b.frame===202&&c.animation){
+      pre={a,b,c};wallAt=a.x;assert(a.isTouchSide&&a.frame===784&&a.hitGap===0);assert.equal(a.hurtHold,21);assert(a.currentHurtDamage>=40);
+      // Check the private prior-hit gate before the genuine hit consumes it.
+      for(const bad of [{...a,arcadeNarutoJ3Victim:{}},{...a,arcadeNarutoJ3Victim:null},{...a,currentHurtDamage:a.currentHurtDamage+1},{...a,hp:a.hp-1},{...a,hurtHold:18},{...a,isTouchSide:true,x:50},{...a,facing:b.facing},{...a,isAllowBeHit:false}]){
+        const r=resolveLocalStockContacts(bad,b,c);assert.notEqual(r.contacts[0]?.sourceAction,"naruto-ground-j4");assert.equal(r.p1.hp,bad.hp);
+      }
+      const other=worldFollow().p2;
+      let copy=chain.stepStockArcadeCpuNarutoChain(other,a,{attack:true},{...c,animation:false},{mission:run,map,pack,j4Pack});assert(copy);
+      for(const f0 of [154,178,202]){
+        while(copy.frame<f0)copy=chain.stepStockArcadeCpuNarutoChain(copy,a,{},c,{mission:run,map,pack,j4Pack});
+        if(f0!==202)copy=chain.stepStockArcadeCpuNarutoChain(copy,a,{attack:true},{...c,animation:false},{mission:run,map,pack,j4Pack});
+      }
+      const mismatched=resolveLocalStockContacts(a,{...b,arcadeNarutoChain:copy.arcadeNarutoChain},c);
+      assert.equal(mismatched.contacts[0]?.sourceAction,"naruto-j4-wall");assert.equal(mismatched.p1.hp,a.hp);
+   }
+   const next=resolveLocalStockContacts(a,b,c);
+   if(next.contacts.length){rows.push(next.contacts[0]);if(next.contacts[0].sourceAction==="naruto-ground-j3")paid=next.p1;
+      a=next.p1;b=next.p2;freeze=next.freeze??0;}
+   if(pre)break;
+ }
+ assert(pre&&paid,JSON.stringify({rows:rows.map(h=>[h.sourceAction,h.sourceFrame,h.hpAfter]),a,b}));
+ assert.deepEqual(rows.slice(0,3).map(h=>[h.sourceFrame,h.rawDamage,h.hpAfter]),[[132,20,480],[151,20,460],[171,40,420]]);
+ const h=rows.at(-1);assert.equal(h.sourceAction,"naruto-ground-j4","true paid-J3 wall must use original J4");
+ assert.deepEqual([h.sourceFrame,h.hitVO.power,h.hitType,h.hpBefore,h.hpAfter,h.wall,h.recoil,h.recoilDamping],[202,50,3,420,370,true,7,.3*.5*6]);
+ assert.deepEqual(h.hurtVelocity,{x:-5,y:-13});
+ assert.deepEqual([a.hp,a.actionState,a.frame,a.hitGap,a.currentHurtDamage],[370,21,777,4,pre.a.currentHurtDamage+50]);
+ assert.equal(b.vec2X,7);assert.equal(b.damping2X,.3*.5*6);assert.equal(b.vecX,pre.b.vecX);assert.equal(freeze,24);
+ assert(Math.abs(a.qi-(pre.a.qi+4))<1e-9);assert(Math.abs(b.qi-(pre.b.qi+8.5))<1e-9);
+ assert(chain.ownsStockArcadeCpuNarutoJ4Victim(a,run,map));assert(wallAt<=map.stage.left+10);
+ // The consumed paid-J3 token cannot settle the exact pre-contact wall again.
+ const duplicate=resolveLocalStockContacts(pre.a,pre.b,pre.c);assert.equal(duplicate.contacts[0]?.sourceAction,"naruto-j4-wall");
+ let owner=b;
+ const recoilStep=chain.stepStockArcadeCpuNarutoChain(owner,a,{}, {...pre.c,animation:false},{mission:run,map,pack,j4Pack});assert(recoilStep);
+ assert(Math.abs(recoilStep.x-(owner.x+(owner.vecX+owner.vec2X)*.5))<1e-9);
+ assert(Math.abs(recoilStep.vec2X-6.1)<1e-9);
+ owner=recoilStep;
+ for(let i=0;i<14&&owner.arcadeNarutoJ4Recoil;i++)owner=chain.stepStockArcadeCpuNarutoChain(owner,a,{}, {...pre.c,animation:i%2===0},{mission:run,map,pack,j4Pack});
+ assert.equal(owner.vec2X,0);assert.equal(owner.arcadeNarutoJ4Recoil,null);
+ assert.notEqual(resolveLocalStockContacts({...pre.a,hp:50},pre.b,pre.c).contacts[0]?.sourceAction,"naruto-ground-j4");
+ assert.equal(resolveLocalStockContacts(pre.a,{...pre.b,arcadeNarutoChain:{...pre.b.arcadeNarutoChain}},pre.c).contacts.length,0);
+ assert.equal(resolveLocalStockContacts(pre.a,pre.b,{...pre.c,timeoutHpLocked:true}).contacts.length,0);
+ let victim=a;const frames=new Set();for(let i=0;i<120&&victim.active!=="move";i++){victim=stepNarutoZhao3Victim(victim,{stage:map.stage,camera,animation:i%2===0});assert(victim);frames.add(victim.frame);}
+ assert.equal(victim.active,"move");assert.equal(victim.hp,370);assert(victim.inAir||victim.grounded);assert(frames.has(784));
+});
