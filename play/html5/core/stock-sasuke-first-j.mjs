@@ -34,6 +34,8 @@ export function enterSasukeFirstJ(walk,input,{grounded,alive,enabled=true,preemp
   return own({id:"sasuke",actorSymbol:548,frame:161,pose:"attack",actionLabel:"砍1",actionState:10,
     x:walk.x,y:walk.y,facing:walk.facing,vecX:0,vecY:0,dampingX:0,soundId:null});
 }
+export const ownsStockSasukeJ2=s=>active.has(s)&&s.actionLabel==="砍2"&&s.frame>=187&&s.frame<213;
+export const readSasukeJ2HitWindow=s=>ownsStockSasukeJ2(s)?s.frame===192||s.frame===193?192:s.frame===198||s.frame===199?198:null:null;
 const followJ=Object.freeze({label:"砍2",frame:187,state:10,qiCost:0});
 const followI=Object.freeze({label:"必杀",frame:538,state:12,qiCost:100});
 // Called on the pre-animation sampled frame. Insufficient I does not consume J.
@@ -90,8 +92,8 @@ export function stepSasukeFirstJ(prior,{animation=false,worldRan=true,constraine
 // not an HP transaction. Host controls hitGap, guard/steel/trades, hitstop and damage.
 export function readSasukeFirstJGeometry(s){
   return active.has(s)?{body:stockSecondJWorldRect(body,s),
-    attack:s.actionLabel==="砍3"?(s.frame>=230&&s.frame<=232?stockSecondJWorldRect(attack3,s):null):s.actionLabel==="砍2"?(s.frame===192||s.frame===193?stockSecondJWorldRect(attack2,s):
-      s.frame===198||s.frame===199?stockSecondJWorldRect(attack2b,s):null):
+    attack:s.actionLabel==="砍3"?(s.frame>=230&&s.frame<=232?stockSecondJWorldRect(attack3,s):null):s.actionLabel==="砍2"?(readSasukeJ2HitWindow(s)===192?stockSecondJWorldRect(attack2,s):
+      readSasukeJ2HitWindow(s)===198?stockSecondJWorldRect(attack2b,s):null):
       s.frame>=167&&s.frame<=169?stockSecondJWorldRect(attack,s):null}:null;
 }
 export function sampleSasukeFirstJContact(s,target,{animationTick,opposingPair}={}){
