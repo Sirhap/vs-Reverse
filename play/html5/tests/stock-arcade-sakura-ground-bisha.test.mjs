@@ -111,3 +111,28 @@ test("source bs1/bs actual wall, Qi, ordinary fly and front/rear defense boundar
  assert.deepEqual([broken.kind,broken.hpAfter,broken.extraChip,broken.energyAfter,broken.hold,broken.gap,broken.freeze],["break",470,20,0,42,10,30]);
  const rear=kernel.readSakuraBishaContactOutcome(s,{...guard,facing:1},big);assert.equal(rear.kind,"hit");
 });
+
+test("original final bs lethal grounded warm #642: exact source fly and dead F814, no living recovery",async()=>{
+ const victim=await import("../core/stock-naruto-zhao3-victim.mjs");
+ const host=await import("../core/stock-arcade-sakura-bisha-host.mjs");
+ const {XIANSHI_STAGE}=await import("../core/xianshi-stage.mjs");
+ const a={id:"ichigo",actorSymbol:642,slot:"p1",alive:true,grounded:true,inAir:false,isTouchBottom:true,isTouchSide:true,
+  active:"zhao3-hurt",actionState:21,frame:781,cachedBodyFrame:781,hitGap:0,isAllowBeHit:true,allowLoseHP:true,currentHurtDamage:90,
+  x:10,y:570,facing:1,hp:190,qi:64.8,energy:100,energyMax:100};
+ const vo={id:"bs",power:200,hitType:5,hitx:10,hity:-4,hurtTime:0,hurtType:1,isBreakDef:true};
+ const h={kind:"ko",sourceAction:"sakura-bisha",id:"bs",attacker:"p2",target:"p1",frame:616,hpBefore:190,hpAfter:0,
+  hitVO:vo,hurtVelocity:{x:-10,y:-10}};
+ let v=victim.beginStockSakuraBishaFatalVictim(a,h);
+ assert(v&&v.hp===0&&!v.alive&&v.allowLoseHP===false&&v.actionState===22&&v.frame===777&&v.hitGap===4&&v.currentHurtDamage===290);
+ assert.equal(v.qi,80.8);assert.deepEqual(v.zhao3Events,[]);
+ assert.equal(victim.beginStockSakuraBishaVictim(a,h),null);
+ for(const [actor,hit] of [[{...a,hp:220},h],[a,{...h,frame:615}],[a,{...h,hpAfter:1}],[a,{...h,hitVO:{...vo,power:199}}],[a,{...h,hurtVelocity:{x:-10,y:-4}}],[{...a,alive:false},h],[{...a,allowLoseHP:false},h]]){
+   assert.equal(victim.beginStockSakuraBishaFatalVictim(actor,hit),null);
+ }
+ assert.equal(host.ownsArcadeSakuraBishaFatal({actor:v,hit:h}),false);
+ const frames=new Set([v.frame]),events=[];
+ for(let i=0;i<300&&v.actionState!==30;i++){v=victim.stepNarutoZhao3Victim(v,{animation:i%4===3,speedPlus:.25,stage:XIANSHI_STAGE});frames.add(v.frame);events.push(...v.zhao3Events);}
+ assert.equal(v.actionState,30);assert.equal(v.frame,814);assert.equal(v.hp,0);assert(!v.alive);
+ assert(frames.has(790)&&frames.has(795)&&frames.has(805)&&frames.has(814));assert(!frames.has(823));
+ assert.deepEqual(events.filter(e=>e.type.includes("floor")).map(e=>[e.symbol,e.soundId]),[[543,16],[261,22]]);
+});

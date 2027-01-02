@@ -65,6 +65,20 @@ export function beginStockSakuraBishaVictim(a,c){
  const heavy=vo.id==="bs"&&vo.power===200&&vo.hitType===5&&vo.hitx===10&&vo.hity===-4&&vo.hurtType===1&&vo.hurtTime===0&&vo.isBreakDef===true&&Math.abs(v?.x)===10&&v?.y===-10;
  return light||heavy?beginFly(a,c,false,false,light):null;
 }
+// The live Sakura host issues DIE only for the final signed bs after its own
+// repeated ordinary contact. The source doHurt still enters hurtFly and the
+// same #642 physics, but the living recovery/voice must never run.
+export function beginStockSakuraBishaFatalVictim(a,c){
+ const vo=c?.hitVO,v=c?.hurtVelocity;
+ if(a?.id!=="ichigo"||a.actorSymbol!==642||a.slot!=="p1"||!a.alive||a.allowLoseHP===false||!a.grounded||a.inAir||
+    !a.isTouchBottom||!a.isTouchSide||a.active!=="zhao3-hurt"||a.actionState!==21||a.cachedBodyFrame!==a.frame||a.hitGap!==0||!a.isAllowBeHit||
+    !(a.hp>0&&a.hp<=200)||c?.kind!=="ko"||c.sourceAction!=="sakura-bisha"||c.attacker!=="p2"||c.target!=="p1"||
+    c.hpBefore!==a.hp||c.hpAfter!==0||!Number.isInteger(c.frame)||c.frame<616||c.frame>619||
+    vo?.id!=="bs"||vo.power!==200||vo.hitType!==5||vo.hitx!==10||vo.hity!==-4||vo.hurtType!==1||vo.hurtTime!==0||!vo.isBreakDef||
+    Math.abs(v?.x)!==10||v?.y!==-10)return null;
+ const n=beginFly(a,c,false);
+ return {...n,alive:false,isAlive:false,allowLoseHP:false,hurtHit:vo,qi:Math.min(300,a.qi+16)};
+}
 // Original #737 k4 is hurtType0 even though its contact is Type3. The
 // grounded hity=-7 receives the source -6 offset and stays ordinary state21
 // for the original 500ms clock; living expiration uses idle/fall, not hurtFly.

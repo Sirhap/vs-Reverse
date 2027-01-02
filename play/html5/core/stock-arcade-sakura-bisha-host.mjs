@@ -9,13 +9,13 @@ import {isVerifiedOriginalKonEffects,readOriginalKonEffectFrame} from "./origina
 import {isStockArcadeCandidateFirstStage} from "./stock-arcade-mission.mjs";
 import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
 import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
-import {beginStockSakuraBishaVictim,stepNarutoZhao3Victim,ownsStockNarutoZhao3Victim} from "./stock-naruto-zhao3-victim.mjs";
+import {beginStockSakuraBishaVictim,beginStockSakuraBishaFatalVictim,stepNarutoZhao3Victim,ownsStockNarutoZhao3Victim} from "./stock-naruto-zhao3-victim.mjs";
 import {isVerifiedOriginalIchigoZhao3Hurt} from "./original-ichigo-zhao3-hurt.mjs";
 import {isOriginalIchigoUpJCombat} from "./stock-ichigo-up-j-media.mjs";
 import {isOriginalArcadeGroundU} from "./original-arcade-ground-u.mjs";
 import {createStockHitEffectTrack} from "./stock-hit-effect-track.mjs";
 import {loadStockQuality,stockQualityProfile,stockShineLoss} from "./stock-effect-quality.mjs";
-const f=Object.freeze,states=new WeakMap(),victims=new WeakMap();
+const f=Object.freeze,states=new WeakMap(),victims=new WeakMap(),deaths=new WeakSet();
 function valid(resources,receipts){
  const m=resources?.mission,e=resources?.p2?.candidate;
  return resources?.mode===20&&isStockArcadeCandidateFirstStage(m)&&m.p2.fighter==="sakura"&&m.aiLevel===1&&
@@ -35,6 +35,20 @@ export function ownsArcadeSakuraBishaVictim(a,mission){
 export function stepArcadeSakuraBishaVictim(a,t,mission){
  if(!ownsArcadeSakuraBishaVictim(a,mission))return null;
  const n=stepNarutoZhao3Victim(a,t);return n?.active==="move"?{...n,sakuraBishaVictim:null,child:n.idleFrame??3}:n;
+}
+function ownDeath(d,actor){
+ const death=f({...d,actor:f(actor),frame:actor.frame,actionState:actor.actionState,phase:actor.zhao3Victim.phase});
+ deaths.add(death);return death;
+}
+export function ownsArcadeSakuraBishaFatal(d,mission=d?.mission,entry=d?.candidateEntry){
+ return deaths.has(d)&&d.mode===20&&d.mission===mission&&d.candidateEntry===entry&&d.actor.id==="ichigo"&&d.actor.slot==="p1"&&
+  d.actor.alive===false&&d.actor.hp===0&&d.result.winner===2&&d.result.loser===1&&isOriginalArcadeCandidateEntry(entry,"sakura");
+}
+export function advanceArcadeSakuraBishaFatal(d,{animationTick,speedPlus,camera}={}){
+ if(!ownsArcadeSakuraBishaFatal(d))throw TypeError("Expected original Sakura final fatal");
+ const v=stepNarutoZhao3Victim(d.actor,{animation:animationTick,speedPlus,camera,stage:d.stage});
+ const events=v.zhao3Events.filter(e=>["normal-floor","low-floor"].includes(e.type)).map(e=>({type:"floor-impact",symbolId:e.symbol,soundId:e.soundId,x:e.x,y:e.y,shakeY:2*e.shakeY}));
+ return {state:ownDeath(d,{...v,renderX:v.x,renderY:v.y}),events};
 }
 export function createArcadeSakuraBisha({resources,receipts,play,playVoice,effect2,rng=Math.random}={}){
  if(!valid(resources,receipts)||typeof play!=="function"||typeof playVoice!=="function"||!effect2?.audio?.hit)return null;
@@ -67,7 +81,7 @@ export function createArcadeSakuraBisha({resources,receipts,play,playVoice,effec
    const s=stepSakuraGroundBisha(art,a.sakuraBishaState,{worldRan:!a.sakuraBishaState.casterOnly,animation:t.animation,x,speedPlus:t.speedPlus??.5,targetBody:body,vec2X:a.vec2X??0,damping2X:a.damping2X??0});
    if(!s)return null;consume(a,s,other,t);return project(a,s,false,t.animation);
   },
-  contact(owner,victim,body,t,{competing=false}={}){
+  contact(owner,victim,body,t,{competing=false,round}={}){
    if(!cast||!ownsArcadeSakuraBisha(owner,resources.mission)||!t.animation||owner.cachedBodyFrame!==owner.frame||
      victim.cachedBodyFrame!==victim.frame||!victim.alive||!victim.isAllowBeHit||victim.hitGap>0||!body)return null;
    const state=owner.sakuraBishaState,dx=owner.x-state.x,dy=owner.y-state.y;
@@ -81,10 +95,28 @@ export function createArcadeSakuraBisha({resources,receipts,play,playVoice,effec
       !(neutral||ownVictim&&victim.active==="zhao3-hurt")||victim.steel||victim.defending||victim.hurtOverride||victim.defenseRate!==1||victim.flatDefense!==0)
      return {boundary:"sakura-bisha-contact-boundary"};
    const out=readSakuraBishaContactOutcome(owner,victim,hitVO);
-   if(!out||out.kind!=="hit"||out.hpAfter<=0)return {boundary:"sakura-bisha-fatal-boundary"};
+   if(!out||out.kind!=="hit")return {boundary:"sakura-bisha-contact-boundary"};
+   const fatal=out.hpAfter===0;
    const hitCenter={x:rect.x+rect.width/2+dx,y:rect.y+rect.height/2+dy};
-   const hit={kind:"hit",sourceAction:"sakura-bisha",id:hitVO.id,attacker:"p2",target:"p1",frame,hpBefore:victim.hp,hpAfter:out.hpAfter,
+   const hit={kind:fatal?"ko":"hit",sourceAction:"sakura-bisha",id:hitVO.id,attacker:"p2",target:"p1",frame,hpBefore:victim.hp,hpAfter:out.hpAfter,
      hitType:hitVO.hitType,hitVO,hurtVelocity:out.hurtVelocity,hitCenter,wall:!!out.recoil,recoil:out.recoil?.x??0,recoilDamping:out.recoil?.dampingX??0};
+   if(fatal){
+     // Only the actual same-cast final heavy ground contact at the real wall.
+     // All other zero-HP cases retain their prior explicit source boundary.
+     const mission=resources.mission,stage=resources.map.stage;
+     if(!ownVictim||victim.active!=="zhao3-hurt"||hitVO.id!=="bs"||!out.recoil||!victim.isTouchSide||!victim.isTouchBottom||
+       !owner.grounded||owner.inAir||!owner.isTouchBottom||owner.y!==stage.playerBottom||victim.y!==stage.playerBottom||
+       t.mode!==20||t.arcadeMission!==mission||t.stage!==stage||t.actionEnabled!==true||
+       !Number.isInteger(round)||round<1)return {boundary:"sakura-bisha-fatal-boundary"};
+     const n=beginStockSakuraBishaFatalVictim(victim,hit);if(!n)return {boundary:"sakura-bisha-fatal-boundary"};
+     const row=f({...hit,tick:t.outerTick,round}),dead={...n,sakuraBishaVictim:null,pose:"ko-hurt"};
+     const d=ownDeath({mode:20,mission,candidateEntry:e,stage,result:f({cause:"ko",winner:2,loser:1,draw:false,isTimerOver:false}),
+       loserAlive:false,loserHp:0,loserFighterId:"ichigo",winnerFighterId:"sakura",hit:row},dead);
+     lastPaid=t.outerTick;record({type:"fatal",frame,hitId:hitVO.id});
+     // Type5 and KO presentation share one existing runtime track. Never emit
+     // living hurtFly or a duplicate heavy effect here.
+     return {p1:{...dead,koDeath:d},p2:{...owner,vec2X:out.recoil.x,vec2Y:0,damping2X:out.recoil.dampingX,damping2Y:0},freeze:out.freeze,hit:row,ko:d};
+   }
    const n=beginStockSakuraBishaVictim(victim,hit);if(!n)return {boundary:"sakura-bisha-victim"};
    const receipt=f({});victims.set(receipt,{mission:resources.mission,cast});lastPaid=t.outerTick;
    const heavy=hitVO.hitType===5,source=heavy?679:690,cue=heavy?6:3;
