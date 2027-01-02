@@ -6,7 +6,7 @@
 
 **状态：** 认领中（P1；普通 #561 特殊机制、原投技、必杀与派生）
 
-**认领方：** Dot-Direct（独立执行线；2027-01-02 20:40 UTC+08:00，181 已明确释放，拟由正常可用官方 Codex Cloud GPT-6.3 Astra High 实施；当前仅本票）
+**认领方：** Dot-Direct（独立执行线；2027-01-02 20:40 UTC+08:00，181 已明确释放，官方 Codex Cloud GPT-6.3 Astra High 已发布 A/B，21:14 额度限制由普通 Dot 6.2 High 原生执行接续；当前仅本票）
 
 ## 验收
 
@@ -37,3 +37,5 @@
 - `python3 tools/export-stock-konan.py <assets> <ffdec.jar> <out> --bisha-only` 从授权原档导出 51 帧、15 单元、#3 bsface1、#357 原声，复用已验 #197。清单 SHA-256 01a7c24869fae47a9cca720ae605bdb886919c76ea08608e766c24b26acdfdd8。
 - 沿用 A 环境，`BVN_ROOFTOP_FIGHTER=konan BVN_KONAN_BISHA=1 node tests/stock-default-rooftop-rival-training.browser.mjs`。键盘近距 I F616 命中一护，气300→200，血1000→700，实际速度−15/−14。远距可信双指水平+I 空挥仍扣100。砍3 F239、砍技2 F355、瞬步 F30 各从真实输入取消至必杀并收招。Canvas 实绘本体与切入，命中额外实绘冲击及击飞；实际播放 AudioBuffer 逐样本比对 #8/#197/#357，命中另有 #6。记录开局真实走跳后再跑长路线，防滚动窗口丢失开局证据。
 - `node tests/stock-konan-bisha.browser.mjs` 签名 99 拒绝、100→0 近距命中、101→1 远距 F622 命中、300→200 超距空挥，持续按键无二发，切入世界停28拍。投技签名回归通过。`node --test tests/stock-konan*.test.mjs tests/stock-*bisha*.test.mjs` 68/68。A 已发布 bfd444ce1f72f50a42efe7cd2cd78e557aa629a2。其余方向、空中与超必仍待验。
+
+- 2027-01-02 21:14 UTC+08:00：官方 Codex Cloud GPT-6.3 Astra High 182 已发布 A `bfd444c` 双投技及 B `c8f26a5` 普通必杀；原上必杀分片 C 官方报告签名 #397 子帧 3/7/11 各10、子帧22为150，99气拒、100气起招后按原规则回23.4气，真实移动目标/两取消仍未验收，随后实际额度限制终止。未发现已推送 C 或可接续的净补丁，不计为完成。保留原报告与已提交 A/B，同一 Dot-Direct 认领不释放，改正常 GPT-6.2 Astra High 原生执行接续 C，先从最新 master 核源与可恢复内容，必要时最小重现，真实默认键触及取消后才独立发布。226 仍由 Dot-03a 独立原生执行，不另认领。
