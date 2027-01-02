@@ -1333,6 +1333,7 @@ try{
   const {verifyMayuriLandingJ}=await import("./verify-mayuri-landing-j.mjs");
   await verifyMayuriLandingJ({p,wait,read,cdp});
  }
+ if(fighter==="gaara"&&process.env.BVN_GAARA_LANDING_J==="1"){const {verifyGaaraLandingJ}=await import("./verify-gaara-landing-j.mjs");await verifyGaaraLandingJ({p,wait,read,cdp});}
  if(fighter==="renji"&&process.env.BVN_RENJI_LANDING_J==="1"){const {verifyRenjiLandingJ}=await import("./verify-renji-landing-j.mjs");await verifyRenjiLandingJ({p,wait,read});}
  if(fighter==="renji"&&process.env.BVN_RENJI_AIR_COUNTER==="1"){const {verifyRenjiAirCounter}=await import("./verify-renji-air-counter.mjs");await verifyRenjiAirCounter({p,wait,read});}
  if(fighter==="renji"&&process.env.BVN_RENJI_SECOND_JUMP==="1"){const {verifyRenjiSecondJump}=await import("./verify-renji-second-jump.mjs");await verifyRenjiSecondJump({p,cdp,wait,read});}

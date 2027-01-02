@@ -1,5 +1,6 @@
 // Original ordinary Gaara #500. F126 begins a new #19 base child and a separate sand layer.
 // F128 plays #58 and exposes k1atm only at F128–129, F132 grants J2, F137 endAct, F141 idle.
+import {hasJumpLandingAttack} from "./jump-preview-state.mjs";
 import {STOCK_WALK_SPEED_PLUS,STOCK_WALK_PROFILES} from "./stock-walk.mjs";
 import {isOriginalGaaraFirstJ} from "./original-stock-gaara.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
@@ -8,11 +9,16 @@ const active=new WeakSet(),own=s=>{active.add(s);return Object.freeze(s);};
 const speed=STOCK_WALK_PROFILES.gaara.speed;
 const hitVO=Object.freeze({id:"k1",power:30,hitType:2,hitx:1,hity:0,hurtTime:300,hurtType:0,isBreakDef:false});
 const neutral=i=>i?.attack===true&&!i.up&&!i.down&&!i.jump;
-export function enterGaaraFirstJ(w,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false}={}){
+export function enterGaaraFirstJ(w,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false,fromLanding=false,actorSnapshot}={}){
  const walking=fromWalk===true&&w?.pose==="walk"&&Number.isInteger(w.frame)&&w.frame>=10&&w.frame<23&&w.vecX===speed*w.facing;
+ // Ordinary touchFloor grants only J after its delayed callback. FighterKeyCtrl
+ // rejects W/S/K with J but allows horizontal input; other grants were cleared.
+ const move=actorSnapshot?.move;
+ const landing=fromLanding===true&&hasJumpLandingAttack(move)&&move.actor.id==="gaara"&&w?.pose==="jump"&&
+   !w.inAir&&w.vecX===0&&w.frame===move.actor.frame&&w.facing===move.actor.facing&&w.x===move.actor.x&&w.y===move.actor.y;
  if(!enabled||preempted||alive!==true||grounded!==true||w?.id!=="gaara"||w.actorSymbol!=null&&w.actorSymbol!==500||
-    !(walking||w.pose==="idle"&&w.frame===1&&w.vecX===0)||w.vecY!==0||![1,-1].includes(w.facing)||
-    ![w.x,w.y].every(Number.isFinite)||!neutral(input)||["left","right","dash","super","skill","assist","guard","catch"].some(k=>input[k]))return null;
+    !(landing||walking||w.pose==="idle"&&w.frame===1&&w.vecX===0)||w.vecY!==0||![1,-1].includes(w.facing)||
+    ![w.x,w.y].every(Number.isFinite)||!neutral(input)||!landing&&["left","right","dash","super","skill","assist","guard","catch"].some(k=>input[k]))return null;
  // F126's source PlaceObject removes any prior visual depth 23 and places a
  // fresh #19. FighterMC.goFrame immediately renders the child once (F2).
  return own({id:"gaara",actorSymbol:500,frame:126,child:2,pose:"attack",actionLabel:"砍1",actionState:10,
