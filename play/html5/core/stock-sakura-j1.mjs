@@ -75,9 +75,10 @@ export function enterStockSakuraJ2(s){
  if(!owned.has(s)||spentJ2Handoffs.has(s)||s.pose!=="handoff"||s.next!=="砍2"||s.frame!==182)return null;
  spentJ2Handoffs.add(s);return make({...s,pose:"j2",actionLabel:"砍2",next:null,vecX:speed*1.2*s.facing,dampingX:speed*.1,active:false,cancelOpen:false,cue:null});
 }
-export function stepStockSakuraJ2(s,{animation=false,worldRan=true,constrainedX=s?.x}={}){
+export function stepStockSakuraJ2(s,{animation=false,worldRan=true,constrainedX=s?.x,input={}}={}){
  if(!ownsStockSakuraJ2State(s))return null;if(!worldRan)return s;if(!Number.isFinite(constrainedX))return null;
  const x=constrainedX+s.vecX*STOCK_WALK_SPEED_PLUS,vecX=Math.sign(s.vecX)*Math.max(0,Math.abs(s.vecX)-s.dampingX),frame=s.frame+Number(animation);
+ if(s.cancelOpen&&neutral(input)&&input.attack===true&&!input.skill)return make({...s,x,pose:"handoff",frame:210,next:"砍3",vecX:0,dampingX:0,active:false,cancelOpen:false,cue:null});
  if(frame===198)return make({...s,x,frame:1,pose:"idle",actionLabel:"站立",actionState:0,vecX:0,dampingX:0,active:false,cancelOpen:false,cue:null});
  return make({...s,x,frame,vecX,active:frame===186||frame===187,cancelOpen:frame>=188&&frame<194,actionState:frame<194?10:40,cue:animation&&frame===186?45:null});
 }
@@ -86,4 +87,30 @@ export function readStockSakuraJ2Hit(s,targetBody,{animationTick=false,opposed=f
  const {x,y,width,height}=targetBody;if(![x,y,width,height].every(Number.isFinite)||width<=0||height<=0)return null;
  const rect=stockSecondJIntersection(stockSecondJWorldRect(j2Attack,s),{left:x,top:y,right:x+width,bottom:y+height});
  return rect?Object.freeze({frame:s.frame,hit:j2Hit,rect}):null;
+}
+
+// #629 native J2 grants 砍3 only F188–193. The third attack starts cold
+// at F210, moves at F216, exposes one signed Type3 window F220–221,
+// then grants other skills (not J4) at F225 and ends F236/F243.
+const spentJ3Handoffs=new WeakSet();
+const j3Hit=Object.freeze({id:"k3",power:60,hitType:3,hitx:5,hity:0,hurtTime:600,hurtType:0,isBreakDef:false});
+const j3Attack=Object.freeze({x:(-11+3)/20,y:(-464+sy*-314)/20,width:34776/65536*1319/20,height:sy*41489/65536*810/20});
+export const ownsStockSakuraJ3State=s=>owned.has(s)&&s.pose==="j3"&&s.actionLabel==="砍3"&&s.frame>=210&&s.frame<243;
+export function enterStockSakuraJ3(s){
+ if(!owned.has(s)||spentJ3Handoffs.has(s)||s.pose!=="handoff"||s.next!=="砍3"||s.frame!==210)return null;
+ spentJ3Handoffs.add(s);return make({...s,pose:"j3",actionLabel:"砍3",next:null,vecX:0,dampingX:0,active:false,cancelOpen:false,cue:null});
+}
+export function stepStockSakuraJ3(s,{animation=false,worldRan=true,constrainedX=s?.x}={}){
+ if(!ownsStockSakuraJ3State(s))return null;if(!worldRan)return s;if(!Number.isFinite(constrainedX))return null;
+ const x=constrainedX+s.vecX*STOCK_WALK_SPEED_PLUS,frame=s.frame+Number(animation);
+ if(frame===243)return make({...s,x,frame:1,pose:"idle",actionLabel:"站立",actionState:0,vecX:0,dampingX:0,active:false,cancelOpen:false,cue:null});
+ const launch=animation&&frame===216;
+ const vecX=launch?speed*2*s.facing:Math.sign(s.vecX)*Math.max(0,Math.abs(s.vecX)-s.dampingX);
+ return make({...s,x,frame,vecX,dampingX:launch?speed*.1:s.dampingX,active:frame===220||frame===221,cancelOpen:false,actionState:frame<236?10:40,cue:animation&&frame===212?58:animation&&frame===218?137:null});
+}
+export function readStockSakuraJ3Hit(s,targetBody,{animationTick=false,opposed=false,hitGap,previousContact}={}){
+ if(!ownsStockSakuraJ3State(s)||!s.active||animationTick!==true||opposed!==true||hitGap!==0||previousContact!==false||!targetBody)return null;
+ const {x,y,width,height}=targetBody;if(![x,y,width,height].every(Number.isFinite)||width<=0||height<=0)return null;
+ const rect=stockSecondJIntersection(stockSecondJWorldRect(j3Attack,s),{left:x,top:y,right:x+width,bottom:y+height});
+ return rect?Object.freeze({frame:s.frame,hit:j3Hit,rect}):null;
 }
