@@ -1,7 +1,15 @@
 // Sakura #629 COM1 W+J source timeline. Each placement is a distinct contact window.
 import {stepStockJumpPhysics,STOCK_JUMP_PROFILES} from "./stock-jump.mjs";
 import {stockSecondJIntersection,stockSecondJWorldRect} from "./stock-second-j.mjs";
-const f=Object.freeze,states=new WeakSet(),seal=s=>(states.add(s),f(s)),J=STOCK_JUMP_PROFILES.sakura.frames,sy=65582/65536;
+const f=Object.freeze,states=new WeakSet(),landingReceipts=new WeakMap(),J=STOCK_JUMP_PROFILES.sakura.frames,sy=65582/65536;
+const seal=(s,prior=null)=>{states.add(s);const receipt=prior?landingReceipts.get(prior):{head:null,spent:false};
+ if(receipt&&!receipt.spent&&(!prior||receipt.head===prior)){receipt.head=s;landingReceipts.set(s,receipt);}return f(s);};
+export function consumeStockSakuraSkill2LandingJ(s,command,enabled){
+ const receipt=landingReceipts.get(s);
+ if(!receipt||receipt.head!==s||receipt.spent||enabled!==true||command?.action!=="landing-j"||s.phase!=="land"||s.frame<=J.land||s.frame>=J.landIdleCallback||
+  s.active!=="sakura-skill2"||s.pose!=="jump"||s.actionState!==0||s.inAir||!s.grounded||s.vecX!==0||s.vecY!==0)return false;
+ receipt.spent=true;return true;
+}
 const vo=(id,power,hitType,hitx,hity,hurtTime)=>f({id,power,hitType,hitx,hity,hurtTime,hurtType:0,isBreakDef:false});
 const k=vo("kj21",30,2,6,-1,400),z=vo("kj2",60,3,4,-5,500);
 const windows=f([f({on:315,vo:k,m:[59651,44072,-218,-416]}),f({on:323,vo:k,m:[59651,51418,-108,-516]}),f({on:329,vo:z,m:[41574,94899,-96,-690]})]);
@@ -14,19 +22,19 @@ export function beginStockSakuraSkill2(a,command,{enabled=false}={}){
 export function stepStockSakuraSkill2(s,{stage,camera,animation=false,worldRan=true,speedPlus=.5,position=null}={}){
  if(!isStockSakuraSkill2State(s)||!stage)return null;if(!worldRan)return s;
  let a={...stepStockJumpPhysics(position?{...s,x:position.x,y:position.y,vec2X:position.vec2X??s.vec2X}:s,{stage,camera,speedPlus,actorSpeedPlus:speedPlus}),qiDelta:0,sounds:f([])};a.grounded=!a.inAir;
- const idle=()=>seal({...a,phase:"idle",active:"move",pose:"idle",frame:1,actionState:0,actionLabel:"站立",vecX:0,vecY:0,dampingX:0,dampingY:0,shadow:false,childFrame:3});
- if(a.phase==="fall"&&!a.inAir)return seal({...a,phase:"land",frame:J.land,actionLabel:"落地",vecX:0,vecY:0,dampingX:0,dampingY:0,childFrame:0});
- if(!animation)return seal(a);
- if(a.phase==="land")return ++a.frame>=J.landIdleCallback?idle():seal(a);
- if(a.phase==="fall")return seal({...a,childFrame:(a.childFrame%4)+1});
+ const idle=()=>seal({...a,phase:"idle",active:"move",pose:"idle",frame:1,actionState:0,actionLabel:"站立",vecX:0,vecY:0,dampingX:0,dampingY:0,shadow:false,childFrame:3},s);
+ if(a.phase==="fall"&&!a.inAir)return seal({...a,phase:"land",frame:J.land,actionLabel:"落地",vecX:0,vecY:0,dampingX:0,dampingY:0,childFrame:0},s);
+ if(!animation)return seal(a,s);
+ if(a.phase==="land")return ++a.frame>=J.landIdleCallback?idle():seal(a,s);
+ if(a.phase==="fall")return seal({...a,childFrame:(a.childFrame%4)+1},s);
  const frame=++a.frame;
  if(frame===310)a.qiDelta=10;
  if(frame===313)Object.assign(a,{vecX:6*a.facing,vecY:0,dampingX:0,dampingY:0,shadow:true});
  if(frame===315||frame===323)a.sounds=f([45]);
  if(frame===329)Object.assign(a,{vecX:9*a.facing,vecY:-12,dampingX:.6,dampingY:.6,sounds:f([58,137])});
  if(frame===342)a.shadow=false;
- if(frame===347){if(!a.inAir)return idle();return seal({...a,phase:"fall",pose:"jump",frame:J.fall,actionState:0,actionLabel:"落",vecX:0,childFrame:1,shadow:false});}
- return seal(a);
+ if(frame===347){if(!a.inAir)return idle();return seal({...a,phase:"fall",pose:"jump",frame:J.fall,actionState:0,actionLabel:"落",vecX:0,childFrame:1,shadow:false},s);}
+ return seal(a,s);
 }
 export function readStockSakuraSkill2Hit(s,target,{animation=false,opposingPair=false,spent=[]}={}){
  if(!isStockSakuraSkill2State(s)||s.phase!=="attack"||animation!==true||opposingPair!==true||!target)return null;

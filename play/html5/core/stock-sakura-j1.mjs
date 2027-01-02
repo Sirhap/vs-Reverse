@@ -1,3 +1,4 @@
+import {consumeStockSakuraSkill2LandingJ} from "./stock-sakura-skill2.mjs";
 // Base Sakura, grounded neutral classic J only. No pushed/stunned, guarded,
 // wall, transformed or actual HP scenario is admitted by this component.
 import {STOCK_WALK_PROFILES,STOCK_WALK_SPEED_PLUS} from "./stock-walk.mjs";
@@ -14,8 +15,16 @@ export function enterStockSakuraJ1(walk,input={},eligible={}){
      walk?.id!=="sakura"||!moving&&(walk.pose!=="idle"||walk.frame!==1||walk.vecX!==0)||walk.vecY!==0||
      ![walk.x,walk.y].every(Number.isFinite)||![1,-1].includes(walk.facing)||
      !neutral(input)||input.attack!==true||input.skill)return null;
-  return make({id:"sakura",actorSymbol:629,pose:"j1",frame:158,x:walk.x,y:walk.y,facing:walk.facing,
-    actionState:10,vecX:0,dampingX:0,cancelOpen:false,active:false,cue:null});
+  return firstJ(walk);
+}
+function firstJ(a){return make({id:"sakura",actorSymbol:629,pose:"j1",frame:158,x:a.x,y:a.y,facing:a.facing,
+    actionState:10,vecX:0,dampingX:0,cancelOpen:false,active:false,cue:null});}
+// touchFloor grants setAttack after the first landing callback. The original
+// source receipt, not a manufactured neutral F1, opens the existing J1 kernel.
+export function enterStockSakuraLandingJ1(s,command,{enabled=false,position=s}={}){
+ if(!position||![position.x,position.y].every(Number.isFinite)||position.y!==s?.y||position.facing!==s.facing||position.inAir||!position.grounded||
+    !consumeStockSakuraSkill2LandingJ(s,command,enabled))return null;
+ return firstJ(position);
 }
 // The signed #629 post-marker interval has no current attack area but still
 // holds its old J1 continuation. A native hurt-fly clears, rather than resumes, it.

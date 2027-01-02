@@ -39,7 +39,7 @@ import {drawCandidateRoundActor} from "./stock-arcade-candidate-round-actors.mjs
 import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
 import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
 import {sampleArcadeForestNeutral,sampleArcadeRooftopNeutral,sampleArcadeWaterfallNeutral,sampleArcadeUchihaNeutral,sampleArcadeHotSpringsNeutral,sampleArcadeFiveKageNeutral,sampleArcadeMadaraNeutral,sampleArcadeCandidateNeutral} from "./stock-arcade-candidate-ai.mjs";
-import {openArcadeSakuraSkill2Strike,ownsArcadeSakuraSkill2,ownsArcadeSakuraLift,beginArcadeSakuraLift,readArcadeIchigoAirJContact,readArcadeVillageKonOverlap,readArcadeVillageKonContact,openArcadeForestStrike,openArcadeCandidateStrike,claimArcadeCandidateHit,ownsArcadeIchigoDownJStrike} from "./stock-arcade-candidate-strike.mjs";
+import {openArcadeSakuraSkill2Strike,openArcadeSakuraLandingJStrike,ownsArcadeSakuraSkill2,ownsArcadeSakuraLift,beginArcadeSakuraLift,readArcadeIchigoAirJContact,readArcadeVillageKonOverlap,readArcadeVillageKonContact,openArcadeForestStrike,openArcadeCandidateStrike,claimArcadeCandidateHit,ownsArcadeIchigoDownJStrike} from "./stock-arcade-candidate-strike.mjs";
 import {beginArcadeForestHurt,beginArcadeCandidateHurt} from "./stock-arcade-candidate-hurt.mjs";
 import {isStockArcadeCandidateFirstStage} from "./stock-arcade-mission.mjs";
 import {isVerifiedOriginalMode40MuyecunPack} from "./original-mode40-muyecun-resources.mjs";
@@ -238,7 +238,15 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
      }
      skillContext={...t,allowDirectionalU:true};
    }
-   if(!jumpStepped&&i===2&&!forest&&e.id==="sakura"&&(ownsArcadeSakuraSkill2(a,m)||key.action==="skill2"&&["idle","walk"].includes(a.pose))){
+   let landingStrike=null;
+   if(!jumpStepped&&i===2&&!forest&&e.id==="sakura"&&ownsArcadeSakuraSkill2(a,m)&&key.action==="landing-j"&&t.actionEnabled!==false){
+     landingStrike=openArcadeSakuraLandingJStrike({resources,receipts,mission:m,entry:e,attacker:a,target:other,position:fixed,command:key,enabled:true,camera:t.camera});
+     if(!landingStrike){reason="sakura-landing-j-entry";return a;}
+     // The 30 Hz CPU decision may span two 60 Hz worlds. doAction consumed
+     // the landing grant now; retain its decision log, not a second command.
+     command=f({action:"j1",left:false,right:false});key={...key,action:"attack"};
+   }
+   if(!landingStrike&&!jumpStepped&&i===2&&!forest&&e.id==="sakura"&&(ownsArcadeSakuraSkill2(a,m)||key.action==="skill2"&&["idle","walk"].includes(a.pose))){
      const existing=ownsArcadeSakuraSkill2(a,m),skill2=existing?a.skill2:openArcadeSakuraSkill2Strike({resources,receipts,mission:m,entry:e,attacker:advanceStockWalkPosition(fixed),command:key,enabled:t.actionEnabled});
      if(!skill2||existing&&t.actionEnabled!==false&&key.action!=="sakura-skill2-active"&&!(a.frame===309&&key.action==="skill2")){reason=existing?key.action:"sakura-skill2-entry";return a;}
      const r=existing?skill2.step(a,t):skill2.read();if(!r){reason="sakura-skill2-state";return a;}
@@ -278,7 +286,7 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
      if(sakuraFollow&&a.pose==="j2"&&a.frame>=188&&a.frame<194){reason="follow-j";return a;}
      if(t.actionEnabled!==false&&i===2&&!sakuraFollow&&!["walk","idle","attack","hurt","j1","recover"].includes(key.action)){reason=key.action;return a;}
      if(i===1&&a.strike&&a.actionLabel==="砍2"&&a.frame>=152&&a.frame<160&&key.attack&&!j3Pack){reason="ichigo-j3";return a;}
-     let strike=a.strike;
+     let strike=landingStrike??a.strike;
      if(!strike&&(i===1?key.attack:key.action==="attack")){
        // Actual controller pays preceding walk velocity before ground input, then doAction stops it.
        const moved=advanceStockWalkPosition(fixed);
@@ -294,12 +302,12 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
        if(!strike){reason="strike-entry";return a;}v.x=moved.x;
      }
      if(strike){
-       const old=a.strike?fixed.x:v.x;
+       const old=a.strike||landingStrike?fixed.x:v.x;
        if(strike.step({worldRan:true,animationTick:anim,constrainedX:old,input:i===1?key:sakuraFollow&&a.pose==="j1"?{attack:true}:{}})===null){reason="strike-entry";return a;}
        const r=strike.read(),attacking=active(a.id,r),recovering=a.id==="naruto_xianren"&&r.pose==="recover",busy=attacking||recovering;
        v={...v,x:r.x,y:r.y,facing:r.facing,vecX:r.vecX,vecY:0,frame:r.frame,pose:recovering?"recover":attacking?(i===1?"attack":e.id==="sakura"&&r.pose==="j2"?"j2":"j1"):"idle",
          active:busy?["ichigo-up-j","ichigo-down-j"].includes(r.active)?r.active:"attack":"move",...(i===1&&(r.active==="ichigo-down-j"||a.active==="ichigo-down-j")?{steel:r.active==="ichigo-down-j"&&r.steelBody===true}:{}),strike:busy?strike:null,child:busy?(a.id==="gaara"?r.child:0):3,actionLabel:recovering?"收":attacking?(i===1||e.id==="sakura"&&r.pose==="j2"?r.actionLabel:"砍1"):"站立",actionState:r.actionState,
-         cachedBodyFrame:anim?r.frame:a.cachedBodyFrame,idleFacingTicks:busy?0:1};
+         ...(landingStrike?{skill2:null}:{}),cachedBodyFrame:anim?r.frame:a.cachedBodyFrame,idleFacingTicks:busy?0:1};
        if(anim){
          if(i===1&&r.active==="ichigo-down-j"&&downJPack){if(r.frame===187)v.qi=Math.min(300,a.qi+10);if(r.downJCue)playBuffer(downJPack.audio[r.downJCue]);if(r.downJShake)sakuraHeavy.startShake(2,500);}
          if(i===1&&r.active==="ichigo-up-j"&&upJPack){if(r.upJCue===221){v.qi=Math.min(300,a.qi+10);playBuffer(upJPack.a.audio[221]);}else if(r.upJCue===230)playBuffer(upJPack.a.audio[230]);if(r.upJShine)upJShine=20;}

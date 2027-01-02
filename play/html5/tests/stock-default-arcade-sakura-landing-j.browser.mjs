@@ -1,0 +1,206 @@
+// Controlled legal replay of the actual natural Sakura landing-J stop. Original
+// menu, LIFE50/TIME30/COM1, one legal roster draw and exactly two selected
+// original AI lottery wins. No actor, HP, storage, timer or mission mutation.
+import assert from "node:assert/strict";
+import {createRequire} from "node:module";
+import {setTimeout as sleep} from "node:timers/promises";
+import {writeFile} from "node:fs/promises";
+import {readFileSync} from "node:fs";
+import {readArcadeCandidateNeutralGrant} from "../core/stock-arcade-candidate-ai.mjs";
+import {readStockFirstJFrame} from "../core/stock-first-j.mjs";
+const {chromium}=createRequire(import.meta.url)("playwright");
+const url=new URL(process.env.BVN_PREVIEW_URL);
+assert(!url.search&&!url.hash&&["127.0.0.1","localhost"].includes(url.hostname));
+const reportPath=process.env.BVN_ARCADE_SAKURA_LANDING_REPORT;
+const save=async value=>{if(reportPath)await writeFile(reportPath,JSON.stringify(value,null,2)+"\n");console.log(JSON.stringify(value));};
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true});
+try{
+ const context=await browser.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,serviceWorkers:"block"});
+ const p=await context.newPage(),errors=[],external=[];
+ p.on("pageerror",e=>errors.push(e.message));
+ await context.route("**/*",r=>{
+   if(new URL(r.request().url()).origin===url.origin)return r.continue();
+   external.push(r.request().url());return r.abort();
+ });
+ const lines=readFileSync(new URL("../core/stock-arcade-candidate-ai.mjs",import.meta.url),"utf8").split("\n");
+ const skillLine=lines.findIndex(l=>l.includes('for(const k of available)if(sample(k,'))+1,attackLine=lines.findIndex(l=>l.includes('sample("attack"'))+1,moveLine=lines.findIndex(l=>l.includes('const pursue=moveFrame<60||sample("move"'))+1;assert(skillLine>0&&attackLine>0&&moveLine>0);
+ await p.addInitScript(({skillLine,attackLine,moveLine,range,body})=>{
+  Error.stackTraceLimit=50;const native=Math.random,c={mission:0,move:0,blocked:0,skill:null,landing:null};let tick=-1,k=0;
+  const rect=(r,a)=>({left:a.x+(a.facing===1?r.x:-r.x-r.width),right:a.x+(a.facing===1?r.x+r.width:-r.x),top:a.y+r.y,bottom:a.y+r.y+r.height});
+  const overlaps=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
+  Math.random=()=>{const stack=Error().stack??"";
+   if(stack.includes("initSingle")&&!c.mission){c.mission++;return .5;}
+   const a=window.bvnStockArcadeEvidence,g=window.bvnStockCandidateIntro?.ground;
+   if(a?.phase!=="candidate-active"||a.mission?.index!==0||a.mission?.p2.fighter!=="sakura"||!stack.includes("sampleArcadeCandidateNeutral"))return native();
+   if(stack.includes("stock-arcade-candidate-ai.mjs:"+moveLine+":")&&!c.skill){c.move++;return .04;}
+   if(stack.includes("stock-arcade-candidate-ai.mjs:"+skillLine+":")&&g){if(tick!==g.tick){tick=g.tick;k=0;}k++;
+    if(!c.skill&&g.contacts.filter(h=>h.attacker==="p1").length>=2&&g.p1.x<=110&&g.p1.x>=55&&g.p2.x>g.p1.x&&g.p2.facing===-1&&g.p1.facing===-1&&["idle","walk"].includes(g.p1.pose)&&["idle","walk"].includes(g.p2.pose)&&k===(g.p2.pose==="walk"?1:2)&&overlaps(rect(range,g.p2),rect(body,g.p1))){c.skill={tick:g.tick,p1:g.p1,p2:g.p2,roll:.001};return .001;}}
+   if(stack.includes("stock-arcade-candidate-ai.mjs:"+attackLine+":")&&g&&c.skill&&!c.landing&&g.p2.active==="sakura-skill2"&&g.p2.frame===71&&g.p2.grounded===true&&g.p1.pose==="idle"&&g.p1.x<=11&&g.p2.facing===-1){c.landing={tick:g.tick,p1:g.p1,p2:g.p2,roll:.001};return .001;}
+   c.blocked++;return .95;
+  };Object.defineProperty(window,"__sakuraLandingControl",{get:()=>c});
+ },{skillLine,attackLine,moveLine,range:readArcadeCandidateNeutralGrant("sakura","skill2").body,body:readStockFirstJFrame("ichigo",1).body});
+ await p.addInitScript(()=>{
+  const media={audio:[],fx:[],paintCount:0,p2Inputs:[],keys:[],sakuraJ1Paint:[],sakuraSkill2Paint:[]},started=new WeakMap();
+  const snap=()=>{
+   const a=window.bvnStockArcadeEvidence,c=window.bvnStockCandidateIntro?.ground,n=window.bvnLocalDuelEvidence?.rows?.at(-1),r=c??n;
+   return {phase:a?.phase??null,tick:r?.tick??-1,round:r?.round??null};
+  };
+  const draw=CanvasRenderingContext2D.prototype.drawImage;
+  CanvasRenderingContext2D.prototype.drawImage=function(im,...args){
+   const ret=Reflect.apply(draw,this,[im,...args]);
+   if(this.canvas.id==="duel"){
+    media.paintCount++;
+    if(im.width===52&&im.height===205&&args.length===8)media.sakuraJ1Paint.push({...snap(),source:args.slice(0,4)});
+    if(im.width===161&&im.height===1471&&args.length===8)media.sakuraSkill2Paint.push({...snap(),source:args.slice(0,4)});
+    if(this.globalCompositeOperation==="lighter"&&args.length===8){
+     const symbol=({"116x605":519,"59x184":662,"197x1773":651})[im.width+"x"+im.height];
+     if(symbol&&media.fx.length<512)media.fx.push({...snap(),symbol,source:args.slice(0,4)});
+    }
+   }
+   return ret;
+  };
+  const start=AudioBufferSourceNode.prototype.start,stop=AudioBufferSourceNode.prototype.stop;
+  AudioBufferSourceNode.prototype.start=function(...args){
+   const b=this.buffer;
+   if(b){const r={...snap(),samples:b.length,rate:b.sampleRate,channels:b.numberOfChannels,loop:this.loop,running:this.context.state==="running",index:media.audio.length,event:"start"};media.audio.push(r);started.set(this,r);}
+   return Reflect.apply(start,this,args);
+  };
+  AudioBufferSourceNode.prototype.stop=function(...args){
+   const old=started.get(this);if(old)media.audio.push({...snap(),event:"stop",startIndex:old.index,samples:old.samples,loop:old.loop});
+   return Reflect.apply(stop,this,args);
+  };
+  for(const type of ["keydown","keyup"])window.addEventListener(type,e=>{
+   const a=window.bvnStockArcadeEvidence;if(!e.isTrusted||!["active","candidate-active"].includes(a?.phase))return;
+   const r={...snap(),type,code:e.code};media.keys.push(r);
+   if(/^(Arrow|Numpad)/.test(e.code))media.p2Inputs.push(r);
+  },true);
+  Object.defineProperty(window,"__firstNaturalMedia",{get:()=>media});
+ });
+ // A one-shot read-only breakpoint is used only WHEN the native stop callback
+ // is reached, after all actual RNG draws and admission. Nothing is modified.
+ const cdp=await context.newCDPSession(p),mod=new URL("core/stock-home-arcade-route.mjs",url).href;
+ const source=await (await fetch(mod)).text(),line=source.split("\n").findIndex(r=>r.includes("onArcadeStageBuilt(dispose){releaseBattle=dispose;},onArcadeResult,onArcadeCombatBoundary(reason){"));
+ assert(line>0&&source.split("\n")[line+1].includes("if(candidate)"));
+ await cdp.send("Debugger.enable");
+ const bp=await cdp.send("Debugger.setBreakpointByUrl",{lineNumber:line+1,url:mod});
+ let sourceStop=null,observerError=null;
+ cdp.on("Debugger.paused",async e=>{
+  try{
+   if(e.hitBreakpoints?.includes(bp.breakpointId)){
+    const r=await cdp.send("Debugger.evaluateOnCallFrame",{callFrameId:e.callFrames[0].callFrameId,expression:"reason",returnByValue:true,silent:true,throwOnSideEffect:true});
+    if(r.exceptionDetails)throw Error(JSON.stringify(r.exceptionDetails));
+    sourceStop=r.result.value;await cdp.send("Debugger.removeBreakpoint",{breakpointId:bp.breakpointId});
+   }
+  }catch(e){observerError=String(e);}finally{await cdp.send("Debugger.resume").catch(()=>{});}
+ });
+ // Advance real native requestAnimationFrame callbacks, not the game state or
+ // countdown directly. This is the existing source-level browser fixture pattern.
+ const now=Date.UTC(2026,0,1);await p.clock.install({time:now});await p.clock.pauseAt(now+1000);
+ assert((await p.goto(url.href)).ok());
+ const read=(since=Number.MAX_SAFE_INTEGER)=>p.evaluate(last=>{
+  const e=window.bvnLocalDuelEvidence,c=window.bvnStockCandidateIntro,a=window.bvnStockArcadeEvidence;
+  return {t:window.bvnStockTitleEvidence,a,s:window.bvnCharacterSelectEvidence,
+   n:e&&{scope:e.scope,mode:e.mode,scene:e.scene,playable:e.playableRematch,last:e.rows?.at(-1),
+    rows:e.rows?.filter(r=>r.stage==="active"&&r.tick>last),clock:e.clockSnapshot,score:e.score,paint:e.resultPaint,gauges:e.gauges},
+   c:c&&{id:c.id,finished:c.finished,playable:c.playable,hud:c.hud,music:c.music,ground:c.ground},
+   notice:document.querySelector("#asset-status")?.textContent,canvas:document.querySelector("#duel")?.getAttribute("aria-label")};
+ },since);
+ const check=()=>{assert.deepEqual(errors,[]);if(observerError)throw Error(observerError);};
+ async function wait(f,why,{step=20,limit=1800}={}){
+  let r;for(let i=0;i<limit;i++){r=await read();check();if(f(r))return r;await p.clock.runFor(step);await sleep(4);}
+  throw Error(why+" "+JSON.stringify({phase:r?.a?.phase,title:r?.t?.phase,notice:r?.notice,scope:r?.n?.scope,reason:r?.c?.ground?.reason??r?.n?.last?.cpu?.reason}));
+ }
+ const tap=async(x,y)=>{const r=await p.locator("#duel").boundingBox();assert(r);await p.touchscreen.tap(r.x+x*r.width/800,r.y+y*r.height/600);};
+ const mid=r=>{assert(r);return tap(r.x+r.width/2,r.y+r.height/2);};
+ const row=async key=>mid((await read()).t.rows.find(r=>r.key===key));
+ await wait(r=>r.t?.boot?.phase==="logo"||r.t?.boot?.button,"signed boot assets");
+ let w=await wait(r=>r.t?.boot?.button&&Math.abs(r.t.boot.panelY-100)<.001,"update");
+ await mid(w.t.boot.button);await p.clock.runFor(80);if((await read()).t.boot.phase==="notice")await p.keyboard.press("j");
+ await wait(r=>r.t.titleInput&&r.t.boot.phase==="title","title");
+ await tap(396,300);await wait(r=>r.t.menuInput,"menu");
+ const prefs=()=>p.evaluate(()=>[localStorage.getItem("bvn33-native-fighter-life"),localStorage.getItem("bvn33-native-fight-time"),localStorage.getItem("bvn33-native-com-level")]);
+ const prior=await prefs();assert.deepEqual(prior,[null,null,null]);
+ await row("option");await p.clock.runFor(220);await row("option");await p.clock.runFor(1150);
+ w=await read();assert.equal(w.t.settings.values.AI_level,1);assert.equal(w.t.settings.values.fightTime,60);
+ assert.deepEqual(w.t.settings.rows.slice(4,6).map(r=>r.key),["fighterHP","fightTime"]);
+ for(let i=0;i<4;i++)await p.keyboard.press("s");
+ await p.keyboard.press("a");await p.keyboard.press("s");await p.keyboard.press("a");await p.clock.runFor(32);
+ w=await read();assert.deepEqual([w.t.settings.focus,w.t.settings.values.fightTime],[5,30]);
+ // Exported title values intentionally omit fighterHP; the real emitted
+ // settings-value event proves the UI changed it, followed by persisted APPLY.
+ assert.equal(w.t.settings.events.filter(e=>e.key==="fighterHP"&&e.type==="settings-value").at(-1)?.value,.5);
+ assert.deepEqual(await prefs(),prior);
+ for(let i=0;i<4;i++)await p.keyboard.press("s");await p.keyboard.press("j");await p.clock.runFor(32);
+ const applied=await prefs();assert.deepEqual(applied,["0.5","30","1"]);
+ await wait(r=>r.t?.titleInput,"actual APPLY returns title");await tap(396,300);await wait(r=>r.t?.menuInput,"menu after APPLY");
+ await row("single");await wait(r=>r.t.section==="single"&&r.t.rows.some(x=>x.key==="arcade"),"single");
+ async function arcade(){await p.clock.runFor(260);await row("arcade");await p.clock.runFor(230);if((await read()).t.phase==="ready")await row("arcade");}
+ await arcade();w=await wait(r=>r.a?.phase==="tutorial"||r.t.phase==="ready"&&r.notice?.includes("再选一次"),"tutorial");
+ if(!w.a){await arcade();await wait(r=>r.a?.phase==="tutorial","tutorial preload retry (before any mission exists)");}
+ await tap(741,28);await p.clock.runFor(1020);await tap(741,28);
+ await wait(r=>r.s?.mode===20&&r.s.stage==="fighter"&&r.s.inputReady,"Mode20 selection");
+ await tap(40,125);await tap(40,125);w=await wait(r=>r.s?.stage==="assist"&&r.s.inputReady,"original Ichigo choice");
+ assert.deepEqual(w.s.fighterChoices,["ichigo"]);await tap(40,125);
+ w=await wait(r=>r.a?.mission,"native mission initialization");
+ const mission=w.a.mission,settings={prior,applied};
+ assert.deepEqual([mission.aiLevel,mission.index,mission.p1.fighter,mission.p1.assister,mission.p2.assister,mission.map],[1,0,"ichigo","kon","sai","muyecun"]);
+ assert.deepEqual(mission.enemyPool,["naruto","sakura","sasuke"]);
+ assert(mission.enemyPool.includes(mission.p2.fighter));assert.equal(w.a.profile,null);assert.equal(w.a.profileSelected,false);
+ const naruto=mission.p2.fighter==="naruto",activePhase=naruto?"active":"candidate-active";
+ const boundary=r=>r.a?.phase?.includes("boundary")||r.a?.phase==="loading-failed"||r.a?.phase?.includes("unavailable");
+ assert.equal(mission.p2.fighter,"sakura");console.error("One controlled original roster draw:",mission.p2.fighter);
+ w=await wait(r=>r.a?.phase===activePhase||boundary(r),"original selected opponent first opening");
+ if(w.a.phase!==activePhase){
+  await save({status:"BOUNDARY",settings,mission,arcade:w.a,notice:w.notice,sourceStop,reason:w.c?.ground?.reason??w.n?.last?.cpu?.reason??null,errors,external});
+  process.exitCode=2;
+ }else{
+  assert.equal(w.a.loaded.jobs,6);
+  if(naruto)assert.deepEqual([w.n.scope,w.n.mode,w.n.scene],["stock-mode20-naruto-first-stage",20,"muyecun"]);
+  else assert.equal(w.c.id,mission.p2.fighter);
+  let current=w,latest=null,held=null,elapsed=0,jWait=0,done=null;
+  const rows=[],contacts=new Map(),inputs=[];
+  const observe=g=>{if(!g?.p1||!g?.p2)return;latest=g;if(rows.at(-1)?.tick===g.tick)return;
+   assert.deepEqual([g.p1.id,g.p2.id],["ichigo","sakura"]);
+   rows.push({tick:g.tick,round:g.round,time:g.time,freeze:g.freeze,phase:g.phase,p1:g.p1,p2:g.p2,score:g.score,decision:g.decisions?.at(-1),reason:g.reason});
+   for(const h of g.contacts??[])contacts.set([h.round,h.tick,h.frame,h.attacker,h.target].join(":"),h);
+   const land=[...contacts.values()].find(h=>h.attacker==="p2"&&h.target==="p1"&&[162,163].includes(h.frame));
+   if(land&&g.p1.pose==="idle"&&g.p2.pose==="idle"&&g.p1.hittable&&g.p2.hittable&&g.p1.frame===1&&g.p2.frame===1&&!g.freeze)done=g;
+  };
+  async function update(ms){if(ms){await p.clock.runFor(ms);elapsed+=ms;}current=await read();check();observe(current.c?.ground);return current;}
+  async function hold(key){if(held===key)return;if(held)await p.keyboard.up(held);held=key;if(key)await p.keyboard.down(key);inputs.push({elapsed,tick:latest?.tick,key});}
+  const neutral=a=>a.hp>0&&!a.inAir&&[0,undefined].includes(a.actionState)&&["walk","idle"].includes(a.pose);
+  const pulseJ=async()=>{await hold("KeyJ");await update(34);await hold(null);if(!boundary(current))await update(34);};
+  try{
+   await update(16);
+   for(let i=0;i<1600&&!done&&!boundary(current)&&!latest?.reason&&!sourceStop;i++){
+    const g=latest;if(!g||g.phase!=="battle"||g.freeze){await hold(null);await update(g?.freeze?16:33);continue;}
+    if(jWait>0)jWait--;
+    const hits=[...contacts.values()],ours=hits.filter(h=>h.attacker==="p1"),skill=hits.some(h=>h.sourceAction==="sakura-skill2")||g.p2.active==="sakura-skill2";
+    if(!neutral(g.p1)||skill){await hold(null);await update(16);continue;}
+    const dx=g.p2.x-g.p1.x,gap=Math.abs(dx),toward=dx>0?"KeyD":"KeyA";
+    if(ours.length<2){
+      if(!jWait&&gap<=49&&g.p1.facing===Math.sign(dx)&&!g.p2.inAir&&["walk","idle"].includes(g.p2.pose)){await pulseJ();jWait=3;continue;}
+      if(gap>43||g.p1.facing!==Math.sign(dx)){await hold(toward);await update(gap>85?65:25);}else{await hold(null);await update(33);}
+    }else{if(g.p1.x>=90&&gap<150)await hold("KeyA");else await hold(null);await update(16);}
+   }
+  }finally{await hold(null);}
+  await update(0);assert.deepEqual(await prefs(),applied);assert.deepEqual(external,[]);check();
+  const evidence=await p.evaluate(()=>window.__firstNaturalMedia),control=await p.evaluate(()=>window.__sakuraLandingControl);
+  assert.deepEqual(evidence.p2Inputs,[]);assert(evidence.keys.every(k=>["KeyA","KeyD","KeyJ"].includes(k.code)));
+  const status=boundary(current)||latest?.reason||sourceStop?"BOUNDARY":done?"PASS":"INCONCLUSIVE";
+  const report={status,scope:"one legal controlled native Sakura roster and two selected original AI rolls; not natural RNG",settings,mission,control,done:done?{tick:done.tick,p1:done.p1,p2:done.p2,score:done.score}:null,phase:current.a?.phase,sourceStop,reason:latest?.reason,notice:current.notice,contacts:[...contacts.values()],rows,inputs,media:evidence,errors,external};await save(report);
+  if(status!=="PASS"){process.exitCode=2;}
+  else{
+   assert.equal(control.mission,1);assert(control.skill&&control.landing);assert.equal(control.landing.p2.frame,71);
+   const h=[...contacts.values()],s=h.filter(x=>x.sourceAction==="sakura-skill2"),land=h.find(x=>x.attacker==="p2"&&x.target==="p1"&&[162,163].includes(x.frame));assert.deepEqual(s.map(x=>x.hpAfter),[470,440,380]);
+   assert.equal(land.hpAfter,350);assert.equal(land.hitType,2);assert.equal(land.wall,true);assert(Math.abs(land.recoil-4.2)<1e-8);
+   const entry=rows.find(r=>r.p2.pose==="j1"&&r.p2.frame===158&&r.tick>control.landing.tick),warmed=rows.find(r=>entry&&r.tick>entry.tick&&r.p2.pose==="j1"&&r.p2.frame===159);
+   assert(entry&&warmed&&!entry.reason&&!warmed.reason,"one-shot landing grant must survive the next 60Hz world without replay");
+   const contact=rows.find(r=>r.tick===land.tick),before=rows.findLast(r=>r.tick<land.tick&&r.p2.frame>=158&&r.p2.frame<=163);assert(contact&&before);assert.equal(contact.freeze,3);assert.equal(contact.p1.hp,350);assert(Math.abs(contact.p1.qi-25.6)<1e-8);assert(Math.abs(contact.p2.qi-41.9)<1e-8);assert.equal(contact.score,64);
+   assert.equal(h.filter(x=>x.attacker==="p2"&&[162,163].includes(x.frame)).length,1);assert(evidence.sakuraJ1Paint.some(x=>x.tick>=control.landing.tick));assert(evidence.fx.some(x=>x.symbol===662&&x.tick>=land.tick));
+   assert(evidence.audio.some(x=>x.event==="start"&&x.tick>=control.landing.tick&&x.samples===8064&&x.rate===44100&&x.channels===1&&x.running));
+   assert(evidence.audio.some(x=>x.event==="start"&&x.tick>=land.tick-1&&x.samples===16128&&x.rate===22050&&x.channels===1&&x.running));
+   assert.deepEqual([done.p1.hp,done.p2.hp,done.p1.y,done.p2.y],[350,420,570,570]);
+  }
+ }
+}finally{await browser.close();}

@@ -33,3 +33,29 @@ test("source Sakura AIR grants keep authored label frames and absent super marke
  assert.equal(attack.frame,80);assert.equal(skill.frame,115);assert.equal(superGrant.frame,711);
  assert.ok(attack.body.width>0&&skill.body.height>0);assert.equal(skill.breaks,false);assert.equal(superGrant.body,null);assert.equal(superGrant.breaks,false);
 });
+
+// The actual natural entry stopped on a signed F71 landing grant, not neutral F1.
+test("live #629 skill2 landing grants only the authored first J, once, after one callback",async()=>{
+ const j=await import("../core/stock-sakura-j1.mjs"),enabled={enabled:true};
+ const {readStockFirstJFrame}=await import("../core/stock-first-j.mjs"),{stockSecondJWorldRect}=await import("../core/stock-second-j.mjs"),{stockHitWallRecoil}=await import("../core/stock-guard.mjs");
+ const entry=(dir=-1)=>beginStockSakuraSkill2(seed(dir),{action:"skill2"},enabled);
+ const advanceTo=(s,frame)=>{for(let i=0;i<180&&s.frame!==frame;i++)s=stepStockSakuraSkill2(s,{stage:XIANSHI_STAGE,animation:i%2===0});assert.equal(s.frame,frame);return s;};
+ const enter=(s,extra={})=>j.enterStockSakuraLandingJ1?.(s,{action:"landing-j"},{...enabled,position:s,...extra})??null;
+ for(const dir of [-1,1])for(let frame=69;frame<74;frame++){
+  const cold=advanceTo(entry(dir),68);assert.equal(enter(cold),null);const current=advanceTo(cold,frame);
+  assert.equal(enter({...current}),null);assert.equal(enter(current,{enabled:false}),null);assert.equal(enter(cold),null);
+  assert.equal(j.enterStockSakuraLandingJ1(current,{action:"skillAIR"},enabled),null);
+  let attack=enter(current);assert(attack,"source landing must admit actual J1 rather than stop");
+  assert.deepEqual([attack.id,attack.actorSymbol,attack.frame,attack.pose,attack.actionState,attack.x,attack.y,attack.facing],["sakura",629,158,"j1",10,current.x,current.y,dir]);
+  assert.equal(enter(current),null);
+  while(attack.frame<162)attack=j.stepStockSakuraJ1(attack,{}, {animation:true});
+  const v={x:attack.x+dir*18,y:attack.y,facing:-dir,isTouchSide:true},b=stockSecondJWorldRect(readStockFirstJFrame("ichigo",1).body,v),body={x:b.left,y:b.top,width:b.right-b.left,height:b.bottom-b.top};
+  const opt={animationTick:true,opposed:true,hitGap:0,previousContact:false},h=j.readStockSakuraJ1Hit(attack,body,opt);assert(h);
+  assert.deepEqual([h.frame,h.hit.id,h.hit.power,h.hit.hitType,h.hit.hitx,h.hit.hity,h.hit.hurtTime],[162,"k1",30,2,3,0,300]);
+  assert.equal(j.readStockSakuraJ1Hit(attack,body,{...opt,previousContact:true}),null);
+  const r=stockHitWallRecoil(attack,v,h.hit);assert(Math.abs(r.x+dir*4.2)<1e-8&&Math.abs(r.dampingX-.9)<1e-8);
+  assert.equal(stockHitWallRecoil(attack,{...v,isTouchSide:false},h.hit),null);assert.equal(stockHitWallRecoil(attack,{...v,x:attack.x+dir*100},h.hit),null);
+ }
+ const late=advanceTo(entry(),1);assert.equal(enter(late),null);
+ const stale=advanceTo(entry(),69);advanceTo(stale,70);assert.equal(enter(stale),null);
+});
