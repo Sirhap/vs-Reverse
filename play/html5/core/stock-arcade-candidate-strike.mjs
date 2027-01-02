@@ -21,7 +21,8 @@ import {ownsArcadeIchigoFloorDash,ownsArcadeIchigoAirDash,isArcadeIchigoDashBrak
 import {enterIchigoThirdJ,stepIchigoThirdJ,readIchigoThirdJBody,readIchigoThirdJAttack} from "./stock-ichigo-third-j.mjs";
 import {isOriginalIchigoThirdJ} from "./original-stock-ichigo-third-j.mjs";
 import {ICHIGO_ARCADE_J3_HIT} from "./stock-arcade-ichigo-j3.mjs";
-import {beginStockSakuraSkill2,stepStockSakuraSkill2,readStockSakuraSkill2Hit,isStockSakuraSkill2State,canInterruptStockSakuraSkill2Startup,retireStockSakuraSkill2Startup} from "./stock-sakura-skill2.mjs";
+import {beginStockSakuraSkill2,stepStockSakuraSkill2,readStockSakuraSkill2Hit,isStockSakuraSkill2State,canEnterStockSakuraSkill2AirJ,canInterruptStockSakuraSkill2Startup,retireStockSakuraSkill2Startup} from "./stock-sakura-skill2.mjs";
+import {isOriginalStockSakuraAirJ} from "./original-stock-sakura-air-j.mjs";
 import {isOriginalStockSakuraSkill2} from "./original-stock-sakura-skill2.mjs";
 // Isolated original neutral J1 vs a genuinely rendered standing opponent, no trades or KO owner.
 // Input, a real mission draw, a signed matching fighter pack and hit gates must all agree.
@@ -452,19 +453,40 @@ export function openArcadeSakuraSpecialStrike({resources,receipts,mission,entry,
  const valid=()=>resources?.mode===20&&isStockArcadeCandidateFirstStage(mission)&&resources.mission===mission&&resources.p2?.candidate===entry&&mission.p2.fighter==="sakura"&&isOriginalArcadeCandidateEntry(entry,"sakura")&&signed(pack)&&ownsStockBattleLoadingReceipts(resources,receipts);
  if(!valid())return null;
  let s=zhao2&&attacker.active==="guard"?beginSakuraZhao2FromGuard(attacker,command,{enabled,mission,entry}):zhao2&&attacker.justHurtResume?beginSakuraZhao2FromHurt(attacker,command,{enabled,mission,entry}):begin(attacker,command,{enabled});if(!s)return null;
- let animation=false,spent=[];
+ let animation=false,spent=[],finalPaid=false;
  function takeLandingJ(owner,position,command,enabled,maxPush){
   if(!valid()||!ownsArcadeSakuraSkill2(owner,mission)||owner.skill2!==strike||owner.frame!==s.frame||owner.cachedBodyFrame!==s.frame||position?.id!==owner.id||position.actorSymbol!==owner.actorSymbol||position.slot!==owner.slot||position.y!==resources.map.stage.playerBottom||position.facing!==owner.facing||!Number.isFinite(maxPush)||Math.abs(owner.x-s.x)>maxPush+1e-8)return null;
   const next=enterStockSakuraLandingJ1(s,command,{enabled,position});if(next)strike.retire();return next;
  }
- const strike=f({read:()=>s,spawn(){return zhao1&&sakuraSpecialAuthority.has(strike)&&valid()?spawnSakuraZhao1Shot(pack,s):null;},body(){if(!sakuraSpecialAuthority.has(strike)||!valid()||!isState(s))return null;const b=s.phase==="attack"?null:entry.movement.body({...s,child:0});return s.phase==="attack"?pack.body(s):b?edges(b):null;},
- step(position,t,airMove=null){if(!sakuraSpecialAuthority.has(strike)||!valid()||!isState(s))return null;animation=t.animation;s=step(s,{stage:resources.map.stage,camera:{zoom:t.camera.zoom,autoZoomMin:1,screenRect:t.camera.targetRect},animation,speedPlus:t.speedPlus??.5,position,...(!zhao1&&!zhao2?{airMove,enabled:t.actionEnabled!==false}:{})});return s;},
+ const strike=f({read:()=>s,spawn(){return zhao1&&sakuraSpecialAuthority.has(strike)&&valid()?spawnSakuraZhao1Shot(pack,s):null;},body(){if(!sakuraSpecialAuthority.has(strike)||!valid()||!isState(s))return null;const b=["attack","air-j"].includes(s.phase)?null:entry.movement.body({...s,child:0});return s.phase==="attack"?pack.body(s):s.phase==="air-j"?entry.sakuraAirJ.body(s):b?edges(b):null;},
+ step(position,t,airMove=null){if(!sakuraSpecialAuthority.has(strike)||!valid()||!isState(s))return null;if(airMove?.action==="attackAIR"&&(!canEnterStockSakuraSkill2AirJ(s)||!isOriginalStockSakuraAirJ(entry.sakuraAirJ)||position.skill2!==strike||position.frame!==63||position.cachedBodyFrame!==63||position.actionState!==0||position.pose!=="jump"||!position.inAir||position.grounded||position.facing!==s.facing))return null;animation=t.animation;s=step(s,{stage:resources.map.stage,camera:{zoom:t.camera.zoom,autoZoomMin:1,screenRect:t.camera.targetRect},animation,speedPlus:t.speedPlus??.5,position,...(!zhao1&&!zhao2?{airMove,enabled:t.actionEnabled!==false}:{})});return s;},
  unsupportedAirHit(v,position){
   if(!sakuraSpecialAuthority.has(strike)||!valid()||!isState(s)||!animation||!(v?.pose==="jump"&&v.jumpTrack?.jumpState||ownsArcadeIchigoAirJ(v,resources)||isArcadeIchigoDashBrake(v,resources)||ownsArcadeIchigoDownJStrike(v,mission)&&v.steel===true)||v.hitGap!==0||v.isAllowBeHit!==true)return false;
   const b=liveBody(v,entry,true,resources);if(!b)return false;
   const dx=position.x-s.x,dy=position.y-s.y;return !!readHit(s,{left:b.left-dx,right:b.right-dx,top:b.top-dy,bottom:b.bottom-dy},{animation,opposingPair:true,spent});
  },
  contact(v,position){
+  if(sourceAction==="sakura-skill2"&&s.phase==="air-j"){
+   if(!sakuraSpecialAuthority.has(strike)||!valid()||!isState(s)||!isOriginalStockSakuraAirJ(entry.sakuraAirJ)||!animation||
+      !v?.alive||v.hitGap!==0||v.isAllowBeHit!==true)return null;
+   const b=liveBody(v,entry,true,resources);if(!b)return null;
+   const dx=position.x-s.x,dy=position.y-s.y,h=readHit(s,{left:b.left-dx,right:b.right-dx,top:b.top-dy,bottom:b.bottom-dy},{animation,opposingPair:true,spent});
+   if(!h)return null;
+   const stage=resources.map.stage;
+   // Original checkHit tests the marker rectangle, not which side of
+   // the owner the target is on; checkDirect is only used for guarding.
+   // The actual F85 cohort has the caster on the left wall and a warm
+   // neutral ground target behind her, itself NOT touching the wall.
+   const ground=v.id==="ichigo"&&v.actorSymbol===642&&v.slot==="p1"&&v.grounded===true&&!v.inAir&&v.isTouchBottom===true&&v.y===stage.playerBottom&&
+     v.isTouchSide===false&&v.facing===1&&v.cachedBodyFrame===1&&v.frame===1&&v.pose==="idle"&&v.steel===false&&v.defending===false&&v.hurtOverride===false&&v.defenseRate===1&&v.flatDefense===0&&v.hp>40&&neutral(v,"ichigo")&&!v.strike&&!v.hurt;
+   const owner=position.skill2===strike&&position.id==="sakura"&&position.actorSymbol===629&&position.slot==="p2"&&position.actionState===10&&position.pose==="attack"&&
+     position.frame===s.frame&&position.cachedBodyFrame===s.frame&&position.facing===-1&&position.x<=stage.left+12&&position.isTouchSide===true&&
+     position.y===stage.playerBottom&&position.grounded===true&&!position.inAir&&position.isTouchBottom===true&&s.facing===-1&&s.airJStarted===true&&finalPaid&&v.x>position.x;
+   if(!ground||!owner||stockHitWallRecoil(position,v,h.hitVO))return f({boundary:"sakura-air-j-contact-boundary"});
+   const hit=f({sourceAction:"sakura-air-j",window:h.window,wall:false,recoil:null,attacker:"sakura",target:"ichigo",frame:h.frame,
+    rect:f({...h.rect,x:h.rect.x+dx,y:h.rect.y+dy}),hitVO:h.hitVO,power:40,hpBefore:v.hp,hpAfter:v.hp-40,pushX:-4,hurtTime:500});
+   spent.push(h.window);contacts.set(hit,{mission,entry,victim:v,strike,airJReceipt:true});return hit;
+  }
   if(!sakuraSpecialAuthority.has(strike)||!valid()||!isState(s)||!animation||v?.id!=="ichigo"||v.actorSymbol!==642||v.slot!=="p1"||!v.alive||v.hitGap!==0||v.isAllowBeHit!==true||v.steel!==false||v.hurtOverride!==false||v.defenseRate!==1||v.flatDefense!==0||v.hp<=0)return null;
   const signedLift=ownsArcadeSakuraLift(v,mission)&&v.active==="suigetsu-hurt"&&v.cachedBodyFrame===v.frame;
   if(!signedLift&&(!v.grounded||v.inAir||v.isTouchBottom!==true))return null;
@@ -512,7 +534,7 @@ export function openArcadeSakuraSpecialStrike({resources,receipts,mission,entry,
   if(zhao1||zhao2||!sakuraSpecialAuthority.has(strike)||!valid()||spent.length||!retireStockSakuraSkill2Startup(s))return false;
   sakuraSpecialAuthority.delete(strike);return true;
  },retire(){sakuraSpecialAuthority.delete(strike);}});
- sakuraSpecialAuthority.set(strike,{mission,sourceAction,current:frame=>valid()&&isState(s)&&s.frame===frame,takeLandingJ});return strike;
+ sakuraSpecialAuthority.set(strike,{mission,sourceAction,current:frame=>valid()&&isState(s)&&s.frame===frame,takeLandingJ,markFinalPaid:()=>{if(valid()&&sourceAction==="sakura-skill2"&&[329,330].includes(s.frame)&&spent.includes(329))finalPaid=true;}});return strike;
 }
 // Detached #249/#259 retain their own source owner after the caster leaves 招1.
 export function readArcadeSakuraZhao1ShotContact({resources,receipts,mission,entry,shot,victim,body,animation,sampleWall}={}){
@@ -542,15 +564,17 @@ export function beginArcadeSakuraLift({hit,mission,entry,victim}){
  const sasuke=hit?.sourceAction==="sasuke-zhao1"&&hit.hitVO?.id==="zh1"&&hit.hitVO.hurtType===0,
    sasuke3=hit?.sourceAction==="sasuke-zhao3"&&hit.hitVO?.id==="zh3"&&hit.hitVO.hurtType===0;
  const record=contacts.get(hit),wallFollow=hit?.wall&&ownsArcadeSakuraSpecialWallHit(hit,mission,entry,victim);
- if(!(sasuke||sasuke3||["sakura-skill2","sakura-zhao2"].includes(hit?.sourceAction))||hit.hpAfter<=0||hit.wall&&!wallFollow&&!sasuke3||hit.hpBefore!==victim.hp)return null;
+ if(hit?.sourceAction==="sakura-air-j"&&(!record?.airJReceipt||hit.wall||hit.window!==85||sakuraSpecialAuthority.get(record.strike)?.current(hit.frame)!==true))return null;
+ if(!(sasuke||sasuke3||["sakura-skill2","sakura-zhao2","sakura-air-j"].includes(hit?.sourceAction))||hit.hpAfter<=0||hit.wall&&!wallFollow&&!sasuke3||hit.hpBefore!==victim.hp)return null;
  const paid=sasuke?claimArcadeSasukeZhao1Hit(hit,mission,entry,victim):sasuke3?claimArcadeSasukeZhao3Hit(hit,mission,entry,victim):claimArcadeCandidateHit(hit,mission,entry,victim);
  if(!paid)return null;
+ if(hit.sourceAction==="sakura-skill2"&&hit.window===329)sakuraSpecialAuthority.get(record?.strike)?.markFinalPaid();
  const {hitVO:vo}=hit,token=f({});liftAuthority.set(token,{mission,entry,sourceAction:hit.sourceAction,window:hit.window,strike:sasuke3?paid:record?.strike,
    ...(sasuke3?{firstFrame:hit.frame,hpAfter:hit.hpAfter,wall:hit.wall}: {})});
  if(wallFollow)liftAuthority.delete(victim.sakuraLift);
  return {...victim,sakuraLift:token,hp:hit.hpAfter,active:"suigetsu-hurt",pose:"hurt",actionState:21,actionLabel:"被打",frame:777,cachedBodyFrame:null,
   ...(sasuke||sasuke3?{currentHurtDamage:hit.power}:{}),hurt:null,strike:null,hurtAge:0,suigetsuHurtHold:Math.round(vo.hurtTime/1000*30)+3,hitGap:4,canBeHit:false,isAllowBeHit:false,
   defending:false,defenseActive:false,isDefensing:false,defenseHiting:false,defenseHold:0,justDefenseFrames:0,
-  vecX:hit.pushX,vecY:vo.hity-(victim.inAir?3:6),vec2X:0,vec2Y:0,dampingX:.1,dampingY:.5,damping2X:0,damping2Y:0,
+  vecX:hit.pushX,vecY:vo.hity-(victim.inAir&&vo.hity<=0?3:!victim.inAir&&vo.hity<0?6:0),vec2X:0,vec2Y:0,dampingX:.1,dampingY:.5,damping2X:0,damping2Y:0,
   gravity:victim.gravity??4,isFighter:true,isAlive:true,isApplyG:true,platformContact:victim.platformContact??null};
 }

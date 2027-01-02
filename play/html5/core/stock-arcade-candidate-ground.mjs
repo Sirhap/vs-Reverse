@@ -403,13 +403,15 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
      }
    }else if(!landingStrike&&!jumpStepped&&i===2&&!forest&&e.id==="sakura"&&(ownsArcadeSakuraSpecial(a,m)||key.action==="skill2"&&["idle","walk"].includes(a.pose)||key.action==="zhao2"&&(a.pose==="idle"||a.active==="guard")||key.action==="zhao1"&&["idle","walk"].includes(a.pose))){
      const existing=ownsArcadeSakuraSpecial(a,m),skill2=existing?a.skill2:openArcadeSakuraSpecialStrike({resources,receipts,mission:m,entry:e,attacker:advanceStockWalkPosition(fixed),command:key,enabled:t.actionEnabled});
-     const airMove=existing&&ownsArcadeSakuraSkill2(a,m)&&a.frame===63&&a.cachedBodyFrame===63&&a.actionState===0&&a.inAir&&!a.grounded&&
-       a.pose==="jump"&&skill2.read().phase==="fall"&&t.actionEnabled!==false&&key.action==="air-move"&&!!key.left!==!!key.right;
-     if(!skill2||existing&&t.actionEnabled!==false&&key.action!==a.active+"-active"&&!airMove&&!(a.frame===309&&key.action==="skill2"||a.frame===411&&key.action==="zhao2"||a.frame===358&&key.action==="zhao1")){reason=existing?key.action:"sakura-"+key.action+"-entry";return a;}
-     const r=existing?skill2.step(a,t,airMove?key:null):skill2.read();if(!r){reason=a.active+"-state";return a;}
-     if(airMove&&r.phase!=="fall")command=f({action:"sakura-skill2-active",left:false,right:false});
+     const airGrant=existing&&ownsArcadeSakuraSkill2(a,m)&&a.frame===63&&a.cachedBodyFrame===63&&a.actionState===0&&a.inAir&&!a.grounded&&
+       a.pose==="jump"&&skill2.read().phase==="fall"&&t.actionEnabled!==false;
+     const airMove=airGrant&&key.action==="air-move"&&!!key.left!==!!key.right;
+     const airJ=airGrant&&key.action==="attackAIR"&&!skill2.read().airJStarted;
+     if(!skill2||existing&&t.actionEnabled!==false&&key.action!==a.active+"-active"&&!airMove&&!airJ&&!(a.frame===309&&key.action==="skill2"||a.frame===411&&key.action==="zhao2"||a.frame===358&&key.action==="zhao1")){reason=existing?key.action:"sakura-"+key.action+"-entry";return a;}
+     const r=existing?skill2.step(a,t,airMove||airJ?key:null):skill2.read();if(!r){reason=a.active+"-state";return a;}
+     if((airMove||airJ)&&r.phase!=="fall")command=f({action:"sakura-skill2-active",left:false,right:false});
      const zhao2=r.active==="sakura-zhao2",zhao1=r.active==="sakura-zhao1",busy=zhao1||zhao2||r.active==="sakura-skill2";v={...a,...(zhao2||a.active==="sakura-zhao2"?{steel:r.steel}:{}),...(r.recoveredFromHurt?{hurt:null,isAllowBeHit:r.isAllowBeHit,canBeHit:r.canBeHit,justHurtResume:r.justHurtResume}:{}),...(!existing&&r.fromGuard?{defending:false,defenseActive:false,isDefensing:false,defenseHiting:false,defenseHold:0,defenseDelay:0,guardAdvance:0,recoveryDelay:0,canBeHit:r.canBeHit,isAllowBeHit:r.isAllowBeHit,isCross:false}:{}),...Object.fromEntries(["x","y","frame","pose","active","actionState","actionLabel","facing","vecX","vecY","vec2X","vec2Y","dampingX","dampingY","damping2X","damping2Y","gravity","isApplyG","inAir","grounded","isTouchBottom","isTouchSide","platformContact"].map(k=>[k,r[k]])),skill2:busy?skill2:null,strike:null,qi:Math.min(300,a.qi+r.qiDelta),child:busy?0:3,cachedBodyFrame:!existing&&r.fromGuard&&!anim?null:anim?r.frame:a.cachedBodyFrame,idleFacingTicks:busy?0:1};
-     if(existing)for(const id of r.sounds??[])playBuffer((zhao2?e.sakuraZhao2:e.sakuraSkill2).audio[id]);
+     if(existing)for(const id of r.sounds??[])playBuffer(r.phase==="air-j"?e.sakuraAirJ.sound(id):(zhao2?e.sakuraZhao2:e.sakuraSkill2).audio[id]);
      if(zhao1&&r.spawn){const shot=skill2.spawn();if(!shot){reason="sakura-zhao1-spawn";return a;}sakuraShots.push(shot);playBuffer(e.sakuraZhao1.audio[r.cue]);}
      if(zhao2&&r.shake)sakuraHeavy.startShake(r.shake,500);
      if(!busy)skill2.retire();
@@ -565,6 +567,7 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
    const skill=ownsArcadeSakuraSpecial(b,m);
    if(skill&&b.skill2.unsupportedAirHit(a,b)){reason=ownsArcadeIchigoDownJStrike(a,m)&&a.steel?"ichigo-down-j-steel-contact":airOverlap?"village-air-j-trade":isArcadeIchigoDashBrake(a,resources)?"village-player-dash-brake-hit":b.active+"-air-hit";return {p1:a,p2:b};}
    const twoSkill=skill?b.skill2.contact(a,b):null;
+   if(twoSkill?.boundary){reason=twoSkill.boundary;return {p1:a,p2:b};}
    let interruption=null;
    if(skill&&a.strike?.unsupportedSakuraSpecial(b,a.x)){
      if(!twoSkill&&["sakura-zhao1","sakura-zhao2","sakura-skill2"].includes(b.active)&&!t.timeoutHpLocked&&!konOverlap&&!airOverlap&&!sakuraShots.length&&!groundU?.targets().length&&!bisha?.hasPending()&&!ownsArcadeVillageKonBuff(kon?.buff(),resources,receipts))
@@ -685,7 +688,7 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
      }
      record(contacts,row,48);return {p1:v,p2:o,freeze:stockHitEffectFreezeFrames(hit.hitType),contacts:[row]};
    }
-   if(hit.sourceAction==="sakura-skill2"||hit.sourceAction==="sakura-zhao2"){
+   if(["sakura-skill2","sakura-zhao2","sakura-air-j"].includes(hit.sourceAction)){
      const wallFollow=hit.wall&&ownsArcadeSakuraSpecialWallHit(hit,m,e,victim,owner);
      if(hit.sourceAction==="sakura-skill2"&&hit.hpAfter===0&&!one&&!hit.wall&&!forest&&!t.timeoutHpLocked&&
         !sakuraShots.length&&!groundU?.targets().length&&!bisha?.hasPending()&&!konOverlap&&!(kon&&(kon.state()?.active||kon.buff()&&!kon.buff().finished))){
@@ -700,10 +703,10 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
          record(contacts,row,48);return {p1:v,p2:o,ko:d,contacts:[row],freeze:3};
        }
      }
-     if(victim.active==="guard"||hit.wall&&!wallFollow||wallFollow&&(sakuraShots.length||groundU?.targets().length||bisha?.hasPending())||hit.hpAfter===0||t.timeoutHpLocked){reason=hit.sourceAction+"-contact-boundary";return {p1:a,p2:b};}
+     if(hit.sourceAction==="sakura-air-j"&&(one||konOverlap||airOverlap||sakuraShots.length||groundU?.targets().length||bisha?.hasPending())||victim.active==="guard"||hit.wall&&!wallFollow||wallFollow&&(sakuraShots.length||groundU?.targets().length||bisha?.hasPending())||hit.hpAfter===0||t.timeoutHpLocked){reason=hit.sourceAction+"-contact-boundary";return {p1:a,p2:b};}
      const lift=beginArcadeSakuraLift({hit,mission:m,entry:e,victim});if(!lift){reason=hit.sourceAction+"-lift";return {p1:a,p2:b};}
      victim.hurt?.retire();victim.strike?.retire();const v={...lift,qi:Math.min(300,victim.qi+Math.min(20,hit.power*.08))},o={...owner,...(wallFollow?{vec2X:hit.recoil,vec2Y:0,damping2X:hit.recoilDamping,damping2Y:0}:{}),qi:Math.min(300,owner.qi+Math.min(15,hit.power*.17))};
-     const row={round:clock.snapshot().round,tick:t.outerTick,sourceAction:hit.sourceAction,window:hit.window,attacker:"p2",target:"p1",frame:hit.frame,hpAfter:hit.hpAfter,hitType:hit.hitVO.hitType,...(wallFollow?{wall:true,recoil:hit.recoil,recoilDamping:hit.recoilDamping,hitVO:hit.hitVO,hpBefore:hit.hpBefore,hurtVelocity:{x:v.vecX,y:v.vecY}}:{}),hitCenter:{x:hit.rect.x+hit.rect.width/2,y:hit.rect.y+hit.rect.height/2}};
+     const row={round:clock.snapshot().round,tick:t.outerTick,sourceAction:hit.sourceAction,window:hit.window,attacker:"p2",target:"p1",frame:hit.frame,hpAfter:hit.hpAfter,hitType:hit.hitVO.hitType,...(wallFollow||hit.sourceAction==="sakura-air-j"?{wall:hit.wall,recoil:hit.recoil,...(hit.wall?{recoilDamping:hit.recoilDamping}:{}),hitVO:hit.hitVO,hpBefore:hit.hpBefore,hurtVelocity:{x:v.vecX,y:v.vecY}}:{}),hitCenter:{x:hit.rect.x+hit.rect.width/2,y:hit.rect.y+hit.rect.height/2}};
      if(row.hitType===3&&!isCandidateVoiceBusy()&&rng()<=.5){const p=e.sakuraHurtVoice;playCandidateBuffer(p.audio[p.order[Math.floor(rng()*p.order.length)]],"hurt");}
      if(row.hitType===3){sakuraHeavy.mark({source:651,...row.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});sakuraHeavy.flash(.2);sakuraHeavy.startShake(6,400);sakuraHeavy.cue(9);playBuffer(e.sakuraHeavy.audio[9]);}
      record(contacts,row,48);return {p1:v,p2:o,freeze:row.hitType===3?24:3,contacts:[row]};
@@ -780,7 +783,7 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
      if(ownsArcadeSasukeZhao3(a,m))return e.arcadeSasukeUpU.draw(ctx,a.frame,x,y,a.facing);
      if(ownsArcadeSasukeBisha(a,m))return sasukeBisha.drawActor(ctx,{...a,x,y});
      if(ownsArcadeSakuraBisha(a,m))return sakuraBisha.drawActor(ctx,{...a,x,y});
-     if(ownsArcadeSakuraSpecial(a,m))return a.active==="sakura-zhao1"?e.sakuraZhao1.drawActor(ctx,{...a,x,y}):a.active==="sakura-zhao2"?e.sakuraZhao2.draw(ctx,{...a,x,y}):a.frame>=309?e.sakuraSkill2.draw(ctx,{...a,x,y}):e.movement.draw(ctx,{...a,x,y,child:0});
+     if(ownsArcadeSakuraSpecial(a,m))return a.active==="sakura-zhao1"?e.sakuraZhao1.drawActor(ctx,{...a,x,y}):a.active==="sakura-zhao2"?e.sakuraZhao2.draw(ctx,{...a,x,y}):a.skill2.read().phase==="air-j"?e.sakuraAirJ.draw(ctx,{...a,x,y}):a.frame>=309?e.sakuraSkill2.draw(ctx,{...a,x,y}):e.movement.draw(ctx,{...a,x,y,child:0});
      if(a.pose==="ground-u-fly"){
        if(e.id==="sakura")return e.actor.reactions.draw(ctx,{...a,x,y});
        if(forest)return e.reactions.draw(ctx,a.frame,x,y,a.facing,e.id==="neji"?0:Math.max(0,a.child-1));

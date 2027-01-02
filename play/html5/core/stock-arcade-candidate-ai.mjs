@@ -314,7 +314,7 @@ function sampleNeutral({mission,map,level,cpu,target,moveFrame,otherTargets,defe
   const dash=sample("dash",prob("dash",!targJ&&!targU&&cpu.energy>=40&&dist>200&&cpu.facing!==target.facing?.5:0));
   const attackRoll=(free||follow||airGrant||landingGrant)&&target.isAllowBeHit&&sample("attack",prob("attack",targU?0:targGuard?.5:cont&&!targJ?1:.5));
   const attack=attackRoll&&(free||follow||landingGrant)&&(cont||inRange.attack);
-  const airAttack=attackRoll&&airGrant&&cpu.y<target.y&&inRange.attackAIR,grants=new Set();
+  const airAttack=attackRoll&&airGrant&&!(sakuraFall&&cpu.skill2.read().airJStarted)&&cpu.y<target.y&&inRange.attackAIR,grants=new Set();
   const zhao2Follow=sakuraZhao2&&at>=429;
   const available=sasukeU?(at>=384?["zhao3"]:[]):sakuraZhao1&&at>=380&&at<391?["skill1"]:zhao2Follow?["zhao3"]:airGrant||sakuraAirSkill?(role.skillAIR?["skillAIR"]:[]):free?(cid==="walk"?moving:stationary):guardRole?["skill1","zhao2"]:(follow||sakuraJ3Grant||sasukeJ3Grant)?extraSkills:[];
   for(const k of available)if(sample(k,prob("skill",targJ||targU?0:targGuard?(role[k].breaks&&!cont?.1:0):role[k].breaks?(cont?.1:0):(cont?0:.1),{breaks:role[k].breaks}))&&target.isAllowBeHit&&inRange[k])grants.add(k);

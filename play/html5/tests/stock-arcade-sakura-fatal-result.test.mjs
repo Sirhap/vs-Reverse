@@ -885,3 +885,61 @@ test("original warm Sakura W+J F313 startup is interrupted by the genuine nonwal
  assert.deepEqual([v.frame,v.cachedBodyFrame,v.isAllowBeHit,v.justHurtResume],[1,null,false,true]);assert(frames.has(939));
  h=hurt.step({animation:true,worldRan:true});assert.deepEqual([h.frame,h.cachedBodyFrame,h.finished,h.isAllowBeHit],[1,1,true,true]);hurt.retire();assert(!isArcadeSakuraInterruptedHurt(v,mission));
 },"sakura"));
+
+test("real signed Sakura W+J receipt enters F63 air J and pays original tk rear nonwall once",async()=>withSignedResources(async({resources,receipts,mission})=>{
+ const {openArcadeSakuraSpecialStrike,beginArcadeSakuraLift}=await import(origin+"/core/stock-arcade-candidate-strike.mjs");
+ const {stepSuigetsuVictim}=await import(origin+"/core/stock-suigetsu-clock.mjs");
+ const {resolveStockVillageBodyPush}=await import(origin+"/core/stock-body-push.mjs");
+ const {isOriginalStockSakuraAirJ}=await import(origin+"/core/original-stock-sakura-air-j.mjs");
+ const {stockHitEffectFreezeFrames}=await import(origin+"/core/stock-hit-effect-freeze.mjs");
+ const stage=resources.map.stage,entry=resources.p2.candidate,camera={zoom:2.5,targetRect:{x:0,y:0,width:320,height:240}};
+ assert(isOriginalStockSakuraAirJ(entry.sakuraAirJ));assert(!isOriginalStockSakuraAirJ({...entry.sakuraAirJ}));
+ const snd=entry.sakuraAirJ.sound(45),raw=entry.sakuraSkill2.audio[45];assert.deepEqual([snd.length,snd.sampleRate,snd.numberOfChannels],[5286,44100,1]);
+ assert.deepEqual(snd.getChannelData(0),raw.getChannelData(0).subarray(0,5286));
+ const actor=(id,x,face,slot,hp)=>({id,actorSymbol:id==="sakura"?629:642,slot,x,y:570,facing:face,alive:true,grounded:true,inAir:false,isTouchBottom:true,isTouchSide:false,vecX:0,vecY:0,vec2X:0,vec2Y:0,frame:1,child:3,cachedBodyFrame:1,pose:"idle",active:"move",actionLabel:"站立",actionState:0,hp,hpMax:500,hitGap:0,isAllowBeHit:true,defending:false,steel:false,hurtOverride:false,defenseRate:1,flatDefense:0,gravity:4,isFighter:true,isApplyG:true});
+ const t=(animation,actionEnabled=true)=>({stage,camera,animation,actionEnabled,speedPlus:.5});
+ for(const paidFinal of [true,false]){
+ let a=actor("sakura",73.11666666666666,-1,"p2",420),v=actor("ichigo",37,1,"p1",500);
+ const lane=openArcadeSakuraSpecialStrike({resources,receipts,mission,entry,attacker:a,command:{action:"skill2"},enabled:true});assert(lane);
+ a={...a,...lane.read(),skill2:lane};
+ const body=v=>{const r=stockSecondJWorldRect(readIchigoNarutoJ1TargetBody(v.frame),v);return r&&{x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top};};
+ const push=()=>{const r=lane.body(),s=lane.read(),p=body(v),q=r&&{x:r.left+a.x-s.x,y:r.top+a.y-s.y,width:r.right-r.left,height:r.bottom-r.top};
+   const prop=(x,b,heavy)=>({...x,body:x.cachedBodyFrame===x.frame?b:null,heavy,fighterId:x.id,destroyed:false,isCross:false,speedPlus:.5});
+   const n=resolveStockVillageBodyPush(prop(v,p,3),prop(a,q,2),{renderHit:true,gameSpeedPlus:.5},entry);if(n){v={...v,x:n.xA};a={...a,x:n.xB};}};
+ const step=(animation,command=null)=>{if(v.sakuraLift)v=stepSuigetsuVictim(v,t(animation));const n=lane.step(a,t(animation),command);assert(n);a={...a,...n,cachedBodyFrame:animation?n.frame:a.cachedBodyFrame};push();};
+ let i=0,hit;
+ for(const frame of [315,323,329]){
+   while(a.frame<frame)step(i++%2===1);
+   hit=lane.contact(v,a);assert(hit,"signed source marker "+frame);
+   if(frame===329&&!paidFinal)break;
+   const hurt=beginArcadeSakuraLift({mission,entry,hit,victim:v});assert(hurt);v=hurt;
+   if(hit.recoil!=null)a={...a,vec2X:hit.recoil,damping2X:hit.recoilDamping};
+ }
+ assert.equal(v.hp,paidFinal?380:440);
+ while(a.frame!==63)step(i++%2===1);
+ assert.equal(a.cachedBodyFrame,63);assert(a.inAir);assert.equal(a.actionState,0);
+ for(const bad of [{...a,cachedBodyFrame:null},{...a,skill2:{}},{...a,pose:"attack"},{...a,frame:62},{...a,facing:1},{...a,inAir:false}])assert.equal(lane.step(bad,t(true),{action:"attackAIR"}),null);
+ step(true,{action:"attackAIR"});assert.deepEqual([a.frame,a.actionState,a.actionLabel],[80,10,"跳砍"]);
+ while(a.frame<85)step(i++%2===1);
+ // This is a source component target, not an actual browser trace; the
+ // warm idle successor is source-authentic after the prior hit has recovered.
+ const target={...actor("ichigo",18.75,1,"p1",380),isTouchSide:false};
+ const realOwner=a;
+ if(!paidFinal){assert.equal(lane.contact(target,realOwner)?.boundary,"sakura-air-j-contact-boundary");lane.retire();continue;}
+ assert.equal(lane.contact({...target,hitGap:4},realOwner),null);
+ assert.equal(lane.contact({...target,isAllowBeHit:false},realOwner),null);
+ assert.equal(lane.contact({...target,steel:true},realOwner)?.boundary,"sakura-air-j-contact-boundary");
+ assert.equal(lane.contact({...target,isTouchSide:true},realOwner)?.boundary,"sakura-air-j-contact-boundary");
+ assert.equal(lane.contact(target,{...realOwner,isTouchSide:false})?.boundary,"sakura-air-j-contact-boundary");
+ assert.equal(lane.contact({...target,hp:40},realOwner)?.boundary,"sakura-air-j-contact-boundary");
+ assert.equal(lane.contact(target,{...realOwner,skill2:{}})?.boundary,"sakura-air-j-contact-boundary");
+ const airHit=lane.contact(target,realOwner);assert(airHit&&!airHit.boundary,JSON.stringify({airHit,owner:{x:a.x,y:a.y,frame:a.frame,side:a.isTouchSide}}));
+ assert.deepEqual([airHit.sourceAction,airHit.window,airHit.hitVO.id,airHit.power,airHit.hpAfter,airHit.recoil,airHit.recoilDamping],["sakura-air-j",85,"tk",40,340,null,undefined]);
+ assert.equal(stockHitEffectFreezeFrames(airHit.hitVO.hitType),3);
+ assert.equal(beginArcadeSakuraLift({mission,entry,hit:{...airHit},victim:target}),null);
+ const next=beginArcadeSakuraLift({mission,entry,hit:airHit,victim:target});assert(next);
+ assert.deepEqual([next.hp,next.frame,next.vecX,next.vecY,next.suigetsuHurtHold,next.hitGap],[340,777,-4,8,18,4]);
+ assert.equal(beginArcadeSakuraLift({mission,entry,hit:airHit,victim:target}),null);
+ assert.equal(lane.contact(target,realOwner),null);lane.retire();
+ }
+}));
