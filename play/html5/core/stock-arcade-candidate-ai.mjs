@@ -1,4 +1,4 @@
-import {isArcadeSakuraIdleHurtResume,takeArcadeSakuraIdleHurtResume} from "./stock-arcade-candidate-hurt.mjs";
+import {isArcadeSakuraIdleHurtResume,takeArcadeSakuraIdleHurtResume,isArcadeSakuraZhao1InterruptedHurt} from "./stock-arcade-candidate-hurt.mjs";
 const hurtResumeCommands=new WeakMap();
 export function takeArcadeSakuraHurtResumeZhao2(a,command,mission,entry){
  const lease=hurtResumeCommands.get(command);
@@ -138,6 +138,8 @@ export function sampleArcadeCandidateNeutral(args={}){
  if(!isStockArcadeCandidateFirstStage(mission)||mission.attackRate!==1||mission.hpRate!==1||level!==mission.aiLevel||
     !isVerifiedOriginalMode40MuyecunPack(map)||cpu.id!==mission.p2.fighter||cpu.slot!=="p2"||target?.slot!=="p1")return null;
  const prior=args.resumePrior;
+ if(prior&&cpu.pose==="idle"&&cpu.justHurtResume&&isArcadeSakuraZhao1InterruptedHurt(cpu,mission)&&prior.hurt===cpu.hurt&&prior.pose==="hurt"&&prior.actionState===21&&prior.frame===939&&prior.cachedBodyFrame===939&&prior.age+1===cpu.age&&prior.hitGap===0)
+   return sampleNeutral({...args,cpu:{...cpu,pose:"hurt",actionState:21,frame:prior.frame}},false,source,false,false,true,false,true);
  // FighterMcCtrler.renderAnimate calls AI before hurtResume/idle. On the
  // signed final ordinary-J hurt callback its former idle grant is still
  // installed; state21 is authoritative for this draw, not the newly lit F1.
@@ -232,8 +234,9 @@ export function selectArcadeRenjiJumpAction({jumpState,airAttack,skillAIR,landin
  if(jumpState.inAir&&dash&&times&&(energy>=30||!energyOverLoad))return "air-dash";
  return "jump-motion";
 }
-function sampleNeutral({mission,map,level,cpu,target,moveFrame,otherTargets,defenseWasHeld,renjiZhao3=null,rng=Math.random},forest,roster=source,waterfall=false,bleach=false,villageDifficulty=false,retainedIdleResume=false){
+function sampleNeutral({mission,map,level,cpu,target,moveFrame,otherTargets,defenseWasHeld,renjiZhao3=null,rng=Math.random},forest,roster=source,waterfall=false,bleach=false,villageDifficulty=false,retainedIdleResume=false,interruptedResume=false){
   const jumpGeometry=waterfall||villageDifficulty;
+  const interruptedHurt=!forest&&(interruptedResume||isArcadeSakuraZhao1InterruptedHurt(cpu,mission));
   const onVillageSurface=a=>villageDifficulty&&(waterfallJump(a)||readArcadeTieredSurface(a,map)||ownsArcadeIchigoAirDash(a,null,mission)||(ownsArcadeIchigoAirJ(a,null,mission)||ownsArcadeIchigoAirU(a,null,mission))||ownsArcadeIchigoAirJHurt(a,mission)||ownsArcadeIchigoAirUHurt(a,null,mission)||ownsArcadeIchigoBishaHurt(a,mission));
   const airJHurt=villageDifficulty&&(ownsArcadeIchigoAirJHurt(cpu,mission)||ownsArcadeIchigoBishaHurt(cpu,mission));
   const uryuuSkill1=bleach&&isArcadeUryuuSkill1(cpu,mission),uryuuSkill2=bleach&&isArcadeUryuuSkill2(cpu,mission),sakuraSpecial=!forest&&ownsArcadeSakuraSpecial(cpu,mission),sakuraZhao2=sakuraSpecial&&cpu.active==="sakura-zhao2",sakuraZhao1=sakuraSpecial&&cpu.active==="sakura-zhao1",sakuraSkill2=sakuraSpecial&&!sakuraZhao2&&!sakuraZhao1,sakuraLift=!forest&&ownsArcadeSakuraLift(target,mission);
@@ -260,7 +263,7 @@ function sampleNeutral({mission,map,level,cpu,target,moveFrame,otherTargets,defe
   const guardRole=bleach&&isArcadeUryuuGuard(cpu,mission)||bleach&&cpu.id==="renji"&&isStockArcadeOppositeWinnerSecondStage(mission)&&isRenjiGuardLive(cpu)||(cid==="guard"||cid==="guard-recovery")&&!!ARCADE_ENEMY_GUARD_PROFILES[cpu.id]&&cpu.guardProfile===ARCADE_ENEMY_GUARD_PROFILES[cpu.id]&&
     (isStockArcadeEnemyGuard(cpu)||["hurt","ground-u-fly"].includes(cpu.pose));
   const uryuuZhao1=bleach&&isArcadeUryuuZhao1(cpu,mission);
-  if(!free&&!j1&&!sakuraJ3&&!sasukeJ3&&!dashRole&&!guardRole&&!jumpRole&&!recoveryRole&&!renjiZhao3&&!uryuuZhao1&&!uryuuSkill1&&!uryuuSkill2&&!sakuraSpecial&&!sasukeU&&!j3Lift&&!airJHurt||cpu.pose==="dash"&&(at<dashFirst||at>=dashIdle||cpu.actionState!==(at<dashBrake?15:0))||cpu.pose==="hurt"&&cpu.actionState!==21||cpu.pose==="idle"&&(at!==1||cpu.actionState!==0)||
+  if(!free&&!j1&&!sakuraJ3&&!sasukeJ3&&!dashRole&&!guardRole&&!jumpRole&&!recoveryRole&&!renjiZhao3&&!uryuuZhao1&&!uryuuSkill1&&!uryuuSkill2&&!sakuraSpecial&&!sasukeU&&!j3Lift&&!airJHurt&&!interruptedHurt||cpu.pose==="dash"&&(at<dashFirst||at>=dashIdle||cpu.actionState!==(at<dashBrake?15:0))||cpu.pose==="hurt"&&cpu.actionState!==21||cpu.pose==="idle"&&(at!==1||cpu.actionState!==0)||
     cpu.pose==="walk"&&(!(at>=10&&at<=walkLast)||cpu.actionState!==0)||(cpu.pose==="j1"||(sakuraJ3||sasukeJ3)&&cpu.pose==="j3"||(sakuraJ2||sasukeJ2)&&cpu.pose==="j2")&&(at<jStart||at>=jIdle||
       cpu.actionState!==(at<jEnd?10:40)))return null;
   const cache=Object.hasOwn(target,"cachedBodyFrame")?target.cachedBodyFrame:target.frame;

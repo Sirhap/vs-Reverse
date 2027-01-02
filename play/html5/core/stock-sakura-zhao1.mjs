@@ -7,6 +7,9 @@ const own=(map,pack,v)=>{v=f(v);map.set(v,pack);return v;};
 const vo=f({id:"zh1",power:30,hitType:1,hitx:3,hity:0,hurtTime:500,hurtType:0,isBreakDef:false});
 const desc=f({249:f({left:1,hp:30,loopStart:1,loop:6,hit:7,remove:12}),259:f({left:3,hp:70,loopStart:8,loop:15,hit:16,remove:21})});
 export const isSakuraZhao1=(p,a)=>isOriginalSakuraZhao1(p)&&actors.get(a)===p&&a.active==="sakura-zhao1";
+// F360 starts the retreat/shadow; F367 is the first fire() callback.
+export const canInterruptSakuraZhao1BeforeThrow=(p,a)=>isSakuraZhao1(p,a)&&a.frame>=360&&a.frame<367&&a.actionState===11&&a.phase==="attack"&&a.grounded===true&&!a.inAir&&a.isTouchBottom===true&&!a.spawn;
+export function retireSakuraZhao1BeforeThrow(p,a){return canInterruptSakuraZhao1BeforeThrow(p,a)&&actors.delete(a);}
 export const isSakuraZhao1Shot=(p,s)=>isOriginalSakuraZhao1(p)&&shots.get(s)===p;
 export function beginSakuraZhao1(pack,a,command,{enabled=false}={}){
  if(!isOriginalSakuraZhao1(pack)||!enabled||command?.action!=="zhao1"||a?.id!=="sakura"||a.actorSymbol!==629||a.slot!=="p2"||!a.alive||!a.grounded||a.inAir||!a.isTouchBottom||

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import {loadOriginalSakuraZhao1,isOriginalSakuraZhao1} from "../core/original-stock-sakura-zhao1.mjs";
+import * as interruption from "../core/stock-sakura-zhao1.mjs";
 import {beginSakuraZhao1,stepSakuraZhao1,spawnSakuraZhao1Shot,advanceSakuraZhao1Shot,sampleSakuraZhao1Shot} from "../core/stock-sakura-zhao1.mjs";
 import {XIANSHI_STAGE as stage} from "../core/xianshi-stage.mjs";
 const assets=new URL("../assets/stock-sakura-zhao1/",import.meta.url);
@@ -54,4 +55,22 @@ test("native wall cast, world freeze, independent projectile clock and wall spee
  const h=sampleSakuraZhao1Shot(p,s,body,{wall:true});assert(h);assert.equal(h.updated.hitSpeedX,-1.5);
  const d=advanceSakuraZhao1Shot(p,h.updated,false,stage);
  assert(d);assert.equal(d.x,x-.75);assert.equal(d.hold,119);assert.equal(d.frame,h.updated.frame);
+});
+
+test("source F365 prethrow interruption revokes the actual cast before either detached bullet can spawn",async()=>{
+ const p=await setup();
+ for(const facing of [-1,1]){
+  let a=beginSakuraZhao1(p,seed(facing),{action:"zhao1"},{enabled:true});
+  while(a.frame<365)a=stepSakuraZhao1(p,a,options);
+  assert.equal(interruption.canInterruptSakuraZhao1BeforeThrow?.(p,a),true);
+  assert.equal(interruption.canInterruptSakuraZhao1BeforeThrow(p,{...a}),false);
+  assert.equal(interruption.canInterruptSakuraZhao1BeforeThrow({...p},a),false);
+  assert(interruption.retireSakuraZhao1BeforeThrow(p,a));
+  assert(!interruption.canInterruptSakuraZhao1BeforeThrow(p,a));
+  assert(!interruption.retireSakuraZhao1BeforeThrow(p,a));
+  assert.equal(stepSakuraZhao1(p,a,options),null);assert.equal(spawnSakuraZhao1Shot(p,a),null);
+  let late=beginSakuraZhao1(p,seed(facing),{action:"zhao1"},{enabled:true});while(late.frame<367)late=stepSakuraZhao1(p,late,options);
+  assert(!interruption.canInterruptSakuraZhao1BeforeThrow(p,late));assert(!interruption.retireSakuraZhao1BeforeThrow(p,late));
+  assert(spawnSakuraZhao1Shot(p,late));
+ }
 });
