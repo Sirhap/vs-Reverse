@@ -279,3 +279,45 @@ test("same original Sakura first W+J hit authorizes the genuine second airborne 
    firstWall.strike.retire();h.strike.retire();
  }
 }));
+
+// Exact source signed first-stage P2 foothold; actual UI/AI replay is separate.
+test("ordinary Sasuke signed Mode20 W+J actor and first light contacts use original source, not a replacement",async()=>withSignedResources(async({resources,receipts,mission,source})=>{
+ const entry=resources.p2.candidate,stage=resources.map.stage;
+ const {isOriginalSasukeUpJ}=await import(origin+"/core/original-stock-sasuke-up-j.mjs");
+ assert(isOriginalSasukeUpJ(entry.arcadeSasukeUpJ),"Mode20 P2 needs its own signed source W+J pack");
+ const {openArcadeSasukeUpJStrike,ownsArcadeSasukeUpJ}=await import(origin+"/core/stock-arcade-candidate-strike.mjs");
+ const {beginArcadeCandidateHurt}=await import(origin+"/core/stock-arcade-candidate-hurt.mjs");
+ const {sampleArcadeCandidateNeutral}=await import(origin+"/core/stock-arcade-candidate-ai.mjs");
+ const {stockHitEffectFreezeFrames}=await import(origin+"/core/stock-hit-effect-freeze.mjs");
+ const camera={zoom:2.5,targetRect:{x:0,y:0,width:320,height:240}};
+ const seed=(id,x,d,slot,hp=400)=>({id,actorSymbol:id==="sasuke"?548:642,slot,x,y:570,facing:d,alive:true,grounded:true,inAir:false,isTouchBottom:true,isTouchSide:false,vecX:0,vecY:0,vec2X:0,vec2Y:0,frame:1,child:3,cachedBodyFrame:1,pose:"idle",active:"move",actionLabel:"站立",actionState:0,hp,hpMax:500,hitGap:0,isAllowBeHit:true,defending:false,steel:false,hurtOverride:false,defenseRate:1,flatDefense:0,qi:0,energy:100});
+ const open=(a,opts={})=>openArcadeSasukeUpJStrike({resources,receipts,mission,entry,attacker:a,command:{action:"skill2"},enabled:true,...opts});
+ for(const d of [-1,1]){
+   const x=d<0?54.195:945.805,a=seed("sasuke",x,d,"p2",340),lane=open(a);assert(lane);assert.equal(lane.read().frame,306);
+   assert.equal(open({...a,cachedBodyFrame:null}),null);assert.equal(open({...a,pose:"walk",frame:12,cachedBodyFrame:12,vecX:8*d}),null);
+   assert.equal(open({...a,inAir:true}),null);assert.equal(open(a,{enabled:false}),null);assert.equal(open(a,{receipts:[...receipts].reverse()}),null);
+   const actor=()=>({...a,...lane.read(),active:"sasuke-up-j",sasukeUpJ:lane,cachedBodyFrame:lane.read().frame});
+   const t=animation=>({stage,camera,animation,actionEnabled:true,outerTick:100});
+   assert(ownsArcadeSasukeUpJ(actor(),mission));
+   assert(!ownsArcadeSasukeUpJ({...actor(),sasukeUpJ:{...lane}},mission));
+   assert.equal(sampleArcadeCandidateNeutral({mission,map:resources.map,level:1,cpu:actor(),target:seed("ichigo",a.x+d*29,-d,"p1"),moveFrame:0,otherTargets:0,defenseWasHeld:false,rng:()=>.999}).action,"sasuke-up-j-active");
+   const motions=[],sounds=[],gains=[],hits=[];
+   const hitWindow=new Map([[312,312],[313,312],[320,320],[321,320],[329,329],[330,329],[331,331],[332,331],[341,341],[342,341],[343,341]]);
+   while(lane.read().frame<355){
+    const old=lane.read(),n=lane.step(actor(),t(true),old.x);assert(n);
+    if(n.qiDelta)gains.push([n.frame,n.qiDelta]);if(n.soundIds.length)sounds.push([n.frame,[...n.soundIds]]);
+    if([309,319,327,340].includes(n.frame))motions.push([n.frame,n.vecX,n.dampingX]);
+    if(!hitWindow.has(n.frame))continue;
+    const w=d<0?stage.left+10:stage.right-10,wall=hitWindow.get(n.frame)===312;
+    const owner={...actor(),x:wall?w-d*19:500},v={...seed("ichigo",wall?w:500+d*15,-d,"p1"),isTouchSide:wall};
+    const hit=lane.contact(v,owner);if(!hits.some(h=>h.window===hitWindow.get(n.frame))){assert(hit,"first marker has real signed intersection F"+n.frame);hits.push(hit);
+      if(hit.hitVO.hurtType===0){assert.equal(hit.hpAfter,370);assert.equal(stockHitEffectFreezeFrames(hit.hitVO.hitType),3);if(wall){assert.equal(hit.recoil,-d*1.4);assert.equal(hit.recoilDamping,.3*.5*6);}
+       const renewed=beginArcadeCandidateHurt({resources,receipts,mission,entry,victim:v,hit});assert(renewed);assert.deepEqual([renewed.read().hp,renewed.read().frame,renewed.read().vecX,renewed.read().hitGap],[370,777,d,4]);assert.equal(beginArcadeCandidateHurt({resources,receipts,mission,entry,victim:v,hit}),null);renewed.retire();
+      }else{assert.equal(hit.power,80);assert.equal(hit.hitVO.hitType,9);assert.equal(stockHitEffectFreezeFrames(9),24);assert.equal(beginArcadeCandidateHurt({resources,receipts,mission,entry,victim:v,hit}),null);}
+    }else assert.equal(hit,null,"same signed marker cannot be paid twice");
+   }
+   assert.deepEqual(gains,[[307,10]]);assert.deepEqual(motions,[[309,13.6*d,2.4],[319,13.6*d,2.4],[327,-13.6*d,4],[340,13.6*d,1.6]]);
+   assert.deepEqual(sounds,[[312,[155,53]],[320,[50,53]],[329,[155,53]],[339,[115]],[340,[118]]]);assert.deepEqual(hits.map(h=>[h.window,h.power]),[[312,30],[320,30],[329,30],[331,30],[341,80]]);
+   assert.equal(lane.step(actor(),t(true),lane.read().x).frame,1);lane.retire();assert(!ownsArcadeSasukeUpJ(actor(),mission));
+ }
+},"sasuke"));

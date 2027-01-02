@@ -48,6 +48,8 @@ import {isOriginalSasukeSecondJ} from "./original-stock-sasuke-second-j.mjs";
 import {isOriginalSasukeThirdJ} from "./original-stock-sasuke-third-j.mjs";
 import {isOriginalTentenType6} from "./original-tenten-type6.mjs";
 import {isOriginalIchigoHurtVoice} from "./original-stock-ichigo-hurt-voice.mjs";
+import {isOriginalSasukeUpJ} from "./original-stock-sasuke-up-j.mjs";
+import {enterSasukeUpJ,stepSasukeUpJ,readSasukeUpJGeometry,readSasukeUpJHit} from "./stock-sasuke-up-j.mjs";
 import {enterSasukeFirstJ,stepSasukeFirstJ,readSasukeFirstJHit,readSasukeFirstJGeometry,ownsStockSasukeJ2,ownsStockSasukeJ3,readSasukeJ2HitWindow} from "./stock-sasuke-first-j.mjs";
 const f=Object.freeze,live=new WeakSet(), flat=a=>({x:a.left,y:a.top,width:a.right-a.left,height:a.bottom-a.top}),
   edges=a=>({left:a.x,top:a.y,right:a.x+a.width,bottom:a.y+a.height});
@@ -65,6 +67,10 @@ import {enterKonanFirstJ,stepKonanFirstJ,readKonanFirstJHitVO} from "./stock-kon
 import {enterMadaraFirstJ,stepMadaraFirstJ,readMadaraFirstJHitVO} from "./stock-madara-first-j.mjs";
 import {isOriginalStockSakuraGuard} from "./original-stock-sakura-guard.mjs";
 import {isOriginalStockSakuraJ2} from "./original-stock-sakura-j2.mjs";
+const sasukeUpJAuthorities=new WeakMap();
+export function ownsArcadeSasukeUpJ(a,mission){
+ const o=sasukeUpJAuthorities.get(a?.sasukeUpJ);return !!o&&o.mission===mission&&a.id==="sasuke"&&a.slot==="p2"&&a.actorSymbol===548&&a.active==="sasuke-up-j"&&o.current(a.frame,a.facing);
+}
 const sasukeJ3Authorities=new WeakMap(),sasukeJ2Authorities=new WeakMap(),sakuraJ2Authorities=new WeakMap(),sakuraJ3Authorities=new WeakMap(),ichigoJ3Authorities=new WeakMap(),ichigoUpJAuthorities=new WeakMap(),ichigoDownJAuthorities=new WeakMap();
 export function ownsArcadeIchigoDownJStrike(a,mission){const o=ichigoDownJAuthorities.get(a?.strike);return !!o&&live.has(a.strike)&&o.mission===mission&&a.id==="ichigo"&&a.actorSymbol===642&&a.active==="ichigo-down-j"&&a.actionLabel==="砍技1"&&o.current(a.frame);}
 export function ownsArcadeIchigoUpJStrike(a,mission){const o=ichigoUpJAuthorities.get(a?.strike);return !!o&&live.has(a.strike)&&o.mission===mission&&a.id==="ichigo"&&a.actorSymbol===642&&a.actionLabel==="砍技2"&&a.active==="ichigo-up-j"&&o.current(a.frame);}
@@ -131,6 +137,10 @@ function liveBody(v,entry,tiered=false,resources,mission=resources?.mission,pret
     return allowed||skill?stockSecondJWorldRect(readIchigoNarutoJ1TargetBody(skill?1:bound?778:v.frame),v):null;
   }
   const sak=entry.id==="sakura";let raw;
+  if(!sak&&ownsArcadeSasukeUpJ(v,mission)){
+    const p=v.sasukeUpJ.read(),b=v.sasukeUpJ.body();
+    return b?{left:b.left+v.x-p.x,right:b.right+v.x-p.x,top:b.top+v.y-p.y,bottom:b.bottom+v.y-p.y}:null;
+  }
   if(tiered&&v.pose==="jump")raw=sak?entry.movement.body({...v,child:0}):entry.movement.bodyArea(v.frame,v.x,v.y,v.facing);
   else if(neutral(v,entry.id)){
     if(v.pose==="idle"&&!(Number.isInteger(v.child)&&v.child>=1&&v.child<=entry.idleFrames))return null;
@@ -171,6 +181,35 @@ export function readArcadeIchigoAirJContact({attacker:a,victim:v,mission,entry,r
  const vo=readIchigoAirJHitVO(),hit=f({sourceAction:"ichigo-air-j",wall:false,recoil:null,attacker:"ichigo",target:v.id,frame:a.frame,rect,
    hitVO:vo,power:vo.power,hpBefore:v.hp,hpAfter:v.hp-vo.power,pushX:vo.hitx*a.facing,hurtTime:vo.hurtTime});
  contacts.set(hit,{mission,entry,victim:v,sampleWall});return hit;
+}
+// Original first-stage P2 ordinary ground W+J. The native source clock
+// and signed marker/media are shared with the established training actor.
+export function openArcadeSasukeUpJStrike({resources,receipts,mission,entry,attacker:a,command,enabled}={}){
+ const pack=entry?.arcadeSasukeUpJ,valid=()=>resources?.mode===20&&resources.mission===mission&&resources.p2?.candidate===entry&&
+   isStockArcadeCandidateFirstStage(mission)&&mission.p2.fighter==="sasuke"&&isOriginalArcadeCandidateEntry(entry,"sasuke")&&
+   ownsStockBattleLoadingReceipts(resources,receipts)&&isVerifiedOriginalMode40MuyecunPack(resources.map)&&isOriginalSasukeUpJ(pack);
+ if(!valid()||enabled!==true||command?.action!=="skill2"||a?.slot!=="p2"||a.active!=="move"||a.pose!=="idle"||a.frame!==1||
+   a.actionState!==0||a.cachedBodyFrame!==1||a.hitGap!==0||a.isAllowBeHit!==true||!a.alive||!a.grounded||a.inAir||!a.isTouchBottom||
+   a.y!==resources.map.stage.playerBottom||a.vec2X||a.vec2Y)return null;
+ let s=enterSasukeUpJ(pack,a,{attack:true,up:true},{enabled,alive:true,grounded:true}),animation=false;
+ if(!s)return null;
+ const spent=new Set(),live=()=>sasukeUpJAuthorities.has(lane)&&valid();
+ const lane=f({read:()=>s,body(){return live()?readSasukeUpJGeometry(pack,s)?.body:null;},
+   step(position,t,constrainedX){if(!live()||!ownsArcadeSasukeUpJ(position,mission)||!Number.isFinite(constrainedX))return null;
+     animation=t.animation;s=stepSasukeUpJ(pack,s,{animation,constrainedX});return s;},
+   contact(v,owner){
+     if(!live()||!animation||!ownsArcadeSasukeUpJ(owner,mission)||owner.cachedBodyFrame!==s.frame||
+       v?.slot!=="p1"||v.id!=="ichigo"||v.actorSymbol!==642||!v.alive||v.hitGap!==0||v.isAllowBeHit!==true||v.cachedBodyFrame!==v.frame)return null;
+     const b=liveBody(v,entry,true,resources,mission);if(!b)return null;
+     const dx=owner.x-s.x,dy=owner.y-s.y,h=readSasukeUpJHit(pack,s,{left:b.left-dx,right:b.right-dx,top:b.top-dy,bottom:b.bottom-dy});
+     if(!h||spent.has(h.window))return null;spent.add(h.window);
+     const vo=h.hitVO,recoil=stockHitWallRecoil(owner,v,vo),hit=f({sourceAction:"sasuke-up-j",window:h.window,attacker:"sasuke",target:"ichigo",
+       frame:s.frame,power:vo.power,hitVO:vo,hpBefore:v.hp,hpAfter:Math.max(0,v.hp-vo.power),pushX:vo.hitx*s.facing,hurtTime:vo.hurtTime,
+       wall:v.isTouchSide===true,recoil:recoil?.x??null,...(recoil?{recoilDamping:recoil.dampingX}:{}),rect:f({...h.rect,x:h.rect.x+dx,y:h.rect.y+dy})});
+     contacts.set(hit,{mission,entry,victim:v,strike:lane});return hit;
+   },retire(){sasukeUpJAuthorities.delete(lane);}});
+ sasukeUpJAuthorities.set(lane,{mission,current:(frame,face)=>live()&&s.frame===frame&&s.facing===face&&s.pose==="attack"});
+ return lane;
 }
 export function openArcadeCandidateStrike(args={}){return openStrike({...args,landing:null},false);}
 export function openArcadeSakuraLandingJStrike({resources,receipts,mission,entry,attacker,target,position,command,enabled,camera}={}){

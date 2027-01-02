@@ -30,10 +30,11 @@ export function stepSasukeUpJ(pack,s,{animation=false,worldRan=true,constrainedX
 }
 export function readSasukeUpJGeometry(pack,s){
  if(!isOriginalSasukeUpJ(pack)||!owned.has(s))return null;
- const f=s.frame,attack=f===312||f===313?m1:f===320||f===321?m2:f===329||f===330?m3:f===331||f===332?m4:f>=341&&f<=343?m5:null;
- return F({body:stockSecondJWorldRect(body,s),attack:attack?stockSecondJWorldRect(attack,s):null});
+ const f=s.frame,window=f===312||f===313?312:f===320||f===321?320:f===329||f===330?329:f===331||f===332?331:f>=341&&f<=343?341:null;
+ const attack=({312:m1,320:m2,329:m3,331:m4,341:m5})[window];
+ return F({body:stockSecondJWorldRect(body,s),attack:attack?stockSecondJWorldRect(attack,s):null,window});
 }
 export function readSasukeUpJHit(pack,s,targetBody){
- const hit=stockSecondJIntersection(readSasukeUpJGeometry(pack,s)?.attack,targetBody);
- return hit?F({rect:hit,hitVO:s.frame>=341?high:low}):null;
+ const geometry=readSasukeUpJGeometry(pack,s),hit=stockSecondJIntersection(geometry?.attack,targetBody);
+ return hit?F({rect:hit,hitVO:geometry.window===341?high:low,window:geometry.window}):null;
 }
