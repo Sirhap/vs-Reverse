@@ -5,6 +5,7 @@ import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const root=new URL("../assets/",import.meta.url),owned=new WeakMap(),pins=Object.freeze({
  motion:"98c879c060570f8bc2223495c9cd3abeebca8bbd8118ffaf579bf7ab7217e938",
  dash:"0703b03ea2571e1f179c364e9cb3d9fd972a664030562b17412d1cc7c53372c0",
+ "down-j":"42b8dd58b75cc1ea6de058236f73e44207f99d31d5b20b1295161b2c3aa9ccdd",
  j3:"fd516b18716fa795fd36117d291997a4769f741ddbb9855bfd348da051798bc2",
  j2:"0e727ca7aed7761504e131894aeea53655ab2e7b78967d64672a444b395c914c",
  j1:"9500e68787bf0faa09248ea82d4cd3d53f55a62385aacb68e9d5eee6fd08f142",
@@ -12,7 +13,7 @@ const root=new URL("../assets/",import.meta.url),owned=new WeakMap(),pins=Object
 });
 const source="93c7551e3250e96333417a4916ab6c5fcbe635cc75af118e19ce429c7c7dc468";
 const deepFreeze=v=>{if(v&&typeof v==="object"){for(const child of Object.values(v))deepFreeze(child);Object.freeze(v);}return v;};
-async function load(group,{signal,firstJ}={}){
+async function load(group,{signal,firstJ,thirdJ}={}){
  if(signal?.aborted||root.origin!==globalThis.location?.origin||!globalThis.crypto?.subtle||
     !globalThis.createImageBitmap||!globalThis.OfflineAudioContext)return null;
  const dir="stock-konan-"+group+"/",images=new Map(),sounds=new Map();
@@ -34,6 +35,11 @@ async function load(group,{signal,firstJ}={}){
     // Share its verified decoded buffer, not a second fetch/decode.
     if(!isOriginalKonanFirstJ(firstJ)||!firstJ.sound(163))throw Error("missing original J1 cue");
     sounds.set(+f,firstJ.sound(163));continue;
+   }
+   if(group==="down-j"&&isOriginalKonanThirdJ(thirdJ)){
+    const cue=thirdJ.sound(+f===270?227:231);
+    if(!cue)throw Error("missing original shared Konan cue");
+    sounds.set(+f,cue);continue;
    }
    const data=await bytes(p.path,"audio/wav",p.sha256,44+p.count*2),
     raw=await new OfflineAudioContext(1,1,p.hz).decodeAudioData(data.buffer);
@@ -91,10 +97,13 @@ export const loadOriginalKonanEncounter=o=>load("encounter",o),isOriginalKonanEn
 export const loadOriginalKonanDash=o=>load("dash",o),isOriginalKonanDash=p=>owned.get(p)==="dash";
 export const isOriginalKonanSecondJ=p=>owned.get(p)==="j2";
 export const isOriginalKonanThirdJ=p=>owned.get(p)==="j3";
+export const isOriginalKonanDownJ=p=>owned.get(p)==="down-j";
 export async function loadKonanTrainingExtras(signal,firstJ){
  const konanJ2=await load("j2",{signal,firstJ});
  // A missing derivative must not disable verified motion / the original first attack.
- const [konanJ3,konanType6,konanHurtVoice]=konanJ2?await Promise.all([load("j3",{signal}),loadOriginalTentenType6({signal}),loadOriginalIchigoHurtVoice({signal})]):[];
- const thirdReady=isOriginalKonanThirdJ(konanJ3)&&isOriginalTentenType6(konanType6)&&isOriginalIchigoHurtVoice(konanHurtVoice);
- return {fields:konanJ2?{konanJ2,...(thirdReady?{konanJ3,konanType6,konanHurtVoice}:{})}:{},dispose(){konanJ2?.dispose();konanJ3?.dispose();konanType6?.dispose();konanHurtVoice?.dispose();}};
+ const [konanJ3,konanType6,konanHurtVoice]=await Promise.all([load("j3",{signal}),loadOriginalTentenType6({signal}),loadOriginalIchigoHurtVoice({signal})]);
+ const konanDownJ=await load("down-j",{signal,thirdJ:konanJ3});
+ const impactReady=isOriginalTentenType6(konanType6)&&isOriginalIchigoHurtVoice(konanHurtVoice);
+ const thirdReady=konanJ2&&isOriginalKonanThirdJ(konanJ3)&&impactReady,downReady=isOriginalKonanDownJ(konanDownJ)&&impactReady;
+ return {fields:{...(konanJ2?{konanJ2}:{}),...(thirdReady?{konanJ3}:{}),...(downReady?{konanDownJ}:{}),...(thirdReady||downReady?{konanType6,konanHurtVoice}:{})},dispose(){konanJ2?.dispose();konanJ3?.dispose();konanDownJ?.dispose();konanType6?.dispose();konanHurtVoice?.dispose();}};
 }
