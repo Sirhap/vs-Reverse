@@ -1,3 +1,4 @@
+import {payNormalGroundSteel} from "./stock-arcade-naruto-down-j.mjs";
 import {ownsArcadeIchigoGroundBisha} from "./stock-arcade-ichigo-ground-bisha.mjs";
 import {enterIchigoDownJ,advanceIchigoDownJ,ownsIchigoDownJState,readIchigoDownJBody,readIchigoDownJSourceMarker} from "./stock-ichigo-down-j.mjs";
 import {isOriginalIchigoDownJ} from "./original-stock-ichigo-down-j.mjs";
@@ -58,6 +59,19 @@ export function ownsArcadeIchigoUpJStrike(a,mission){const o=ichigoUpJAuthoritie
 export function ownsArcadeIchigoJ3Strike(a,mission){const o=ichigoJ3Authorities.get(a?.strike);return !!o&&live.has(a.strike)&&o.mission===mission&&a.id==="ichigo"&&a.actorSymbol===642&&a.actionLabel==="砍3"&&o.current(a.frame);}
 export function ownsArcadeSakuraJ2Strike(strike,mission,frame){
  const o=sakuraJ2Authorities.get(strike);return !!o&&live.has(strike)&&o.mission===mission&&Number.isInteger(frame)&&o.current(frame);
+}
+// Narrow source sampler; only the live mission strike below can consume a contact.
+export function readArcadeSakuraJ1Steel(s,v,attacker){
+ if(!s||!v||!attacker||attacker.id!=="sakura"||attacker.actorSymbol!==629||attacker.slot!=="p2"||attacker.pose!=="j1"||attacker.frame!==s.frame||attacker.cachedBodyFrame!==s.frame||attacker.facing!==s.facing||
+    v.id!=="ichigo"||v.actorSymbol!==642||v.slot!=="p1"||v.active!=="ichigo-down-j"||v.actionState!==11||v.steel!==true||v.frame<190||v.frame>198||v.cachedBodyFrame!==v.frame||
+    v.defending!==false||v.hurtOverride!==false||v.flatDefense!==0||v.defenseRate!==1||v.energyOverLoad!==false||!(v.energy>=12)||!(v.hp>19.5&&v.hp<=v.hpMax)||attacker.attackRate!==1||
+    v.hitGap!==0||v.isAllowBeHit!==true||v.y!==attacker.y||![v,attacker].every(a=>a.alive&&a.grounded===true&&a.inAir===false&&a.isTouchBottom===true&&a.isTouchSide===false&&[a.x,a.y,a.qi].every(Number.isFinite)))return null;
+ const local=stockSecondJWorldRect(readIchigoDownJBody(v.frame),v);if(!local)return null;
+ // Body-push may have moved the live attacker after sampling its action state.
+ const dx=attacker.x-s.x,body={...flat(local),x:local.left-dx};
+ const h=readStockSakuraJ1Hit(s,body,{animationTick:true,opposed:true,hitGap:0,previousContact:false});
+ if(!h)return null;
+ return payNormalGroundSteel(v,h.hit,{...h.rect,x:h.rect.x+dx},s.facing,s.frame,{sourceAction:"sakura-j1-on-ichigo-steel"},{steelContactFlash:true});
 }
 const contacts=new WeakMap(),forestActs={madara:[enterMadaraFirstJ,stepMadaraFirstJ,readMadaraFirstJHitVO],pain:[enterPainFirstJ,stepPainFirstJ,readPainFirstJHitVO],konan:[enterKonanFirstJ,stepKonanFirstJ,readKonanFirstJHitVO],naruto_xianren:[enterNarutoXianrenFirstJ,stepNarutoXianrenFirstJ,readNarutoXianrenFirstJHitVO],jiraiya:[enterJiraiyaFirstJ,stepJiraiyaFirstJ,readJiraiyaFirstJHitVO],orochimaru:[enterOrochimaruFirstJ,stepOrochimaruFirstJ,readOrochimaruFirstJHitVO],itachi:[enterItachiFirstJ,stepItachiFirstJ,readItachiFirstJHitVO],karin:[enterKarinFirstJ,stepKarinFirstJ,readKarinFirstJHitVO],sasuke_xz:[enterSasukeXzFirstJ,stepSasukeXzFirstJ,readSasukeXzFirstJHitVO],juggo:[enterJuggoFirstJ,stepJuggoFirstJ,readJuggoFirstJHitVO],gaara:[enterGaaraFirstJ,stepGaaraFirstJ,readGaaraFirstJHitVO],temari:[enterRooftopRivalFirstJ,stepRooftopRivalFirstJ,readRooftopRivalFirstJHitVO],killerbee:[enterRooftopRivalFirstJ,stepRooftopRivalFirstJ,readRooftopRivalFirstJHitVO],lee:[enterLeeFirstJ,stepLeeFirstJ,readLeeFirstJHitVO],kakashi:[enterKakashiFirstJ,stepKakashiFirstJ,readKakashiFirstJHitVO],neji:[enterNejiFirstJ,stepNejiFirstJ,readNejiFirstJHitVO]};
 const owned=e=>isOriginalArcadeCandidateEntry(e)||isOriginalArcadeSecondFighter(e);
@@ -185,6 +199,16 @@ function openStrike({mission,entry,seat,attacker,input,enabled,preempted,resourc
     if(!s)return null;
     if(s.pose==="idle")live.delete(strike);
     return s.frame;
+  },
+  downJWouldHit(v,attackerX){
+    if(!live.has(strike)||!downJ()||!animation||alreadyContacted()||v.hitGap!==0||v.isAllowBeHit!==true)return false;
+    const target=liveBody(v,entry,tiered,resources),marker=readIchigoDownJSourceMarker(s);
+    return !!(target&&marker&&stockSecondJIntersection(stockSecondJWorldRect(marker.attack,{...s,x:attackerX}),target));
+  },
+  steelContact(v,attacker){
+    if(!villageJump||seat!==2||id!=="sakura"||!live.has(strike)||attacker.strike!==strike||!owned(entry)||!animation||alreadyContacted()||!ownsArcadeIchigoDownJStrike(v,mission))return null;
+    const paid=readArcadeSakuraJ1Steel(s,v,attacker);if(paid)contacted=true;
+    return paid;
   },
   unsupportedSakuraSkill2(v,attackerX=s.x){
     if(seat!==1||!live.has(strike)||!animation||alreadyContacted()||!ownsArcadeSakuraSkill2(v,mission)||v.hitGap!==0||v.isAllowBeHit!==true)return false;

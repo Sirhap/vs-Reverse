@@ -3,16 +3,29 @@ export async function verifyArcadeIchigoDownJ(page,owner){
  const read=()=>page.evaluate(id=>window[id].ground,owner),key=page.keyboard,start=await read(),rows=[];
  await page.evaluate(()=>{
    const draw=CanvasRenderingContext2D.prototype.drawImage,play=AudioBufferSourceNode.prototype.start;
-   window.ichigoDownJMedia={actor:0,steel:0,impact:0,hurt:0,floor:0,lowFloor:0,pcm:[]};
+   let baseAtlas=null,tintAtlas=null;
+   window.ichigoDownJMedia={actor:0,steel:0,steelImpact:0,tintDraws:0,tintRestored:0,tintPixel:null,impact:0,hurt:0,floor:0,lowFloor:0,pcm:[]};
    CanvasRenderingContext2D.prototype.drawImage=function(im,...r){if(this.canvas.id==="duel"){
      const m=window.ichigoDownJMedia;
-     if(im.width===157&&im.height===2340){m.actor++;if(this.shadowBlur===10)m.steel++;}
+     if(im.width===157&&im.height===2340){
+       m.actor++;if(this.shadowBlur===10)m.steel++;
+       if(!baseAtlas)baseAtlas=im;
+       if(im!==baseAtlas){
+         m.tintDraws++;
+         if(!tintAtlas){
+           tintAtlas=im;const pixels=src=>{const c=new OffscreenCanvas(src.width,src.height),p=c.getContext("2d");p.drawImage(src,0,0);return p.getImageData(0,0,c.width,c.height).data;};
+           const a=pixels(baseAtlas),b=pixels(im);
+           for(let n=0;n<a.length;n+=4)if(a[n+3]===255&&Math.max(a[n],a[n+1],a[n+2])<104){m.tintPixel=[Array.from(a.slice(n,n+4)),Array.from(b.slice(n,n+4))];break;}
+         }else if(tintAtlas!==im)throw Error("created a different tint atlas during the same steel hit");
+       }else if(tintAtlas)m.tintRestored++;
+     }
+     if(im.width===59&&im.height===184&&this.globalCompositeOperation==="lighter")m.steelImpact++;
      if(im.width===197&&im.height===1773&&this.globalCompositeOperation==="lighter")m.impact++;
      if(im.width===122&&im.height===3249)m.hurt++;
      if(im.width===930&&im.height===88)m.floor++;
      if(im.width===582&&im.height===300)m.lowFloor++;
    }return draw.call(this,im,...r);};
-   AudioBufferSourceNode.prototype.start=function(...args){const b=this.buffer;if(!this.loop&&[12750,9216,8064,26262,15296].includes(b?.length))window.ichigoDownJMedia.pcm.push([b.length,b.sampleRate,b.numberOfChannels]);return play.apply(this,args);};
+   AudioBufferSourceNode.prototype.start=function(...args){const b=this.buffer;if(!this.loop&&[16128,30848,12750,9216,8064,26262,15296].includes(b?.length))window.ichigoDownJMedia.pcm.push([b.length,b.sampleRate,b.numberOfChannels]);return play.apply(this,args);};
  });
  const until=async(test,label)=>{for(let i=0;i<700;i++){const g=await read();if(rows.at(-1)?.tick!==g.tick||rows.at(-1)?.freeze!==g.freeze)rows.push({tick:g.tick,freeze:g.freeze,p1:g.p1,p2:g.p2,score:g.score});if(g.reason)throw Error(label+JSON.stringify({reason:g.reason,p1:g.p1,p2:g.p2,contacts:g.contacts}));if(test(g))return g;await page.clock.runFor(10);}throw Error(label+JSON.stringify(await read()));};
  await until(g=>g.p2.x-g.p1.x<67,"CPU approach");await key.down("d");await until(g=>g.p2.x-g.p1.x<39,"S+J approach");await key.up("d");
@@ -39,8 +52,33 @@ export async function verifyArcadeIchigoDownJ(page,owner){
  await key.down("s");await key.down("j");
  const steelBorn=await until(g=>g.p1.frame===186||g.p1.frame===187,"true S+J against selected CPU J");
  await key.up("s");await key.up("j");
- let boundary;for(let i=0;i<200;i++){boundary=await read();if(boundary.reason)break;await page.clock.runFor(10);}
- console.log(JSON.stringify({steelBoundary:{selected:selected.decisions.at(-1),born:steelBorn.p1.frame,boundary}}));
- assert.equal(boundary.reason,"ichigo-down-j-steel-contact");
- assert.equal(boundary.p1.hp,done.p1.hp);assert(boundary.p1.steel);assert(boundary.p1.frame>=190&&boundary.p1.frame<=198);
+ const contact=await until(g=>g.contacts.some(h=>h.sourceAction==="sakura-j1-on-ichigo-steel"),"true Sakura J1 steel contact");
+ const h=contact.contacts.at(-1),v=contact.p1,o=contact.p2;
+ assert.equal(contact.reason,null);assert.equal(h.frame,162);assert.equal(h.actionFrame,v.frame);assert(v.frame>=190&&v.frame<=198&&v.steel);
+ assert.equal(v.active,"ichigo-down-j");assert.equal(h.kind,"steel");assert.equal(v.hp,done.p1.hp-19.5);assert.equal(v.energy,steelBorn.p1.energy-12);
+ assert(Math.abs(v.qi-(done.p1.qi+10+2.4))<1e-8&&Math.abs(o.qi-(done.p2.qi+5.1))<1e-8);
+ assert.deepEqual([contact.freeze,v.vec2X,v.energyCooldown,v.hitGap,v.hittable],[24,3*o.facing,24,4,false]);assert(Math.abs(v.damping2X-.9)<1e-8);
+ const frozenPaint=await page.evaluate(()=>({...window.ichigoDownJMedia}));
+ const restored=await until(g=>g.p1.hittable&&g.p1.frame>=h.actionFrame+4,"same action regains hittability");
+ assert.equal(restored.p1.frame,h.actionFrame+4);assert.equal(restored.p1.active,"ichigo-down-j");assert.equal(restored.p1.hitGap,0);
+ assert.equal(restored.p1.hp,v.hp);assert.equal(restored.score,contact.score);assert.equal(contact.score,done.score);
+ assert.equal(restored.contacts.filter(x=>x.sourceAction===h.sourceAction).length,1);
+ const sampled=rows.filter(r=>r.tick>=contact.tick&&r.tick<=restored.tick);
+ assert(sampled.some(g=>g.freeze===0)&&sampled.some(g=>g.freeze>0&&g.freeze<24));
+ const steelMedia=await page.evaluate(()=>window.ichigoDownJMedia);
+ console.log(JSON.stringify({steelAcceptance:{selected:selected.decisions.at(-1),born:steelBorn.p1.frame,contact,restored,media:steelMedia}}));
+ assert.equal(media.tintDraws,0);assert(frozenPaint.tintDraws>0);assert.equal(frozenPaint.tintRestored,0);assert(steelMedia.tintRestored>0);
+ const [srcPx,tintPx]=steelMedia.tintPixel;assert.deepEqual(tintPx,[srcPx[0]+150,srcPx[1]+150,srcPx[2]+150,srcPx[3]]);
+ assert(steelMedia.steelImpact>media.steelImpact);assert.equal(steelMedia.pcm.filter(p=>p.join()==="30848,22050,1").length,1);
+ // The second J1 swing and an earlier heavy hit can both be 8064 samples:
+ // the signed ordinary Type2 hit (#3) is 16128@22050, not either swing.
+ for(const sig of ["8064,11025,1","16128,22050,1"])
+  assert.equal(steelMedia.pcm.filter(p=>p.join()===sig).length,media.pcm.filter(p=>p.join()===sig).length,sig);
+ // Record the next actual boundary without treating this one contact as a
+ // full-round victory or forcing the next RNG/input branch.
+ let later=restored;
+ for(let i=0;i<240&&!later.reason&&later.p1.active==="ichigo-down-j";i++){
+   await page.clock.runFor(10);const next=await read();if(!next)break;later=next;
+ }
+ console.log(JSON.stringify({afterSakuraSteel:{tick:later.tick,reason:later.reason,p1:later.p1,p2:later.p2,score:later.score,lastContact:later.contacts.at(-1)}}));
 }

@@ -42,8 +42,12 @@ export function applyNarutoGroundSteel(a,vo,rect,facing,frame,extra={}){
  const down=a.active==="naruto-down-j"&&a.downJSteel,up=a.active==="naruto-zhao3"&&a.steel&&a.zhao3State?.phase==="zhao3"&&a.frame>=491&&a.frame<=495;
  if(!down&&!up&&!four&&!one&&!oneJ&&!oneI&&!upper&&!air||!a.alive||a.inAir&&!air||a.isTouchSide||!a.canBeHit||a.hitGap!==0||
    a.energyOverLoad||vo.hurtType!==0||vo.hity!==0||![1,2,4].includes(vo.hitType)||vo.isBreakDef||![1,-1].includes(facing)||a.hp<=vo.power*.65)return f({boundary:upper?"naruto-one-tail-wi-steel-unsupported":oneI?"naruto-one-tail-i-steel-unsupported":oneJ?"naruto-one-tail-down-j-steel-unsupported":one?"naruto-one-tail-down-u-steel-unsupported":four?"naruto-four-tail-down-u-steel-unsupported":up?"naruto-up-u-steel-unsupported":"naruto-down-j-steel-unsupported"});
+ return payNormalGroundSteel(a,vo,rect,facing,frame,extra,down?{downJSteelTint:true}:{steelContactFlash:true});
+}
+// Source FighterMcCtrler.doSteelHurt; the caller owns fighter/move/geometry and nonfatal admission.
+export function payNormalGroundSteel(a,vo,rect,facing,frame,extra={},tint={}){
  const cost=vo.power*.4,hp=a.hp-vo.power*.65,energy=Math.max(0,a.energy-cost),qi=Math.min(300,a.qi+vo.power*.08),vec2X=vo.hitx*facing,damping2X=Math.abs(vo.hitx*.1)*3;
  const hit=f({kind:"steel",attacker:"p2",target:"p1",frame,hitVO:vo,hitType:vo.hitType,hpBefore:a.hp,hpAfter:hp,energyBefore:a.energy,energyAfter:energy,qiBefore:a.qi,qiAfter:qi,actionFrame:a.frame,
   primaryX:a.vecX,vec2X,damping2X,hitGap:4,hitRect:rect,hitCenter:f({x:rect.x+rect.width/2,y:rect.y+rect.height/2}),...extra});
- return f({actor:{...a,hp,energy,energyCooldown:24,energyOverLoad:a.energy<cost,qi,vec2X,vec2Y:0,damping2X,damping2Y:0,hitGap:4,canBeHit:false,isAllowBeHit:false,...(down?{downJSteelTint:true}:{steelContactFlash:true})},hit});
+ return f({actor:{...a,hp,energy,energyCooldown:24,energyOverLoad:a.energy<cost,qi,vec2X,vec2Y:0,damping2X,damping2Y:0,hitGap:4,canBeHit:false,isAllowBeHit:false,...tint},hit});
 }

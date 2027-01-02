@@ -1,9 +1,10 @@
 // Original F2/#642 砍技1, independent source actor/body and mirrored effect layers.
+import {makeStockShadowAtlas} from "./stock-ground-dash-shadow-paint.mjs";
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const root=new URL("../assets/stock-ichigo-down-j/",import.meta.url),pin="979b3e473d4c23596c1b72704a6fcf077076e89e1e7634ba1635fc1b1693de14",owned=new WeakSet();
 export const isOriginalIchigoDownJ=p=>owned.has(p);
 export async function loadOriginalIchigoDownJ({signal}={}){
- let image=null;
+ let image=null,steelImage=null;
  async function bytes(path,mime,limit,sha){const v=await readWinnerAssetBytes(new URL(path,root),mime,limit,{signal});if(await winnerDigest(v)!==sha)throw Error("Ichigo S+J source pin");return v;}
  try{
   const raw=await bytes("manifest.json","application/json",12000,pin),m=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(raw)),a=m.atlas;
@@ -19,7 +20,10 @@ export async function loadOriginalIchigoDownJ({signal}={}){
   }
   if(image.width!==a.width||image.height!==a.height||signal?.aborted)throw Error("Original Ichigo S+J dimensions");
   const pack=Object.freeze({audio:Object.freeze(audio),draw(ctx,actor){const f=actor?.frame,layers=m.frames[f];if(!owned.has(pack)||!Number.isInteger(f)||f<186||f>226||!layers||![1,-1].includes(actor.facing))return false;
-    ctx.save();try{ctx.translate(actor.renderX??actor.x,actor.renderY??actor.y);ctx.scale(actor.facing,1);for(const [_sid,sx,sy,sw,sh,x,y,dir] of layers){ctx.save();try{ctx.translate(x,y);ctx.scale(dir,1);ctx.drawImage(image,sx,sy,sw,sh,0,0,sw,sh);}finally{ctx.restore();}}}finally{ctx.restore();}return true;},dispose(){if(owned.delete(pack))image.close();}});
+    // SteelHitEffect.setTarget targets only this fighter; keep the signed bitmap
+    // intact and reuse the derived +150 RGB atlas throughout the hitstop.
+    const paint=actor.steelContactFlash===true?(steelImage??=makeStockShadowAtlas(image,[150,150,150],{allowPartialAlpha:true})):image;
+    ctx.save();try{ctx.translate(actor.renderX??actor.x,actor.renderY??actor.y);ctx.scale(actor.facing,1);for(const [_sid,sx,sy,sw,sh,x,y,dir] of layers){ctx.save();try{ctx.translate(x,y);ctx.scale(dir,1);ctx.drawImage(paint,sx,sy,sw,sh,0,0,sw,sh);}finally{ctx.restore();}}}finally{ctx.restore();}return true;},dispose(){if(owned.delete(pack)){image.close();if(steelImage)steelImage.width=steelImage.height=0;}}});
   owned.add(pack);return pack;
  }catch{image?.close();return null;}
 }
