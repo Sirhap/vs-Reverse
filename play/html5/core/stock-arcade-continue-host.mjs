@@ -5,10 +5,11 @@ import {isOriginalArcadeContinue} from "./original-arcade-continue.mjs";
 import {isOriginalContinueNaruto} from "./original-continue-naruto.mjs";
 import {isOriginalContinueIchigo} from "./original-continue-ichigo.mjs";
 import {createArcadeContinuePresentation} from "./stock-arcade-continue-presentation.mjs";
-const spent=new WeakSet(),continueChoices=new WeakMap(),continuedOrigins=new WeakMap(),oppositeResumed=new WeakSet(),resumed=new WeakSet(),rooftopResumed=new WeakSet(),waterfallResumed=new WeakSet(),uchihaResumed=new WeakSet(),hotSpringsResumed=new WeakSet(),fiveKageResumed=new WeakSet(),madaraResumed=new WeakSet();
+const spent=new WeakSet(),continueChoices=new WeakMap(),continuedOrigins=new WeakMap(),oppositeResumed=new WeakSet(),oppositeThirdResumed=new WeakSet(),resumed=new WeakSet(),rooftopResumed=new WeakSet(),waterfallResumed=new WeakSet(),uchihaResumed=new WeakSet(),hotSpringsResumed=new WeakSet(),fiveKageResumed=new WeakSet(),madaraResumed=new WeakSet();
 // Exact original opposite-faction R2 data may be chosen after a real F124
 // (the source permits changing factions), not after a generic resume.
 export const isContinuedStockOppositeSecondStage=m=>oppositeResumed.has(m);
+export const isContinuedStockOppositeThirdStage=m=>oppositeThirdResumed.has(m);
 export const isContinuedStockForest=m=>resumed.has(m);
 export const isContinuedStockRooftop=m=>rooftopResumed.has(m);
 export const isContinuedStockWaterfall=m=>waterfallResumed.has(m);
@@ -28,6 +29,7 @@ export function resumeConfirmedForestChoice(state,pick,random=Math.random){
  continueChoices.delete(state);
  const m=resumeStockArcadeSelection(state,pick,random);continuedOrigins.set(m,origin);
  if(m.index===1&&readStockArcadeBleachStage(m))oppositeResumed.add(m);
+ if(m.index===2&&readStockArcadeBleachStage(m))oppositeThirdResumed.add(m);
  if(m.index===1&&m.comicType===0&&m.p1.fighter==="ichigo"&&m.p1.assister==="kon"&&m.map==="senlin"&&m.p2.assister==="tenten"&&
    ["kakashi","lee","neji"].includes(m.p2.fighter))resumed.add(m);
  if(m.index===6&&m.comicType===0&&m.p1.fighter==="ichigo"&&m.p1.assister==="kon"&&m.map==="wuyingcun"&&m.p2.assister==="obito"&&["pain","konan"].includes(m.p2.fighter))fiveKageResumed.add(m);

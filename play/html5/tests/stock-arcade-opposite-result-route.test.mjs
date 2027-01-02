@@ -73,3 +73,23 @@ test("raw YES data keeps source index and penalty, but does not authorize an opp
  const transfer=createStockSelectionLoadingTransfer(20);
  assert.equal(beginStockArcadeLoadingTransfer(transfer,retry).state,transfer);
 });
+
+test("raw R3 YES retains original source pool and penalty but cannot mint re-entry/loader/clock authority",()=>{
+ const raw=mission.advanceStockArcadeStage(mission.noteStockArcadeResult(rawSecond(),{winner:1,score:69600}),{},()=>0);
+ const pending=mission.chooseStockArcadeContinue(mission.noteStockArcadeResult(raw,{winner:2,score:73600}),true);
+ assert.deepEqual([pending.index,pending.score,pending.phase],[2,63600,"reselect"]);
+ let draws=0;const pick=()=>{draws++;return 0;};
+ assert.equal(continued.resumeConfirmedForestChoice(pending,selection,pick),null);assert.equal(draws,0);
+ const retry=mission.resumeStockArcadeSelection(pending,selection,pick);
+ assert.deepEqual([retry.index,retry.p2.fighter,retry.p2.assister,retry.map,retry.score,draws],[2,"ichigo_wanjie","uryuu","liuhunjie",63600,1]);
+ assert.deepEqual(retry.enemyPool,["ichigo_wanjie","rukia_shijie","byakuya"]);
+ assert(mission.readStockArcadeBleachStage(retry));
+ for(const m of [retry,{...retry}]){
+  assert.equal(continued.isContinuedStockOppositeThirdStage(m),false);
+  assert.equal(winner.isStockArcadeOppositeWinnerThirdStage(m),false);
+  assert.equal(continued.readStockArcadeContinuedOrigin(m),null);
+  assert.equal(winner.readStockArcadeWinnerOrigin(m),null);
+  assert.equal(readStockArcadeStageClockOrigin(m),null);
+  const transfer=createStockSelectionLoadingTransfer(20);assert.equal(beginStockArcadeLoadingTransfer(transfer,m).state,transfer);
+ }
+});

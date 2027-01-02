@@ -4,7 +4,7 @@
 import {isStockArcadeSeriesExit} from "./stock-rematch-time-result-runtime.mjs";
 import {isStockArcadeVillageFirstStage,isStockArcadeBleachFirstStage,noteStockArcadeResult,advanceStockArcadeStage} from "./stock-arcade-mission.mjs";
 import {createStockResultTransition,applyStockResultTransitionCue,advanceStockResultTransition} from "./stock-settlement-stage.mjs";
-import {isContinuedStockOppositeSecondStage,isContinuedStockForest,isContinuedStockRooftop,isContinuedStockWaterfall,isContinuedStockUchiha,isContinuedStockHotSprings,isContinuedStockFiveKage,isContinuedStockMadara} from "./stock-arcade-continue-host.mjs";
+import {isContinuedStockOppositeThirdStage,isContinuedStockOppositeSecondStage,isContinuedStockForest,isContinuedStockRooftop,isContinuedStockWaterfall,isContinuedStockUchiha,isContinuedStockHotSprings,isContinuedStockFiveKage,isContinuedStockMadara} from "./stock-arcade-continue-host.mjs";
 const spent=new WeakSet(),advanced=new WeakMap(),oppositeAdvanced=new WeakMap(),freeze=Object.freeze;
 // Opposite-faction second-stage selection is not a signed forest loader admission.
 // Read-only origin for the clock lease; never publish this raw receipt to UI evidence.
@@ -13,7 +13,7 @@ export const readStockArcadeWinnerOrigin=m=>advanced.get(m)??oppositeAdvanced.ge
 // loader. A real YES re-selection is also a legitimate source, but its clock
 // origin remains exclusively in continue-host, never in the Winner map.
 export const isStockArcadeOppositeWinnerSecondStage=m=>oppositeAdvanced.has(m)&&m.index===1||isContinuedStockOppositeSecondStage(m);
-export const isStockArcadeOppositeWinnerThirdStage=m=>oppositeAdvanced.has(m)&&m.index===2;
+export const isStockArcadeOppositeWinnerThirdStage=m=>oppositeAdvanced.has(m)&&m.index===2||isContinuedStockOppositeThirdStage(m);
 export const isStockArcadeOppositeWinnerFourthStage=m=>oppositeAdvanced.has(m)&&m.index===3;
 export const isStockArcadeOppositeWinnerFifthStage=m=>oppositeAdvanced.has(m)&&m.index===4;
 // Only the existing signed Naruto first, Renji R2, Bankai R3 and Kenpachi R4 stages

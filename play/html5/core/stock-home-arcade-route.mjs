@@ -1,4 +1,4 @@
-import {isContinuedStockOppositeSecondStage,isContinuedStockForest,isContinuedStockRooftop,isContinuedStockWaterfall,isContinuedStockUchiha,isContinuedStockHotSprings,isContinuedStockFiveKage,isContinuedStockMadara,resumeConfirmedForestChoice} from "./stock-arcade-continue-host.mjs";
+import {isContinuedStockOppositeThirdStage,isContinuedStockOppositeSecondStage,isContinuedStockForest,isContinuedStockRooftop,isContinuedStockWaterfall,isContinuedStockUchiha,isContinuedStockHotSprings,isContinuedStockFiveKage,isContinuedStockMadara,resumeConfirmedForestChoice} from "./stock-arcade-continue-host.mjs";
 // SINGLE ACRADE resets the mission, shows #450, and only then constructs P1's selector.
 // The mission itself is initialized by P1's assist-F13 callback, never by a menu tap.
 import {isStockArcadeOppositeWinnerSecondStage,isStockArcadeOppositeWinnerThirdStage,isStockArcadeOppositeWinnerFourthStage,isStockArcadeOppositeWinnerFifthStage} from "./stock-arcade-winner-flow.mjs";
@@ -150,7 +150,7 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
         ?id==="ichigo"||id==="naruto"&&mayNaruto
         :stage==="assist"&&id==="kon"&&(fighters?.[0]==="ichigo"||fighters?.[0]==="naruto"&&mayNaruto));
       const summary="单人首关有限接入：一护＋魂、鸣人＋魂；不代表自然八关已完成。原目录可浏览。"+
-        (reselect?" 续关保留原合法选择及阵营；鸣人第二关仅恋次实战接入，其余原抽后明确停止。":" 未接入组合不可确认，不抽取关卡。");
+        (reselect?" 续关保留原合法选择及阵营；鸣人第二关恋次、第三关卍解一护已有限实战接入，其余原抽后明确停止。":" 未接入组合不可确认，不抽取关卡。");
       board=selector.startStockCharacterSelect({canvas,ctx,chrome,contents,assist,audio:selectedAudio,mode:20,enableStockRandom:true,
         loading:laneLoading,canConfirmSelection:reselect?()=>true:mayPlay,arcadeGuide:{summary,mayPlay,reselect:!!reselect},onTrustedSelect:unlockAudio,
         onUnsupportedSelection(){notice("此项实战尚未接入，可浏览原目录；未抽取关卡。");},
@@ -168,9 +168,10 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
               onArcadeCombatBoundary(reason){phase="bleach-first-combat-boundary";boundary("斩魂刀冢首关：当前源动作尚未接入（"+reason+"），对手未重抽。");}});}};
           }
           const candidate=isStockArcadeCandidateFirstStage(mission),host=reselect?repeatBattle:getBattle?.();
-          if(isContinuedStockOppositeSecondStage(mission)){
-            if(!host||mission.p2.fighter!=="renji"){phase="next-stage-boundary";const id=mission.p2.fighter,name=loading.catalog.fighterModel[id]?.name??id;
-              boundary("现世第二关已抽到"+name+"，六项素材已签加载；当前实战未接入，未替换角色。");return;}
+          if(isContinuedStockOppositeSecondStage(mission)||isContinuedStockOppositeThirdStage(mission)){
+            const third=isContinuedStockOppositeThirdStage(mission);
+            if(!host||mission.p2.fighter!==(third?"ichigo_wanjie":"renji")){phase="next-stage-boundary";const id=mission.p2.fighter,name=loading.catalog.fighterModel[id]?.name??id;
+              boundary((third?"流魂街第三关":"现世第二关")+"已抽到"+name+"，六项素材已签加载；当前实战未接入，未替换角色。");return;}
             return {...host,open:args=>openForest(args,host)};
           }
           if((isContinuedStockForest(mission)||isContinuedStockRooftop(mission)||isContinuedStockWaterfall(mission)||isContinuedStockUchiha(mission)||isContinuedStockHotSprings(mission)||isContinuedStockFiveKage(mission)||isContinuedStockMadara(mission))&&host)return {...host,open:args=>openForest(args,host)};
@@ -191,7 +192,7 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
           const pick={...choice,aiLevel:loadStockCpuLevel(()=>globalThis.localStorage),keyMode:1};
           mission=reselect?resumeConfirmedForestChoice(reselect,pick):createStockSingleArcade(catalog,pick);phase="mission-boundary";
           if(!mission){phase="loading-failed";boundary("续关选人无效，未重新抽取。");return;}
-          if(isContinuedStockOppositeSecondStage(mission)||isContinuedStockForest(mission)||isContinuedStockRooftop(mission)||isContinuedStockWaterfall(mission)||isContinuedStockUchiha(mission)||isContinuedStockHotSprings(mission)||isContinuedStockFiveKage(mission)||isContinuedStockMadara(mission)||isStockArcadeNarutoFirstStage(mission)||isStockArcadeCandidateFirstStage(mission)||isStockArcadeBleachFirstStage(mission)){
+          if(isContinuedStockOppositeThirdStage(mission)||isContinuedStockOppositeSecondStage(mission)||isContinuedStockForest(mission)||isContinuedStockRooftop(mission)||isContinuedStockWaterfall(mission)||isContinuedStockUchiha(mission)||isContinuedStockHotSprings(mission)||isContinuedStockFiveKage(mission)||isContinuedStockMadara(mission)||isStockArcadeNarutoFirstStage(mission)||isStockArcadeCandidateFirstStage(mission)||isStockArcadeBleachFirstStage(mission)){
             if(laneLoading){post.prepare();winner.prepare(mission);phase="loading";return mission;}
             phase="loading-failed";boundary("首关加载画面未通过校验，未进入战斗。");return;
           }

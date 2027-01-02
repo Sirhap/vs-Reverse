@@ -31,7 +31,7 @@ try{
  assert(thirdDraw===null||r2Result==="player-ko"&&thirdDraw>=0&&thirdDraw<1);
  const thirdIntro=thirdDraw!==null&&Math.floor(thirdDraw*3)===0,thirdResult=process.env.BVN_BLEACH_R3_RESULT??"";
  assert(!thirdResult||thirdIntro&&["player-ko","cpu-ko","cpu-time"].includes(thirdResult));
- const thirdContinue=process.env.BVN_BLEACH_R3_CONTINUE??"";assert(!thirdContinue||thirdContinue==="no"&&thirdResult==="cpu-time");
+ const thirdContinue=process.env.BVN_BLEACH_R3_CONTINUE??"";assert(!thirdContinue||thirdContinue==="no"&&thirdResult==="cpu-time"||thirdContinue==="yes"&&thirdResult==="cpu-ko");
  const fourthResult=process.env.BVN_BLEACH_R4_RESULT??"",fourthOpening=process.env.BVN_BLEACH_R4_OPEN==="1"||!!fourthResult;assert(!fourthOpening||thirdResult==="player-ko");
  assert(!fourthResult||fourthResult==="player-ko");
  const fifthResult=process.env.BVN_BLEACH_R5_RESULT??"",fifthOpening=process.env.BVN_BLEACH_R5_OPEN==="1"||!!fifthResult;assert(!fifthResult||fifthResult==="player-ko");assert(!fifthOpening||fourthResult==="player-ko");
