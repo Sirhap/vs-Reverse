@@ -539,8 +539,8 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
        const v0=!one&&sasukeUpper&&sasukeUpJShock&&!groundU?.targets().length&&!bisha?.hasPending()&&!konOverlap&&beginArcadeSasukeUpJFly({resources,receipts,mission:m,entry:e,hit,victim,attacker:owner,sampleWall:t.outerTick,timeoutHpLocked:t.timeoutHpLocked});
        if(!v0){reason="sasuke-up-j-heavy-boundary";return {p1:a,p2:b};}
        victim.hurt?.retire();victim.strike?.retire();
-       const v={...v0,qi:Math.min(300,victim.qi+hit.power*.08)},o={...owner,vec2X:hit.recoil,vec2Y:0,damping2X:hit.recoilDamping,damping2Y:0,qi:Math.min(300,owner.qi+Math.min(15,hit.power*.17))};
-       const row={round:clock.snapshot().round,tick:t.outerTick,kind:"hit",sourceAction:hit.sourceAction,id:hit.hitVO.id,window:hit.window,attacker:"p2",target:"p1",frame:hit.frame,hpBefore:hit.hpBefore,hpAfter:hit.hpAfter,hitType:9,hitVO:hit.hitVO,wall:true,recoil:hit.recoil,recoilDamping:hit.recoilDamping,hurtVelocity:{x:v.vecX,y:v.vecY},hitCenter:{x:hit.rect.x+hit.rect.width/2,y:hit.rect.y+hit.rect.height/2}};
+       const v={...v0,qi:Math.min(300,victim.qi+hit.power*.08)},o={...owner,...(hit.wall?{vec2X:hit.recoil,vec2Y:0,damping2X:hit.recoilDamping,damping2Y:0}:{}),qi:Math.min(300,owner.qi+Math.min(15,hit.power*.17))};
+       const row={round:clock.snapshot().round,tick:t.outerTick,kind:"hit",sourceAction:hit.sourceAction,id:hit.hitVO.id,window:hit.window,attacker:"p2",target:"p1",frame:hit.frame,hpBefore:hit.hpBefore,hpAfter:hit.hpAfter,hitType:9,hitVO:hit.hitVO,wall:hit.wall,recoil:hit.recoil,...(hit.wall?{recoilDamping:hit.recoilDamping}:{}),hurtVelocity:{x:v.vecX,y:v.vecY},hitCenter:{x:hit.rect.x+hit.rect.width/2,y:hit.rect.y+hit.rect.height/2}};
        record(contacts,row,48);return {p1:v,p2:o,freeze:stockHitEffectFreezeFrames(9),contacts:[row]};
      }
      if(one||!sasukeUpper||!victim.grounded||victim.inAir||!victim.isTouchBottom||victim.y!==battle.stage.playerBottom||

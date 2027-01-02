@@ -98,19 +98,26 @@ function upperLightReceipt(args){
    hit.power!==30||hit.hitVO.hitx!==1||hit.hitVO.hity!==0||hit.hurtTime!==400||hit.hpAfter!==v.hp-30)return null;
  if(hit.window===312&&!hit.wall&&["idle","walk"].includes(v.pose)&&v.actionState===0)
    return {mission,entry,cast:a.sasukeUpJ,facing:a.facing,window:312,damage:30,sampleWall};
- const prior=upperPrior(args);
- if(hit.wall===true&&prior&&(hit.window===320&&prior.window===312||hit.window===329&&prior.window===320))
-   return {...prior,window:hit.window,damage:prior.damage+30,sampleWall};
+ const prior=upperPrior(args),followWall=hit.wall;
+ // Preserve the witnessed first-open→two-wall chain; a distinct all-open
+ // continuation has no wall vector. Do not infer mixed later windows.
+ const admittedSurface=followWall===true||followWall===false&&v.isTouchSide===false&&hit.recoil===null&&hit.recoilDamping===undefined;
+ if(admittedSurface&&prior&&(hit.window===320&&prior.window===312||
+   hit.window===329&&prior.window===320&&prior.followWall===followWall))
+   return {...prior,followWall,window:hit.window,damage:prior.damage+30,sampleWall};
  return null;
 }
-export function readArcadeSasukeUpJWallFinish(args={}){
+export function readArcadeSasukeUpJFinish(args={}){
  const {hit,victim:v,attacker:a,resources}=args,prior=upperPrior(args),stage=resources?.map?.stage;
  if(!prior||prior.window!==329||prior.damage!==90||hit.window!==341||![341,342,343].includes(hit.frame)||
    hit.hitVO?.id!=="kj2"||hit.hitVO.hitType!==9||hit.hitVO.hurtType!==1||hit.hitVO.hitx!==10||hit.hitVO.hity!==0||
    hit.hitVO.isBreakDef!==false||hit.hurtTime!==0||hit.power!==80||hit.hpAfter!==v.hp-80||hit.pushX!==10*a.facing||
-   v.isTouchSide!==true||hit.wall!==true||Math.abs(v.x-(a.facing===1?stage.right-10:stage.left+10))>3)return null;
+   hit.wall!==prior.followWall||v.isTouchSide!==hit.wall)return null;
  const recoil=stockHitWallRecoil(a,v,hit.hitVO);
- return recoil&&hit.recoil===recoil.x&&hit.recoilDamping===recoil.dampingX?f({damage:prior.damage,recoil}):null;
+ if(hit.wall===false)return recoil===null&&hit.recoil===null&&hit.recoilDamping===undefined&&a.vec2X===0&&a.vec2Y===0&&
+   Math.abs(v.x-(stage.left+10))>3&&Math.abs(v.x-(stage.right-10))>3?f({damage:prior.damage,recoil:null}):null;
+ return hit.wall===true&&Math.abs(v.x-(a.facing===1?stage.right-10:stage.left+10))<=3&&
+   recoil&&hit.recoil===recoil.x&&hit.recoilDamping===recoil.dampingX?f({damage:prior.damage,recoil}):null;
 }
 export function beginArcadeCandidateHurt(args={}){
  if(args.hit?.sourceAction==="sasuke-j3"&&args.hit.wall&&!readArcadeSasukeJ3WallRehit(args))return null;

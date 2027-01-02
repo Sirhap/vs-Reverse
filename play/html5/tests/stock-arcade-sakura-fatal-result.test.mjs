@@ -322,7 +322,7 @@ test("ordinary Sasuke signed Mode20 W+J actor and first light contacts use origi
  }
 },"sasuke"));
 
-test("same cast of original Sasuke W+J three light contacts authorizes only the living warm true wall Type9 finish",async()=>withSignedResources(async({resources,receipts,mission})=>{
+test("same cast of original Sasuke W+J three light contacts authorizes only the living warm signed wall or nonwall Type9 finish",async()=>withSignedResources(async({resources,receipts,mission})=>{
  const entry=resources.p2.candidate,stage=resources.map.stage;
  const {openArcadeSasukeUpJStrike}=await import(origin+"/core/stock-arcade-candidate-strike.mjs");
  const {beginArcadeCandidateHurt}=await import(origin+"/core/stock-arcade-candidate-hurt.mjs");
@@ -332,23 +332,25 @@ test("same cast of original Sasuke W+J three light contacts authorizes only the 
  assert(isOriginalStockShockImpact(entry.arcadeSasukeUpJShock));assert.equal(entry.arcadeSasukeUpJShock.voice.length,17792);
  const camera={zoom:2.5,targetRect:{x:0,y:0,width:320,height:240}};
  const actor=(id,x,d,slot,hp)=>({id,actorSymbol:id==="sasuke"?548:642,slot,x,y:570,facing:d,alive:true,grounded:true,inAir:false,isTouchBottom:true,isTouchSide:false,vecX:0,vecY:0,vec2X:0,vec2Y:0,frame:1,child:3,cachedBodyFrame:1,pose:"idle",active:"move",actionLabel:"站立",actionState:0,hp,hpMax:500,hitGap:0,isAllowBeHit:true,defending:false,steel:false,hurtOverride:false,defenseRate:1,flatDefense:0,qi:0,energy:100,isFighter:true,isApplyG:true,gravity:4});
- for(const d of [-1,1]){
-   const wall=d<0?stage.left+10:stage.right-10;
+ for(const [d,wallFinish,wrongSurface=false] of [[-1,true],[1,true],[-1,false],[1,false],[-1,false,true],[1,true,true]]){
+   const wall=wallFinish?(d<0?stage.left+10:stage.right-10):500;
    const a=actor("sasuke",wall-d*43,d,"p2",420),lane=openArcadeSasukeUpJStrike({resources,receipts,mission,entry,attacker:a,command:{action:"skill2"},enabled:true});assert(lane);
    const owner=(dist=19)=>({...a,...lane.read(),x:wall-d*dist,active:"sasuke-up-j",sasukeUpJ:lane,cachedBodyFrame:lane.read().frame,actionState:11});
    const move=frame=>{while(lane.read().frame<frame)lane.step(owner(),{animation:true,worldRan:true,outerTick:lane.read().frame+1},lane.read().x);};
    let v=actor("ichigo",wall-d*18,-d,"p1",500),h=null;
    for(const [frame,dist,steps] of [[312,37,0],[320,19,8],[329,19,9]]){
      move(frame);
-     if(h){for(let i=0;i<steps;i++)h.step({worldRan:true,animation:true,constrainedX:wall-h.read().vecX*.5});v={...v,...h.read(),active:"hurt",pose:"hurt",actionLabel:"被打",hurt:h,isTouchSide:true};}
+     if(h){for(let i=0;i<steps;i++)h.step({worldRan:true,animation:true,constrainedX:wall-h.read().vecX*.5});v={...v,...h.read(),active:"hurt",pose:"hurt",actionLabel:"被打",hurt:h,isTouchSide:wallFinish};}
      const o=owner(dist),hit=lane.contact(v,o,frame);assert(hit,"actual signed F"+frame+" contact");assert.equal(hit.window,frame);
      const n=beginArcadeCandidateHurt({resources,receipts,mission,entry,victim:v,attacker:o,hit,sampleWall:frame});assert(n);h?.retire();h=n;
      v={...v,...h.read(),active:"hurt",pose:"hurt",actionLabel:"被打",hurt:h};
    }
    move(341);for(let i=0;i<12;i++)h.step({worldRan:true,animation:true,constrainedX:wall-h.read().vecX*.5});
-   v={...v,...h.read(),isTouchSide:true};const o=owner(29.275),hit=lane.contact(v,o,341);assert(hit,"signed Type9 wall intersection");
-   assert.deepEqual([hit.window,hit.power,hit.wall,hit.recoil,hit.recoilDamping,hit.hpBefore,hit.hpAfter],[341,80,true,-14*d,.3*.5*6,410,330]);
+   const finalWall=wrongSurface?!wallFinish:wallFinish,finalX=wrongSurface?(finalWall?(d<0?stage.left+10:stage.right-10):500):wall;
+   v={...v,...h.read(),x:finalX,isTouchSide:finalWall};const o={...owner(29.275),x:finalX-d*29.275},hit=lane.contact(v,o,341);assert(hit,"signed Type9 intersection");
+   assert.deepEqual([hit.window,hit.power,hit.wall,hit.recoil,hit.recoilDamping,hit.hpBefore,hit.hpAfter],[341,80,finalWall,finalWall?-14*d:null,finalWall ? .3*.5*6 : undefined,410,330]);
    const opt={resources,receipts,mission,entry,victim:v,attacker:o,hit,sampleWall:341};
+   if(wrongSurface){assert.equal(beginArcadeSasukeUpJFly(opt),null,"actual mixed-surface last window still not authorized");h.retire();lane.retire();continue;}
    for(const bad of [{...opt,hit:{...hit}},{...opt,victim:{...v}},{...opt,attacker:{...o,sasukeUpJ:{...lane}}},{...opt,sampleWall:342},{...opt,receipts:[...receipts].reverse()},{...opt,timeoutHpLocked:true},{...opt,mission:{...mission}}])assert.equal(beginArcadeSasukeUpJFly(bad),null);
    const other=openArcadeSasukeUpJStrike({resources,receipts,mission,entry,attacker:a,command:{action:"skill2"},enabled:true});assert(other);
    const otherOwner=()=>({...o,...other.read(),x:o.x,active:"sasuke-up-j",sasukeUpJ:other,cachedBodyFrame:other.read().frame});
@@ -356,7 +358,7 @@ test("same cast of original Sasuke W+J three light contacts authorizes only the 
    const different=other.contact(v,otherOwner(),341);assert(different,"different original live cast really overlaps old warm body");
    assert.equal(beginArcadeSasukeUpJFly({...opt,hit:different,attacker:otherOwner()}),null);
    other.retire();
-   const fly=beginArcadeSasukeUpJFly(opt);assert(fly);assert.equal(beginArcadeSasukeUpJFly(opt),null);
+   const fly=beginArcadeSasukeUpJFly(opt);assert(fly,"signed Type9 "+(wallFinish?"wall":"nonwall")+" living finish");assert.equal(beginArcadeSasukeUpJFly(opt),null);
    assert.deepEqual([fly.frame,fly.actionState,fly.hp,fly.hitGap,fly.vecX,fly.vecY,fly.currentHurtDamage],[777,22,330,4,10*d,0,170]);
    assert(ownsArcadeSasukeUpJFly(fly,mission));assert(!ownsArcadeSasukeUpJFly({...fly,sasukeUpJFly:{}},mission));
    assert.equal(stockHitEffectFreezeFrames(9),24);
