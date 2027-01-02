@@ -3,7 +3,7 @@ import {startStockAttachedFire,stepStockAttachedFire,drawStockAttachedFire} from
 import {isOriginalKenshinChain} from "./original-stock-kenshin.mjs";
 import {isOriginalStockGuardBreakEffects} from "./original-stock-guard-break-effects.mjs";
 import {drawFirstFormLaunch} from "./stock-first-form-launch-draw.mjs";
-import {isOriginalKonanThrows,isOriginalKonanThirdJ,isOriginalKonanDownJ,isOriginalKonanUpJ,isOriginalKonanGroundU,isOriginalKonanDownU,isOriginalKonanUpU,isOriginalKonanAirU} from "./original-stock-konan.mjs";
+import {isOriginalKonanBisha,isOriginalKonanThrows,isOriginalKonanThirdJ,isOriginalKonanDownJ,isOriginalKonanUpJ,isOriginalKonanGroundU,isOriginalKonanDownU,isOriginalKonanUpU,isOriginalKonanAirU} from "./original-stock-konan.mjs";
 import {withByakuyaDirectionMedia} from "./stock-byakuya-direction-media.mjs";
 import {isOriginalByakuyaChain} from "./original-stock-byakuya.mjs";
 import {isOriginalIkkakuChain} from "./original-stock-ikkaku.mjs";
@@ -33,9 +33,9 @@ export function createKenshinJ3Media(entry,{getSfxGain}={}){
 }
 export function createKonanJ3Media(entry,{getSfxGain,magicAudio}={}){
  if(entry?.id!=="konan")return null;
- const heavyReady=(isOriginalKonanThrows(entry.konanThrows)||isOriginalKonanThirdJ(entry.konanJ3)||isOriginalKonanDownJ(entry.konanDownJ)||isOriginalKonanGroundU(entry.konanGroundU)||isOriginalKonanDownU(entry.konanDownU)||isOriginalKonanUpU(entry.konanUpU)||isOriginalKonanAirU(entry.konanAirU))&&isOriginalTentenType6(entry.konanType6)&&isOriginalIchigoHurtVoice(entry.konanHurtVoice);
+ const heavyReady=(isOriginalKonanBisha(entry.konanBisha)||isOriginalKonanThrows(entry.konanThrows)||isOriginalKonanThirdJ(entry.konanJ3)||isOriginalKonanDownJ(entry.konanDownJ)||isOriginalKonanGroundU(entry.konanGroundU)||isOriginalKonanDownU(entry.konanDownU)||isOriginalKonanUpU(entry.konanUpU)||isOriginalKonanAirU(entry.konanAirU))&&isOriginalTentenType6(entry.konanType6)&&isOriginalIchigoHurtVoice(entry.konanHurtVoice);
  const lightReady=isOriginalKonanUpJ(entry.konanUpJ)&&entry.konanMagic&&magicAudio;
- const uReady=isOriginalKonanGroundU(entry.konanGroundU)&&isOriginalStockGuardBreakEffects(entry.konanType5),duReady=isOriginalKonanDownU(entry.konanDownU),uuReady=isOriginalKonanUpU(entry.konanUpU)&&entry.konanCatchFx&&entry.konanFire;
+ const uReady=(isOriginalKonanBisha(entry.konanBisha)||isOriginalKonanGroundU(entry.konanGroundU))&&isOriginalStockGuardBreakEffects(entry.konanType5),duReady=isOriginalKonanDownU(entry.konanDownU),uuReady=isOriginalKonanUpU(entry.konanUpU)&&entry.konanCatchFx&&entry.konanFire;
  const guardReady=isVerifiedOriginalNarutoGuardPack(entry.konanGuard)&&isOriginalStockGuardBreakEffects(entry.konanType5);
  if(!heavyReady&&!lightReady&&!guardReady)return null;
  const heavy=heavyReady?createHeavyMedia(entry.konanType6,entry.konanHurtVoice.audio,["k3","kj1","zh2","tz","tz2","tz3","tz4","sh12","sh22"],{getSfxGain,catchFx:entry.konanThrows?entry.konanCatchFx:null}):null,launch=entry.konanLaunch;
@@ -68,7 +68,7 @@ export function createKonanJ3Media(entry,{getSfxGain,magicAudio}={}){
    if(magic)for(const h of contacts)if(h.kind==="hit"&&h.attacker==="p2"&&h.id==="kj2"&&h.hitType===4){
     magic.mark({source:690,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});audio.play(3);magic.cue(3);
    }
-   if(type5)for(const h of contacts)if(h.kind==="hit"&&h.attacker==="p2"&&h.id==="zh1"&&h.hitType===5){
+   if(type5)for(const h of contacts)if(h.kind==="hit"&&h.attacker==="p2"&&(h.id==="zh1"||h.id==="bs")&&h.hitType===5){
     type5.mark({source:679,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});type5.flash(.2);type5.startShake(6,400);audio.play(6);type5.cue(6);
    }
    if(floor&&worldRan)for(const e of battle.p1.zhao3Events??[]){

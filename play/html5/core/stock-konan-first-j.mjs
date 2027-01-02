@@ -81,6 +81,9 @@ export function stepKonanFirstJ(a,{animation=false,worldRan=true,constrainedX=a.
 }
 // Original F169 setDash; F175 endAct. Only the live root receipt grants this cancel.
 // F355 setJump; F364 endAct. Signed upper-J receipt only.
+export const hasKonanNormalBishaGrant=(e,s)=>live.has(s)&&(
+ s.actionLabel==="砍3"&&s.frame>=239&&s.frame<247&&isOriginalKonanThirdJ(e.konanJ3)||
+ s.actionLabel==="砍技2"&&s.frame>=355&&s.frame<364&&isOriginalKonanUpJ(e.konanUpJ));
 export const hasKonanUpJJumpGrant=(pack,a)=>isOriginalKonanUpJ(pack)&&live.has(a)&&a.actionLabel==="砍技2"&&a.frame>=355&&a.frame<364;
 export const hasKonanFirstJDashGrant=a=>live.has(a)&&a.actionLabel==="砍1"&&a.frame>=169&&a.frame<175;
 export const readKonanFirstJHitVO=(pack,a)=>isOriginalKonanFirstJ(pack)&&live.has(a)&&a.actionLabel==="砍1"?hitVO:null;

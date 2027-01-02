@@ -30,3 +30,10 @@
 - `python3 tools/export-stock-konan.py <assets> <ffdec.jar> <out> --throws-only` 复导比对一致。#561 的30帧、11原图单元，F557–558/562–563 与 F576–577/582–583 实测标记，清单 SHA-256 7707b8ae0b9748e5d1c1f2fb8f0c5ce042b5a9193afd2296860f0473249bc294。未新增音源。复用 #397/#25 与 #507/#29。
 - `node --test tests/*throw*.test.mjs tests/stock-konan*.test.mjs` 38/38。设 `BVN_PREVIEW_URL=http://127.0.0.1:8182/html5/` 和 `CHROMIUM_PATH=/usr/bin/chromium`，`node tests/stock-konan-throws.browser.mjs` 签名双朝向各两招，0气→10、295→300，J/U同拍先摔1；拒绝背向、状态21、异高、超距、未就绪身体及复制/已释放资源。
 - `BVN_ROOFTOP_FIGHTER=konan BVN_KONAN_THROWS=1 node tests/stock-default-rooftop-rival-training.browser.mjs` 通过。键盘 F557→562 HP1000→950，远距水平+J 出原首砍无接触。双指可信触屏 F576→582 HP1000→850，原 hitx10/hity−10 按 FighterMcCtrler.as 1744–1760 实际向左−10/−16，落左屋顶 y493.2 后人工按键走下。每次投技两个真实交集，各冻结24拍，Canvas 实绘抓取和重击，AudioBuffer 各一次逐样本比对 #25/#29；随后普通 J、受击、恢复、回标题。未计入任何必杀，继续认领。
+
+## B 普通必杀与三条取消
+
+- RED 同一无参默认入口，键盘 I 只见 F1、300 气不变。原始 F599 必杀，使用六拍输入记录和原气门；F601 小南1 切入冻结其他世界对象，F615 endBisha，F616–635 独立移动 bsatm，F627 endAct，F650 回待机。原朝向、冷身体、真实攻击矩形和 Type5 击飞复用公共管线。保留投技优先，方向请求释放不偷发普通必杀。
+- `python3 tools/export-stock-konan.py <assets> <ffdec.jar> <out> --bisha-only` 从授权原档导出 51 帧、15 单元、#3 bsface1、#357 原声，复用已验 #197。清单 SHA-256 01a7c24869fae47a9cca720ae605bdb886919c76ea08608e766c24b26acdfdd8。
+- 沿用 A 环境，`BVN_ROOFTOP_FIGHTER=konan BVN_KONAN_BISHA=1 node tests/stock-default-rooftop-rival-training.browser.mjs`。键盘近距 I F616 命中一护，气300→200，血1000→700，实际速度−15/−14。远距可信双指水平+I 空挥仍扣100。砍3 F239、砍技2 F355、瞬步 F30 各从真实输入取消至必杀并收招。Canvas 实绘本体与切入，命中额外实绘冲击及击飞；实际播放 AudioBuffer 逐样本比对 #8/#197/#357，命中另有 #6。记录开局真实走跳后再跑长路线，防滚动窗口丢失开局证据。
+- `node tests/stock-konan-bisha.browser.mjs` 签名 99 拒绝、100→0 近距命中、101→1 远距 F622 命中、300→200 超距空挥，持续按键无二发，切入世界停28拍。投技签名回归通过。`node --test tests/stock-konan*.test.mjs tests/stock-*bisha*.test.mjs` 68/68。A 已发布 bfd444ce1f72f50a42efe7cd2cd78e557aa629a2。其余方向、空中与超必仍待验。

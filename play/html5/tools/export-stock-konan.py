@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Export original Konan #561 (outer F2) independent layered motion, J1 and encounter assets."""
+import zlib
 import argparse,io,json,math,runpy,struct,subprocess,wave
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -11,6 +12,7 @@ T=runpy.run_path(str(Path(__file__).with_name("export-stock-title-menu.py")))
 PIN="93c7551e3250e96333417a4916ab6c5fcbe635cc75af118e19ce429c7c7dc468"
 OUTER=(47078,0,0,47078,-8,-312)
 GROUPS={
+ "bisha":(set(range(599,650)),{617:197,619:357}),
  "throws":({*range(556,570),*range(575,591)},{}),
  "motion":({1,*range(10,23),*range(53,78),*range(1037,1082)},{1041:46,1060:529}),
  "air-j":(set(range(90,110)),{}),
@@ -29,6 +31,7 @@ GROUPS={
 }
 NESTED={15:12}
 AUDIO={
+ 357:(22050,30288,1669,"345933ce8b7f6ff938ddff95a33c3c7dbf5b128b158e0c737dcd2328d9565fde",None),
  293:(22050,31936,1633,"0cdafce2dd69e1584d164d309264072100ede2732132a252e06bb799d2b785c5",None),
  283:(22050,21946,1633,"277ef6d164ee3315c53180b4e90201b710dcb505173d4413cb6aeea06590458c",None),
  197:(22050,10939,1669,"d29b14aaf922d9fa64379b7b7ee33e0ab53802d691c3be37909b358a2f617010",None),
@@ -177,7 +180,7 @@ def export(assets,jar,out,group):
      assert depth==24 and sid==5 and col==J["COLOR_IDENTITY"];marks[name]=m;continue
     if group=="air-u" and name in ("tzatm","tz2atm","tz3atm","tz4atm"):
      assert depth=={"tzatm":28,"tz2atm":30,"tz3atm":32,"tz4atm":34}[name] and sid==5 and col==J["COLOR_IDENTITY"];marks[name]=m;continue
-    assert name in ["AImain","bdmn",({"j2":"k2atm","j3":"k3atm","down-j":"kj1atm","down-follow":"kj12atm","up-j":"kj2atm","ground-u":"zh1atm"}.get(group,"k1atm"))] and sid==(6 if name=="AImain" else 5)
+    assert name in ["AImain","bdmn",({"bisha":"bsatm","j2":"k2atm","j3":"k3atm","down-j":"kj1atm","down-follow":"kj12atm","up-j":"kj2atm","ground-u":"zh1atm"}.get(group,"k1atm"))] and sid==(6 if name=="AImain" else 5)
     marks[name]=m;continue
    gain,add=col;assert gain[:3]==(256,256,256) and 0<=gain[3]<=256
    if group=="up-j" and sid in {165,168,170,172,174,176,178,180,182,184,186,188,190,192} or group=="ground-u" and sid in range(203,252,2):
@@ -199,7 +202,13 @@ def export(assets,jar,out,group):
    else:leaves.add(sid)
    paint.append([depth,sid,m[0]/65536,m[3]/65536,m[4]/20,m[5]/20,gain[3]/256])
   assert len(paint)<=(5 if group=="air-u" else 4 if group=="j3" else 2) and (paint or group=="encounter" and f in [1217,1218] or group=="dash" and 30<=f<=34)
-  rows[f]={"paint":paint,"body":marks.get("bdmn"),"hit":marks.get({"throws":"throwHit","j2":"k2atm","j3":"k3atm","down-j":"kj1atm","down-follow":"kj12atm","up-j":"kj2atm","ground-u":"zh1atm"}.get(group,"k1atm")),**({"label":label} if label else {})}
+  rows[f]={"paint":paint,"body":marks.get("bdmn"),"hit":marks.get({"bisha":"bsatm","throws":"throwHit","j2":"k2atm","j3":"k3atm","down-j":"kj1atm","down-follow":"kj12atm","up-j":"kj2atm","ground-u":"zh1atm"}.get(group,"k1atm")),**({"label":label} if label else {})}
+ if group=="bisha":
+  assert rows[599]["label"]=="必杀"
+  assert [f for f,r in rows.items() if r["hit"]]==list(range(616,636))
+  assert [f for f,r in rows.items() if not r["body"]]==list(range(600,616))
+  assert rows[616]["hit"]==(80824,0,0,307800,426,-3446)
+  assert rows[635]["hit"]==(115790,0,0,339792,6260,-3843)
  if group=="throws":
   assert rows[556]["label"]=="摔1" and rows[575]["label"]=="摔2"
   assert [f for f,r in rows.items() if r["hit"]]==[557,558,562,563,576,577,582,583]
@@ -294,6 +303,17 @@ def export(assets,jar,out,group):
   buf=io.BytesIO();sheet.save(buf,"PNG",compress_level=9);png=buf.getvalue()
  out.mkdir(parents=True);(out/"actor.png").write_bytes(png)
  faces={}
+ if group=="bisha":
+  assert sum(k==76 and b"\x03\x00bsface1\0" in b for k,b in root)==1
+  data=get(36,3);assert data[2]==5 and struct.unpack_from("<HH",data,3)==(169,120)
+  argb=zlib.decompress(data[7:]);assert len(argb)==169*120*4
+  with TemporaryDirectory() as tmp:
+   td=Path(tmp);T["ffdec"](jar,src,td,None,"3","image","png")
+   face=next(x for x in td.rglob("*.png") if x.stem=="3" or x.stem.startswith("3_"))
+   png_face=face.read_bytes();rgba=Image.open(face).convert("RGBA").tobytes()
+   assert rgba[3::4]==argb[0::4] and all(rgba[i:i+3]==argb[i+1:i+4] for i in range(0,len(argb),4) if argb[i]==255)
+   (out/"bsface1.png").write_bytes(png_face)
+   faces["bisha"]=dict(path="bsface1.png",id=3,width=169,height=120,sha256=W["sha"](png_face))
  if group=="motion":
   config=(assets/"config/fighter.xml").read_bytes();assert W["sha"](config)=="b8efb5cc17d84f3215988b9a0cc689b0cd7401fdeafb0430463633bbe25c2624"
   ch=ET.fromstring(config).find("./fighter[@id='konan']")
@@ -325,6 +345,9 @@ def export(assets,jar,out,group):
    # owner of the same PCM in the motion pack.
    assert (out.parent/"motion"/file).read_bytes()==wav_bytes
    file="../stock-konan-motion/"+file
+  elif group=="bisha" and i==197:
+   assert W["sha"](wav_bytes)=="3a8df83169b06443a7d2c514a72558dd4ab17c954093332cebc1bb8676904cdc"
+   file="../stock-konan-ground-u/"+file
   elif group in ("j2","down-follow"):
    assert (out.parent/"j1"/file).read_bytes()==wav_bytes
    file="../stock-konan-j1/"+file
@@ -346,7 +369,10 @@ def export(assets,jar,out,group):
 if __name__=="__main__":
  p=argparse.ArgumentParser(description=__doc__)
  for k in ["assets","jar","out"]:p.add_argument(k,type=Path)
- p.add_argument("--throws-only",action="store_true")
+ mode=p.add_mutually_exclusive_group()
+ mode.add_argument("--throws-only",action="store_true")
+ mode.add_argument("--bisha-only",action="store_true")
  a=p.parse_args();assert not a.out.exists()
+ if a.bisha_only:export(a.assets,a.jar,a.out,"bisha");raise SystemExit
  if a.throws_only:export(a.assets,a.jar,a.out,"throws");raise SystemExit
  for group in GROUPS:export(a.assets,a.jar,a.out/group,group)

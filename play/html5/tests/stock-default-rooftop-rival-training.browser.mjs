@@ -144,7 +144,9 @@ try{
  assert(await p.evaluate(([a,b])=>bvnStockTrainingFightEvidence.rows.some(r=>r.p2.frame===a||r.p2.frame===b),spec.jump),"rooftop original jump frames");
  await p.keyboard.down("ArrowLeft");await wait(w=>w.f.p2.x-w.f.p1.x<31,"approach");await p.keyboard.up("ArrowLeft");await wait(w=>w.f.p2.pose==="idle"&&w.f.p2.x-w.f.p1.x<35&&w.f.p2.facing===-1&&w.f.p1.facing===1,"near standing");
  if(process.env.BVN_ROOFTOP_SCREENSHOT)await p.screenshot({path:process.env.BVN_ROOFTOP_SCREENSHOT});
- if(fighter==="konan"&&process.env.BVN_KONAN_THROWS){const {verifyKonanThrows}=await import("./helpers/konan-throws.mjs");await verifyKonanThrows({p,cdp,wait,read});}
+ const konanIntro=fighter==="konan"?await p.evaluate(()=>bvnStockTrainingFightEvidence.rows):[];
+ if(fighter==="konan"&&process.env.BVN_KONAN_BISHA){const {verifyKonanBisha}=await import("./helpers/konan-bisha.mjs");await verifyKonanBisha({p,cdp,wait,read});}
+ else if(fighter==="konan"&&process.env.BVN_KONAN_THROWS){const {verifyKonanThrows}=await import("./helpers/konan-throws.mjs");await verifyKonanThrows({p,cdp,wait,read});}
  else if(fighter==="konan"&&process.env.BVN_KONAN_AIR_GHOST){const {verifyKonanAirGhost}=await import("./helpers/konan-air-ghost.mjs");await verifyKonanAirGhost({p,cdp,wait,read});}
  else if(fighter==="konan"&&process.env.BVN_KONAN_AIR_HURT){const {verifyKonanAirHurt}=await import("./helpers/konan-air-hurt.mjs");await verifyKonanAirHurt({p,cdp,wait,read});}
  else if(fighter==="konan"&&process.env.BVN_KONAN_LANDING_J){const {verifyKonanLandingJ}=await import("./helpers/konan-landing-j.mjs");await verifyKonanLandingJ({p,cdp,wait,read});}
@@ -599,8 +601,8 @@ try{
  }
  if(fighter==="konan"){
   assert(d.obs.formats.some(f=>f.join()==="22050,1,5088"),"Missing original Konan #113 PCM");
-  assert(d.rows.some(r=>r.p2.frame===14&&r.p2.vecX===-10));
-  assert(d.rows.some(r=>r.p2.frame===58&&r.p2.vecY===-16));
+  assert(konanIntro.some(r=>r.p2.frame===14&&r.p2.vecX===-10));
+  assert(konanIntro.some(r=>r.p2.frame===58&&r.p2.vecY===-16));
   assert(d.rows.some(r=>r.p2.frame===946));assert(d.rows.some(r=>r.p2.frame===175));
  }
  if(fighter==="orochimaru"){
