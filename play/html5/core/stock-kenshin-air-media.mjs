@@ -18,7 +18,7 @@ export function createKenshinAirMedia(entry,{getSfxGain}){
  const sound=createLocalRoundAudio({18:entry.dash.audio,15:fire.voice,16:launch.floor.audio[16],22:launch.floor.audio[22],23:launch.fly.audio[2]},[15,16,18,22,23],{getSfxGain});
  const quality=stockQualityProfile(loadStockQuality());
  const seen=new WeakSet();
- let attached=null,flashes=[],previous=null;
+ let attached=null,flashes=[],previous=null,previousJ=null;
  const flash=(color,alpha)=>flashes.push({color,alpha});
  return Object.freeze({
   unlock:()=>sound.unlock(),
@@ -37,6 +37,8 @@ export function createKenshinAirMedia(entry,{getSfxGain}){
    if(loss)flashes=flashes.map(f=>({...f,alpha:f.alpha-loss})).filter(f=>f.alpha>5);
    if(receipt.worldRan&&s?.shine&&s!==previous){flash(0xffffff,30);flash(12605448,20);}
    previous=s;
+   const j=battle.p2.candidateJ;if(receipt.worldRan&&j?.shine&&j!==previousJ)flash(4830463,16); // ShineEffectView darken multiplies 0.2 by 0.8
+   previousJ=j;
    for(const h of receipt.contacts??[]){
     if(h.kind!=="hit"||h.attacker!=="p2"||h.id!=="tz"||h.hitType!==7)continue;
     track.mark({source:825,...h.hitCenter,age:0,add:true});

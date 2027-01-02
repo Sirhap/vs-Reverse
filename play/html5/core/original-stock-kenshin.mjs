@@ -1,10 +1,12 @@
+import {loadOriginalTentenType6,isOriginalTentenType6} from "./original-tenten-type6.mjs";
+import {loadOriginalIchigoHurtVoice,isOriginalIchigoHurtVoice} from "./original-stock-ichigo-hurt-voice.mjs";
 import {makeStockShadowAtlas} from "./stock-ground-dash-shadow-paint.mjs";
 import {loadOriginalAirDashClip,isOriginalAirDashClip} from "./stock-ground-dash-fx.mjs";
 // Original ordinary Kenshin outer F2 #618; Battousai F3 #1411 is not the selectable entry.
 import {loadOriginalLaunchImpactMedia,isOriginalLaunchImpactMedia} from "./original-stock-renji-direction-media.mjs";
 import {loadOriginalStockFireImpact,isOriginalStockFireImpact} from "./original-stock-fire-impact.mjs";
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
-const pins=Object.freeze({air:"971ecb478290245bc32caf05f42b9ae44d0a2df5e6bcdf79f65e854d38138b16",
+const pins=Object.freeze({chain:"1ce84d3fa13e8852457773f6c105ea0e3fc2d0591f97d8f4a3a45d48d74773ed",air:"971ecb478290245bc32caf05f42b9ae44d0a2df5e6bcdf79f65e854d38138b16",
  motion:"5b982a81f849541a66423e528907357d527bec8efdbd0aa6d5a1beb14219a605",
  dash:"9e78ecf371bb6cdf52fdd8f419d80afd3130291aabb71d9333d7161458004129",
  j1:"22329b50e72125ba1cd35d8334172e0d838c023b2a19fa248c82547acb0ff1c7",
@@ -93,10 +95,11 @@ export const loadOriginalKenshinMotion=o=>load("motion",o),isOriginalKenshinMoti
 export const loadOriginalKenshinDash=o=>load("dash",o),isOriginalKenshinDash=p=>own.get(p)==="dash";
 export const loadOriginalKenshinFirstJ=o=>load("j1",o),isOriginalKenshinFirstJ=p=>own.get(p)==="j1";
 export const loadOriginalKenshinEncounter=o=>load("encounter",o),isOriginalKenshinEncounter=p=>own.get(p)==="encounter";
+export const loadOriginalKenshinChain=o=>load("chain",o),isOriginalKenshinChain=p=>own.get(p)==="chain";
 export const isOriginalKenshinAir=p=>own.get(p)==="air";
 export async function loadKenshinTrainingExtras(signal){
- const [kenshinAir,kenshinLaunch,kenshinFire,kenshinAirDashClip]=await Promise.all([
-  load("air",{signal}),loadOriginalLaunchImpactMedia({signal}),loadOriginalStockFireImpact({signal}),loadOriginalAirDashClip({signal})]);
- return {ready:isOriginalAirDashClip(kenshinAirDashClip)&&isOriginalKenshinAir(kenshinAir)&&isOriginalLaunchImpactMedia(kenshinLaunch)&&isOriginalStockFireImpact(kenshinFire),
-  fields:{kenshinAir,kenshinLaunch,kenshinFire,kenshinAirDashClip},dispose(){kenshinAir?.dispose();kenshinLaunch?.dispose();kenshinFire?.dispose();kenshinAirDashClip?.dispose();}};
+ const [kenshinAir,kenshinLaunch,kenshinFire,kenshinAirDashClip,kenshinChain,kenshinType6,kenshinHurtVoice]=await Promise.all([
+  load("air",{signal}),loadOriginalLaunchImpactMedia({signal}),loadOriginalStockFireImpact({signal}),loadOriginalAirDashClip({signal}),loadOriginalKenshinChain({signal}),loadOriginalTentenType6({signal}),loadOriginalIchigoHurtVoice({signal})]);
+ return {ready:isOriginalTentenType6(kenshinType6)&&isOriginalIchigoHurtVoice(kenshinHurtVoice)&&isOriginalKenshinChain(kenshinChain)&&isOriginalAirDashClip(kenshinAirDashClip)&&isOriginalKenshinAir(kenshinAir)&&isOriginalLaunchImpactMedia(kenshinLaunch)&&isOriginalStockFireImpact(kenshinFire),
+  fields:{kenshinAir,kenshinLaunch,kenshinFire,kenshinAirDashClip,kenshinChain,kenshinType6,kenshinHurtVoice},dispose(){kenshinType6?.dispose();kenshinHurtVoice?.dispose();kenshinChain?.dispose();kenshinAir?.dispose();kenshinLaunch?.dispose();kenshinFire?.dispose();kenshinAirDashClip?.dispose();}};
 }

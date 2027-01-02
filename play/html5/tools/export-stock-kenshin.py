@@ -17,11 +17,15 @@ CUES={"motion":{"937-57":57,"937-572":572,965:443},"dash":{},"j1":{160:39},"enco
 VOICES={}
 VOICE_ROLES={}
 NESTED={83:10,12:12,17:4,30:4,542:8,569:4,615:28,616:6}
-ENVELOPES={914:"080100000000e433bd32",922:"0ab8240000010000000007535555"}
+ENVELOPES={198:"080100000000914fb950",914:"080100000000e433bd32",922:"0ab8240000010000000007535555"}
+CHAIN={*range(174,192),*range(194,219)}
+CHAIN_CUES={175:39,195:147,198:154}
 AIR={*range(80,98),*range(105,127),*range(128,149)}
 AIR_CUES={82:39,106:57,109:60,128:90}
 AIR_TRIMS={82:"02a6140000",106:"0138180000"}
 AUDIO={
+ 147:(11025,5111,1633,"81b48b38ec7b462b7fe09dcae9f4124b1141226612845b9b200177521f6f610a",None),
+ 154:(11025,4130,1661,"9921dc3bed9749ee0833699fd3db2bab444be494483dd4cbe69ffd78de8a123b",None),
  60:(11025,6345,1661,"e7ab12474157699cb0067a8b3fa65d8bf5d10e8be38f39282ee20e0c48a24e81",None),
  90:(11025,9216,0,"4a552c907c80aa453f5a1ceee3e446eed0d1bb6708fbe96fa1a7de649a368478",None),
  39:(44100,8064,0,"369de2228ca3bf2d5f1da9b046b106a1f4e994dd9a0e7f69eb4846995b720826",None),
@@ -51,9 +55,9 @@ def sound(g,key,i,path):
   if tag[0]&2:p["out44"]=struct.unpack_from("<I",tag,1)[0]
  return p
 
-def export(assets,jar,out,air_only=False):
- groups={"air":AIR} if air_only else GROUPS
- sounds={"air":AIR_CUES} if air_only else CUES
+def export(assets,jar,out,air_only=False,chain_only=False):
+ groups={"chain":CHAIN} if chain_only else {"air":AIR} if air_only else GROUPS
+ sounds={"chain":CHAIN_CUES} if chain_only else {"air":AIR_CUES} if air_only else CUES
  source=assets/"fighter/kenshin.swf";raw=source.read_bytes()
  assert W["sha"](raw)==PIN and W["sha"](jar.read_bytes())==T["FFDEC_SHA"]
  cfg=(assets/"config/fighter.xml").read_bytes();assert W["sha"](cfg)=="b8efb5cc17d84f3215988b9a0cc689b0cd7401fdeafb0430463633bbe25c2624"
@@ -91,7 +95,7 @@ def export(assets,jar,out,air_only=False):
   visual=[];marks={}
   for depth,(sym,mat,name,color) in sorted(slots.items()):
    if name:
-    assert name in ("AImain","bdmn","k1atm","tkatm","tzatm")
+    assert name in ("AImain","bdmn","k1atm","k2atm","k3atm","tkatm","tzatm")
     if name=="AImain":assert sym==3
     else:assert sym==2;marks[name]=mat
     continue
@@ -110,8 +114,11 @@ def export(assets,jar,out,air_only=False):
     else:anim=[[sym,W["IDENTITY"]]]
     children[sym]=anim;leaves.update(c[0] for c in anim if c is not None)
   assert bool(visual)==(f not in (29,30,31)),f
-  rows[f]=[visual,marks.get("bdmn"),marks.get("tkatm" if f<105 else "tzatm") if air_only else marks.get("k1atm")]
- if air_only:
+  rows[f]=[visual,marks.get("bdmn"),marks.get("tkatm" if f<105 else "tzatm") if air_only else marks.get("k2atm" if f<194 else "k3atm") if chain_only else marks.get("k1atm")]
+ if chain_only:
+  assert all(rows[f][1]==(26463,0,0,72356,-315,-416) for f in CHAIN)
+  assert {f:rows[f][2] for f in CHAIN if rows[f][2]}=={**dict.fromkeys((176,177),(73292,0,0,27146,-110,-236)),**dict.fromkeys((197,198),(81526,0,0,173272,-470,-1462))}
+ elif air_only:
   assert all(rows[f][1]==(26463,0,0,72356,-315,-416) for f in AIR)
   assert {f:rows[f][2] for f in AIR if rows[f][2]}=={
    **dict.fromkeys(range(83,90),(80688,0,0,133860,-692,-713)),
@@ -149,5 +156,5 @@ def export(assets,jar,out,air_only=False):
 if __name__=="__main__":
  p=argparse.ArgumentParser(description=__doc__)
  for field in ("assets","jar","out"):p.add_argument(field,type=Path)
- p.add_argument("--air-only",action="store_true")
- a=p.parse_args();export(a.assets,a.jar,a.out,a.air_only)
+ mode=p.add_mutually_exclusive_group();mode.add_argument("--air-only",action="store_true");mode.add_argument("--chain-only",action="store_true")
+ a=p.parse_args();export(a.assets,a.jar,a.out,a.air_only,a.chain_only)

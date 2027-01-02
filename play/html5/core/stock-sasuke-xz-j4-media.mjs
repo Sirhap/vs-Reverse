@@ -1,3 +1,4 @@
+import {isOriginalKenshinChain} from "./original-stock-kenshin.mjs";
 import {drawFirstFormLaunch} from "./stock-first-form-launch-draw.mjs";
 import {isOriginalKonanThirdJ,isOriginalKonanDownJ,isOriginalKonanUpJ} from "./original-stock-konan.mjs";
 import {withByakuyaDirectionMedia} from "./stock-byakuya-direction-media.mjs";
@@ -21,6 +22,10 @@ export function createSasukeXzJ4Media(entry,{getSfxGain}={}){
 export function createSasukeJ3Media(entry,{getSfxGain}={}){
  if(!isOriginalSasukeThirdJ(entry?.j3)||!isOriginalTentenType6(entry?.j3Impact)||!isOriginalIchigoHurtVoice(entry?.j3HurtVoice))return null;
  return createHeavyMedia(entry.j3Impact,entry.j3HurtVoice.audio,"k3",{getSfxGain,catchFx:entry.throwHit,superFinish:!!entry.superEntry});
+}
+export function createKenshinJ3Media(entry,{getSfxGain}={}){
+ if(!isOriginalKenshinChain(entry?.kenshinChain)||!isOriginalTentenType6(entry?.kenshinType6)||!isOriginalIchigoHurtVoice(entry?.kenshinHurtVoice))return null;
+ return createHeavyMedia(entry.kenshinType6,entry.kenshinHurtVoice.audio,"k3",{getSfxGain});
 }
 export function createKonanJ3Media(entry,{getSfxGain,magicAudio}={}){
  if(entry?.id!=="konan")return null;
