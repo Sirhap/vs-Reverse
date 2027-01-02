@@ -13,6 +13,7 @@ PIN="93c7551e3250e96333417a4916ab6c5fcbe635cc75af118e19ce429c7c7dc468"
 OUTER=(47078,0,0,47078,-8,-312)
 GROUPS={
  "bisha":(set(range(599,650)),{617:197,619:357}),
+ "up-bisha":(set(range(665,744)),{682:163,684:96}),
  "throws":({*range(556,570),*range(575,591)},{}),
  "motion":({1,*range(10,23),*range(53,78),*range(1037,1082)},{1041:46,1060:529}),
  "air-j":(set(range(90,110)),{}),
@@ -133,6 +134,50 @@ def export_up_u_child(root,src,jar,out):
  cells={i:[*rects[i],xy[0]/20,xy[1]/20,W["sha"](rgba)] for i,(_,_,rgba,_,xy) in clips.items()}
  return dict(symbol=342,spawnFrame=501,rootPlacement=(107568,0,0,107568,2665,-304),yOffset=-20,removeFrame=45,rows=rows,markerBounds=bounds,cells=cells,atlas=dict(path="attacker.png",width=w,height=h,sha256=W["sha"](png)))
 
+def export_up_bisha_child(root,src,jar,out):
+ get=lambda k,i:W["definition"](root,k,i)
+ clip=get(39,397);assert W["u16"](clip,2)==43
+ marker=get(39,271);assert W["frame_states"](W["tags"](marker,4),1)[0][1]=={1:(270,W["IDENTITY"],None)}
+ bounds=W["rect"](get(32,270),2)[0];assert bounds==(0,1319,0,810)
+ static=get(39,396);assert W["u16"](static,2)==1 and W["frame_states"](W["tags"](static,4),1)[0][1]=={1:(393,W["IDENTITY"],None)}
+ tags=list(W["tags"](clip,4));assert all(k in (0,1,15,26,28,45) for k,_ in tags)
+ f=1;cues={}
+ for k,b in tags:
+  if k==15:assert b.hex()=="1b0100";cues[f]=W["u16"](b)
+  f+=k==1
+ assert cues=={20:283}
+ rows={};leaves=set()
+ for f,(label,slots) in J["tracked_frames"](tags,set(range(1,44))).items():
+  assert label is None;paint=[];hit=None;hitId=None
+  for depth,(sid,m,name,color) in sorted(slots.items()):
+   if name:
+    assert sid==271 and (name,depth) in [("sbsatm",2),("sbs1atm",7)] and color==J["COLOR_IDENTITY"] and hit is None
+    hit=m;hitId=name[:-3];continue
+   gain,add=color;assert gain[:3]==(256,256,256) and 0<=gain[3]<=256 and add==(0,0,0,0)
+   if sid==396:sid=393
+   leaves.add(sid)
+   # Keep all four original affine coefficients, including rotated papers.
+   paint.append([depth,sid,*[v/65536 for v in m[:4]],m[4]/20,m[5]/20,gain[3]/256])
+  rows[f]={"paint":paint,"hit":hit,"hitId":hitId}
+ assert [f for f,r in rows.items() if r["hitId"]=="sbs"]==list(range(3,12))
+ assert all(rows[f]["hit"]==(199984,0,0,245151,-1545,-1582) for f in range(3,12))
+ assert [f for f,r in rows.items() if r["hitId"]=="sbs1"]==[22,23,24]
+ assert all(rows[f]["hit"]==(116052,0,0,142263,-1166,-946) for f in (22,23,24))
+ assert leaves=={383,385,387,389,391,393,395} and rows[41]["paint"]==rows[42]["paint"]==rows[43]["paint"]==[]
+ assert len(rows[12]["paint"])==5 and any(r[3] and r[4] for r in rows[12]["paint"])
+ clips={}
+ with TemporaryDirectory() as tmp:
+  t=Path(tmp);ids=",".join(map(str,sorted(leaves)))
+  for fmt in ["png","svg"]:T["ffdec"](jar,src,t/fmt,None,ids,"shape",fmt)
+  for sid in sorted(leaves):
+   l,r,top,bot=W["rect"](get(2,sid),2)[0]
+   assert T["translated_origin"](next((t/"svg").rglob(f"{sid}.svg")))==(-l/20,-top/20)
+   im=Image.open(next((t/"png").rglob(f"{sid}.png"))).convert("RGBA");assert im.size==(math.ceil((r-l)/20),math.ceil((bot-top)/20))
+   clips[sid]=(*im.size,im.tobytes(),None,(l,top))
+ png,w,h,rects=W["build_atlas"](clips);(out/"attacker.png").write_bytes(png)
+ cells={i:[*rects[i],xy[0]/20,xy[1]/20,W["sha"](rgba)] for i,(_,_,rgba,_,xy) in clips.items()}
+ return dict(symbol=397,spawnFrame=684,rootPlacement=(82183,0,0,82183,1354,-1710),yOffset=0,followTarget=True,removeFrame=42,rows=rows,markerBounds=bounds,cells=cells,atlas=dict(path="attacker.png",width=w,height=h,sha256=W["sha"](png)))
+
 def export(assets,jar,out,group):
  wanted,cues=GROUPS[group];src=assets/"fighter/konan.swf";raw=src.read_bytes()
  assert W["sha"](raw)==PIN and W["sha"](jar.read_bytes())==T["FFDEC_SHA"]
@@ -172,6 +217,8 @@ def export(assets,jar,out,group):
      expected={557:"sh1atm",558:"sh1atm",562:"sh12atm",563:"sh12atm",576:"sh2atm",577:"sh2atm",582:"sh22atm",583:"sh22atm"}
      assert name==expected[f] and sid==5 and col==J["COLOR_IDENTITY"] and "throwHit" not in marks
      marks["throwHit"]=m;continue
+    if group=="up-bisha" and name=="sbsmc":
+     assert 684<=f<=687 and depth==24 and sid==397 and m==(82183,0,0,82183,1354,-1710) and col==J["COLOR_IDENTITY"];continue
     if group=="up-u" and name=="aabb":
      assert 501<=f<=503 and depth==24 and sid==342 and m==(107568,0,0,107568,2665,-304) and col==J["COLOR_IDENTITY"];continue
     if group=="down-u" and name=="zh2mc":
@@ -203,6 +250,9 @@ def export(assets,jar,out,group):
    paint.append([depth,sid,m[0]/65536,m[3]/65536,m[4]/20,m[5]/20,gain[3]/256])
   assert len(paint)<=(5 if group=="air-u" else 4 if group=="j3" else 2) and (paint or group=="encounter" and f in [1217,1218] or group=="dash" and 30<=f<=34)
   rows[f]={"paint":paint,"body":marks.get("bdmn"),"hit":marks.get({"bisha":"bsatm","throws":"throwHit","j2":"k2atm","j3":"k3atm","down-j":"kj1atm","down-follow":"kj12atm","up-j":"kj2atm","ground-u":"zh1atm"}.get(group,"k1atm")),**({"label":label} if label else {})}
+ if group=="up-bisha":
+  assert rows[665]["label"]=="上必杀" and leaves=={377,379,381}
+  assert [f for f,r in rows.items() if not r["body"]]==list(range(667,682)) and not any(r["hit"] for r in rows.values())
  if group=="bisha":
   assert rows[599]["label"]=="必杀"
   assert [f for f,r in rows.items() if r["hit"]]==list(range(616,636))
@@ -323,6 +373,7 @@ def export(assets,jar,out,group):
    faces[role]=dict(path=name,source=original,width=im.width,height=im.height,sha256=W["sha"](b))
  audio={}
  if group=="up-u":cues={**cues,"child20":293}
+ if group=="up-bisha":cues={**cues,"child20":283}
  if group=="encounter":
   assert sum(k==76 and b"\x01\x00snd_hurt1\x00" in b for k,b in root)==1
   cues={**cues,"voice":1}
@@ -345,6 +396,11 @@ def export(assets,jar,out,group):
    # owner of the same PCM in the motion pack.
    assert (out.parent/"motion"/file).read_bytes()==wav_bytes
    file="../stock-konan-motion/"+file
+  elif group=="up-bisha" and i in (163,96):
+   old="stock-konan-up-j" if i==163 else "stock-konan-air-u"
+   pin="fdf1aca919b5738729c04ca0b982fd73058ea400f3291526d169425b5f41a35e" if i==163 else "0a4d3f47d7c77d073e5ed8695d8621066ace4a4d71a6e96d1ed8d39b7fe64c1f"
+   assert W["sha"](wav_bytes)==pin
+   file="../"+old+"/"+file
   elif group=="bisha" and i==197:
    assert W["sha"](wav_bytes)=="3a8df83169b06443a7d2c514a72558dd4ab17c954093332cebc1bb8676904cdc"
    file="../stock-konan-ground-u/"+file
@@ -365,6 +421,7 @@ def export(assets,jar,out,group):
  if rgbAdds:m["rgbAdds"]=rgbAdds
  if group=="down-u":m["attacker"]=export_down_u_child(root,src,jar,out)
  if group=="up-u":m["attacker"]=export_up_u_child(root,src,jar,out)
+ if group=="up-bisha":m["attacker"]=export_up_bisha_child(root,src,jar,out)
  b=(json.dumps(m,separators=(",",":"),ensure_ascii=False)+"\n").encode();(out/"manifest.json").write_bytes(b);print(group,W["sha"](b),len(rows),len(cells),len(png))
 if __name__=="__main__":
  p=argparse.ArgumentParser(description=__doc__)
@@ -372,7 +429,9 @@ if __name__=="__main__":
  mode=p.add_mutually_exclusive_group()
  mode.add_argument("--throws-only",action="store_true")
  mode.add_argument("--bisha-only",action="store_true")
+ mode.add_argument("--up-bisha-only",action="store_true")
  a=p.parse_args();assert not a.out.exists()
+ if a.up_bisha_only:export(a.assets,a.jar,a.out,"up-bisha");raise SystemExit
  if a.bisha_only:export(a.assets,a.jar,a.out,"bisha");raise SystemExit
  if a.throws_only:export(a.assets,a.jar,a.out,"throws");raise SystemExit
  for group in GROUPS:export(a.assets,a.jar,a.out/group,group)

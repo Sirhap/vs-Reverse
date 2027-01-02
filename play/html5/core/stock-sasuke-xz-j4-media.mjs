@@ -38,7 +38,7 @@ export function createKonanJ3Media(entry,{getSfxGain,magicAudio}={}){
  const uReady=(isOriginalKonanBisha(entry.konanBisha)||isOriginalKonanGroundU(entry.konanGroundU))&&isOriginalStockGuardBreakEffects(entry.konanType5),duReady=isOriginalKonanDownU(entry.konanDownU),uuReady=isOriginalKonanUpU(entry.konanUpU)&&entry.konanCatchFx&&entry.konanFire;
  const guardReady=isVerifiedOriginalNarutoGuardPack(entry.konanGuard)&&isOriginalStockGuardBreakEffects(entry.konanType5);
  if(!heavyReady&&!lightReady&&!guardReady)return null;
- const heavy=heavyReady?createHeavyMedia(entry.konanType6,entry.konanHurtVoice.audio,["k3","kj1","zh2","tz","tz2","tz3","tz4","sh12","sh22"],{getSfxGain,catchFx:entry.konanThrows?entry.konanCatchFx:null}):null,launch=entry.konanLaunch;
+ const heavy=heavyReady?createHeavyMedia(entry.konanType6,entry.konanHurtVoice.audio,["k3","kj1","zh2","tz","tz2","tz3","tz4","sh12","sh22","sbs1"],{getSfxGain,catchFx:entry.konanThrows?entry.konanCatchFx:null,flyVoiceOwned:hit=>hit.detachedSymbol===397&&hit.id==="sbs1"}):null,launch=entry.konanLaunch;
  if(!launch&&!lightReady&&!uReady&&!duReady&&!uuReady&&!guardReady)return heavy;
  const floor=launch?createStockHitEffectTrack(e=>launch.floor.readFloor(e.source===543?"normal-floor":"low-floor",e.age),{spliceOnExpiry:true}):null;
  const magic=lightReady?createStockHitEffectTrack(e=>{const cell=entry.konanMagic.frames[Math.max(0,e.age-1)];return cell?{image:entry.konanMagic.image,cell}:null;}):null;
@@ -137,8 +137,9 @@ function createHeavyMedia(impact,voice,strike,{getSfxGain,catchFx,superFinish=fa
   for(const hit of contacts)if(catchFx&&hit.attacker==="p2"&&(hit.id==="sh1"||hit.id==="sh2")&&hit.hitType===11){
    track.mark({source:397,...hit.hitCenter,age:0});sound.play(25);track.cue(25);
   }else if(hit.attacker==="p2"&&((Array.isArray(strike)?strike.includes(hit.id):hit.id===strike)||catchFx&&hit.id==="sh12"||superFinish&&hit.id==="cbs3")&&hit.hitType===6){
-   // Source doHurt only rolls ordinary heavy voice for hurtType0; Kenshin hurtType1 already has its signed fly voice in the follow-up owner.
-   if(!flyVoiceOwned||hit.hitVO?.hurtType!==1)playHurtVoice();
+   // Source doHurt only rolls ordinary heavy voice for hurtType0; signed fly reactions own hurtType1 voice.
+   const flyOwned=typeof flyVoiceOwned==="function"?flyVoiceOwned(hit):flyVoiceOwned;
+   if(!flyOwned||hit.hitVO?.hurtType!==1)playHurtVoice();
    track.mark({source:507,...hit.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});
    sound.play(29);track.cue(29);track.flash();track.startShake(6,400);
   }

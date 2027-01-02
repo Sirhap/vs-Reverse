@@ -84,6 +84,8 @@ export function stepKonanFirstJ(a,{animation=false,worldRan=true,constrainedX=a.
 export const hasKonanNormalBishaGrant=(e,s)=>live.has(s)&&(
  s.actionLabel==="砍3"&&s.frame>=239&&s.frame<247&&isOriginalKonanThirdJ(e.konanJ3)||
  s.actionLabel==="砍技2"&&s.frame>=355&&s.frame<364&&isOriginalKonanUpJ(e.konanUpJ));
+export const hasKonanUpperBishaGrant=(e,s)=>live.has(s)&&s.actionLabel==="招2"&&s.frame>=457&&s.frame<466&&isOriginalKonanDownU(e.konanDownU);
+export const retireKonanBishaSource=s=>live.delete(s);
 export const hasKonanUpJJumpGrant=(pack,a)=>isOriginalKonanUpJ(pack)&&live.has(a)&&a.actionLabel==="砍技2"&&a.frame>=355&&a.frame<364;
 export const hasKonanFirstJDashGrant=a=>live.has(a)&&a.actionLabel==="砍1"&&a.frame>=169&&a.frame<175;
 export const readKonanFirstJHitVO=(pack,a)=>isOriginalKonanFirstJ(pack)&&live.has(a)&&a.actionLabel==="砍1"?hitVO:null;

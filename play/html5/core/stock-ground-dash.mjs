@@ -348,6 +348,9 @@ export function stepToushirouGroundDash(entry,a,b,i,c){
 // clip in the air costs 30, clears jumps, and leaves original air-hit allowance.
 const konanGroundDashReceipts=new WeakMap(),konanBishaGrants=freeze(["normal","up","super"]);
 export const isKonanGroundDashReceipt=(pack,d)=>!!pack&&konanGroundDashReceipts.get(d)===pack;
+export function retireKonanBishaDashReceipt(pack,a){
+ return a?.id==="konan"&&a.actorSymbol===561&&a.slot==="p2"&&a.active==="dash"&&!a.airDash&&isKonanGroundDashReceipt(pack,a.konanDash)&&a.konanDash.frame===a.frame&&konanGroundDashReceipts.delete(a.konanDash);
+}
 export function retireKonanAirDashReceipt(pack,a){
  return a?.id==="konan"&&a.actorSymbol===561&&a.slot==="p2"&&a.active==="dash"&&a.airDash===true&&isKonanGroundDashReceipt(pack,a.konanDash)&&a.konanDash.frame===a.frame&&konanGroundDashReceipts.delete(a.konanDash);
 }
