@@ -223,7 +223,8 @@ export function advanceTrainingSasukeCutIn(entry,battle,{animation}){
  const swordForm=advanceTrainingKenshinWankai(entry,battle,animation);if(swordForm)return swordForm;
  if(ownsKonanBisha(entry,ks)&&ks.konanBisha.casterOnly){
   const p2=stepKonanBisha(entry,ks,{}, {mode:40,animation,worldRan:false});
-  return {...battle,p2,outerTick:battle.outerTick+1,animation:false,contacts:F([])};
+  const focus=ks.konanBisha.kind==="super"?stepStockSingleFocus(battle.camera.zoom===3.5?battle.camera:beginStockSingleFocus(battle.camera),ks):battle.camera;
+  return {...battle,p2,camera:focus,outerTick:battle.outerTick+1,animation:false,contacts:F([])};
  }
  if(ownsKenshinBisha(entry,ks)&&ks.kenshinBisha.casterOnly){const n=stepKenshinBisha(entry,ks,battle.p1,{animation,worldRan:false,stage:battle.stage});return {...battle,outerTick:battle.outerTick+1,animation:false,contacts:F([]),p2:{...ks,...n,qi:ks.qi,kenshinBisha:n,cachedBodyFrame:n.bodyWarm?n.frame:null}};}
  const iceForm=advanceTrainingToushirouWankai(entry,battle,animation);if(iceForm)return iceForm;
@@ -500,7 +501,7 @@ export function drawTrainingCandidateActor(entry,ctx,a){
  if(id==="didala"&&a.active==="didala-bisha"&&entry.didalaBisha)return entry.didalaBisha.draw(ctx,a.frame,x,y,a.facing,0);
  if(id==="kenshin"&&isFirstGhostActive(a))return entry.movement.draw(ctx,a.frame,x,y,a.facing,Math.max(0,a.ghostChildFrame-1));
  if(id==="neji"&&isFirstGhostActive(a))return entry.movement.draw(ctx,a.frame,x,y,a.facing,a.ghostChildFrame);
- if(id==="konan"&&ownsKonanBisha(entry,a))return konanBishaPack(entry,a.konanBisha.kind).draw(ctx,a.frame,x,y,a.facing,a.konanBisha.childTick??0);
+ if(id==="konan"&&ownsKonanBisha(entry,a))return konanBishaPack(entry,a.konanBisha.kind,a.frame).draw(ctx,a.frame,x,y,a.facing,a.konanBisha.childTick??0);
  if(id==="konan"&&a.active==="konan-throw"&&isKonanThrow(entry.konanThrows,a.konanThrow))return entry.konanThrows.draw(ctx,a.frame,x,y,a.facing);
  if(id==="konan"&&isFirstGhostActive(a))return entry.movement.draw(ctx,a.frame,x,y,a.facing,0);
  if(a.active==="kenshin-air"&&a.kenshinAir)return entry.kenshinAir.draw(ctx,a.frame,x,y,a.facing,a.kenshinAir.childTick);
@@ -1070,7 +1071,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    const button=a.konanBishaButton,token=button.left>0?button.wall+button.left:null;
    if(token!==null&&a.konanBishaWanted?.token!==token){
     const air=a.inAir||["konan-air-j","konan-air-u"].includes(a.active)||a.konanBisha?.kind==="air";
-    const kind=air?"air":input.down?"reserved":input.up?"upper":"normal";a={...a,konanBishaWanted:F({token,kind})};
+    const kind=air?"air":input.down?"super":input.up?"upper":"normal";a={...a,konanBishaWanted:F({token,kind})};
    }
    const kind=a.konanBishaWanted?.kind,pressed=token!==null&&token!==a.konanDirectionToken&&kind==="air";
    if(a.konanBisha?.kind==="air"||pressed){
@@ -1098,9 +1099,9 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    if(entry.konanBisha){
     const button=a.konanBishaButton,token=button.left>0?button.wall+button.left:null;
     // Air and directional edge reservations never become neutral ground I on release.
-    const kind=a.konanBishaWanted?.kind,pressed=token!==null&&token!==a.konanDirectionToken&&["normal","upper"].includes(kind);
-    const n=stepKonanBisha(entry,a,{...input,up:kind==="upper",down:kind==="reserved",super:pressed},{...c,camera});
-    if(n){const next={...n,konanDirectionToken:token??a.konanDirectionToken};return konanBishaEnded(next)?clear(next):next;}
+    const kind=a.konanBishaWanted?.kind,pressed=token!==null&&token!==a.konanDirectionToken&&["normal","upper","super"].includes(kind);
+    const n=stepKonanBisha(entry,a,{...input,up:kind==="upper",down:kind==="super",super:pressed},{...c,camera});
+    if(n){const next={...n,konanDirectionToken:token??a.konanDirectionToken};if(konanBishaEnded(next)){retireKonanBisha(entry,next);return clear(next);}return next;}
    }
    if(a.konanDash&&a.active!=="dash")a={...a,konanDash:null};
    if(a.dashUsed&&!input.dash)a={...a,dashUsed:false};
@@ -2227,7 +2228,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    return entry.movement.body(pose);
   }
   if(id==="konan"&&a.active==="konan-air-u"&&isKonanAirU(entry.konanAirU,a.konanAirU))return entry.konanAirU.bodyArea(a.frame,a.x,a.y,a.facing);
-  if(id==="konan"&&ownsKonanBisha(entry,a))return konanBishaPack(entry,a.konanBisha.kind).bodyArea(a.frame,a.x,a.y,a.facing);
+  if(id==="konan"&&ownsKonanBisha(entry,a))return konanBishaPack(entry,a.konanBisha.kind,a.frame).bodyArea(a.frame,a.x,a.y,a.facing);
   if(id==="konan"&&a.active==="konan-throw"&&isKonanThrow(entry.konanThrows,a.konanThrow))return entry.konanThrows.bodyArea(a.frame,a.x,a.y,a.facing);
   if(id==="kakashi"&&a.active==="kakashi-air-j"&&isKakashiAirJ(entry.kakashiAirJ,a.kakashiAirJ))return entry.kakashiAirJ.bodyArea(a.frame,a.x,a.y,a.facing);
   if(id==="konan"&&a.active==="konan-air-j"&&isKonanAirJ(entry.konanAirJ,a.konanAirJ))return entry.konanAirJ.bodyArea(a.frame,a.x,a.y,a.facing);
@@ -2927,6 +2928,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
     return hitVO.id==="sbs1"?{...beginNarutoZhao3Victim({...victim,xzAirHurt:false},hit),facing:victim.facing,qi}:{...beginSasukeXzJ4Hurt({...victim,zhao3Victim:null},hit),isAllowBeHit:false,qi};
    }
    if(h.konanUpperCounter){retireKonanBisha(entry,victim);return {...applyLocalStockHurt(victim,hit),konanBisha:null,candidateJ:null,active:"candidate-hurt",frame:hurtFrame,qi:Math.min(300,victim.qi+hitVO.power*.08)};}
+   if(h.konanDiveBisha&&hitVO.id==="cbs1"&&ownsKonanBisha(entry,owner))return {...beginSasukeXzJ4Hurt({...victim,zhao3Victim:null},hit),isAllowBeHit:false,qi:Math.min(300,victim.qi+hitVO.power*.08)};
    if((h.konanBisha||h.konanDiveBisha)&&ownsKonanBisha(entry,owner))return {...beginNarutoZhao3Victim({...victim,xzAirHurt:false},hit),qi:Math.min(300,victim.qi+20)};
    if(h.konanThrow&&isKonanThrow(entry.konanThrows,owner.konanThrow)){
     const qi=Math.min(300,victim.qi+hitVO.power*.08);

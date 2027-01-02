@@ -1,3 +1,4 @@
+import {loadOriginalStockSuperBishaFlash,isOriginalStockSuperBishaFlash} from "./original-stock-super-bisha-flash.mjs";
 import {makeStockShadowAtlas} from "./stock-ground-dash-shadow-paint.mjs";
 import {loadOriginalNarutoGuardPack,isVerifiedOriginalNarutoGuardPack} from "./original-naruto-guard-pack.mjs";
 import {loadOriginalNarutoThrow1Contact,isOriginalNarutoThrow1Contact} from "./original-naruto-throw1.mjs";
@@ -13,6 +14,7 @@ import {loadOriginalKonAudio,isVerifiedOriginalKonAudio} from "./original-kon-au
 import {loadOriginalStockBishaCutIn,isOriginalStockBishaCutIn} from "./original-stock-bisha-cut-in.mjs";
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const root=new URL("../assets/",import.meta.url),owned=new WeakMap(),pins=Object.freeze({
+ "super-bisha":"cb19957f84bc77dc49fdc6c97e6a2abb26ecd1e4d283a73d9a22624007fa6117",
  "air-bisha":"06d0fa2c140d14cda838dfc02f3fbea8ff636d62d163c5c266d32d4c976e2688",
  "up-bisha":"be8eb8be95634093a8fc99c14b401d9552a3ddf4cd2a48f90162748b41e48373",
  "air-u":"e994dccf40da1f7b86065be87d50d12cb43ab6eda13f730692d0b4fca8c75d44",
@@ -150,12 +152,13 @@ export const isOriginalKonanUpU=p=>owned.get(p)==="up-u";
 export const isOriginalKonanBisha=p=>owned.get(p)==="bisha";
 export const isOriginalKonanUpperBisha=p=>owned.get(p)==="up-bisha";
 export const isOriginalKonanAirBisha=p=>owned.get(p)==="air-bisha";
+export const isOriginalKonanSuperBisha=p=>owned.get(p)==="super-bisha";
 export const isOriginalKonanThrows=p=>owned.get(p)==="throws";
 export const loadOriginalKonanAirJ=o=>load("air-j",o),isOriginalKonanAirJ=p=>owned.get(p)==="air-j";
 export const loadOriginalKonanAirU=o=>load("air-u",o),isOriginalKonanAirU=p=>owned.get(p)==="air-u";
 export async function loadKonanTrainingExtras(signal,firstJ){
- const [konanJ2,konanBisha,konanBishaAudio,konanCutIn,konanUpperBisha,konanAirBisha]=await Promise.all([
-  load("j2",{signal,firstJ}),load("bisha",{signal}),loadOriginalKonAudio(),loadOriginalStockBishaCutIn({signal}),load("up-bisha",{signal}),load("air-bisha",{signal})]);
+ const [konanJ2,konanBisha,konanBishaAudio,konanCutIn,konanUpperBisha,konanAirBisha,konanSuperBisha,konanSuperFlash]=await Promise.all([
+  load("j2",{signal,firstJ}),load("bisha",{signal}),loadOriginalKonAudio(),loadOriginalStockBishaCutIn({signal}),load("up-bisha",{signal}),load("air-bisha",{signal}),load("super-bisha",{signal}),loadOriginalStockSuperBishaFlash({signal})]);
  // A missing derivative must not disable verified motion / the original first attack.
  const [konanThrows,konanJ3,konanType6,konanHurtVoice]=await Promise.all([load("throws",{signal}),load("j3",{signal}),loadOriginalTentenType6({signal}),loadOriginalIchigoHurtVoice({signal})]);
  const [konanDownJ,konanGroundU,konanDownU,konanType5,konanUpU,konanCatchFx,konanFire]=await Promise.all([load("down-j",{signal,thirdJ:konanJ3}),load("ground-u",{signal,thirdJ:konanJ3}),load("down-u",{signal,thirdJ:konanJ3}),loadOriginalStockGuardBreakEffects({signal}),load("up-u",{signal,thirdJ:konanJ3}),loadOriginalNarutoThrow1Contact({signal}),loadOriginalStockFireImpact({signal})]);
@@ -171,9 +174,9 @@ export async function loadKonanTrainingExtras(signal,firstJ){
  const airUSourceReady=isOriginalKonanAirU(konanAirU)&&impactReady;
  const [konanDownFollow,fly,ko]=await Promise.all([downReady?load("down-follow",{signal,firstJ}):null,...(bsSourceReady||throwSourceReady||downReady||uSourceReady||upUSourceReady||airUSourceReady?[loadOriginalIchigoZhao3Hurt({signal}),loadOriginalGroundKoArt()]:[null,null])]);
  const launchReady=isVerifiedOriginalIchigoZhao3Hurt(fly)&&isVerifiedOriginalGroundKoArt(ko);
- const bishaReady=bsSourceReady&&launchReady,upperBishaReady=bishaReady&&isOriginalKonanUpperBisha(konanUpperBisha),airBishaReady=bishaReady&&isOriginalKonanAirBisha(konanAirBisha),throwsReady=throwSourceReady&&launchReady,followReady=isOriginalKonanDownFollow(konanDownFollow)&&launchReady,uReady=uSourceReady&&launchReady,upUReady=upUSourceReady&&launchReady,airUReady=airUSourceReady&&launchReady;
+ const bishaReady=bsSourceReady&&launchReady,upperBishaReady=bishaReady&&isOriginalKonanUpperBisha(konanUpperBisha),airBishaReady=bishaReady&&isOriginalKonanAirBisha(konanAirBisha),superBishaReady=airBishaReady&&isOriginalKonanSuperBisha(konanSuperBisha)&&isOriginalStockSuperBishaFlash(konanSuperFlash),throwsReady=throwSourceReady&&launchReady,followReady=isOriginalKonanDownFollow(konanDownFollow)&&launchReady,uReady=uSourceReady&&launchReady,upUReady=upUSourceReady&&launchReady,airUReady=airUSourceReady&&launchReady;
  const [konanAirJ,konanUpJ,konanMagic,konanGuard]=await Promise.all([loadOriginalKonanAirJ({signal}),load("up-j",{signal}),loadOriginalStockLightMagicHit(),loadOriginalNarutoGuardPack({signal,expectedManifestSha256:"1339f2237180880c63c33eb9f08d9dcbfe22fbf65832be76a16745ce9727d43b"})]);
  const upReady=isOriginalKonanUpJ(konanUpJ)&&!!konanMagic,guardReady=isVerifiedOriginalNarutoGuardPack(konanGuard)&&isOriginalStockGuardBreakEffects(konanType5);
 
- return {fields:{...(bishaReady?{konanBisha,konanCutIn,konanBishaAudio}:{}),...(upperBishaReady?{konanUpperBisha}:{}),...(airBishaReady?{konanAirBisha}:{}),...(throwsReady?{konanThrows,konanCatchFx}:{}),...(airUReady?{konanAirU}:{}),...(isOriginalKonanAirJ(konanAirJ)?{konanAirJ}:{}),...(konanJ2?{konanJ2}:{}),...(thirdReady?{konanJ3}:{}),...(downReady?{konanDownJ}:{}),...(followReady?{konanDownFollow}:{}),...(bishaReady||throwsReady||followReady||uReady||upUReady||airUReady?{konanLaunch:Object.freeze({fly,ko,floor:konanType6.floor})}:{}),...(uReady?{konanGroundU}:{}),...(bishaReady||uReady||guardReady?{konanType5}:{}),...(guardReady?{konanGuard}:{}),...(duReady?{konanDownU}:{}),...(upUReady?{konanUpU,konanCatchFx,konanFire}:{}),...(bishaReady||throwsReady||thirdReady||downReady||uReady||duReady||upUReady||airUReady?{konanType6,konanHurtVoice}:{}),...(upReady?{konanUpJ,konanMagic}:{})},dispose(){konanAirBisha?.dispose();konanUpperBisha?.dispose();konanBisha?.dispose();konanCutIn?.dispose();konanBishaAudio?.dispose?.();konanThrows?.dispose();konanAirU?.dispose();konanAirJ?.dispose();konanJ2?.dispose();konanJ3?.dispose();konanDownJ?.dispose();konanDownFollow?.dispose();konanGroundU?.dispose();konanDownU?.dispose();konanUpU?.dispose();konanCatchFx?.dispose();konanFire?.dispose();konanType5?.dispose();konanGuard?.dispose?.();konanUpJ?.dispose();konanMagic?.dispose();konanType6?.dispose();konanHurtVoice?.dispose();fly?.dispose();for(const image of Object.values(ko?.images??{}))image.close();}};
+ return {fields:{...(bishaReady?{konanBisha,konanCutIn,konanBishaAudio}:{}),...(upperBishaReady?{konanUpperBisha}:{}),...(airBishaReady?{konanAirBisha}:{}),...(superBishaReady?{konanSuperBisha,konanSuperFlash}:{}),...(throwsReady?{konanThrows,konanCatchFx}:{}),...(airUReady?{konanAirU}:{}),...(isOriginalKonanAirJ(konanAirJ)?{konanAirJ}:{}),...(konanJ2?{konanJ2}:{}),...(thirdReady?{konanJ3}:{}),...(downReady?{konanDownJ}:{}),...(followReady?{konanDownFollow}:{}),...(bishaReady||throwsReady||followReady||uReady||upUReady||airUReady?{konanLaunch:Object.freeze({fly,ko,floor:konanType6.floor})}:{}),...(uReady?{konanGroundU}:{}),...(bishaReady||uReady||guardReady?{konanType5}:{}),...(guardReady?{konanGuard}:{}),...(duReady?{konanDownU}:{}),...(upUReady?{konanUpU,konanCatchFx,konanFire}:{}),...(bishaReady||throwsReady||thirdReady||downReady||uReady||duReady||upUReady||airUReady?{konanType6,konanHurtVoice}:{}),...(upReady?{konanUpJ,konanMagic}:{})},dispose(){konanSuperBisha?.dispose();konanSuperFlash?.dispose();konanAirBisha?.dispose();konanUpperBisha?.dispose();konanBisha?.dispose();konanCutIn?.dispose();konanBishaAudio?.dispose?.();konanThrows?.dispose();konanAirU?.dispose();konanAirJ?.dispose();konanJ2?.dispose();konanJ3?.dispose();konanDownJ?.dispose();konanDownFollow?.dispose();konanGroundU?.dispose();konanDownU?.dispose();konanUpU?.dispose();konanCatchFx?.dispose();konanFire?.dispose();konanType5?.dispose();konanGuard?.dispose?.();konanUpJ?.dispose();konanMagic?.dispose();konanType6?.dispose();konanHurtVoice?.dispose();fly?.dispose();for(const image of Object.values(ko?.images??{}))image.close();}};
 }

@@ -40,24 +40,24 @@ try{
   }
   const refusals=[];
   for(const [route,wanted] of [["dash",26],["dash",36],["down-u",442],["down-u",466],["reserved",1]]){
-   let a=mk("ichigo","p1",800,-1,0),b=mk("konan","p2",500,1,300),sent=false,from=null,casts=0;
+   let a=mk("ichigo","p1",800,-1,0),b=mk("konan","p2",500,1,300),sent=false,from=null,casts=0,kind=null;
    for(let w=1;w<=165;w++){
     const c=ctx(w);let input={};
     if(w===1&&route==="dash")input={dash:true};
     if(w===1&&route==="down-u")input={skill:true,down:true};
     if(!sent&&b.frame===wanted&&(route==="reserved"||b.active==="dash"||b.active==="candidate-j")){input=route==="reserved"?{down:true,super:true}:{up:true,super:true};sent=true;from=[b.frame,b.active];}
     a=h.stepActor(a,b,{},c);b=h.stepActor(b,a,input,c);
-    if(C.ownsKonanBisha(e,b)){casts++;break;}
+    if(C.ownsKonanBisha(e,b)){casts++;kind=b.konanBisha.kind;break;}
     const m=h.pushBodies(a,b,c),r=h.resolveContacts(m.p1,m.p2,c);a=r.p1;b=r.p2;
    }
-   refusals.push({route,wanted,sent,from,casts});
+   refusals.push({route,wanted,sent,from,casts,kind});
   }
   out.push({refusals});
   e.dispose();return out;
  });
  console.log(JSON.stringify(proof));
  const [asset,...rest]=proof,runs=rest.slice(0,-1);
- for(const r of rest.at(-1).refusals){assert(r.sent&&r.from[0]===r.wanted);assert.equal(r.casts,0,JSON.stringify(r));}assert.deepEqual([asset.asset.symbol,asset.asset.remove,asset.asset.audio],[397,42,[7472,29144,21946]]);assert(asset.asset.rotation.some(r=>r[3]!==0&&r[4]!==0));
+ for(const r of rest.at(-1).refusals){assert(r.sent&&r.from[0]===r.wanted);if(r.route==="reserved"){assert.equal(r.casts,1,"original S+I is now the independently signed super; never upper or neutral");assert.equal(r.kind,"super");}else assert.equal(r.casts,0,JSON.stringify(r));}assert.deepEqual([asset.asset.symbol,asset.asset.remove,asset.asset.audio],[397,42,[7472,29144,21946]]);assert(asset.asset.rotation.some(r=>r[3]!==0&&r[4]!==0));
  for(const r of runs){
   const valid=r.qi>=100;
   if(!valid){assert(!r.cast.length&&!r.child.length&&!r.hits.length);assert.deepEqual(r.end,[1,99,1000,0]);continue;}

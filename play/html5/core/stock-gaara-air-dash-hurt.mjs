@@ -4,7 +4,7 @@
 import {isOriginalKonanEncounter,isOriginalKonanMotion,isOriginalKonanAirJ,isOriginalKonanAirU} from "./original-stock-konan.mjs";
 import {isKonanAirJ,retireKonanAirJ} from "./stock-konan-air-j.mjs";
 import {isKonanAirU,retireKonanAirU} from "./stock-konan-air-u.mjs";
-import {ownsKonanDiveBisha,retireKonanDiveBisha} from "./stock-konan-diving-bisha.mjs";
+import {ownsKonanDiveBisha,retireKonanDiveBisha,konanDiveBishaArt} from "./stock-konan-diving-bisha.mjs";
 import {isOriginalNejiReactions,isOriginalNejiMotion,isOriginalNejiAir} from "./original-stock-neji.mjs";
 import {isOriginalGaaraReactions,isOriginalGaaraMotion,isOriginalGaaraAir} from "./original-stock-gaara.mjs";
 import {isGaaraAirDashBrake,interruptGaaraAirDash,isNejiAirDashBrake,interruptNejiAirDash} from "./stock-ground-dash.mjs";
@@ -33,7 +33,7 @@ const eligible=(e,a,p)=>p.reactions(e.reactions)&&a.id===p.id&&(a.actorSymbol===
  a.cachedBodyFrame===a.frame&&!a.isTouchSide&&a.canBeHit!==false&&a.isAllowBeHit!==false&&!a.hitGap;
 function source(e,a,p){
  if(!eligible(e,a,p))return null;
- if(p.id==="konan"&&ownsKonanDiveBisha(e,a)&&a.frame>=888&&a.frame<914)return {kind:"air-bisha",clock:a.konanBisha,pack:e.konanAirBisha,body:e.konanAirBisha.bodyArea(a.frame,a.x,a.y,a.facing)};
+ if(p.id==="konan"&&ownsKonanDiveBisha(e,a)&&a.frame>=(a.konanBisha.kind==="super"?826:888)&&a.frame<914){const pack=konanDiveBishaArt(e,a.konanBisha.kind,a.frame);return {kind:a.konanBisha.kind==="super"?"super-bisha":"air-bisha",clock:a.konanBisha,pack,body:pack.bodyArea(a.frame,a.x,a.y,a.facing)};}
  if(p.dash(e.dash,a)&&a.move?.jumpState?.jumpTimes===0)return {kind:"dash",clock:a.move.jumpState,body:e.dash.body(a)};
  if(a.active==="move"&&p.motion(e.movement)&&p.movement(a.move)&&a.move.actor.frame===a.frame&&a.move.actor.facing===a.facing&&
     a.move.jumpState.fighter===p.id&&a.move.jumpState.frame===a.frame&&a.move.jumpState.inAir)
@@ -67,9 +67,9 @@ function beginCounter(p,e,a,h){
  if(s.kind==="jump"&&!p.retireMove(a.move))throw TypeError("Cannot retire unsigned ordinary jump");
  if(s.kind==="air-j"||s.kind==="air-u")p.retireMove(s.clock.baseMove);
  if(s.kind==="air-j"&&!p.retireJ(pack,s.clock)||s.kind==="air-u"&&!p.retireU(pack,s.clock))throw TypeError("Cannot retire unsigned air action");
- if(s.kind==="air-bisha"&&!retireKonanDiveBisha(e,a))throw TypeError("Cannot retire unsigned Konan dive");
+ if(["air-bisha","super-bisha"].includes(s.kind)&&!retireKonanDiveBisha(e,a))throw TypeError("Cannot retire unsigned Konan dive");
  const token=Object.freeze({jumpTimes,airHitTimes,fromFrame:a.frame,from:s.kind});hurtOwners.set(token,e);
- return {...applyLocalStockHurt(a,h),...(s.kind==="air-bisha"?{konanBisha:null,konanDiveInterruptedCue:a.frame===898?476:null}:{}),actorSymbol:p.symbol,[p.id+"Dash"]:retired,[p.id+"AirJ"]:null,[p.id+"AirU"]:null,[p.id+"AirInterruptedCue"]:s.kind==="air-j"||s.kind==="air-u"?s.clock.soundFrame:null,[p.id+"AirDashHurt"]:token,jumpTimes,airHitTimes,candidateJ:null,active:"candidate-hurt",frame:p.first,
+ return {...applyLocalStockHurt(a,h),...(["air-bisha","super-bisha"].includes(s.kind)?{konanBisha:null,konanDiveInterruptedCue:a.frame===898?476:a.frame===887?197:null}:{}),actorSymbol:p.symbol,[p.id+"Dash"]:retired,[p.id+"AirJ"]:null,[p.id+"AirU"]:null,[p.id+"AirInterruptedCue"]:s.kind==="air-j"||s.kind==="air-u"?s.clock.soundFrame:null,[p.id+"AirDashHurt"]:token,jumpTimes,airHitTimes,candidateJ:null,active:"candidate-hurt",frame:p.first,
   qi:Math.min(300,a.qi+h.hitVO.power*.08),airDash:false,isDashing:false,isCross:false,grounded:!a.inAir,canBeHit:false,isAllowBeHit:false,
   isFighter:true,isAlive:true,isApplyG:true,gravityEnabled:true,dampingX:.1,dampingY:.5,vec2X:0,vec2Y:0,damping2X:0,damping2Y:0};
 }
