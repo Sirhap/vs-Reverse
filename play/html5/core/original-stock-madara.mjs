@@ -5,13 +5,15 @@ const pins=Object.freeze({dash:"762ae473cbd9fa69fb972095ad4f3b867f0cf72c731c8192
  j1:"ee0e91954044b9c184c27f39a9ec3a6a8e94846c65e3864ced0ed6bd11c7215f",
  j2:"fd4ffa98ef5d79eb656781b6056525ced76769206403d659020507df4ecc76e6",
  j3:"88626e99f797462710a7bd58f9383d3911b3f645370837550afb893e48c79d11",
+ j4:"d4db01ec70035901c957bff17536f0863fb97d57335b5521a2f91f6569c62369",
  reactions:"89712b1e1177d9c6f4ddc38dd79afff3c4dda29596eae89929f3d7e36f2873ad"});
 const own=new WeakMap();
 export const loadOriginalMadaraDash=o=>load("dash",o);
 export const loadOriginalMadaraJ2=o=>load("j2",o),isOriginalMadaraJ2=p=>own.get(p)==="j2";
 export const loadOriginalMadaraJ3=o=>load("j3",o),isOriginalMadaraJ3=p=>own.get(p)==="j3";
+export const loadOriginalMadaraJ4=o=>load("j4",o),isOriginalMadaraJ4=p=>own.get(p)==="j4";
 // Absent later packs must not disable previously signed strikes.
-export async function loadMadaraTrainingExtras(signal,j){const j2=await loadOriginalMadaraJ2({signal}),j3=j2?await loadOriginalMadaraJ3({signal}):null;return {ready:isOriginalMadaraFirstJ(j),fields:{...(j2?{madaraJ2:j2}:{}),...(j3?{madaraJ3:j3}:{})},dispose(){j2?.dispose();j3?.dispose();}};}
+export async function loadMadaraTrainingExtras(signal,j){const j2=await loadOriginalMadaraJ2({signal}),j3=j2?await loadOriginalMadaraJ3({signal}):null,j4=j3?await loadOriginalMadaraJ4({signal}):null;return {ready:isOriginalMadaraFirstJ(j),fields:{...(j2?{madaraJ2:j2}:{}),...(j3?{madaraJ3:j3}:{}),...(j4?{madaraJ4:j4}:{})},dispose(){j2?.dispose();j3?.dispose();j4?.dispose();}};}
 
 export const loadOriginalMadaraMotion=o=>load("motion",o),loadOriginalMadaraFirstJ=o=>load("j1",o),loadOriginalMadaraReactions=o=>load("reactions",o);
 export const isOriginalMadaraMotion=p=>own.get(p)==="motion",isOriginalMadaraDash=p=>own.get(p)==="dash",isOriginalMadaraFirstJ=p=>own.get(p)==="j1",isOriginalMadaraReactions=p=>own.get(p)==="reactions";

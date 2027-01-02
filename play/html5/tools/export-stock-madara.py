@@ -15,9 +15,9 @@ OUTER = (52429, 0, 0, 51922, -13, -344)
 # Guard F917–934 contains blend/filter layers and is deliberately a separate
 # source export; these groups never delete/simplify a selected visual layer.
 GROUPS = {'dash':set(range(27,36)), 'motion':{1,*range(10,17),*range(41,66),*range(1020,1095)},
-          'j1':set(range(115,127)), 'j2':set(range(132,150)), 'j3':set(range(152,170)),
+          'j1':set(range(115,127)), 'j2':set(range(132,150)), 'j3':set(range(152,170)), 'j4':set(range(178,199)),
           'reactions':{*range(935,988),*range(997,1008),*range(1114,1149),*range(1156,1177)}}
-CUES = {'dash':{},'motion':{1022:798},'j1':{116:113},'j2':{134:113},'j3':{154:113},'reactions':{1116:800}}
+CUES = {'dash':{},'motion':{1022:798},'j1':{116:113},'j2':{134:113},'j3':{154:113},'j4':{179:140,181:143},'reactions':{1116:800}}
 VOICES = {'hurt1':1,'hurt2':2,'die':3}
 NESTED={17:8,40:4,45:4,771:10,799:15}
 def decode_sound(g,i,path,clip=None):
@@ -75,7 +75,7 @@ def export(assets,jar,out,only=None):
         visual=[];markers={}
         for dep,(sym,mat,name,color) in sorted(slots.items()):
             if name:
-                assert name in ('AImain','bdmn','k1atm','k2atm','k3atm') and (name=='AImain' or sym==7)
+                assert name in ('AImain','bdmn','k1atm','k2atm','k3atm','k4atm') and (name=='AImain' or sym==7)
                 if name!='AImain':markers[name]=mat
                 continue
             assert color[0][:3]==(256,256,256) and color[1]==(0,0,0,0) and 0<=color[0][3]<=256
@@ -91,11 +91,12 @@ def export(assets,jar,out,only=None):
                 else:anim=[[sym,W['IDENTITY']]]
                 children[sym]=anim;leaves.update(leaf for leaf,_ in anim)
         assert visual or 29<=f<=31
-        rows[f]=[visual,markers.get('bdmn'),markers.get('k1atm') or markers.get('k2atm') or markers.get('k3atm')]
-    assert sorted(f for f in wanted if rows[f][2] is not None)==sorted([f for f in (117,118,135,136,155,156) if f in wanted])
+        rows[f]=[visual,markers.get('bdmn'),markers.get('k1atm') or markers.get('k2atm') or markers.get('k3atm') or markers.get('k4atm')]
+    assert sorted(f for f in wanted if rows[f][2] is not None)==sorted([f for f in (117,118,135,136,155,156,*range(182,184)) if f in wanted]), ({f:rows[f][2] for f in sorted(wanted) if rows[f][2] is not None}, wanted)
     if 'j1' in groups: assert rows[117][2]==(38532,0,0,49224,-88,-703)
     if 'j2' in groups: assert rows[135][2]==(59649,0,0,49188,-234,-208) and rows[136][2]==rows[135][2]
     if 'j3' in groups: assert rows[155][2]==(31363,0,0,64703,-65,-806) and rows[156][2]==rows[155][2]
+    if 'j4' in groups: assert all(rows[f][2]==(44908,0,0,78992,-176,-989) for f in range(182,184))
     rasters={}
     with TemporaryDirectory() as tmp:
         tmp=Path(tmp); ids=','.join(map(str,sorted(leaves)))
