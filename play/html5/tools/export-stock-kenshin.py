@@ -17,8 +17,10 @@ CUES={"motion":{"937-57":57,"937-572":572,965:443},"dash":{},"j1":{160:39},"enco
 VOICES={}
 VOICE_ROLES={}
 NESTED={83:10,12:12,17:4,30:4,542:8,569:4,615:28,616:6}
-SOUND_INFO={"316-263":"0ba61300000217010002000000000080008080fb000000000000",222:"0ac3e6000001000000006a4e195b",223:"08020000000094401e3d5682000000000000"}
+SOUND_INFO={"386-39":"07bc020000881300000e00","316-263":"0ba61300000217010002000000000080008080fb000000000000",222:"0ac3e6000001000000006a4e195b",223:"08020000000094401e3d5682000000000000"}
 ENVELOPES={298:"080100000000914fb950",234:"080100000000914fb950",198:"080100000000914fb950",914:"080100000000e433bd32",922:"0ab8240000010000000007535555"}
+LOWER_U=set(range(376,439))
+LOWER_U_CUES={"386-318":318,"386-39":39}
 GROUND_U=set(range(316,356))
 GROUND_U_CUES={"316-262":262,"316-263":263}
 UP=set(range(274,309))
@@ -31,6 +33,7 @@ AIR={*range(80,98),*range(105,127),*range(128,149)}
 AIR_CUES={82:39,106:57,109:60,128:90}
 AIR_TRIMS={287:"0144160000",82:"02a6140000",106:"0138180000"}
 AUDIO={
+ 318:(44100,23040,0,"0421cf3599e5f2c3c304ccfba463afc9b996b0fb0334f05785e7dde8dd0c9a1a",None),
  262:(44100,36864,0,"71e693ea197e7b18a3f7e67ae0ff31857ced44e5da8628826ac94d235cc959a4",None),
  263:(11025,23641,1661,"5935a52f83305eed052e987ce0bfd19b1efa262dd301826b71d33c87a9d24f12",None),
  237:(11025,5760,1633,"8b49046d927508f8127050c1deeb404e9966b9c5535b3d7db5f0bb6ad868014e",None),
@@ -61,11 +64,13 @@ def sound(g,key,i,path):
  p=dict(path=path.name,id=i,hz=hz,count=n,channels=channels,sha256=W["sha"](path.read_bytes()),source=pin)
  if key in SOUND_INFO:
   t=bytes.fromhex(SOUND_INFO[key]);flags=t[0];o=1
-  assert flags in (8,10,11)
+  assert flags in (7,8,10,11)
   if flags&1:p["in44"]=struct.unpack_from("<I",t,o)[0];o+=4
   if flags&2:p["out44"]=struct.unpack_from("<I",t,o)[0];o+=4
-  size=t[o];o+=1;p["envelopePoints"]=[list(struct.unpack_from("<IHH",t,o+8*j)) for j in range(size)]
-  assert o+8*size==len(t)
+  if flags&4:p["loopCount"]=struct.unpack_from("<H",t,o)[0];o+=2
+  if flags&8:
+   size=t[o];o+=1;p["envelopePoints"]=[list(struct.unpack_from("<IHH",t,o+8*j)) for j in range(size)];o+=8*size
+  assert o==len(t)
  if key in AIR_TRIMS:
   tag=bytes.fromhex(AIR_TRIMS[key])
   p["in44" if tag[0]==1 else "out44"]=struct.unpack_from("<I",tag,1)[0]
@@ -74,9 +79,9 @@ def sound(g,key,i,path):
   if tag[0]&2:p["out44"]=struct.unpack_from("<I",tag,1)[0]
  return p
 
-def export(assets,jar,out,air_only=False,chain_only=False,down_only=False,up_only=False,ground_u_only=False):
- groups={"ground-u":GROUND_U} if ground_u_only else {"up-j":UP} if up_only else {"down-j":DOWN} if down_only else {"chain":CHAIN} if chain_only else {"air":AIR} if air_only else GROUPS
- sounds={"ground-u":GROUND_U_CUES} if ground_u_only else {"up-j":UP_CUES} if up_only else {"down-j":DOWN_CUES} if down_only else {"chain":CHAIN_CUES} if chain_only else {"air":AIR_CUES} if air_only else CUES
+def export(assets,jar,out,air_only=False,chain_only=False,down_only=False,up_only=False,ground_u_only=False,lower_u_only=False):
+ groups={"down-u":LOWER_U} if lower_u_only else {"ground-u":GROUND_U} if ground_u_only else {"up-j":UP} if up_only else {"down-j":DOWN} if down_only else {"chain":CHAIN} if chain_only else {"air":AIR} if air_only else GROUPS
+ sounds={"down-u":LOWER_U_CUES} if lower_u_only else {"ground-u":GROUND_U_CUES} if ground_u_only else {"up-j":UP_CUES} if up_only else {"down-j":DOWN_CUES} if down_only else {"chain":CHAIN_CUES} if chain_only else {"air":AIR_CUES} if air_only else CUES
  source=assets/"fighter/kenshin.swf";raw=source.read_bytes()
  assert W["sha"](raw)==PIN and W["sha"](jar.read_bytes())==T["FFDEC_SHA"]
  cfg=(assets/"config/fighter.xml").read_bytes();assert W["sha"](cfg)=="b8efb5cc17d84f3215988b9a0cc689b0cd7401fdeafb0430463633bbe25c2624"
@@ -103,7 +108,7 @@ def export(assets,jar,out,air_only=False,chain_only=False,down_only=False,up_onl
     k,b=26,bytes([flag])+b[2:n]
   elif k==28:filtered.discard(W["u16"](b))
   if k==15 and f in wanted:
-   i=W["u16"](b);key=f"{f}-{i}" if f in (316,937) else f
+   i=W["u16"](b);key=f"{f}-{i}" if f in (316,386,937) else f
    assert b[2:]==bytes.fromhex(SOUND_INFO.get(key,ENVELOPES.get(key,AIR_TRIMS.get(key,"00"))));cues[key]=i
   tags.append((k,b))
   if k==1:
@@ -115,7 +120,7 @@ def export(assets,jar,out,air_only=False,chain_only=False,down_only=False,up_onl
   visual=[];marks={}
   for depth,(sym,mat,name,color) in sorted(slots.items()):
    if name:
-    assert name in ("AImain","bdmn","k1atm","k2atm","k3atm","kj10atm","kj1atm","kj21atm","kj2atm","zh1atm","tkatm","tzatm")
+    assert name in ("AImain","bdmn","k1atm","k2atm","k3atm","kj10atm","kj1atm","kj21atm","kj2atm","zh1atm","zh2atm","tkatm","tzatm")
     if name=="AImain":assert sym==3
     else:assert sym==2;marks[name]=mat
     continue
@@ -136,11 +141,15 @@ def export(assets,jar,out,air_only=False,chain_only=False,down_only=False,up_onl
     else:anim=[[sym,W["IDENTITY"]]]
     children[sym]=anim;leaves.update(c[0] for c in anim if c is not None)
   assert bool(visual)==(f not in (29,30,31)),f
+  if lower_u_only:rows[f]=[visual,marks.get("bdmn"),marks.get("zh2atm")];continue
   if ground_u_only:rows[f]=[visual,marks.get("bdmn"),marks.get("zh1atm")];continue
   if up_only:rows[f]=[visual,marks.get("bdmn"),marks.get("kj21atm") or marks.get("kj2atm")];continue
   if down_only:rows[f]=[visual,marks.get("bdmn"),marks.get("kj1atm"),marks.get("kj10atm")];continue
   rows[f]=[visual,marks.get("bdmn"),marks.get("tkatm" if f<105 else "tzatm") if air_only else marks.get("k2atm" if f<194 else "k3atm") if chain_only else marks.get("k1atm")]
- if ground_u_only:
+ if lower_u_only:
+  assert all(rows[f][1]==(26463,0,0,72356,-295,-416) for f in LOWER_U)
+  assert {f:rows[f][2] for f in LOWER_U if rows[f][2]}==dict.fromkeys(range(386,425),(211446,0,0,176630,-38,-1357))
+ elif ground_u_only:
   assert all(rows[f][1]==(26463,0,0,72356,205 if f<353 else -295,-416) for f in GROUND_U)
   assert {f:rows[f][2] for f in GROUND_U if rows[f][2]}=={f:(90495,0,0,154559,x,-1324) for first,x in ((324,598),(327,2038),(330,3818),(333,6058)) for f in range(first,first+3)}
  elif up_only:
@@ -196,5 +205,5 @@ def export(assets,jar,out,air_only=False,chain_only=False,down_only=False,up_onl
 if __name__=="__main__":
  p=argparse.ArgumentParser(description=__doc__)
  for field in ("assets","jar","out"):p.add_argument(field,type=Path)
- mode=p.add_mutually_exclusive_group();mode.add_argument("--air-only",action="store_true");mode.add_argument("--chain-only",action="store_true");mode.add_argument("--down-only",action="store_true");mode.add_argument("--up-only",action="store_true");mode.add_argument("--ground-u-only",action="store_true")
- a=p.parse_args();export(a.assets,a.jar,a.out,a.air_only,a.chain_only,a.down_only,a.up_only,a.ground_u_only)
+ mode=p.add_mutually_exclusive_group();mode.add_argument("--air-only",action="store_true");mode.add_argument("--chain-only",action="store_true");mode.add_argument("--down-only",action="store_true");mode.add_argument("--up-only",action="store_true");mode.add_argument("--ground-u-only",action="store_true");mode.add_argument("--lower-u-only",action="store_true")
+ a=p.parse_args();export(a.assets,a.jar,a.out,a.air_only,a.chain_only,a.down_only,a.up_only,a.ground_u_only,a.lower_u_only)

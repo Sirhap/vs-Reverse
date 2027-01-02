@@ -60,12 +60,12 @@ export function createKenshinAirMedia(entry,{getSfxGain,magicAudio}={}){
    if(receipt.worldRan&&j?.shine&&j!==previousJ){const color=j.actionLabel==="砍技2"?j.shineColor:j.actionLabel==="砍技12"?4737096:4830463;flash(color,color===0xffffff?30:16);} // ShineEffectView darken multiplies 0.2 by 0.8
    previousJ=j;
    for(const h of receipt.contacts??[]){
-    if(guard&&h.attacker==="p2"&&h.target==="p1"){
+    if(guard&&(h.attacker==="p2"&&h.target==="p1"||h.kenshinOwnGuard===true&&h.attacker==="p1"&&h.target==="p2")){
      if(["block","break"].includes(h.kind)){
       const type=h.effectType??h.hitType,source={1:603,2:571,3:554,4:678,6:602,7:802}[type],cue={1:2,2:14,3:26,4:14,6:28,7:26}[type];
       if(source){guardTrack.mark({source,guardType:type,...h.hitCenter,age:0,facing:type===3?1:h.facing,add:true});guardAudio.play(cue);guardTrack.cue(cue);}
       if(type===3||type===6||type===7){guardTrack.startShake(6,400);flash(type===7?16777063:0xffffff,type===7?20:10);}
-      if(h.kind==="break"){guardTrack.mark({source:679,...h.hitCenter,age:0,facing:v.facing,add:true});guardAudio.play(6);guardTrack.cue(6);guardTrack.startShakeX(6,400);}
+      if(h.kind==="break"){guardTrack.mark({source:679,...h.hitCenter,age:0,facing:battle[h.target].facing,add:true});guardAudio.play(6);guardTrack.cue(6);guardTrack.startShakeX(6,400);}
       continue;
      }
      if(h.kind==="hit"&&h.id==="zh1"&&h.hitType===4&&entry.kenshinMagic&&magicAudio){

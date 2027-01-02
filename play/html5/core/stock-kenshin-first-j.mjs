@@ -2,7 +2,8 @@
 // Existing walk pays before entry; new F158 movement pays on the next world.
 import {hasJumpLandingAttack} from "./jump-preview-state.mjs";
 import {STOCK_WALK_SPEED_PLUS} from "./stock-walk.mjs";
-import {isOriginalKenshinFirstJ,isOriginalKenshinChain,isOriginalKenshinDownJ,isOriginalKenshinUpJ,isOriginalKenshinGroundU} from "./original-stock-kenshin.mjs";
+import {isOriginalKenshinFirstJ,isOriginalKenshinChain,isOriginalKenshinDownJ,isOriginalKenshinUpJ,isOriginalKenshinGroundU,isOriginalKenshinDownU} from "./original-stock-kenshin.mjs";
+import {hasKenshinDefenseGrant} from "./stock-kenshin-defense.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
 import {stockSecondJIntersection,stockSecondJWorldRect} from "./stock-second-j.mjs";
 const F=Object.freeze,live=new WeakSet(),own=s=>{live.add(s);return F(s);};
@@ -13,6 +14,9 @@ const kj1=F({id:"kj1",power:50,hitType:1,hitx:-1,hity:0,hurtTime:500,hurtType:0,
 const kj21=F({id:"kj21",power:100,hitType:6,hitx:2,hity:0,hurtTime:500,hurtType:0,isBreakDef:false});
 const kj2=F({id:"kj2",power:80,hitType:3,hitx:1,hity:0,hurtTime:500,hurtType:0,isBreakDef:true});
 const zh1=F({id:"zh1",power:40,hitType:4,hitx:10,hity:0,hurtTime:300,hurtType:0,isBreakDef:false});
+const zh2=F({id:"zh2",power:15,hitType:1,hitx:3,hity:0,hurtTime:600,hurtType:0,isBreakDef:false});
+const duClocks=new WeakMap(),duClock=(s,pack)=>{duClocks.set(s,pack);return own(s);};
+export const isKenshinDownUClock=(s,pack)=>isOriginalKenshinDownU(pack)&&duClocks.get(s)===pack;
 const uClocks=new WeakMap(),uClock=(s,pack)=>{uClocks.set(s,pack);return own(s);};
 export const isKenshinGroundUClock=(s,pack)=>isOriginalKenshinGroundU(pack)&&uClocks.get(s)===pack;
 const upClocks=new WeakMap(),upClock=(s,pack)=>{upClocks.set(s,pack);return own(s);};
@@ -28,12 +32,14 @@ export function enterKenshinFirstJ(a,input,{alive,grounded,enabled=true,preempte
   !a.inAir&&a.vecX===0&&a.frame===move.actor.frame&&a.facing===move.actor.facing&&a.x===move.actor.x&&a.y===move.actor.y;
  const up=mode===40&&!landing&&isOriginalKenshinUpJ(roleEntry?.kenshinUpJ)&&input.attack===true&&input.up&&!input.down&&!input.skill&&!input.super;
  const u=mode===40&&!landing&&isOriginalKenshinGroundU(roleEntry?.kenshinGroundU)&&input.skill===true&&!input.attack&&!input.up&&!input.down&&!input.super;
- const pressed=u||up|| (landing?input?.attack===true&&!input.up&&!input.down&&!input.jump:attack(input));
+ const fromGuard=mode===40&&hasKenshinDefenseGrant(roleEntry,actorSnapshot)&&a?.pose===actorSnapshot.pose&&a.frame===actorSnapshot.frame&&a.facing===actorSnapshot.facing;
+ const du=mode===40&&!landing&&isOriginalKenshinDownU(roleEntry?.kenshinDownU)&&input.skill===true&&input.down&&!input.up&&!input.attack&&!input.jump&&!input.super&&(fromGuard||a?.pose==="idle"&&a.frame===1&&!a.vecX);
+ const pressed=du||u||up|| (landing?input?.attack===true&&!input.up&&!input.down&&!input.jump:attack(input));
  if(!enabled||preempted||alive!==true||grounded!==true||!pressed||a?.id!=="kenshin"||
    a.actorSymbol!=null&&a.actorSymbol!==618||![1,-1].includes(a.facing)||a.vecY!==0||![a.x,a.y].every(Number.isFinite)||
-   !(landing||a.pose==="idle"&&a.frame===1&&a.vecX===0||fromWalk&&a.pose==="walk"&&Number.isInteger(a.frame)&&a.frame>=10&&a.frame<=20&&a.vecX===12*a.facing))return null;
- const seed={id:"kenshin",actorSymbol:618,pose:"attack",actionLabel:u?"招1":up?"砍技2":"砍1",actionState:u||up?11:10,frame:u?316:up?274:156,x:a.x,y:a.y,facing:a.facing,vecX:0,vecY:0,dampingX:0,soundFrame:null};
- return u?uClock(seed,roleEntry.kenshinGroundU):up?upClock(seed,roleEntry.kenshinUpJ):own(seed);
+   !(du&&fromGuard||landing||a.pose==="idle"&&a.frame===1&&a.vecX===0||fromWalk&&a.pose==="walk"&&Number.isInteger(a.frame)&&a.frame>=10&&a.frame<=20&&a.vecX===12*a.facing))return null;
+ const seed={id:"kenshin",actorSymbol:618,pose:"attack",actionLabel:du?"招2":u?"招1":up?"砍技2":"砍1",actionState:du||u||up?11:10,frame:du?376:u?316:up?274:156,x:a.x,y:a.y,facing:a.facing,vecX:0,vecY:0,dampingX:0,soundFrame:null};
+ return du?duClock(seed,roleEntry.kenshinDownU):u?uClock(seed,roleEntry.kenshinGroundU):up?upClock(seed,roleEntry.kenshinUpJ):own(seed);
 }
 const startJ3=(s,x,chainPack)=>chain({...s,x,frame:194,pose:"attack",actionLabel:"砍3",actionState:10,
  vecX:9.6*s.facing,dampingX:.96,soundFrame:null,shine:false,qiDelta:0,shadow:false,checkArmed:false,dashCue:false},chainPack);
@@ -73,12 +79,20 @@ function stepGroundU(s,x,vecX,{animation,uPack}){
  return uClock({...s,x,frame,actionState:frame>=336?40:11,vecX:launch?4.8*s.facing:vecX,dampingX:launch?.48:s.dampingX,
   qiDelta:launch?5:0,soundFrame:s.cueFired?null:316,cueFired:true},uPack);
 }
-export function stepKenshinFirstJ(s,{worldRan=true,animation=false,constrainedX=s.x,input={},chainPack=null,downPack=null,upPack=null,uPack=null,targetBody=null}={}){
+function stepDownU(s,x,{animation,downUPack}){
+ if(!isKenshinDownUClock(s,downUPack))throw Error("Expected signed Kenshin down U clock");
+ const frame=s.frame+Number(animation);
+ if(frame===439)return F({...s,x,frame:1,pose:"idle",actionState:0,actionLabel:"站立",soundFrame:null,qiDelta:0});
+ return duClock({...s,x,frame,actionState:frame>=425?40:11,qiDelta:animation&&frame===377?10:0,
+  soundFrame:animation&&frame===386?386:null},downUPack);
+}
+export function stepKenshinFirstJ(s,{worldRan=true,animation=false,constrainedX=s.x,input={},chainPack=null,downPack=null,upPack=null,uPack=null,downUPack=null,targetBody=null}={}){
  if(!live.has(s))throw Error("Expected original Kenshin #618 first strike");
  if(!worldRan)return s;if(!Number.isFinite(constrainedX))throw Error("Invalid stage clamp");
  const j2=s.actionLabel==="砍2",j3=s.actionLabel==="砍3",later=j2||j3;
  if(later&&(!isOriginalKenshinChain(chainPack)||chainClocks.get(s)!==chainPack))throw Error("Expected original Kenshin chain clock");
  const x=constrainedX+s.vecX*STOCK_WALK_SPEED_PLUS,vecX=Math.sign(s.vecX)*Math.max(0,Math.abs(s.vecX)-s.dampingX);
+ if(s.actionLabel==="招2")return stepDownU(s,x,{animation,downUPack});
  if(s.actionLabel==="招1")return stepGroundU(s,x,vecX,{animation,uPack});
  if(s.actionLabel==="砍技2")return stepUpJ(s,x,{animation,upPack});
  if(s.actionLabel==="砍技1"||s.actionLabel==="砍技12")return stepDownJ(s,x,vecX,{animation,input,chainPack,downPack,targetBody});
@@ -98,6 +112,7 @@ export function stepKenshinFirstJ(s,{worldRan=true,animation=false,constrainedX=
 }
 export function readKenshinFirstJHitVO(pack,s){
  if(!live.has(s))return null;
+ if(isKenshinDownUClock(s,pack))return s.frame>=386&&s.frame<=424?zh2:null;
  if(isKenshinGroundUClock(s,pack))return s.frame>=324&&s.frame<=335?zh1:null;
  if(isKenshinUpJClock(s,pack))return [289,290].includes(s.frame)?kj21:[298,299].includes(s.frame)?kj2:null;
  if(isKenshinDownJClock(s,pack))return s.actionLabel==="砍技12"&&s.frame>=235&&s.frame<=244?kj1:null;
