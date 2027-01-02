@@ -78,7 +78,7 @@ def export(directory,jar,group="village"):
         if id=="lee":assert "kbsmian" in nameToMx and "上必杀" not in labels
         outputs[id]=dict(actor=actor,outer=outer,inner=inner,
                          skills={k:dict(frame=labels[label],matrix=nameToMx.get(m),breaks=any(v for name,v in hits.items() if name==prefix or name.startswith(prefix) and name[len(prefix):].isdigit()) if group=="bleach-first" else any(v for name,v in hits.items() if prefix in name))
-                                 for k,(label,m,prefix) in ({**skills,**air_skills} if group in ("fourth","fifth","sixth","seventh","eighth","bleach-first") else skills).items() if label in labels})
+                                 for k,(label,m,prefix) in ({**skills,**air_skills} if id=="sakura" or group in ("fourth","fifth","sixth","seventh","eighth","bleach-first") else skills).items() if label in labels})
     return "// Generated from original first-form AImain F2 / MainTimeline F2. Private runtime data.\nconst freeze=o=>{if(o&&typeof o===\"object\"){Object.values(o).forEach(freeze);Object.freeze(o);}return o;};\nexport const source=freeze("+json.dumps(outputs,separators=(",",":"))+");\n"
 
 if __name__=="__main__":

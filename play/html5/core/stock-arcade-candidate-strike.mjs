@@ -1,3 +1,5 @@
+import {beginStockSakuraSkill2,stepStockSakuraSkill2,readStockSakuraSkill2Hit,isStockSakuraSkill2State} from "./stock-sakura-skill2.mjs";
+import {isOriginalStockSakuraSkill2} from "./original-stock-sakura-skill2.mjs";
 // Isolated original neutral J1 vs a genuinely rendered standing opponent, no trades or KO owner.
 // Input, a real mission draw, a signed matching fighter pack and hit gates must all agree.
 import {isStockArcadeWinnerNextStage,isStockArcadeWinnerThirdStage,isStockArcadeWinnerFourthStage,isStockArcadeWinnerFifthStage,isStockArcadeWinnerSixthStage,isStockArcadeWinnerSeventhStage,isStockArcadeWinnerEighthStage} from "./stock-arcade-winner-flow.mjs";
@@ -120,6 +122,11 @@ function openStrike({mission,entry,seat,attacker,input,enabled,preempted,resourc
     if(s.pose==="idle")live.delete(strike);
     return s.frame;
   },
+  unsupportedSakuraSkill2(v,attackerX=s.x){
+    if(seat!==1||!live.has(strike)||!animation||contacted||!ownsArcadeSakuraSkill2(v,mission)||v.hitGap!==0||v.isAllowBeHit!==true)return false;
+    const own=stockSecondJWorldRect(ichigoFrame()?.attack,s),b=v.skill2.body(),dx=attackerX-s.x,tx=v.x-v.skill2.read().x,ty=v.y-v.skill2.read().y;
+    return !!(own&&b&&stockSecondJIntersection(own,{left:b.left+tx-dx,right:b.right+tx-dx,top:b.top+ty,bottom:b.bottom+ty}));
+  },
   unsupportedHit(v,attackerX=s.x){
     // Airborne reaction/landing grants are separate source actions. Do not
     // silently eat a real geometry overlap when this bounded ground lane
@@ -156,4 +163,38 @@ function openStrike({mission,entry,seat,attacker,input,enabled,preempted,resourc
     contacts.set(hit,{mission,entry,victim:v});return hit;
   },retire:()=>live.delete(strike)});
   live.add(strike);return strike;
+}
+
+// Mode20 Sakura #629 only; no fallback to generic J or unsigned training.
+const sakuraSkill2Authority=new WeakMap(),liftAuthority=new WeakMap();
+export const ownsArcadeSakuraSkill2=(a,mission)=>{const o=sakuraSkill2Authority.get(a?.skill2);return !!o&&o.mission===mission&&o.current(a.frame)&&a.active==="sakura-skill2";};
+export const ownsArcadeSakuraLift=(a,mission)=>liftAuthority.get(a?.sakuraLift)===mission&&!!mission&&a.id==="ichigo"&&["suigetsu-hurt","suigetsu-fall","suigetsu-land"].includes(a.active);
+export function openArcadeSakuraSkill2Strike({resources,receipts,mission,entry,attacker,command,enabled}={}){
+ const valid=()=>resources?.mode===20&&isStockArcadeCandidateFirstStage(mission)&&resources.mission===mission&&resources.p2?.candidate===entry&&mission.p2.fighter==="sakura"&&isOriginalArcadeCandidateEntry(entry,"sakura")&&isOriginalStockSakuraSkill2(entry.sakuraSkill2)&&ownsStockBattleLoadingReceipts(resources,receipts);
+ if(!valid())return null;
+ let s=beginStockSakuraSkill2(attacker,command,{enabled});if(!s)return null;
+ let animation=false,spent=[];
+ const strike=f({read:()=>s,body(){if(!valid()||!isStockSakuraSkill2State(s))return null;const b=s.phase==="attack"?null:entry.movement.body({...s,child:0});return s.phase==="attack"?entry.sakuraSkill2.body(s):b?edges(b):null;},
+ step(position,t){if(!valid()||!isStockSakuraSkill2State(s))return null;animation=t.animation;s=stepStockSakuraSkill2(s,{stage:resources.map.stage,camera:{zoom:t.camera.zoom,autoZoomMin:1,screenRect:t.camera.targetRect},animation,speedPlus:t.speedPlus??.5,position});return s;},
+ contact(v,position){
+  if(!valid()||!isStockSakuraSkill2State(s)||!animation||v?.id!=="ichigo"||v.actorSymbol!==642||v.slot!=="p1"||!v.alive||v.hitGap!==0||v.isAllowBeHit!==true||v.steel!==false||v.hurtOverride!==false||v.defenseRate!==1||v.flatDefense!==0||v.hp<=0)return null;
+  const signedLift=ownsArcadeSakuraLift(v,mission)&&v.active==="suigetsu-hurt"&&v.cachedBodyFrame===v.frame;
+  if(!signedLift&&(!v.grounded||v.inAir||v.isTouchBottom!==true))return null;
+  const b=signedLift?stockSecondJWorldRect(readIchigoNarutoJ1TargetBody(v.frame),v):liveBody(v,entry);
+  if(!b)return null;
+  const dx=position.x-s.x,dy=position.y-s.y;const h=readStockSakuraSkill2Hit(s,{left:b.left-dx,right:b.right-dx,top:b.top-dy,bottom:b.bottom-dy},{animation,opposingPair:true,spent});
+  if(!h)return null;spent.push(h.window);
+  const vo=h.hitVO,hit=f({sourceAction:"sakura-skill2",window:h.window,wall:v.isTouchSide===true,recoil:null,attacker:"sakura",target:"ichigo",frame:h.frame,rect:f({...h.rect,x:h.rect.x+dx,y:h.rect.y+dy}),hitVO:vo,power:vo.power,hpBefore:v.hp,hpAfter:Math.max(0,v.hp-vo.power),pushX:vo.hitx*s.facing,hurtTime:vo.hurtTime});
+  contacts.set(hit,{mission,entry,victim:v});return hit;
+ },retire(){sakuraSkill2Authority.delete(strike);}});
+ sakuraSkill2Authority.set(strike,{mission,current:frame=>valid()&&isStockSakuraSkill2State(s)&&s.frame===frame});return strike;
+}
+export function beginArcadeSakuraLift({hit,mission,entry,victim}){
+ if(hit?.sourceAction!=="sakura-skill2"||hit.hpAfter<=0||hit.wall||hit.hpBefore!==victim.hp||!claimArcadeCandidateHit(hit,mission,entry,victim))return null;
+ const {hitVO:vo}=hit,token=f({});liftAuthority.set(token,mission);
+ return {...victim,sakuraLift:token,hp:hit.hpAfter,active:"suigetsu-hurt",pose:"hurt",actionState:21,actionLabel:"被打",frame:777,cachedBodyFrame:null,
+  hurt:null,strike:null,hurtAge:0,suigetsuHurtHold:Math.round(vo.hurtTime/1000*30)+3,hitGap:4,canBeHit:false,isAllowBeHit:false,
+  defending:false,defenseActive:false,isDefensing:false,defenseHiting:false,defenseHold:0,justDefenseFrames:0,
+  vecX:hit.pushX,vecY:vo.hity-(victim.inAir?3:6),vec2X:0,vec2Y:0,dampingX:.1,dampingY:.5,damping2X:0,damping2Y:0,
+  gravity:victim.gravity??4,isFighter:true,isAlive:true,isApplyG:true,platformContact:victim.platformContact??null};
 }

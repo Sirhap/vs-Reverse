@@ -30,7 +30,7 @@ def stage_rect(local):
 
 
 def cut(root, sid):
-    if sid not in (34, 36, 38, 40, 118, 120, 122, 124):
+    if sid not in (34, 36, 38, 40, 118, 120, 122, 124, *range(195,222,2)):
         return W["shape_pixels"](root, sid)
     s = W["definition"](root, 2, sid)
     box, pos = W["rect"](s, 2)
