@@ -742,3 +742,13 @@
 - 真实复验 `BVN_SASUKE_UPPER_J_OPEN_REPLAY=1 BVN_ARCADE_SASUKE_U_REPORT=/tmp/08a-sasuke-wj-open.json node tests/stock-default-arcade-sasuke-zhao1.browser.mjs`；不传环境变量旧夹具不变。
 
 - 根最终保留训练协作方 Konan 空瞬与恢复 master 5c43ecc7 新模块；相关Node25/25日志 SHA256 `10c411445585bdb9a7f3897e867284cf8a52f7c020e6f10deb2a293663a4b937`，库存 `afc338717775ecef5ff12c436bfba32ee0bdc27d2b66726c7956af08bdc3f7b4` 双核验含 index。本片 Mode20 真实验收为同源路径，不假称训练重新实机。
+
+### 普通佐助地面 I：原起手、停世界、原检查器与首次重伤边界（已验启动分片）
+
+- 真自然旧版首关 50%HP/30s/COM1，T1315 佐助 #548 合法 bisha（P1 HP40，P2 Qi134.8），原入口拒绝；报告 SHA256 `5df52f9ff50c349c69bb1121cd0aa978569cd56dc24976eaaddceb66e6915230`。独立受控复验从原 Mode20 100%HP/60s COM1 真实菜单、一护/Kon 佐助/Sai、P1按键两个 J1、P2三次原 W+J（跨两轮，气真实保留）攒气，未注入角色、HP、Qi、时间或位置。旧源码 RED T4529 合法 bisha，P1HP830/P2Qi123.1，两人相向暖F1，真实入口停；报告 SHA256 `a880a0812ddd53186f5abc63aeb7bbe1780224cd317b1820fc05eb50d0ccabe5`。
+- 原 #548 已签地面必杀 `stock-sasuke-ground-bisha`，F538 扣100气，F541 bisha(false) 原停世界并 caster-only（原“佐助2”脸 #3 与 #842/#8/#926）；F558 endBisha，原 bs10atm 检查器/24×facing 位移、钢体和影子，F574 未中回站；真 F575 标记 #285、F577 原 cyan shine/raw300 Type9/hitx15/hity0/hurtType1、F578 #288。新 Host 只授权本票原 #548 Mode20 COM1 的相向暖 F1 有签名起手，不伪造重伤、闭票或死亡；原检查器不支付伤害，首个原碰撞显式边界。
+- 同路线 GREEN EXIT0 真 T4531 F538 Qi123.1→23.1；T4536 F541 至 T4568 F557 target x224.9/HP830/F1、双方位置和 time57不变，T4570 F558 结束 caster-only/原 checker；T4571 F575 与原 #285；T4574 F577 命中实际 rect(x213.725,y525.75,w16.6,h44.71463) 原 bs raw300，P1 HP830 不支付，显式 sasuke-bisha-contact-boundary（拟付530不是实际HP）。画证原 actor 46、脸36、flash25次；PCM13248@11025/6696@11025 各一次，错误/外部请求/真实 P2人工输入均0；GREEN报告 SHA256 `a1590a238cd9156aa74aae5cfb5a7cc83fc58f188a92cab8c3ee561b7bc2eacc`。
+- 源级 RED0/1→GREEN16/16，双朝向、低气/伪签/错命令/冻结/退役拒、原F574空挥回站、HP40与HP500真签碰撞仅边界；源证 SHA256 `5bbc6cfd023a9ed95048543136c21a8c86323270873d291b58978703cc09a098`。实机只验非致死首接触之前的起手。真实非致死/致死重伤支付、F578及其后续、恢复/KO/墙侧/防守/并发尚未验；保持 P0-08a 认领中。
+- 真实复验 `BVN_SASUKE_GROUND_BISHA_REPLAY=1 BVN_ARCADE_SASUKE_U_REPORT=/tmp/08a-sasuke-bisha.json node tests/stock-default-arcade-sasuke-zhao1.browser.mjs`。本次是原随机分支受控、实际游戏输入和真实血气累积验证，不冒充自然完整首关。
+
+- 根最终保留协调方剑心投技2 master 06296c3a；相关Node26/26 日志 SHA256 `fe9d7f8d64d73ffe2bd394a483f5050fbe4c59ab959c09c90870d6d5ec8a4d6a`，库存 `931713d38b69b48d7415c85c9ba017aa21670a7f0de39609de0a49af8cafbea7` 双核验含 index。本片 Mode20 真实验收为同源路径，不假称训练重新实机。

@@ -404,3 +404,39 @@ test("signed Sasuke J2 two same-facing right-wall hurt windows allow only same-s
    assert.equal(beginArcadeCandidateHurt(args),null);h.retire();renewed.retire();strike.retire();
  }
 },"sasuke"));
+
+test("signed ordinary Sasuke ground I pays 100 once, holds only caster, and checker is not damage",async()=>withSignedResources(async({resources,receipts,mission})=>{
+ const entry=resources.p2.candidate,stage=resources.map.stage;
+ const {isOriginalSasukeGroundBisha}=await import(origin+"/core/original-stock-sasuke-ground-bisha.mjs");
+ assert(isOriginalSasukeGroundBisha(entry.arcadeSasukeBisha),"Mode20 own original #548 ground I missing");
+ const {createArcadeSasukeBisha,ownsArcadeSasukeBisha}=await import(origin+"/core/stock-arcade-sasuke-bisha-host.mjs");
+ const {sampleArcadeCandidateNeutral}=await import(origin+"/core/stock-arcade-candidate-ai.mjs");
+ const camera={zoom:2.5,targetRect:{x:0,y:0,width:320,height:240}};
+ const body=a=>{const r=stockSecondJWorldRect(readIchigoNarutoJ1TargetBody(a.frame),a);return r&&{x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top};};
+ const actor=(id,x,d,slot,hp,qi)=>({id,actorSymbol:id==="sasuke"?548:642,slot,x,y:570,facing:d,alive:true,grounded:true,inAir:false,isTouchBottom:true,isTouchSide:false,vecX:0,vecY:0,vec2X:0,vec2Y:0,frame:1,child:3,cachedBodyFrame:1,pose:"idle",active:"move",actionLabel:"站立",actionState:0,hp,hpMax:500,hitGap:0,isAllowBeHit:true,defending:false,steel:false,hurtOverride:false,defenseRate:1,flatDefense:0,qi,energy:100});
+ const t=(animation=true,outerTick=1)=>({animation,outerTick,actionEnabled:true,stage,camera,speedPlus:.5});
+ for(const d of [-1,1]){
+   const p=actor("sasuke",500,d,"p2",18,134.8),v=actor("ichigo",500+d*34,-d,"p1",d<0?40:500,125.2),sounds=[];
+   const host=createArcadeSasukeBisha({resources,receipts,play:b=>sounds.push([b.length,b.sampleRate,b.numberOfChannels])});assert(host);
+   assert.equal(createArcadeSasukeBisha({resources,receipts:[...receipts].reverse(),play:()=>{}}),null);
+   for(const a of [{...p,qi:99},{...p,cachedBodyFrame:null},{...p,inAir:true},{...p,slot:"p1"},{...p,steel:true}])assert.equal(host.enter(a,v,{action:"bisha"},t(),a.x),null);
+   assert.equal(host.enter(p,v,{action:"skill2"},t(),p.x),null);
+   assert.equal(host.enter(p,v,{action:"bisha"},{...t(),actionEnabled:false},p.x),null);
+   let a=host.enter(p,v,{action:"bisha"},t(),p.x);assert(a);assert.equal(a.frame,538);assert.equal(a.qi,34.80000000000001);assert(ownsArcadeSasukeBisha(a,mission));assert(!ownsArcadeSasukeBisha({...a,sasukeBishaState:{...a.sasukeBishaState}},mission));
+   assert.equal(sampleArcadeCandidateNeutral({mission,map:resources.map,level:1,cpu:a,target:v,moveFrame:0,otherTargets:0,defenseWasHeld:false,rng:()=>.999}).action,"sasuke-bisha-active");
+   let wall=0;const step=(animation=true,target=v,targetBody=body(target))=>{host.advanceFx(animation,a);a=host.step(a,target,t(animation,++wall),a.x,targetBody);assert(a);return a;};
+   while(a.frame<541)step();
+   assert(host.cinematic());assert.deepEqual(sounds,[[13248,11025,1]]);assert.equal(host.body(a),null);
+   const x=a.x;for(let i=0;i<16;i++){step();assert(host.cinematic());assert.equal(a.x,x);assert.equal(a.qi,34.80000000000001);}
+   step();assert.equal(a.frame,558);assert(!host.cinematic());assert(a.sasukeBishaState.checker);assert.equal(a.vecX,d*24);assert.equal(host.contact(a,v,body(v),t()),null);
+   while(a.frame<577)step();assert.equal(a.sasukeBishaState.actionLabel,"必杀2");assert(sounds.some(s=>s[0]===6696));
+   const stop=host.contact(a,v,body(v),t());assert.equal(stop?.boundary,d<0?"sasuke-bisha-fatal-boundary":"sasuke-bisha-contact-boundary");
+   assert.equal(stop?.hitVO?.power,300);assert.equal(stop?.hitVO?.hitType,9);assert.equal(v.hp,d<0?40:500);assert.equal(a.qi,34.80000000000001);assert.equal(host.read().events.filter(e=>e.type==="checker").length,1);
+   host.clear();assert(!ownsArcadeSasukeBisha(a,mission));
+   a=host.enter(p,v,{action:"bisha"},t(),p.x);assert(a);
+   for(let i=0;i<45&&a.frame!==1;i++)step(true,v,null);
+   assert.equal(a.frame,1);assert.equal(a.active,"move");assert.equal(a.qi,34.80000000000001);assert(!host.cinematic());
+   assert.equal(host.read().events.filter(e=>e.type==="checker").length,0,"no signed checker means no branch");
+   assert.equal(host.contact(a,v,body(v),t()),null);host.clear();
+ }
+},"sasuke"));
