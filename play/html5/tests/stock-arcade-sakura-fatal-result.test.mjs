@@ -103,6 +103,108 @@ test("actual signed Sakura Type5 fatal receipt reaches series core exactly once,
 }));
 
 
+
+// Genuine original T1534 F608 fatal: same cast already paid F604 light,
+// warm #642 F781 ground right wall, both face +1. This is signed component
+// geometry, not a browser replay or direct construction of a KO.
+test("same signed Sakura bs1 second window F608 issues ordinary hurt death and one KO at the right wall",async()=>withSignedResources(async({mission,resources,receipts,effect2,source})=>{
+ const {stage}=resources.map,e=resources.p2.candidate;
+ const {createLocalKoRuntime}=await import(origin+"/core/local-duel-ko-runtime.mjs");
+ const {loadOriginalGroundKoFx}=await import(origin+"/core/original-ground-ko-fx.mjs");
+ const {loadOriginalGroundKoArt}=await import(origin+"/core/original-ground-ko-art.mjs");
+ const [fx,cardArt]=await Promise.all([loadOriginalGroundKoFx(),loadOriginalGroundKoArt()]);assert(fx&&cardArt);
+ for(const facing of [1,-1]){
+ const cues=[],host=createArcadeSakuraBisha({resources,receipts,effect2,play:v=>cues.push(v),playVoice:()=>assert.fail("No live fly voice"),rng:()=>.5});assert(host);
+ const actor=(id,x,slot,hp,qi)=>({id,actorSymbol:id==="ichigo"?642:629,slot,alive:true,grounded:true,inAir:false,isTouchBottom:true,isTouchSide:slot==="p1",isAllowBeHit:true,active:"move",pose:"idle",actionState:0,frame:1,cachedBodyFrame:1,hitGap:0,x,y:570,facing:1,hp,qi,hpMax:500,energy:100,energyMax:100,vecX:0,vecY:0,vec2X:0,vec2Y:0,dampingX:0,dampingY:0,damping2X:0,damping2Y:0,gravity:4,isApplyG:true,isFighter:true,defenseRate:1,flatDefense:0,steel:false,defending:false,hurtOverride:false});
+ let a={...actor("sakura",facing===1?956.9:43.1,"p2",18,136.4),facing},v=actor("ichigo",facing===1?990:10,"p1",40,68),outerTick=0;
+ const tick=()=>({animation:true,camera:{zoom:1,targetRect:{x:0,y:0,width:800,height:600}},stage,mode:20,arcadeMission:mission,actionEnabled:true,outerTick:++outerTick});
+ const bodyFor=a=>{const b=stockSecondJWorldRect(readIchigoNarutoJ1TargetBody(a.frame),a);return b&&{x:b.left,y:b.top,width:b.right-b.left,height:b.bottom-b.top};};
+ a=host.enter(a,v,{action:"bisha"},tick(),a.x);assert(a);
+ const rows=[];let fatal,prefatal;
+ for(let i=0;i<150&&!fatal;i++){
+   const t=tick();if(ownsArcadeSakuraBishaVictim(v,mission))v=stepArcadeSakuraBishaVictim(v,t,mission);
+   const body=stockSecondJWorldRect(readIchigoNarutoJ1TargetBody(v.frame),v);
+   a=host.step(a,v,t,a.x,body);assert(a);
+   const b=bodyFor(v);
+   if(a.frame===608&&v.hp===10&&v.hitGap===0){
+     prefatal=v;
+     for(const bad of [{...v,sakuraBishaVictim:{}},{...v,isTouchSide:false},{...v,allowLoseHP:false},{...v,steel:true},{...v,defending:true}]){
+       assert(host.contact(a,bad,b,t,{round:1})?.boundary);
+     }
+     assert(host.contact(a,v,b,{...t,timeoutHpLocked:true},{round:1})?.boundary);
+     assert(host.contact(a,v,b,t,{competing:true,round:1})?.boundary);
+     assert(host.contact(a,v,b,{...t,actionEnabled:false},{round:1})?.boundary);
+     assert(host.contact(a,v,b,t)?.boundary);
+     assert.equal(host.contact(a,v,{x:-1000,y:0,width:1,height:1},t,{round:1}),null);
+   }
+   const c=host.contact(a,v,b,t,{round:1});
+   if(c){assert(!c.boundary,c.boundary);rows.push(c.hit);v=c.p1;a=c.p2;fatal=c.ko;}
+ }
+ assert.deepEqual(rows.map(h=>[h.id,h.frame,h.hpAfter]),[["bs1",604,10],["bs1",608,0]]);
+ assert(ownsArcadeSakuraBishaFatal(fatal,mission,e));assert(!ownsArcadeSakuraBishaFatal({...fatal},mission,e));
+ assert.equal(fatal.actor.actionState,21);assert.equal(fatal.actor.frame,777);assert.equal(fatal.actor.facing,1);
+ assert(Math.abs(fatal.actor.qi-72.8)<1e-9);assert(Math.abs(a.qi-36.4)<1e-9);assert.equal(fatal.actor.currentHurtDamage,60);
+ assert.deepEqual([Math.abs(fatal.actor.vecX),fatal.actor.vecY,fatal.actor.hitGap],[0,0,4]);assert.equal(fatal.actor.allowLoseHP,false);
+ assert.equal(cues.filter(c=>c===effect2.audio.hit).length,2,"Type4 original sound exactly twice");
+ assert(prefatal);assert.equal(host.contact(a,prefatal,bodyFor(prefatal),tick(),{round:1}),null,"fatal cast cannot issue a second KO");
+ const ready=openStockSeriesRound(createStockSeriesResult({mode:20,mission,candidateEntry:e})).state;
+ assert.equal(settleStockNormalJKoResult(ready,{...fatal}).state,ready);
+ const result=settleStockNormalJKoResult(ready,fatal);
+ assert.deepEqual(result.state.result,{cause:"ko",winner:2,loser:1,draw:false});
+ assert.equal(result.state.p2Wins,1);assert.equal(result.state.p1Wins,0);assert.equal(result.state.allowLoseHP,false);
+ assert.equal(settleStockNormalJKoResult(result.state,fatal).state,result.state);
+ const ids=[],delays=[],probes=[],locked=[],lockedFreeze=[],camera={zoom:1,targetRect:{x:0,y:0,width:800,height:600}},media=resources.p1.arcadeGroundU;
+ const rt=createLocalKoRuntime({fx,cardArt,candidateEntry:e,enhancedBackground:e.arcadeSakuraBishaBackground,
+   audio:{play:id=>ids.push(id)},playCandidateBuffer:()=>{},random:()=>.5,schedule:(cb,ms)=>delays.push({cb,ms}),
+   arcadeGetsuga:{contactMedia:{readImpact:media.readImpact,readFloor:(kind,age)=>media.readFloor(kind==="normal-floor"?543:261,age)},audio:{play:id=>ids.push(id)}},
+   advanceCandidateWinner(w,l,t0){return w.frame===1?w:host.step(w,l,t0,w.x,null);},
+   afterSakuraBishaKoRender(w,d,tick){
+     if(host.lockedContactBoundary(w,d,d.actor,bodyFor(d.actor))){
+       probes.push([w.frame,d.actor.frame,d.actor.hp]);
+       const body=bodyFor(d.actor),t={tick,round:1};
+       assert.equal(host.lockedContact(w,{...d},d.actor,body,t),null);
+       for(const victim of [{...d.actor,hp:1},{...d.actor,allowLoseHP:true},{...d.actor,zhao3Victim:{}},{...d.actor,hitGap:1},{...d.actor,cachedBodyFrame:null}])
+         assert(!host.lockedContact(w,d,victim,body,t)?.death);
+       for(const victim of [{...d.actor,isTouchSide:false},{...d.actor,actorSymbol:548},{...d.actor,facing:-d.actor.facing},{...d.actor,steel:true}])
+         assert.equal(host.lockedContact(w,d,victim,body,t)?.boundary,"sakura-bisha-locked-contact-boundary");
+       assert.equal(host.lockedContact(w,d,d.actor,body,{tick,round:2})?.boundary,"sakura-bisha-locked-contact-boundary");
+       assert.equal(host.lockedContact(w,d,d.actor,{x:-1000,y:0,width:1,height:1},t),null);
+       const c=host.lockedContact?.(w,d,d.actor,body,t);
+       assert(c?.death,"authentic already-dead window must be resolved, not a source stop");
+       assert.equal(host.lockedContact(w,d,d.actor,body,{tick:tick+1,round:1})?.boundary,"sakura-bisha-locked-contact-boundary");
+       assert(ownsArcadeSakuraBishaFatal(c.death,mission,e));assert.equal(c.death.result,d.result);assert.equal(c.death.hit,d.hit);
+       assert.equal(c.death.actor.hp,0);assert.equal(c.death.actor.alive,false);assert.equal(c.death.actor.allowLoseHP,false);
+       locked.push(c.hit);lockedFreeze.push(c.freeze);return c;
+     }
+   }});
+ let battle={phase:"ko-result",mode:20,ko:fatal,stage,arcadeMission:mission,p1:v,p2:a,contacts:[fatal.hit],outerTick:outerTick+1,tick:100,freeze:3,camera};
+ rt.begin(battle,{animation:true});rt.begin(battle,{animation:true});
+ assert.deepEqual(ids,[2218]);assert.deepEqual(delays.map(v=>v.ms),[500]);
+ assert.deepEqual(rt.witness().announcer,{soundId:2217,status:"unavailable",scheduled:false});
+ assert.deepEqual(rt.witness().fatalFx.effects.map(e=>e.source),[217],"not Type5");
+ const draws=[];assert(rt.backgroundVisible()&&rt.drawBack({drawImage(...args){draws.push(args.slice(1));}}));
+ assert.deepEqual(draws[0],[0,0,800,600,0,0,800,600]);
+ const advance=animation=>{battle={...battle,outerTick:battle.outerTick+1};const n=rt.advance(battle,{animation},camera);battle=n.state;return n;};
+ for(let i=0;i<30;i++){assert.equal(advance(i%2===1).worldRan,false);assert.equal(battle.p2.frame,608);}
+ delays[0].cb();assert.equal(rt.witness().announcer.scheduled,true);assert(!ids.includes(2216)&&!ids.includes(2217));
+ let resumed=false;
+ for(let i=0;i<700&&(battle.p1.actionState!==30||battle.p2.frame!==1);i++){
+   const n=advance(i%2===1);if(n.cardCompleted)resumed=true;if(!resumed)assert.equal(battle.p2.frame,608);
+ }
+ assert(resumed);assert.deepEqual(probes,[[612,781,0],[616,781,0]]);
+ assert.deepEqual(locked.map(h=>[h.id,h.frame,h.kind,h.hpLocked,h.hpBefore,h.hpAfter]),[["bs1",612,"hit",true,0,0],["bs",616,"hit",true,0,0]]);
+ assert.deepEqual(lockedFreeze,[3,24]);
+ assert.deepEqual(locked.map(h=>[Math.abs(h.hurtVelocity.x),h.hurtVelocity.y,Math.abs(h.recoil)]),[[0,0,0],[10,-10,14]]);
+ assert.equal(locked[1].hurtVelocity.x,10*facing);assert.equal(locked[1].recoil,-14*facing);assert(Math.abs(locked[1].recoilDamping-.9)<1e-9);
+ assert.equal(battle.p1.hp,0);assert.equal(battle.p1.actionState,30);assert.equal(battle.p1.frame,814);assert.equal(battle.p2.frame,1);
+ assert(Math.abs(battle.p1.qi-(72.8+2.4+16))<1e-9);assert(Math.abs(battle.p2.qi-36.4)<1e-9);
+ assert.deepEqual(ids,[2218,4,6,16,22]);assert.equal(cues.filter(c=>c===effect2.audio.hit).length,3);
+ assert.equal(battle.p1.currentHurtDamage,290);
+ assert(!ids.includes(2216)&&!ids.includes(2217));
+ rt.reset();assert.equal(rt.witness(),null);
+ }
+}));
+
 // Original TIME OVER occurs before actor rendering, with current HP already
 // leased by the clock. This source integration test uses the signed first-stage
 // loading receipt and bdmn, not a browser entry or fabricated hit receipt.

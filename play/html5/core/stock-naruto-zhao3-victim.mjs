@@ -57,27 +57,45 @@ export function appendStockHurtDamage(a,hit){
 export function beginNarutoZhao3Victim(a,c){return beginFly(a,c,false);}
 // The live #629 I host must claim the real opposing-pair hit first. Same
 // original #642 ordinary 500ms hold and heavy hurtFly, but separate exact VO.
+const sakuraBishaLight=(vo,v)=>vo?.id==="bs1"&&vo.power===30&&vo.hitType===4&&vo.hitx===0&&vo.hity===0&&vo.hurtType===0&&vo.hurtTime===500&&!vo.isBreakDef&&v?.x===0&&v?.y===0;
+const sakuraBishaHeavy=(vo,v)=>vo?.id==="bs"&&vo.power===200&&vo.hitType===5&&vo.hitx===10&&vo.hity===-4&&vo.hurtType===1&&vo.hurtTime===0&&vo.isBreakDef===true&&Math.abs(v?.x)===10&&v?.y===-10;
 export function beginStockSakuraBishaVictim(a,c){
  const vo=c?.hitVO,v=c?.hurtVelocity;
  if(a?.id!=="ichigo"||a.actorSymbol!==642||a.slot!=="p1"||!a.alive||!a.grounded||a.inAir||
    c?.kind!=="hit"||c.sourceAction!=="sakura-bisha"||c.attacker!=="p2"||c.target!=="p1"||c.hpBefore!==a.hp||c.hpAfter!==a.hp-vo?.power||c.hpAfter<=0)return null;
- const light=vo.id==="bs1"&&vo.power===30&&vo.hitType===4&&vo.hitx===0&&vo.hity===0&&vo.hurtType===0&&vo.hurtTime===500&&!vo.isBreakDef&&v?.x===0&&v?.y===0;
- const heavy=vo.id==="bs"&&vo.power===200&&vo.hitType===5&&vo.hitx===10&&vo.hity===-4&&vo.hurtType===1&&vo.hurtTime===0&&vo.isBreakDef===true&&Math.abs(v?.x)===10&&v?.y===-10;
+ const light=sakuraBishaLight(vo,v),heavy=sakuraBishaHeavy(vo,v);
  return light||heavy?beginFly(a,c,false,false,light):null;
 }
-// The live Sakura host issues DIE only for the final signed bs after its own
-// repeated ordinary contact. The source doHurt still enters hurtFly and the
-// same #642 physics, but the living recovery/voice must never run.
+// The signed #629 host owns the same-cast fatal window. Light bs1 still
+// enters ordinary hurt on DIE; the final heavy bs enters hurtFly immediately.
 export function beginStockSakuraBishaFatalVictim(a,c){
  const vo=c?.hitVO,v=c?.hurtVelocity;
  if(a?.id!=="ichigo"||a.actorSymbol!==642||a.slot!=="p1"||!a.alive||a.allowLoseHP===false||!a.grounded||a.inAir||
     !a.isTouchBottom||!a.isTouchSide||a.active!=="zhao3-hurt"||a.actionState!==21||a.cachedBodyFrame!==a.frame||a.hitGap!==0||!a.isAllowBeHit||
-    !(a.hp>0&&a.hp<=200)||c?.kind!=="ko"||c.sourceAction!=="sakura-bisha"||c.attacker!=="p2"||c.target!=="p1"||
-    c.hpBefore!==a.hp||c.hpAfter!==0||!Number.isInteger(c.frame)||c.frame<616||c.frame>619||
-    vo?.id!=="bs"||vo.power!==200||vo.hitType!==5||vo.hitx!==10||vo.hity!==-4||vo.hurtType!==1||vo.hurtTime!==0||!vo.isBreakDef||
-    Math.abs(v?.x)!==10||v?.y!==-10)return null;
- const n=beginFly(a,c,false);
- return {...n,alive:false,isAlive:false,allowLoseHP:false,hurtHit:vo,qi:Math.min(300,a.qi+16)};
+    !(a.hp>0&&a.hp<=vo?.power)||c?.kind!=="ko"||c.sourceAction!=="sakura-bisha"||c.attacker!=="p2"||c.target!=="p1"||
+    c.hpBefore!==a.hp||c.hpAfter!==0)return null;
+ const light=c.frame===608&&a.frame===781&&a.zhao3Victim?.age===4&&ownsStockNarutoZhao3Victim(a)&&
+   sakuraBishaLight(vo,v);
+ const heavy=Number.isInteger(c.frame)&&c.frame>=616&&c.frame<=619&&sakuraBishaHeavy(vo,v);
+ if(!light&&!heavy)return null;
+ const n=beginFly(a,c,false,false,light);
+ return {...n,alive:false,isAlive:false,allowLoseHP:false,hurtHit:vo,qi:Math.min(300,a.qi+vo.power*.08)};
+}
+// After a signed early fatal the original beHit still resets the corpse's
+// ordinary/flight state, while the global end-round HP lock prevents debits.
+export function refreshStockSakuraBishaLockedVictim(a,c){
+ const vo=c?.hitVO,v=c?.hurtVelocity;
+ if(a?.id!=="ichigo"||a.actorSymbol!==642||a.slot!=="p1"||a.alive!==false||a.hp!==0||a.allowLoseHP!==false||
+    !a.grounded||a.inAir||!a.isTouchBottom||!a.isTouchSide||a.active!=="zhao3-hurt"||a.actionState!==21||a.frame!==781||
+    a.cachedBodyFrame!==781||a.hitGap!==0||!a.isAllowBeHit||!ownsStockNarutoZhao3Victim(a)||a.zhao3Victim.age!==4||
+    c?.kind!=="hit"||c.hpLocked!==true||c.sourceAction!=="sakura-bisha"||c.attacker!=="p2"||c.target!=="p1"||
+    c.hpBefore!==0||c.hpAfter!==0||!Number.isFinite(a.currentHurtDamage)||!Number.isFinite(a.qi))return null;
+ const light=c.frame===612&&sakuraBishaLight(vo,v),heavy=c.frame===616&&sakuraBishaHeavy(vo,v);
+ if(!light&&!heavy)return null;
+ // Suppress the living hurtFly voice. Native death voice for the final
+ // heavy VO is emitted once by its authenticated runtime receipt.
+ return {...beginFly(a,{...c,kind:"ko"},false,false,light),alive:false,isAlive:false,allowLoseHP:false,hurtHit:vo,
+   hp:0,qi:Math.min(300,a.qi+vo.power*.08),pose:"ko-hurt"};
 }
 // Exact ordinary #548 neutral ground I, after the candidate host proves the
 // original F577 bdmn overlap and issues its separate KO lease.

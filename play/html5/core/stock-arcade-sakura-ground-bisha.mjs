@@ -55,8 +55,11 @@ export function readSakuraBishaHit(pack,s,{animation=false,targetBody=null}={}){
 }
 // Source state/damage arithmetic, not a permission to apply unsupported
 // guard/steel/death paths. The host owns exact actor and sampled geometry.
-export function readSakuraBishaContactOutcome(owner,victim,vo){
- if(![BS1,BS].includes(vo)||!victim.alive||!Number.isFinite(victim.hp)||victim.hp<=0||!Number.isFinite(victim.energy)||victim.energy<0||![1,-1].includes(owner.facing))return null;
+export function readSakuraBishaContactOutcome(owner,victim,vo,{hpLocked=false}={}){
+ // The separately signed corpse lane has no HP debit but the same source
+ // HitVO arithmetic. No general contact admission is conferred here.
+ if(![BS1,BS].includes(vo)||!Number.isFinite(victim.hp)||!Number.isFinite(victim.energy)||victim.energy<0||![1,-1].includes(owner.facing)||
+    (hpLocked?(victim.alive!==false||victim.hp!==0||victim.allowLoseHP!==false||victim.active!=="zhao3-hurt"||victim.actionState!==21):(!victim.alive||victim.hp<=0)))return null;
  const recoil=stockHitWallRecoil(owner,victim,vo),victimQi=vo.power*.08;
  const guarded=victim.active==="guard"&&victim.defenseActive===true&&!stockGuardRearHit(victim,owner);
  if(guarded){
