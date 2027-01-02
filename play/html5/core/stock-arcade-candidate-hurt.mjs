@@ -38,7 +38,8 @@ function startHurt({hit,victim,entry,mission,guardBreak=false,attacker},forest){
   const owns=forest?isOriginalArcadeSecondFighter:isOriginalArcadeCandidateEntry;
   const sakuraJ3=!forest&&!guardBreak&&hit?.sourceAction==="sakura-j3"&&isOriginalArcadeCandidateEntry(entry,"sakura")&&victim?.id==="ichigo"&&victim.actorSymbol===642&&victim.slot==="p1"&&
     victim.grounded===true&&!victim.inAir&&["idle","walk","hurt"].includes(victim.pose)&&hit.attacker==="sakura"&&[220,221].includes(hit.frame)&&hit.power===60&&hit.hitVO?.id==="k3"&&hit.hitVO.hitType===3&&hit.hitVO.hitx===5&&hit.hitVO.hity===0&&hit.hurtTime===600;
-  if(hit?.target!==victim?.id||!(hpAfter>0)||hit.hpBefore!==victim.hp||hit.hitVO?.hurtType!==0||!([1,2].includes(hit.hitVO.hitType)||sakuraJ3)||
+  const sasukeJ3=!forest&&!guardBreak&&hit?.sourceAction==="sasuke-j3"&&isOriginalArcadeCandidateEntry(entry,"sasuke")&&victim?.id==="ichigo"&&victim.actorSymbol===642&&victim.slot==="p1"&&victim.grounded===true&&!victim.inAir&&["idle","walk","hurt"].includes(victim.pose)&&hit.attacker==="sasuke"&&[230,231,232].includes(hit.frame)&&hit.power===80&&hit.hitVO?.id==="k3"&&hit.hitVO.hitType===6&&hit.hitVO.hitx===8&&hit.hitVO.hity===0&&hit.hurtTime===500;
+  if(hit?.target!==victim?.id||!(hpAfter>0)||hit.hpBefore!==victim.hp||hit.hitVO?.hurtType!==0||!([1,2].includes(hit.hitVO.hitType)||sakuraJ3||sasukeJ3)||
      (!forest&&(victim.y!==570||victim.isTouchBottom!==true))||victim.isTouchSide!==hit?.wall||!owns(entry)||
      victim.id==="sakura"&&!entry.actor.reactions||!claimArcadeCandidateHit(hit,mission,entry,victim))return null;
   const start=starts[victim.id],limit=guardBreak?42:Math.max(4,Math.round(hit.hurtTime/1000*30)+3);

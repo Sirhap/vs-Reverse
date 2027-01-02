@@ -34,6 +34,7 @@ export function enterSasukeFirstJ(walk,input,{grounded,alive,enabled=true,preemp
   return own({id:"sasuke",actorSymbol:548,frame:161,pose:"attack",actionLabel:"砍1",actionState:10,
     x:walk.x,y:walk.y,facing:walk.facing,vecX:0,vecY:0,dampingX:0,soundId:null});
 }
+export const ownsStockSasukeJ3=s=>active.has(s)&&s.actionLabel==="砍3"&&s.frame>=224&&s.frame<247;
 export const ownsStockSasukeJ2=s=>active.has(s)&&s.actionLabel==="砍2"&&s.frame>=187&&s.frame<213;
 export const readSasukeJ2HitWindow=s=>ownsStockSasukeJ2(s)?s.frame===192||s.frame===193?192:s.frame===198||s.frame===199?198:null:null;
 const followJ=Object.freeze({label:"砍2",frame:187,state:10,qiCost:0});

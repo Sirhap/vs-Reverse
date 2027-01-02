@@ -45,7 +45,10 @@ import {readStockJChainAction,enterStockJChainAction,advanceStockJChainAction} f
 import {readIchigoSecondJFrame,readIchigoSecondJHitVO,stockSecondJWorldRect,stockSecondJIntersection} from "./stock-second-j.mjs";
 import {enterStockSakuraJ1,enterStockSakuraLandingJ1,stepStockSakuraJ1,readStockSakuraJ1Hit,enterStockSakuraJ2,stepStockSakuraJ2,readStockSakuraJ2Hit,ownsStockSakuraJ2State,enterStockSakuraJ3,stepStockSakuraJ3,readStockSakuraJ3Hit,ownsStockSakuraJ3State,ownsStockSakuraJ1InterruptionState} from "./stock-sakura-j1.mjs";
 import {isOriginalSasukeSecondJ} from "./original-stock-sasuke-second-j.mjs";
-import {enterSasukeFirstJ,stepSasukeFirstJ,readSasukeFirstJHit,readSasukeFirstJGeometry,ownsStockSasukeJ2,readSasukeJ2HitWindow} from "./stock-sasuke-first-j.mjs";
+import {isOriginalSasukeThirdJ} from "./original-stock-sasuke-third-j.mjs";
+import {isOriginalTentenType6} from "./original-tenten-type6.mjs";
+import {isOriginalIchigoHurtVoice} from "./original-stock-ichigo-hurt-voice.mjs";
+import {enterSasukeFirstJ,stepSasukeFirstJ,readSasukeFirstJHit,readSasukeFirstJGeometry,ownsStockSasukeJ2,ownsStockSasukeJ3,readSasukeJ2HitWindow} from "./stock-sasuke-first-j.mjs";
 const f=Object.freeze,live=new WeakSet(), flat=a=>({x:a.left,y:a.top,width:a.right-a.left,height:a.bottom-a.top}),
   edges=a=>({left:a.x,top:a.y,right:a.x+a.width,bottom:a.y+a.height});
 import {enterGaaraFirstJ,stepGaaraFirstJ,readGaaraFirstJHitVO} from "./stock-gaara-first-j.mjs";
@@ -62,10 +65,11 @@ import {enterKonanFirstJ,stepKonanFirstJ,readKonanFirstJHitVO} from "./stock-kon
 import {enterMadaraFirstJ,stepMadaraFirstJ,readMadaraFirstJHitVO} from "./stock-madara-first-j.mjs";
 import {isOriginalStockSakuraGuard} from "./original-stock-sakura-guard.mjs";
 import {isOriginalStockSakuraJ2} from "./original-stock-sakura-j2.mjs";
-const sasukeJ2Authorities=new WeakMap(),sakuraJ2Authorities=new WeakMap(),sakuraJ3Authorities=new WeakMap(),ichigoJ3Authorities=new WeakMap(),ichigoUpJAuthorities=new WeakMap(),ichigoDownJAuthorities=new WeakMap();
+const sasukeJ3Authorities=new WeakMap(),sasukeJ2Authorities=new WeakMap(),sakuraJ2Authorities=new WeakMap(),sakuraJ3Authorities=new WeakMap(),ichigoJ3Authorities=new WeakMap(),ichigoUpJAuthorities=new WeakMap(),ichigoDownJAuthorities=new WeakMap();
 export function ownsArcadeIchigoDownJStrike(a,mission){const o=ichigoDownJAuthorities.get(a?.strike);return !!o&&live.has(a.strike)&&o.mission===mission&&a.id==="ichigo"&&a.actorSymbol===642&&a.active==="ichigo-down-j"&&a.actionLabel==="砍技1"&&o.current(a.frame);}
 export function ownsArcadeIchigoUpJStrike(a,mission){const o=ichigoUpJAuthorities.get(a?.strike);return !!o&&live.has(a.strike)&&o.mission===mission&&a.id==="ichigo"&&a.actorSymbol===642&&a.actionLabel==="砍技2"&&a.active==="ichigo-up-j"&&o.current(a.frame);}
 export function ownsArcadeIchigoJ3Strike(a,mission){const o=ichigoJ3Authorities.get(a?.strike);return !!o&&live.has(a.strike)&&o.mission===mission&&a.id==="ichigo"&&a.actorSymbol===642&&a.actionLabel==="砍3"&&o.current(a.frame);}
+export function ownsArcadeSasukeJ3Strike(strike,mission,frame){const o=sasukeJ3Authorities.get(strike);return !!o&&live.has(strike)&&o.mission===mission&&Number.isInteger(frame)&&o.current(frame);}
 export function ownsArcadeSasukeJ2Strike(strike,mission,frame){
  const o=sasukeJ2Authorities.get(strike);return !!o&&live.has(strike)&&o.mission===mission&&Number.isInteger(frame)&&o.current(frame);
 }
@@ -124,7 +128,7 @@ function liveBody(v,entry,tiered=false,resources,mission=resources?.mission){
   else if(v.pose==="dash"&&v.actionState===0&&v.frame>=entry.dash?.brake&&v.frame<entry.dash?.idle)raw=entry.dash.body(v);
   else if(v.pose==="hurt"&&v.actionState===21&&isOriginalArcadeSecondFighter(entry))raw=entry.reactions.bodyArea(v.frame,v.x,v.y,v.facing);
   else if(v.pose==="hurt"&&v.actionState===21)raw=sak?entry.actor.reactions?.body(v):entry.actor.bodyArea(v.frame,v.x,v.y,v.facing);
-  else if(v.pose==="j1"||v.pose==="j3"&&sak&&ownsArcadeSakuraJ3Strike(v.strike,mission,v.frame)||v.pose==="j2"&&(sak||v.id==="sasuke"&&isOriginalArcadeCandidateEntry(entry,"sasuke")&&ownsArcadeSasukeJ2Strike(v.strike,mission,v.frame))||v.id==="naruto_xianren"&&v.pose==="recover"){const b=v.strike?.body?.();if(!b)return null;const dx=v.x-v.strike.read().x;return {...b,left:b.left+dx,right:b.right+dx};}
+  else if(v.pose==="j1"||v.pose==="j3"&&(sak?ownsArcadeSakuraJ3Strike(v.strike,mission,v.frame):v.id==="sasuke"&&ownsArcadeSasukeJ3Strike(v.strike,mission,v.frame))||v.pose==="j2"&&(sak||v.id==="sasuke"&&isOriginalArcadeCandidateEntry(entry,"sasuke")&&ownsArcadeSasukeJ2Strike(v.strike,mission,v.frame))||v.id==="naruto_xianren"&&v.pose==="recover"){const b=v.strike?.body?.();if(!b)return null;const dx=v.x-v.strike.read().x;return {...b,left:b.left+dx,right:b.right+dx};}
   return raw?edges(raw):null;
 }
 export function readArcadeVillageKonOverlap(kon,v,body,resources,receipts){
@@ -189,6 +193,8 @@ function openStrike({mission,entry,seat,attacker,input,enabled,preempted,resourc
   const downJ=()=>ichigoDownJ()&&ownsIchigoDownJState(s);
   const upJ=()=>ichigoUpJ()&&ownsIchigoUpJState(s);
   const sasukeChain=()=>villageJump&&seat===2&&id==="sasuke"&&attacker.slot==="p2"&&resources.mission===mission&&resources.p2?.candidate===entry&&ownsStockBattleLoadingReceipts(resources,receipts)&&isOriginalArcadeCandidateEntry(entry,"sasuke")&&isOriginalSasukeSecondJ(entry.j2);
+  const sasukeJ3Chain=()=>sasukeChain()&&resources.mode===20&&mission.index===0&&isOriginalSasukeThirdJ(entry.j3)&&isOriginalTentenType6(entry.j3Impact)&&isOriginalIchigoHurtVoice(entry.j3HurtVoice);
+  const sasukeJ3=()=>sasukeJ3Chain()&&ownsStockSasukeJ3(s);
   const sasukeJ2=()=>sasukeChain()&&ownsStockSasukeJ2(s);
   const alreadyContacted=()=>upJ()?upJLastContactFrame===s.frame:sasukeJ2()?sasukeJ2Spent.has(readSasukeJ2HitWindow(s)):contacted;
   const sakuraChain=()=>!forest&&seat===2&&id==="sakura"&&isStockArcadeCandidateFirstStage(mission)&&isOriginalArcadeCandidateEntry(entry,"sakura")&&resources?.mission===mission&&resources.p2?.candidate===entry&&ownsStockBattleLoadingReceipts(resources,receipts)&&isOriginalStockSakuraJ2(entry.sakuraJ2);
@@ -196,7 +202,7 @@ function openStrike({mission,entry,seat,attacker,input,enabled,preempted,resourc
   const sakuraJ3=()=>sakuraJ3Chain()&&ownsStockSakuraJ3State(s);
   const ichigoJ3=()=>villageJump&&seat===1&&entry.id==="sakura"&&isOriginalIchigoThirdJ(resources.p1.ichigoJ3);
   const ichigoFrame=()=>downJ()?{body:readIchigoDownJBody(s.frame),attack:readIchigoDownJSourceMarker(s)?.attack}:upJ()?{body:readIchigoUpJBody(s.frame),attack:readIchigoUpJSourceMarker(s)?.attack}:s.actionLabel==="砍3"&&ichigoJ3()?{body:readIchigoThirdJBody(s.frame),attack:readIchigoThirdJAttack(s.frame)}:s.actionLabel==="砍2"?readIchigoSecondJFrame(s.frame):readStockFirstJFrame("ichigo",s.frame);
-  const strike=f({read:()=>f({...s}),body(){if(!live.has(strike)||!owned(entry)||ownsStockSasukeJ2(s)&&!sasukeJ2())return null;if(forest&&seat===2){const b=entry.firstJ.bodyArea(s.frame,s.x,s.y,s.facing);return b?edges(b):null;}return id==="ichigo"?stockSecondJWorldRect(ichigoFrame()?.body,s):id==="sakura"?(ownsStockSakuraJ3State(s)?(sakuraJ3()?entry.sakuraJ3.body(s):null):ownsStockSakuraJ2State(s)?(sakuraChain()?entry.sakuraJ2.body(s):null):entry.firstJ.body(s)):readSasukeFirstJGeometry(s)?.body??null;},step({animationTick,worldRan,constrainedX=s.x,input={}}={}){
+  const strike=f({read:()=>f({...s}),body(){if(!live.has(strike)||!owned(entry)||ownsStockSasukeJ2(s)&&!sasukeJ2()||ownsStockSasukeJ3(s)&&!sasukeJ3())return null;if(forest&&seat===2){const b=entry.firstJ.bodyArea(s.frame,s.x,s.y,s.facing);return b?edges(b):null;}return id==="ichigo"?stockSecondJWorldRect(ichigoFrame()?.body,s):id==="sakura"?(ownsStockSakuraJ3State(s)?(sakuraJ3()?entry.sakuraJ3.body(s):null):ownsStockSakuraJ2State(s)?(sakuraChain()?entry.sakuraJ2.body(s):null):entry.firstJ.body(s)):readSasukeFirstJGeometry(s)?.body??null;},step({animationTick,worldRan,constrainedX=s.x,input={}}={}){
     if(!live.has(strike)||!owned(entry)||typeof animationTick!=="boolean"||typeof worldRan!=="boolean")return null;
     animation=animationTick&&worldRan;if(!worldRan)return s.frame;
     if(id==="ichigo"){
@@ -234,11 +240,13 @@ function openStrike({mission,entry,seat,attacker,input,enabled,preempted,resourc
         }
       }
     }else if(!forest&&id==="sasuke"){
-      const wasJ2=ownsStockSasukeJ2(s);
+      const wasJ2=ownsStockSasukeJ2(s),wasJ3=ownsStockSasukeJ3(s);
       if((wasJ2||input.attack===true)&&!sasukeChain())return null;
-      // Only J1→J2 enters this signed lane. J2's newly granted J3/skills stay explicit boundaries.
-      if(wasJ2&&input.attack===true)return null;
-      s=stepSasukeFirstJ(s,{animation,worldRan:true,constrainedX,input:input.attack===true?{attack:true}:{},chainPack:sasukeChain()?entry.j2:null});
+      if(wasJ3&&(!sasukeJ3()||input.attack)||wasJ2&&input.attack===true&&!sasukeJ3Chain())return null;
+      s=stepSasukeFirstJ(s,{animation,worldRan:true,constrainedX,input:input.attack===true?{attack:true}:{},chainPack:sasukeChain()?entry.j2:null,j3Pack:sasukeJ3Chain()?entry.j3:null});
+      if(!wasJ3&&ownsStockSasukeJ3(s)){
+        contacted=false;sasukeJ3Authorities.set(strike,f({mission,current:frame=>sasukeJ3()&&s.frame===frame}));
+      }
       if(!wasJ2&&ownsStockSasukeJ2(s)){
         contacted=false;sasukeJ2Spent.clear();
         sasukeJ2Authorities.set(strike,f({mission,current:frame=>sasukeJ2()&&s.frame===frame}));
@@ -288,7 +296,7 @@ function openStrike({mission,entry,seat,attacker,input,enabled,preempted,resourc
     const delta=attackerX-s.x,b={...target,left:target.left-delta,right:target.right-delta};
     if(seat===1)return !!stockSecondJIntersection(stockSecondJWorldRect(ichigoFrame()?.attack,s),b);
     if(!forest&&id==="sakura"){const opts={animationTick:true,opposed:true,hitGap:0,previousContact:false};return !!(ownsStockSakuraJ3State(s)?sakuraJ3()&&readStockSakuraJ3Hit(s,flat(b),opts):ownsStockSakuraJ2State(s)?sakuraChain()&&readStockSakuraJ2Hit(s,flat(b),opts):readStockSakuraJ1Hit(s,flat(b),opts));}
-    if(!forest)return (!ownsStockSasukeJ2(s)||sasukeJ2())&&!!readSasukeFirstJHit(s,b);
+    if(!forest)return (!ownsStockSasukeJ2(s)||sasukeJ2())&&(!ownsStockSasukeJ3(s)||sasukeJ3())&&!!readSasukeFirstJHit(s,b);
     const a=entry.firstJ.attackArea(s.frame,s.x,s.y,s.facing);return !!(a&&stockSecondJIntersection(edges(a),b));
   },contact(v,{hitEnabled,simultaneous,earlierContact,attackerX=s.x,sampleWall,konBuff}={}){
     if(!live.has(strike)||!owned(entry)||!animation||alreadyContacted()||hitEnabled!==true||simultaneous!==false||earlierContact!==false||
@@ -306,7 +314,7 @@ function openStrike({mission,entry,seat,attacker,input,enabled,preempted,resourc
       const options={animationTick:true,opposed:true,hitGap:0,previousContact:false};
       const h=ownsStockSakuraJ3State(s)?(sakuraJ3()?readStockSakuraJ3Hit(s,flat(b),options):null):ownsStockSakuraJ2State(s)?(sakuraChain()?readStockSakuraJ2Hit(s,flat(b),options):null):readStockSakuraJ1Hit(s,flat(b),options);rect=h?.rect;vo=h?.hit;
     }else{
-      const h=(!ownsStockSasukeJ2(s)||sasukeJ2())?readSasukeFirstJHit(s,b):null;rect=h?.rect;vo=h?.hitVO;
+      const h=(!ownsStockSasukeJ2(s)||sasukeJ2())&&(!ownsStockSasukeJ3(s)||sasukeJ3())?readSasukeFirstJHit(s,b):null;rect=h?.rect;vo=h?.hitVO;
     }
     if(!rect||!vo)return null;
     if(upJ())upJLastContactFrame=s.frame;else if(sasukeJ2())sasukeJ2Spent.add(readSasukeJ2HitWindow(s));else contacted=true;
@@ -315,7 +323,7 @@ function openStrike({mission,entry,seat,attacker,input,enabled,preempted,resourc
     const buffed=seat===1&&ownsArcadeVillageKonBuff(konBuff,resources,receipts);
     const damage=buffed?Math.trunc(vo.power*konBuff.attackRate):vo.power;
     const powerBoundary=buffed&&(s.actionLabel!=="砍1"&&s.actionLabel!=="砍2"||v.active==="guard"||v.hp<=damage);
-    const hit=f({...(sakuraJ3()?{sourceAction:"sakura-j3"}:{}),...(sasukeJ2()?{sourceAction:"sasuke-j2",window:readSasukeJ2HitWindow(s)}:{}),...(seat===1&&downJ()?{sourceAction:"ichigo-down-j"}:seat===1&&upJ()?{sourceAction:"ichigo-up-j"}:seat===1&&s.actionLabel==="砍3"?{sourceAction:"ichigo-j3"}:{}),wall,recoil,attacker:id,target:v.id,frame:s.frame,rect:f({...rect,x:rect.x+delta}),hitVO:vo,power:vo.power,hpBefore:v.hp,hpAfter:Math.max(0,v.hp-damage),...(buffed?{damage,ownerAttackRate:konBuff.attackRate,powerBoundary}:{}),
+    const hit=f({...(sasukeJ3()?{sourceAction:"sasuke-j3"}:{}),...(sakuraJ3()?{sourceAction:"sakura-j3"}:{}),...(sasukeJ2()?{sourceAction:"sasuke-j2",window:readSasukeJ2HitWindow(s)}:{}),...(seat===1&&downJ()?{sourceAction:"ichigo-down-j"}:seat===1&&upJ()?{sourceAction:"ichigo-up-j"}:seat===1&&s.actionLabel==="砍3"?{sourceAction:"ichigo-j3"}:{}),wall,recoil,attacker:id,target:v.id,frame:s.frame,rect:f({...rect,x:rect.x+delta}),hitVO:vo,power:vo.power,hpBefore:v.hp,hpAfter:Math.max(0,v.hp-damage),...(buffed?{damage,ownerAttackRate:konBuff.attackRate,powerBoundary}:{}),
       pushX:vo.hitx*s.facing,hurtTime:vo.hurtTime});
     contacts.set(hit,{mission,entry,victim:v,sampleWall,strike});return hit;
   },retire:()=>live.delete(strike)});
