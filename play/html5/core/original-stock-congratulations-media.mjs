@@ -1,5 +1,6 @@
 // Original final-page ZIP media only. The embedded #225 common_ui (#25/#20
 // art and #23 frame cue) is not present here; this pack cannot admit the page.
+import {createStockCharacterSelectAudio} from "./stock-character-select-audio.mjs";
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 export const CONGRATULATIONS_ZIP_MANIFEST_SHA256="7d96e11077b3ca85d196fa20f7fa7afd4ba6ebffc5c7fcc391a65a70ae75cb31";
 const base=new URL("../assets/stock-congratulations/",import.meta.url),owned=new WeakSet();
@@ -49,4 +50,21 @@ export async function loadOriginalCongratulationsZipMedia({signal}={}){
   });
   owned.add(pack);return pack;
  }catch{atlas?.close();return null;}
+}
+
+// Source CongratulateState.build starts the existing ZIP BGM immediately.
+// KyoBGSounder loops it; LogoState does not replace it, MenuState starts op.
+// The future real final-route consumer must carry this dedicated owner across
+// Logo and call finishAtTitle immediately before starting op. Do not borrow
+// the Continue context (its owner closes it on route teardown).
+const musicOwners=new WeakSet();
+export function createStockCongratulationsMusic(pack,{musicGain=.7}={}){
+ if(!isOriginalCongratulationsZipMedia(pack)||musicOwners.has(pack))return null;
+ const music=pack.bgm();
+ if(!music)return null;
+ const audio=createStockCharacterSelectAudio({music},{acceptedCueIds:[],musicGain});
+ const finish=()=>audio.destroy();
+ musicOwners.add(pack);
+ return Object.freeze({unlock:()=>audio.unlock(),start:()=>audio.start(),setMusicGain:gain=>audio.setMusicGain(gain),
+  finishAtTitle:finish,dispose:finish});
 }

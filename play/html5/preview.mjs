@@ -92,7 +92,7 @@ function notReady() {
   status.textContent = "原版现世画面尚未通过校验，暂不显示预览。";
 }
 
-async function preview({carriedTitleAudio=null, returningToTitle=false,returningToLogo=false}={}) {
+async function preview({carriedFinalMusic=null,carriedTitleAudio=null, returningToTitle=false,returningToLogo=false}={}) {
   if (!VERIFIED_MANIFEST_SHA256) return notReady();
   const params = new URLSearchParams(location.search);
   const defaultEntry = !params.has("mode");
@@ -924,7 +924,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
     if(!settingsPack)settingsMedia?.dispose();
     const coldMissing=boot&&!boot.isVerifiedStockFirstLaunch(cold);
     if(!titleMedia.isVerifiedOriginalStockTitleMenu(titlePack)||!cues||coldMissing){
-      titlePack?.dispose();cold?.dispose();settingsPack?.dispose();carriedTitleAudio?.destroy();notReady();
+      titlePack?.dispose();cold?.dispose();settingsPack?.dispose();carriedTitleAudio?.destroy();carriedFinalMusic?.dispose();notReady();
       if(coldMissing)
         status.textContent="原版开场素材未能加载或通过校验，暂时无法进入游戏。";
       return;
@@ -986,7 +986,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
     const arcade=homeGuard&&settingsPack?(await import("./core/stock-home-arcade-route.mjs")).createStockHomeArcadeRoute({
       canvas,ctx,notice:showCpuNotice,returnTitle:()=>ordinaryTitleReturn.go(null),getBattle:()=>preparedCpu?.arcadeIntro,
       getMusicGain:()=>homePrefs.read().bgmVolume,getSfxGain:()=>homePrefs.read().soundVolume,
-      returnLogo(){board?.dispose();dispose();void preview({returningToLogo:true}).catch(notReady);},
+      returnLogo(carriedFinalMusic=null){board?.dispose();dispose();void preview({returningToLogo:true,carriedFinalMusic}).catch(()=>{carriedFinalMusic?.dispose();notReady();});},
     }):null;
     const disposePractice=()=>{training?.dispose();training=null;preparedReturnAudio?.destroy();preparedReturnAudio=null;};
     const dispose=()=>{sceneLifecycle.abort();arcade?.dispose();localLane?.dispose();cancelCpuEntry();cancelArcadeEntry();disposePractice();preparedCpu?.dispose();selectionAudio?.destroy();
@@ -1094,7 +1094,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
                 const carriedTitleAudio=preparedReturnAudio;preparedReturnAudio=null;
                 board?.dispose();dispose();
                 ctx.clearRect(0,0,800,600);ctx.fillStyle="#000";ctx.fillRect(0,0,800,600);
-                void preview({carriedTitleAudio,returningToTitle:true}).catch(()=>{carriedTitleAudio?.destroy();notReady();});
+                void preview({carriedTitleAudio,returningToTitle:true}).catch(()=>{carriedTitleAudio?.destroy();carriedFinalMusic?.dispose();notReady();});
               }};
           }
           pause={pack,voices:voices.audio,moveListPack,confirm,touch:params.get("touch-menu")==="original",
@@ -1218,7 +1218,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
         showCpuNotice(practiceReady?PRACTICE_READY_NOTICE:PRACTICE_UNAVAILABLE_NOTICE);
     }
     if(!defaultEntry&&!(await prepareSelection()&&await preparePractice())){
-      titlePack.dispose();carriedTitleAudio?.destroy();dispose();return notReady();
+      titlePack.dispose();carriedTitleAudio?.destroy();carriedFinalMusic?.dispose();dispose();return notReady();
     }
     function openTeamSelector(onBuiltBeforeAudio){
           if(!teamCatalog||!teamBoundary||!selectionAudio||!assist||!map)return false;
@@ -1291,7 +1291,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
       ...cues},{acceptedCueIds:[2214,223,224]});
     delete canvas.dataset.originalMap;
     const initialImage=await titlePack.request("enter",0);
-    if(!initialImage){settingsPack?.dispose();titlePack.dispose();titleAudio.destroy();dispose();return notReady();}
+    if(!initialImage){settingsPack?.dispose();titlePack.dispose();titleAudio.destroy();carriedFinalMusic?.dispose();dispose();return notReady();}
     canvas.dataset.source="bvn-3.3";
     canvas.dataset.assetState="ready";
     canvas.dataset.renderer="native-html5";
@@ -1300,7 +1300,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
     status.hidden = true;
     canvas.hidden = false;
     titleHost.startStockTitleMenuPreview({canvas,ctx,pack:titlePack,audio:titleAudio,cold,firstRun:!returningToLogo,settingsPack,volumePrefs:homePrefs,touch:params.get("touch-menu")==="original",
-      allowArcade:!!arcade,allowTraining:true,allowTeam:homeGuard,allowCpu:defaultEntry,allowLocal2P:!!localLane,reentrant:true,initialImage,initialMusicStarted:!!carriedTitleAudio,
+      allowArcade:!!arcade,allowTraining:true,allowTeam:homeGuard,allowCpu:defaultEntry,allowLocal2P:!!localLane,reentrant:true,initialImage,initialMusicStarted:!!carriedTitleAudio,carriedFinalMusic,
       unlockNext(){
         if(!defaultEntry){void selectionAudio.unlock();void loading?.audio.unlock();void training?.unlock();}
       },

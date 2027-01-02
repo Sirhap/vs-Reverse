@@ -5,10 +5,13 @@ import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import {createHash} from "node:crypto";
 import * as yin from "../core/original-stock-yin.mjs";
+import * as aizen from "../core/original-stock-aizen.mjs";
 import {enterYinFirstJ,stepYinFirstJ,readYinFirstJHitVO} from "../core/stock-yin-first-j.mjs";
-import {readArcadeBleachSeventhNeutralGrant} from "../core/stock-arcade-candidate-ai.mjs";
+import {enterAizenFirstJ,stepAizenFirstJ,readAizenFirstJHitVO} from "../core/stock-aizen-first-j.mjs";
+import {readArcadeBleachSeventhNeutralGrant,readArcadeBleachEighthNeutralGrant} from "../core/stock-arcade-candidate-ai.mjs";
 import * as m from "../core/stock-arcade-mission.mjs";
 import {readStockArcadeOppositeStageSource,readStockArcadeOppositeWinnerSource} from "../core/stock-arcade-opposite-stage-source.mjs";
+import {createStockArcadeFinalResult} from "../core/stock-arcade-final-result.mjs";
 const assets=new URL("../assets/",import.meta.url);
 const json=async p=>JSON.parse(await readFile(new URL(p,assets),"utf8"));
 const actorProfiles=Object.freeze([
@@ -20,6 +23,14 @@ const actorProfiles=Object.freeze([
    frames:[153,154],power:20,type:2,hitx:5,swing:[153,48,8064,44100],opening:[1026,1073],
    hurt:938,hurtShapes:[409,409,411,411,413,413,413,413],bounce:[966,419],down:[975,421],die:[1,15637,22050],
    win:[1106,1128,1108,434,19697,22050],terminalChildren:[1],terminalRootSymbols:[433]},
+ {id:"aizen",symbol:638,heavy:3,source:"d3a9d5cb18acc3757b35eacaf6589ddb64f7c4c63bdf6f716a686e443199433c",
+   readGrant:readArcadeBleachEighthNeutralGrant,loadJ:aizen.loadOriginalAizenFirstJ,loadR:aizen.loadOriginalAizenReactions,loadM:aizen.loadOriginalAizenMotion,
+   ownJ:aizen.isOriginalAizenFirstJ,ownR:aizen.isOriginalAizenReactions,ownM:aizen.isOriginalAizenMotion,
+   enter:enterAizenFirstJ,step:stepAizenFirstJ,vo:readAizenFirstJHitVO,
+   index:7,map:"shuangji",assist:"yin",neutral:[27,177,185,191,196,[],[]],dash:[39,40,45,48],
+   frames:[180,181],power:30,type:1,hitx:3,swing:[180,97,8064,44100],opening:[1550,1607],
+   hurt:1464,hurtShapes:[586,586,588,588,588,588,588,588],bounce:[1492,592],down:[1501,602],die:[1,6944,22050],
+   win:[1627,1672,1630,454,24910,22050],terminalChildren:[7,9],terminalRootSymbols:[382,13]}
 ]);
 const dimensions=b=>[b.length,b.sampleRate,b.numberOfChannels];
 class BufferMedia{
@@ -34,7 +45,7 @@ async function withPinnedPacks(p,fn){
  try{
   globalThis.location={origin:assets.origin};
   globalThis.fetch=async url=>{
-   const match=/\/stock-(yin)-(motion|j1|reactions|dash)\/([^/]+)$/.exec(url.pathname);
+   const match=/\/stock-(yin|aizen)-(motion|j1|reactions|dash)\/([^/]+)$/.exec(url.pathname);
    assert(match&&match[1]===p.id);
    const [,,group,file]=match,manifest=stores[group];
    const named=Object.values({actor:manifest.atlas,...manifest.faces,...manifest.audio,...manifest.voices,...(manifest.shadow?{shadow:manifest.shadow}:{})}).find(v=>v.path===file);
@@ -56,9 +67,9 @@ async function withPinnedPacks(p,fn){
     return new BufferMedia({numberOfChannels:nch,sampleRate:hz,length:v.count});}
   };
   globalThis.Path2D=class {moveTo(){}lineTo(){}closePath(){}};
-  packs=await Promise.all([p.loadM({}),p.loadJ({}),p.loadR({}),yin.loadOriginalYinDash({})]);
+  packs=await Promise.all([p.loadM({}),p.loadJ({}),p.loadR({}),p.id==="yin"?yin.loadOriginalYinDash({}):aizen.loadOriginalAizenDash({})]);
   assert(p.ownM(packs[0])&&p.ownJ(packs[1])&&p.ownR(packs[2]));
-  assert(yin.isOriginalYinDash(packs[3]));
+  assert((p.id==="yin"?yin.isOriginalYinDash:aizen.isOriginalAizenDash)(packs[3]));
   await fn(stores,...packs);
  }finally{packs.forEach(x=>x?.dispose());for(const [k,d] of before)d?Object.defineProperty(globalThis,k,d):delete globalThis[k];}
 }
@@ -85,7 +96,7 @@ for(const p of actorProfiles)test(p.id+" existing signed source packs: native K1
    }
    assert.deepEqual(hits,p.frames);assert.deepEqual(cues,[p.swing[0]]);assert(sawGrant&&sawEnd);assert.equal(action.frame,1);
   }
-  const symbol=(frame,layer=0)=>man.reactions.rows[frame][0][layer][0];
+  const symbol=(frame,layer=0)=>man.reactions.rows[frame][0][layer][p.id==="aizen"?1:0];
   assert.deepEqual(Array.from({length:8},(_,n)=>symbol(p.hurt+n)),p.hurtShapes);
   assert.deepEqual([symbol(p.bounce[0]),symbol(p.down[0])],[p.bounce[1],p.down[1]]);
   assert.equal((man.reactions.voices.die??man.reactions.voices.hurt).id,p.die[0]);
@@ -99,6 +110,27 @@ for(const p of actorProfiles)test(p.id+" existing signed source packs: native K1
   assert(motion.face("win"));assert(dash);
  });
 });
+test("R7 representative Yin and final R8 Aizen retain their real original pools, 1:1, maps; source-only terminal has no genuine result receipt",async()=>{
+ const catalog=await m.decodeOriginalArcadeMission(await readFile(new URL("stock-arcade/mission.json",assets)));
+ let n=0,ready=m.createStockSingleArcade(catalog,{comicType:1,p1:"naruto",assist:"kon",keyMode:1,aiLevel:1},()=>{n++;return 0;});
+ for(let i=1;i<8;i++){
+  ready=m.advanceStockArcadeStage(m.noteStockArcadeResult(ready,{winner:1}),{},()=>{n++;return i===6?.5:0;});
+  if(i===6||i===7){const p=actorProfiles[i-6],d=readStockArcadeOppositeStageSource(ready);
+   assert.deepEqual([ready.index,ready.p2.fighter,ready.p2.assister,ready.map,ready.hpRate,ready.attackRate],[p.index,p.id,p.assist,p.map,1,1]);
+   assert.deepEqual(ready.enemyPool,i===6?["ulquiorra","yin"]:["aizen"]);assert(d&&d.enemyFactory.sourceSeat===2);
+   assert.equal(readStockArcadeOppositeWinnerSource(ready),null,"data does not authorize actual Winner/Loading");
+  }}
+ const old=ready.score,final=m.noteStockArcadeResult(ready,{winner:1,score:old});
+ assert.equal(n,8);assert.equal(final.phase,"congratulations");assert.equal(final.score,old);
+ assert.throws(()=>m.advanceStockArcadeStage(final,{},()=>{n++;return 0}),TypeError);
+ assert.equal(n,8);assert.equal(createStockArcadeFinalResult({mission:ready,receipt:{winner:1,p1Wins:2,p2Wins:0},score:old}),null);
+ for(const [id,ground,floors] of [["jingyantin",570,11],["shuangji",572,3]]){
+  const map=await json(id+"/stage.json"),g=map.geometry;
+  assert.deepEqual([g.playerBottom,g.floors.length,g.p1pos,g.p2pos],[ground,floors,{x:374.1,y:ground-.15},{x:637.1,y:ground-.15}]);
+  assert.equal(map.music.sourceMember,"assets/bgm/wind.mp3");assert.equal(map.music.sha256,"608b165a453d429d3a9542411ad81e5954032cc1b0137eb537e5d7af7e31866c");
+ }
+});
+
 test("R7 source pool preserves the half-open boundary, 1:1 and the signed Jingyantin map",async()=>{
  const catalog=await m.decodeOriginalArcadeMission(await readFile(new URL("stock-arcade/mission.json",assets)));
  for(const [draw,fighter] of [[0,"ulquiorra"],[.499999,"ulquiorra"],[.5,"yin"],[.999999,"yin"]]){
@@ -149,5 +181,40 @@ test("R7 ordinary source qualification matches Type2 in both directions, rejects
   for(const bad of [{...req,role:{...role}},{...req,stage:{...stage,id:"shuangji"}},{...req,attacker:{...a,actorSymbol:373}},
     {...req,victim:{...b,isTouchSide:true}},{...req,victim:{...b,y:443.2,isTouchBottom:false}},{...req,simultaneous:true},
     {...req,isTimerOver:true},{...req,hit:{...hit,hitVO:{...vo,hitType:1}}}])assert.equal(R.qualifyStockArcadeBleachOrdinaryGroundK1(bad),null);
+ }
+});
+
+test("R8 production source role uses actual Aizen Type1 K1 and original KO shape; data/copies never enroll a live R8",async()=>{
+ const roles=await import("../core/stock-arcade-bleach-ordinary-round-role.mjs");
+ const p=actorProfiles[1],role=roles.readStockArcadeBleachOrdinaryRoundSource("aizen");
+ assert(role,"R8 signed source profile required");
+ assert.deepEqual([role.index,role.map,role.assist],[p.index,p.map,p.assist]);
+ assert.deepEqual(role.k1,{frames:p.frames,vo:{id:"k1",power:p.power,hitType:p.type,hitx:p.hitx,hity:0,hurtTime:300,hurtType:0,isBreakDef:false}});
+ assert.deepEqual(role.motion.neutral,p.neutral);assert.deepEqual(role.motion.dash,p.dash);assert.equal(role.motion.symbol,p.symbol);
+ assert.deepEqual(role.death.hurtShape,p.hurtShapes);assert.deepEqual([role.death.bounce,role.death.bounceShape,role.death.down,role.death.downShape],[...p.bounce,...p.down]);
+ assert.deepEqual([role.winner.start,role.winner.stop,role.winner.sound],p.win.slice(0,3));
+ const catalog=await m.decodeOriginalArcadeMission(await readFile(new URL("stock-arcade/mission.json",assets)));
+ let raw=m.createStockSingleArcade(catalog,{comicType:1,p1:"naruto",assist:"kon"},()=>0);
+ for(let i=1;i<=7;i++)raw=m.advanceStockArcadeStage(m.noteStockArcadeResult(raw,{winner:1}),{},()=>0);
+ for(const v of [raw,{...raw},null]){
+  assert.equal(roles.isStockArcadeAizenEighthStage(v),false);
+  assert.equal(roles.readStockArcadeBleachOrdinaryRoundRole({mission:v,entry:{id:"aizen"},resources:{mode:20,mission:v},receipts:[]}),null);
+ }
+});
+
+test("R8 ordinary source qualification matches Type1 in both directions, rejects upper floor and copied/live-ineligible hybrids",async()=>{
+ const R=await import("../core/stock-arcade-bleach-ordinary-round-role.mjs");
+ const {readStockFirstJHitVO}=await import("../core/stock-first-j.mjs");
+ const role=R.readStockArcadeBleachOrdinaryRoundSource("aizen"),stage=(await json("shuangji/stage.json")).geometry;
+ const base={actionState:0,pose:"idle",active:"move",actionLabel:"站立",frame:1,cachedBodyFrame:1,y:572,alive:true,grounded:true,inAir:false,isTouchBottom:true,isTouchSide:false,attackRate:1,canBeHit:true,hitGap:0,hp:20};
+ const p1={...base,id:"naruto",slot:"p1",actorSymbol:737,heavy:3,x:450,facing:1},p2={...base,id:"aizen",slot:"p2",actorSymbol:638,heavy:3,x:480,facing:-1};
+ for(const seat of [1,2]){
+  const vo=seat===1?readStockFirstJHitVO("naruto"):role.k1.vo,frame=seat===1?132:180,a={...(seat===1?p1:p2),hp:500,frame,cachedBodyFrame:frame,actionState:10,actionLabel:"砍1",active:seat===1?"attack":"candidate-j"},b=seat===1?p2:p1;
+  const hit={attacker:seat===1?"naruto":"p2",target:seat===1?"aizen":"p1",frame,hitVO:vo,power:vo.power,pushX:vo.hitx*a.facing,hitType:vo.hitType,hurtVelocity:{x:vo.hitx*a.facing,y:0},hpBefore:20,hpAfter:0,hitRect:{x:450,y:500,width:20,height:20}};
+  const req={role,mode:20,stage,attacker:a,victim:b,hit,autoEndRoundAble:true,endLocked:false,isTimerOver:false};
+  assert.deepEqual(R.qualifyStockArcadeBleachOrdinaryGroundK1(req),{seat,pushX:vo.hitx*a.facing});
+  for(const bad of [{...req,role:{...role}},{...req,stage:{...stage,id:"jingyantin"}},{...req,attacker:{...a,actorSymbol:373}},
+    {...req,victim:{...b,isTouchSide:true}},{...req,victim:{...b,y:443.2,isTouchBottom:false}},{...req,simultaneous:true},
+    {...req,isTimerOver:true},{...req,hit:{...hit,hitVO:{...vo,hitType:vo.hitType===1?2:1}}}])assert.equal(R.qualifyStockArcadeBleachOrdinaryGroundK1(bad),null);
  }
 });

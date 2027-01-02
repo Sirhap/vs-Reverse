@@ -97,3 +97,22 @@ test('a consumed ready descriptor and its terminal/continue phases are stale; le
   assert.equal(read(last),design.stages[7]);
   const congratulations=win(last);assert.equal(congratulations.phase,'congratulations');assert.equal(read(last),null);assert.equal(read(congratulations),null);
 });
+
+test("Naruto original eighth source Aizen terminal never generates a ninth draw or +4000 (source data only)",()=>{
+  let draws=0;
+  const random=()=>{draws++;return 0;};
+  let run=mission.createStockSingleArcade(catalog,selection,random);
+  for(let i=0;i<7;i++)run=advance(run,{},random);
+  assert.equal(draws,8);
+  assert.deepEqual([run.index,run.stageCount,run.p2.fighter,run.p2.assister,run.map,run.score],
+    [7,8,"aizen","yin","shuangji",28000]);
+  assert.equal(read(run),design.stages[7]);
+  assert.deepEqual(run.enemyPool,["aizen"]);
+  const actualScoreBoundary=189184; // source-data arithmetic only; never a real score receipt
+  const terminal=mission.noteStockArcadeResult(run,{winner:1,score:actualScoreBoundary});
+  assert.deepEqual([terminal.index,terminal.stageCount,terminal.phase,terminal.score],[7,8,"congratulations",actualScoreBoundary]);
+  assert.equal(draws,8);
+  assert.throws(()=>mission.advanceStockArcadeStage(terminal,{},random));
+  assert.equal(draws,8);
+  assert.equal(read(terminal),null);
+});

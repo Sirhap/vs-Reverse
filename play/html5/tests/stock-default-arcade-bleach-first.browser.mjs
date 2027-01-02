@@ -1,4 +1,5 @@
-import {installArcadeBleachSeventhProbe,runArcadeBleachSeventhOpening} from "./helpers/arcade-bleach-seventh-live.mjs";
+import {installArcadeFinalMusicProbe,runArcadeBleachFinalBack} from "./helpers/arcade-bleach-final-live.mjs";
+import {installArcadeBleachSeventhProbe,runArcadeBleachSeventhOpening,runArcadeBleachEighthOpening} from "./helpers/arcade-bleach-seventh-live.mjs";
 import {installArcadeBleachSixthProbe,runArcadeBleachSixthOpening} from "./helpers/arcade-bleach-sixth-live.mjs";
 import {installArcadeBleachFifthProbe,runArcadeBleachFifthOpening} from "./helpers/arcade-bleach-fifth-live.mjs";
 import {createArcadeResultObserver} from "./helpers/arcade-result-observer.mjs";
@@ -40,6 +41,7 @@ try{
  const sixthResult=process.env.BVN_BLEACH_R6_RESULT??"",sixthOpening=process.env.BVN_BLEACH_R6_OPEN==="1"||!!sixthResult;assert(!sixthResult||sixthResult==="player-ko");assert(!sixthOpening||fifthResult==="player-ko");
  const seventhResult=process.env.BVN_BLEACH_R7_RESULT??"",seventhOpening=process.env.BVN_BLEACH_R7_OPEN==="1"||!!seventhResult;
  assert(!seventhResult||seventhResult==="player-ko");assert(!seventhOpening||sixthResult==="player-ko");
+ const eighthResult=process.env.BVN_BLEACH_R8_RESULT??"";assert(!eighthResult||eighthResult==="player-ko"&&seventhResult==="player-ko");
  const compactArtwork=sixthOpening&&process.env.BVN_ARCADE_COMPACT_ART==="1";
  if(sixthOpening){
   const line=(file,needle,standalone=false)=>{
@@ -51,6 +53,7 @@ try{
   // Only the standalone ground KO branch. playNarutoDeathVoice has the same inline expression.
   const attackLine=line("stock-arcade-candidate-ai.mjs",'sample("attack"'),bgmLine=line("stock-arcade-candidate-intro.mjs","chosen=Math.random()"),dieRateLine=line("local-duel-ko-runtime.mjs",'(random(),candidateEntry.id==="uryuu"',true);
   assert(attackLine>0&&bgmLine>0&&dieRateLine>0);
+  if(seventhResult)await c.addInitScript(installArcadeBleachSeventhProbe,{attackLine:eighthResult?attackLine:null,bgmLine,dieRateLine,eighth:true,compact:compactArtwork});
   if(seventhOpening)await c.addInitScript(installArcadeBleachSeventhProbe,{attackLine:seventhResult?attackLine:null,bgmLine,dieRateLine,compact:compactArtwork});
   await c.addInitScript(installArcadeBleachSixthProbe,{attackLine:sixthResult?attackLine:null,bgmLine,dieRateLine,compact:compactArtwork});
  }
@@ -150,12 +153,17 @@ try{
     const a=window.bvnStockArcadeEvidence;
     if(!stack.includes("advanceStockArcadeStage")||a?.mission?.index!==5||a.mission.p2.fighter!=="toushirou_wanjie"||a.series?.winner!==1||a.series.p1Wins!==2||a.series.cause!=="ko"||a.seriesClock?.sourceIndex!==5)throw Error("Missing actual R6 exit for seventh draw");
     return .5; // original two-choice pool, second member
+  }if(draws===8&&seventhOpening){
+    const a=window.bvnStockArcadeEvidence;
+    if(!stack.includes("advanceStockArcadeStage")||a?.mission?.index!==6||a.mission.p2.fighter!=="yin"||a.series?.winner!==1||a.series.p1Wins!==2||a.series.cause!=="ko"||a.seriesClock?.sourceIndex!==6)throw Error("Missing actual R7 exit for eighth draw");
+    return 0; // original sole Aizen member, no extra or replacement draw
   }return draws===1?pick:rand();}
   if(draws===3&&window.__bvnR3Fixture){
    const value=window.__bvnR3Fixture.controlledRoll({stack,missionDraws:draws});if(value!==null)return value;
   }
   if(draws===4&&window.__bvnR4Control){const value=window.__bvnR4Control({stack,missionDraws:draws});if(value!==null)return value;}
   if(draws===5&&window.__bvnR5Control){const value=window.__bvnR5Control({stack,missionDraws:draws});if(value!==null)return value;}
+  if(draws===8&&window.__bvnR8Control){const value=window.__bvnR8Control({stack,missionDraws:draws});if(value!==null)return value;}
   if(draws===7&&window.__bvnR7Control){const value=window.__bvnR7Control({stack,missionDraws:draws});if(value!==null)return value;}
   if(draws===6&&window.__bvnR6Control){const value=window.__bvnR6Control({stack,missionDraws:draws});if(value!==null)return value;}
   if(draws>=2&&winnerNext){
@@ -202,7 +210,7 @@ try{
   window.bleachSound=[];window.bleachWinnerAudio=[];const start=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer){window.bleachSound.push([this.buffer.length,this.loop,this.buffer.sampleRate]);if(this.buffer.sampleRate===16000&&[107712,459072].includes(this.buffer.length))window.bleachWinnerAudio.push([this.buffer.length,this.loop,performance.now()]);}return start.apply(this,a);};
  },{kind:trial,pick:{uryuu:.1,chad:.5,ichigo_zero:.9}[rival],nextPick:Number(process.env.BVN_BLEACH_SECOND_DRAW??{uryuu:.1,chad:.5,ichigo_zero:.9}[rival]),rival,thirdDraw,fourthOpening,fifthOpening,sixthOpening,seventhOpening,compactArtwork,r2Control,guardLine,winnerNext});
  const now=Date.UTC(2026,0,1);await p.clock.install({time:now});await p.clock.pauseAt(now+1000);await p.goto(url.href);
- const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,a:window.bvnStockArcadeEvidence,s:window.bvnCharacterSelectEvidence,g:window.bvnStockBleachFirstIntro,r2:window.bvnStockBleachSecondIntro,r3:window.bvnStockBleachThirdIntro,r4:window.bvnStockBleachFourthIntro,r5:window.bvnStockBleachFifthIntro,r6:window.bvnStockBleachSixthIntro,r7:window.bvnStockBleachSeventhIntro,notice:document.querySelector("#asset-status").textContent}));
+ const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,a:window.bvnStockArcadeEvidence,s:window.bvnCharacterSelectEvidence,g:window.bvnStockBleachFirstIntro,r2:window.bvnStockBleachSecondIntro,r3:window.bvnStockBleachThirdIntro,r4:window.bvnStockBleachFourthIntro,r5:window.bvnStockBleachFifthIntro,r6:window.bvnStockBleachSixthIntro,r7:window.bvnStockBleachSeventhIntro,r8:window.bvnStockBleachEighthIntro,notice:document.querySelector("#asset-status").textContent}));
  async function wait(f,why,poll=read){for(let i=0;i<1100;i++){const r=await poll();if(errors.length)throw Error(errors.join(";"));if(f(r))return r;await p.clock.runFor(20);await sleep(4);}throw Error(why+" "+JSON.stringify(await read()));}
  // Keep the native callback cadence. During long transitions poll only the
  // arcade channel and recheck a full witness before accepting a transition.
@@ -835,22 +843,13 @@ try{
                         if(seventhResult){
                           const r7proof=await runRenjiSecondResultFixture(p,{read:createArcadeResultObserver(p,7),kind:seventhResult,seventh:true,fast:true,errors,shot:process.env.BVN_BLEACH_R7_RESULT_SHOT});
                           assert.equal(r7proof.score,199200);assert.equal(r7proof.phase,"winner");
-                          const winner=await waitArcade(v=>v.a.winner?.phase==="choices","actual R7 original Winner choices");
-                          assert.deepEqual(winner.a.series,r7proof.receipt);assert.equal(winner.a.winner.score,r7proof.score);
-                          assert.equal(await p.evaluate(()=>window.missionDraws),7);
-                          console.log(JSON.stringify({seventhActualWinner:winner.a}));
-                          if(process.env.BVN_BLEACH_R7_WINNER_SHOT)await p.screenshot({path:process.env.BVN_BLEACH_R7_WINNER_SHOT});
-                          await tap(400,552);
-                          const final=await waitArcade(v=>v.a.phase==="next-stage-boundary","actual R8 original draw, unconsumed resource boundary");
-                          assert.deepEqual(final.a.mission.p2,{fighter:"aizen",assister:"yin"});assert.equal(final.a.mission.index,7);assert.equal(final.a.mission.score,203200);
-                          assert.equal(final.a.winner.loading.completed,0);assert.equal(await p.evaluate(()=>window.missionDraws),8);assert.deepEqual(errors,[]);
-                          assert.equal(final.a.winner.loading.reason,"opposite-stage-resource-unavailable");
-                          console.log(JSON.stringify({seventhActualR8Boundary:final.a,notice:final.notice}));
-                          if(process.env.BVN_BLEACH_R7_BOUNDARY_SHOT)await p.screenshot({path:process.env.BVN_BLEACH_R7_BOUNDARY_SHOT});
-                          await p.getByRole("button",{name:"返回标题"}).tap();
-                          const title=await wait(v=>v.t?.generation>final.t.generation&&v.t.phase==="title","actual Back from unbuilt R8");
-                          assert.equal(await p.evaluate(()=>window.missionDraws),8);assert.deepEqual(errors,[]);
-                          console.log(JSON.stringify({seventhActualBack:{titleGeneration:title.t.generation,draws:8,score:r7proof.score,sourceIndex:r7proof.seriesClock.sourceIndex}}));
+                          if(eighthResult)await installArcadeFinalMusicProbe(p);
+                          await runArcadeBleachEighthOpening(p,{read,wait:waitArcade,tap,proof:r7proof,errors,shot:process.env.BVN_BLEACH_R8_SHOT,winnerShot:process.env.BVN_BLEACH_R7_WINNER_SHOT});
+                          if(eighthResult){
+                            const r8proof=await runRenjiSecondResultFixture(p,{read:createArcadeResultObserver(p,8),kind:eighthResult,eighth:true,fast:true,errors,shot:process.env.BVN_BLEACH_R8_RESULT_SHOT});
+                            assert.equal(r8proof.score,r8proof.initialScore+19200);assert(["congratulations","congratulations-loading"].includes(r8proof.phase));
+                            await runArcadeBleachFinalBack(p,{read,wait,tap,proof:r8proof,errors,shot:process.env.BVN_BLEACH_R8_FINAL_SHOT,music:true});
+                          }
                         }
                       }else{
                         await wait(v=>v.a.winner?.phase==="choices","actual R6 original Winner choices");
@@ -869,7 +868,8 @@ try{
         }else await trialArcadeBleachThirdOrdinary({page:p,previous:won.a,
           read:async()=>{const r=await read();return {arcade:r.a,intro:r.r3,missionDraws:await p.evaluate(()=>window.missionDraws)};},
           step:ms=>p.clock.runFor(ms),errors});
-        const lastShot=seventhResult?process.env.BVN_BLEACH_R7_TITLE_SHOT:process.env.BVN_BLEACH_R3_SHOT;
+        const lastShot=eighthResult?process.env.BVN_BLEACH_R8_TITLE_SHOT:seventhResult?null:process.env.BVN_BLEACH_R3_SHOT;
+        if(eighthResult)await p.clock.runFor(1200);
         if(lastShot)await p.screenshot({path:lastShot});
        }else{
         assert.match(next.notice,/未接入/);

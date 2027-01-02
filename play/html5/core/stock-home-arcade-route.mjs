@@ -1,10 +1,11 @@
 import {isContinuedStockOppositeThirdStage,isContinuedStockOppositeSecondStage,isContinuedStockForest,isContinuedStockRooftop,isContinuedStockWaterfall,isContinuedStockUchiha,isContinuedStockHotSprings,isContinuedStockFiveKage,isContinuedStockMadara,resumeConfirmedForestChoice} from "./stock-arcade-continue-host.mjs";
 // SINGLE ACRADE resets the mission, shows #450, and only then constructs P1's selector.
 // The mission itself is initialized by P1's assist-F13 callback, never by a menu tap.
-import {isStockArcadeOppositeWinnerSecondStage,isStockArcadeOppositeWinnerThirdStage,isStockArcadeOppositeWinnerFourthStage,isStockArcadeOppositeWinnerFifthStage,isStockArcadeOppositeWinnerSixthStage,isStockArcadeOppositeWinnerSeventhStage} from "./stock-arcade-winner-flow.mjs";
+import {isStockArcadeOppositeWinnerSecondStage,isStockArcadeOppositeWinnerThirdStage,isStockArcadeOppositeWinnerFourthStage,isStockArcadeOppositeWinnerFifthStage,isStockArcadeOppositeWinnerSixthStage,isStockArcadeOppositeWinnerSeventhStage,isStockArcadeOppositeWinnerEighthStage} from "./stock-arcade-winner-flow.mjs";
 import {createHomeArcadeWinner} from "./stock-home-arcade-winner.mjs";
 import {createHomeArcadeContinue} from "./stock-home-arcade-continue.mjs";
 import {createStockArcadeFinalResult,mountStockArcadeFinalResult} from "./stock-arcade-final-result.mjs";
+import {loadOriginalCongratulationsZipMedia,createStockCongratulationsMusic} from "./original-stock-congratulations-media.mjs";
 import {createStockCharacterSelectAudio} from "./stock-character-select-audio.mjs";
 import {loadOriginalArcadeTutorial} from "./original-stock-arcade-tutorial.mjs";
 import {createStockArcadeTutorial} from "./stock-arcade-tutorial-preview.mjs";
@@ -32,7 +33,7 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
   function open({titleAudio,selectionAudio,selector,chrome,contents,assist,maps,onBuiltBeforeAudio}){
     if(!prepared||closed||!selectionAudio||!assist)return null;
     const {pack,catalog}=prepared;prepared=null;
-    const owner=new AbortController(),{signal}=owner,held=new Set();let releaseBattle=null,board=null,mission=null,loaded=null,series=null,seriesClock=null,button=null,finalScreen=null,phase="tutorial",skipPointer=null;
+    const owner=new AbortController(),{signal}=owner,held=new Set();let releaseBattle=null,board=null,mission=null,loaded=null,series=null,seriesClock=null,button=null,finalScreen=null,finalMusic=null,phase="tutorial",skipPointer=null;
     const tutorial=createStockArcadeTutorial(pack,{audio:titleAudio}),post=createHomeArcadeContinue({canvas,getMusicGain,getSfxGain});
     const winner=createHomeArcadeWinner({canvas,ctx,chrome,contents,assist,loading,getContext:()=>post.audioContext,getMusicGain,getSfxGain,notice,boundary,returnTitle,
       onSecondStage(args){
@@ -42,8 +43,8 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
     let selectedAudio=selectionAudio,laneLoading=loading,repeatBattle=null,nextAudio=null;
     function openForest(args,host){
       const {resources}=args,receipts=args.receipts??args.loadingReceipts;
-      if(isStockArcadeOppositeWinnerSixthStage(resources.mission)||isStockArcadeOppositeWinnerSeventhStage(resources.mission)){
-        const seventh=isStockArcadeOppositeWinnerSeventhStage(resources.mission),label=seventh?"bleach-seventh":"bleach-sixth",stageName=seventh?"瀞灵廷第七关":"双殛第六关";
+      if(isStockArcadeOppositeWinnerSixthStage(resources.mission)||isStockArcadeOppositeWinnerSeventhStage(resources.mission)||isStockArcadeOppositeWinnerEighthStage(resources.mission)){
+        const eighth=isStockArcadeOppositeWinnerEighthStage(resources.mission),seventh=isStockArcadeOppositeWinnerSeventhStage(resources.mission),label=eighth?"bleach-eighth":seventh?"bleach-seventh":"bleach-sixth",stageName=eighth?"双殛第八关":seventh?"瀞灵廷第七关":"双殛第六关";
         return host.open({...args,loadingReceipts:receipts,life:loadStockFighterLife(()=>globalThis.localStorage),audioContext:post.audioContext,
           onBuilt(){args.onBuilt();phase=label+"-intro";loaded=Object.freeze({jobs:receipts.length,spawn:[resources.map.stage.p1pos,resources.map.stage.p2pos],floorCount:resources.map.stage.floors.length,hpRate:resources.mission.hpRate,enemyAttackRate:resources.mission.attackRate});notice(stageName+"：鸣人与"+loading.catalog.fighterModel[resources.mission.p2.fighter].name+"登场。");},
           onArcadeStageBuilt(fn){releaseBattle=fn;},onArcadeResult,onArcadeRoundOpen(active){phase=active?label+"-active":label+"-round-boundary";if(active)notice(stageName+"：普通移动与攻击有限接入。");else boundary(stageName+"已真实登场，实战尚未接入；对手未重抽。");},
@@ -112,9 +113,17 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
             series=Object.freeze({...receipt});phase=mission.phase;
             if(mission.phase==="congratulations"){
               phase="congratulations-loading";
-              queueMicrotask(()=>{if(!signal.aborted){releaseBattle?.();releaseBattle=null;
-                finalScreen=finalResult&&mountStockArcadeFinalResult({canvas,result:finalResult,onBack:()=>{if(!signal.aborted)returnLogo();}});
-                if(finalScreen){phase="congratulations";notice("全部关卡已通过，最终分数 "+mission.score+"。项目自有结算界面，原通关画面与帧音尚未恢复。");}
+              queueMicrotask(async()=>{if(!signal.aborted){releaseBattle?.();releaseBattle=null;
+                // Only the signed opposite-faction final stage takes this original ZIP BGM.
+                // Its dedicated owner survives the real Back→Logo→Menu transition.
+                if(finalResult&&isStockArcadeOppositeWinnerEighthStage(activeMission)){
+                  const media=await loadOriginalCongratulationsZipMedia({signal});
+                  if(!signal.aborted&&media)finalMusic=createStockCongratulationsMusic(media,{musicGain:getMusicGain()});
+                  media?.dispose();
+                }
+                if(signal.aborted)return;
+                finalScreen=finalResult&&mountStockArcadeFinalResult({canvas,result:finalResult,onBack:()=>{if(!signal.aborted){const carry=finalMusic;finalMusic=null;returnLogo(carry);}}});
+                if(finalScreen){phase="congratulations";if(finalMusic){finalMusic.start();void finalMusic.unlock();}notice("全部关卡已通过，最终分数 "+mission.score+"。项目自有结算界面，原通关画面与帧音尚未恢复。");}
                 else{phase="congratulations-unavailable";boundary("已真实通关，最终分数 "+mission.score+"；项目结算画面未成功构建。",{logo:true});}
               }});
               return;
@@ -226,7 +235,7 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
     publishStockEvidenceGeneration(window,"bvnStockArcadeEvidence",()=>Object.freeze({mode:20,phase,frame:tutorial.state.frame,skipping:tutorial.state.skipping,loaded,series,seriesClock,continue:post.read(),winner:winner.read(),
       finalResult:finalScreen?.read()??null,mission:mission?Object.freeze({p1:mission.p1,p2:mission.p2,map:mission.map,enemyPool:mission.enemyPool,index:mission.index,aiLevel:mission.aiLevel,score:mission.score}):null}));
     if(!document.hidden)loop.resume();
-    return Object.freeze({dispose(){owner.abort();finalScreen?.dispose();winner.dispose();post.dispose();nextAudio?.destroy();button?.remove();releaseBattle?.();repeatBattle?.dispose();loop.pause();tutorial.dispose();board?.dispose();titleAudio.destroy();}});
+    return Object.freeze({dispose(){owner.abort();finalScreen?.dispose();finalMusic?.dispose();winner.dispose();post.dispose();nextAudio?.destroy();button?.remove();releaseBattle?.();repeatBattle?.dispose();loop.pause();tutorial.dispose();board?.dispose();titleAudio.destroy();}});
   }
   return Object.freeze({prepare,open,get loading(){return !!pending;},dispose(){closed=true;prepared?.pack.dispose();prepared=null;loading?.dispose();loading=null;}});
 }

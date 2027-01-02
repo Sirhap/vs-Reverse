@@ -31,7 +31,7 @@ function renderedFrame(v){
   return n<48?["enter",n]:["title-hold",(n-48)%120];
 }
 
-export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unlockMode,onMenuNavigation,openCpu,onOpenFailure,touch=false,cold=null,firstRun=true,settingsPack=null,volumePrefs=null,allowArcade=false,allowLocal2P=false,allowTraining=false,allowCpu=true,allowTeam=false,reentrant=false,initialImage=null,initialMusicStarted=false}){
+export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unlockMode,onMenuNavigation,openCpu,onOpenFailure,touch=false,cold=null,firstRun=true,settingsPack=null,volumePrefs=null,allowArcade=false,allowLocal2P=false,allowTraining=false,allowCpu=true,allowTeam=false,reentrant=false,initialImage=null,initialMusicStarted=false,carriedFinalMusic=null}){
   if(!isVerifiedOriginalStockTitleMenu(pack))throw new TypeError("Original title media required");
   const allowCredits=reentrant&&!!settingsPack;
   let state=createStockTitleMenu({now:performance.now(),touch,allowArcade,allowCredits,allowSettings:!!settingsPack,allowLocal2P,allowTraining,allowCpu,allowTeam}),raf=null,finished=false,events=[],rows=[],pointer=null;
@@ -44,21 +44,27 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
   // always tweens back toward that saved anchor, not the initial touch offset.
   let menuScroll={from:touch?150:100,to:touch?150:100,at:state.builtAt};
   const menuY=now=>menuScroll.from+(menuScroll.to-menuScroll.from)*out((now-menuScroll.at)/200);
-  let phaseSerial=0, opStarted=initialMusicStarted===true;
+  let phaseSerial=0, opStarted=initialMusicStarted===true, returningMusic=carriedFinalMusic;
   let creditsPack=null,creditPending=null,credits=null,creditButton=null;
   const storage=()=>globalThis.localStorage;
   let keyPack=null,keyRequest=null,keyView=null,keyLoading=false,players=loadStockPlayerKeys(storage),keysDirty=false;
   let config=createStockSettings({values:{...(volumePrefs?.read()??loadStockVolumePrefs(storage)),quality:loadStockQuality(storage),fighterHP:loadStockFighterLife(storage),AI_level:loadStockCpuLevel(storage),fightTime:loadStockFightTime(storage)}}).values;
   audio.setMusicGain?.(config.bgmVolume);audio.setSfxGain?.(config.soundVolume);
+  function startOp(){
+    if(opStarted)return;
+    returningMusic?.finishAtTitle();returningMusic=null;
+    opStarted=true;
+    if(settingsPack)audio.switchMusic("op");else audio.start();
+  }
   function unlock(event) {
-    void audio.unlock(event);
-    if(!opStarted){
-      opStarted=true;
-      if(settingsPack)audio.switchMusic("op");else audio.start();
-    }
-    unlockNext();
+    const ready=audio.unlock(event);
+    if(returningMusic){
+      void ready.then(ok=>{if(ok&&!finished&&(!boot||readStockFirstLaunch(boot).phase==="title"))startOp();});
+    }else startOp();
+    unlockNext?.();
   }
   function disposeAudio(options){
+    returningMusic?.dispose();returningMusic=null;
     if(audio.destroy)audio.destroy(options);else audio.dispose();
   }
   function loadCredits(){
@@ -163,7 +169,10 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
     const r=stepStockFirstLaunch(boot,{now:Math.max(now,boot.lastAt),command});boot=r.state;
     for(const event of r.events){
       events.push(event);
-      if(event.type==="title-built")state=createStockTitleMenu({now:event.at,touch,allowArcade,allowCredits,allowSettings:!!settingsPack,allowLocal2P,allowTraining,allowCpu,allowTeam});
+      if(event.type==="title-built"){
+        state=createStockTitleMenu({now:event.at,touch,allowArcade,allowCredits,allowSettings:!!settingsPack,allowLocal2P,allowTraining,allowCpu,allowTeam});
+        if(returningMusic)void audio.unlock().then(ok=>{if(ok&&!finished)startOp();});
+      }
       if(event.soundId)audio.play(event.soundId);
       if(event.type==="notice-closed")button=null;
     }

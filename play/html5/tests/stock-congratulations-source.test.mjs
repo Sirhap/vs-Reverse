@@ -17,3 +17,9 @@ test("source congratulations F2→50, immobile intro and one-pixel original 30Hz
  assert.throws(()=>createStockCongratulationsTimeline({score:0,winAllHeight:NaN}));
  assert.deepEqual(STOCK_CONGRATULATIONS_MISSING_UI,{binary:225,introSymbol:25,longImageSymbol:20,frameSoundSymbol:23});
 });
+
+test("cold and shape-only final music cannot instantiate an original loop owner",async()=>{
+ const {createStockCongratulationsMusic}=await import("../core/original-stock-congratulations-media.mjs");
+ for(const fake of [null,undefined,{},Object.freeze({bgm:()=>({sampleRate:16000,numberOfChannels:2,length:751680})})])
+  assert.equal(createStockCongratulationsMusic(fake),null);
+});

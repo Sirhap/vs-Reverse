@@ -37,7 +37,7 @@ function profileFor(id){
 }
 function own(entry,state){const s=Object.freeze(state);poses.set(s,entry);return s;}
 export function createCandidateRoundWinner(entry,{seat=2,resources=null,member=null,teamSwap=null}={}){
-  if(["ichigo_wanjie","kenpachi","ichigo_xuhua","toushirou_wanjie","yin"].includes(entry?.id)||entry?.id==="renji"&&(seat!==1||!ownsStockTeamFinalRenji(teamSwap,resources)))return null;
+  if(["ichigo_wanjie","kenpachi","ichigo_xuhua","toushirou_wanjie","yin","aizen"].includes(entry?.id)||entry?.id==="renji"&&(seat!==1||!ownsStockTeamFinalRenji(teamSwap,resources)))return null;
   if(seat!==2&&(seat!==1||!["lee","renji"].includes(entry?.id)||!ownsStockTeamReadyReceipt(resources,resources?.receipt)||!resources.teams[0].includes(member)||member.pack.stageTwo!==entry||member.seat!==1))return null;
   if(!isRoundCandidate(entry)||!win[entry.id]||entry.id==="sakura"&&!entry.actor.reactions)return null;
   const first=entry.id==="gaara"?entry.reactions.pose("win",0):{frame:win[entry.id].start,child:["madara","ichigo_zero"].includes(entry.id)?2:0};

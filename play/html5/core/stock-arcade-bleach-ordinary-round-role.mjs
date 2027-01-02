@@ -29,6 +29,10 @@ import {isOriginalYinReactions} from "./original-stock-yin.mjs";
 import {isVerifiedOriginalMode40JingyantinPack} from "./original-mode40-jingyantin-resources.mjs";
 import {isTrainingGrimmjowAssistResources} from "./original-training-grimmjow-assist-resources.mjs";
 import {enterYinFirstJ,stepYinFirstJ} from "./stock-yin-first-j.mjs";
+import {isStockArcadeOppositeWinnerEighthStage} from "./stock-arcade-winner-flow.mjs";
+import {isOriginalAizenReactions} from "./original-stock-aizen.mjs";
+import {isTrainingYinAssistResources} from "./original-training-yin-assist-resources.mjs";
+import {enterAizenFirstJ,stepAizenFirstJ} from "./stock-aizen-first-j.mjs";
 import {readStockFirstJHitVO} from "./stock-first-j.mjs";
 const f=Object.freeze;
 const k1=(power,hurtTime,first,hitx=2,hitType=1)=>f({frames:f([first,first+1]),vo:f({id:"k1",power,hitType,hitx,hity:0,hurtTime,hurtType:0,isBreakDef:false})});
@@ -69,7 +73,13 @@ function sourceRoles(){
    death:f({actorSymbol:435,heavy:2,hurt:938,hurtShape:f([409,409,411,411,413,413,413,413]),bounce:966,bounceShape:419,down:975,downShape:421,
      deathVoiceId:1,win:f({first:1106,stop:1128})}),
    winner:f({start:1106,stop:1128,sound:1108,children:0})});
- return roles=f({renji,[bankai.id]:bankai,kenpachi,[full.id]:full,[ice.id]:ice,[yin.id]:yin});
+ const aizen=f({id:"aizen",index:7,map:"shuangji",assist:"yin",k1:k1(30,300,180,3),
+   motion:f({symbol:638,hurt:1464,heavy:3,energy:100,enter:enterAizenFirstJ,step:stepAizenFirstJ,
+     neutral:f([27,177,185,191,196,f([]),f([])]),dash:f([39,40,45,48])}),
+   death:f({actorSymbol:638,heavy:3,hurt:1464,hurtShape:f([586,586,588,588,588,588,588,588]),bounce:1492,bounceShape:592,down:1501,downShape:602,
+     deathVoiceId:1,win:f({first:1627,stop:1672})}),
+   winner:f({start:1627,stop:1672,sound:1630,children:0})});
+ return roles=f({aizen,renji,[bankai.id]:bankai,kenpachi,[full.id]:full,[ice.id]:ice,[yin.id]:yin});
 }
 export const readStockArcadeBleachOrdinaryRoundSource=id=>Object.hasOwn(sourceRoles(),id)?sourceRoles()[id]:null;
 
@@ -95,8 +105,22 @@ export function isStockArcadeYinSeventhStage(mission){
    mission.p1.fighter==="naruto"&&mission.p1.assister==="kon"&&mission.p2.fighter==="yin"&&mission.p2.assister==="grimmjow"&&
    mission.map==="jingyantin"&&mission.attackRate===1&&mission.hpRate===1&&!!readStockArcadeOppositeWinnerSource(mission);
 }
+export function isStockArcadeAizenEighthStage(mission){
+ return isStockArcadeOppositeWinnerEighthStage(mission)&&mission.mode===20&&mission.phase==="ready"&&
+   mission.p1.fighter==="naruto"&&mission.p1.assister==="kon"&&mission.p2.fighter==="aizen"&&mission.p2.assister==="yin"&&
+   mission.map==="shuangji"&&mission.attackRate===1&&mission.hpRate===1&&!!readStockArcadeOppositeWinnerSource(mission);
+}
 export function readStockArcadeBleachOrdinaryRoundRole({mission,entry,resources,receipts}={}){
  if(isArcadeRenjiSecondRoundEnrollment(mission,entry,resources,receipts))return sourceRoles().renji;
+ if(isStockArcadeAizenEighthStage(mission)){
+  if(resources?.mode!==20||resources.mission!==mission||resources.p2?.stageTwo!==entry||
+    !isOriginalArcadeSecondFighter(entry,"aizen")||!isOriginalAizenReactions(entry.reactions)||
+    !isVerifiedOriginalMode40ShuangjiPack(resources.map)||resources.map.scene!=="shuangji"||resources.map.stage.id!=="shuangji"||
+    !ownsStockBattleLoadingReceipts(resources,receipts)||receipts[3]?.id!=="yin"||receipts[3].seat!==2||
+    !isTrainingYinAssistResources(resources.enemyYin)||!resources.kon?.actor||!resources.enemyYin.actor||
+    resources.kon.actor===resources.enemyYin.actor)return null;
+  return sourceRoles().aizen;
+ }
  if(isStockArcadeYinSeventhStage(mission)){
   if(resources?.mode!==20||resources.mission!==mission||resources.p2?.stageTwo!==entry||
     !isOriginalArcadeSecondFighter(entry,"yin")||!isOriginalYinReactions(entry.reactions)||

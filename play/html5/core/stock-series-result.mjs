@@ -1,4 +1,4 @@
-import {isStockArcadeKenpachiFourthStage,isStockArcadeFullHollowFifthStage,isStockArcadeToushirouSixthStage,isStockArcadeYinSeventhStage} from "./stock-arcade-bleach-ordinary-round-role.mjs";
+import {isStockArcadeKenpachiFourthStage,isStockArcadeFullHollowFifthStage,isStockArcadeToushirouSixthStage,isStockArcadeYinSeventhStage,isStockArcadeAizenEighthStage} from "./stock-arcade-bleach-ordinary-round-role.mjs";
 import {ownsArcadeNarutoBishaEarlyFatal} from "./stock-arcade-naruto-bisha-early-death.mjs";
 import {ownsArcadeNarutoThrow2Fatal} from "./stock-arcade-naruto-throw2-death.mjs";
 import {ownsNarutoUpperBishaFatal} from "./stock-arcade-naruto-upper-bisha-death.mjs";
@@ -32,7 +32,7 @@ const event = (type, payload) => Object.freeze({ type, ...payload });
 
 /** Initial local single-match state, before the true intro's unlock cue. */
 export function createStockSeriesResult({ mode = STOCK_LOCAL_SINGLE_MODE, mission=null, candidateEntry=null, gameFps = 60 } = {}) {
-  const candidate=mode===20&&(isForestRoundCandidate(candidateEntry,mission?.p2?.fighter)?(isStockArcadeBleachFirstStage(mission)||isStockArcadeOppositeWinnerSecondStage(mission)&&mission.p2.fighter==="renji"||isStockArcadeOppositeWinnerThirdStage(mission)&&mission.p2.fighter==="ichigo_wanjie"||isStockArcadeKenpachiFourthStage(mission)||isStockArcadeFullHollowFifthStage(mission)||isStockArcadeToushirouSixthStage(mission)||isStockArcadeYinSeventhStage(mission)||isStockArcadeWinnerNextStage(mission)||isStockArcadeWinnerThirdStage(mission)||isStockArcadeWinnerFourthStage(mission)||(isStockArcadeWinnerFifthStage(mission)||isStockArcadeWinnerSixthStage(mission)||isStockArcadeWinnerSeventhStage(mission)||isStockArcadeWinnerEighthStage(mission))):
+  const candidate=mode===20&&(isForestRoundCandidate(candidateEntry,mission?.p2?.fighter)?(isStockArcadeBleachFirstStage(mission)||isStockArcadeOppositeWinnerSecondStage(mission)&&mission.p2.fighter==="renji"||isStockArcadeOppositeWinnerThirdStage(mission)&&mission.p2.fighter==="ichigo_wanjie"||isStockArcadeKenpachiFourthStage(mission)||isStockArcadeFullHollowFifthStage(mission)||isStockArcadeToushirouSixthStage(mission)||isStockArcadeYinSeventhStage(mission)||isStockArcadeAizenEighthStage(mission)||isStockArcadeWinnerNextStage(mission)||isStockArcadeWinnerThirdStage(mission)||isStockArcadeWinnerFourthStage(mission)||(isStockArcadeWinnerFifthStage(mission)||isStockArcadeWinnerSixthStage(mission)||isStockArcadeWinnerSeventhStage(mission)||isStockArcadeWinnerEighthStage(mission))):
     isStockArcadeCandidateFirstStage(mission)&&isRoundCandidate(candidateEntry,mission.p2.fighter)&&(candidateEntry.id!=="sakura"||candidateEntry.actor.reactions));
   if (mode === 20 ? !isStockArcadeNarutoFirstStage(mission)&&!candidate : mode !== STOCK_LOCAL_SINGLE_MODE && mode !== STOCK_CPU_SINGLE_MODE) {
     throw new RangeError("this result slice requires single mode 21 or 22");

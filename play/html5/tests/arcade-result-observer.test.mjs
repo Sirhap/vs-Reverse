@@ -3,9 +3,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {createArcadeResultObserver,projectArcadeResultObservation} from "./helpers/arcade-result-observer.mjs";
-const channelNames=["bvnStockTitleEvidence","bvnCharacterSelectEvidence","bvnStockBleachFirstIntro","bvnStockBleachSecondIntro","bvnStockBleachThirdIntro","bvnStockBleachFourthIntro","bvnStockBleachFifthIntro","bvnStockBleachSixthIntro","bvnStockBleachSeventhIntro"];
+const channelNames=["bvnStockTitleEvidence","bvnCharacterSelectEvidence","bvnStockBleachFirstIntro","bvnStockBleachSecondIntro","bvnStockBleachThirdIntro","bvnStockBleachFourthIntro","bvnStockBleachFifthIntro","bvnStockBleachSixthIntro","bvnStockBleachSeventhIntro","bvnStockBleachEighthIntro"];
 function sample(stage,{terminal=false}={}){
- const index=stage-1,id=["","","renji","ichigo_wanjie","kenpachi","ichigo_xuhua","toushirou_wanjie","yin"][stage],map=["","","xianshi","liuhunjie","zoulang","shihunjietongdao","shuangji","jingyantin"][stage];
+ const index=stage-1,id=["","","renji","ichigo_wanjie","kenpachi","ichigo_xuhua","toushirou_wanjie","yin","aizen"][stage],map=["","","xianshi","liuhunjie","zoulang","shihunjietongdao","shuangji","jingyantin","shuangji"][stage];
  const m=Object.freeze({index,p1:Object.freeze({fighter:"naruto"}),p2:Object.freeze({fighter:id}),map,score:73600});
  const contacts=Object.freeze(Array.from({length:64},(_,i)=>Object.freeze({round:i<40?1:2,tick:i+100,kind:"hit",attacker:"p1",frame:132,hitVO:Object.freeze({id:"k1",power:20}),scoreProof:Object.freeze({before:i,afterMainHit:i+16})})));
  const decisions=Object.freeze(Array.from({length:64},(_,i)=>Object.freeze({tick:i,draws:Object.freeze([Object.freeze({roll:.95,action:"move"})])})));
@@ -22,7 +22,7 @@ function sample(stage,{terminal=false}={}){
 }
 
 test("hot-loop projection reads precisely the current actual route and current scene; no inactive getter or contact loss",()=>{
- for(const stage of [2,3,4,5,6,7]){
+ for(const stage of [2,3,4,5,6,7,8]){
   const x=sample(stage),v=projectArcadeResultObservation(stage,x.target),g=v["r"+stage].ground;
   assert.deepEqual(x.reads,["bvnStockArcadeEvidence",x.live]);
   assert.equal(v.a.mission,x.a.mission);assert.equal(v.a.loaded,x.a.loaded);
@@ -44,7 +44,7 @@ test("wrong/unsupported stage cannot silently read a different old scene; missin
  const x=sample(3);
  assert.throws(()=>projectArcadeResultObservation(2,x.target),/Wrong current/);
  assert.deepEqual(x.reads,["bvnStockArcadeEvidence"]);
- for(const bad of [0,1,8,"3",null])assert.throws(()=>projectArcadeResultObservation(bad,x.target),/Known active/);
+ for(const bad of [0,1,9,"3",null])assert.throws(()=>projectArcadeResultObservation(bad,x.target),/Known active/);
  assert.equal(x.reads.length,1);
  for(const bad of [null,{...x.intro,index:1},{...x.intro,map:"zoulang"},{...x.intro,id:"byakuya"},
    {...x.intro,ground:null},{...x.intro,ground:{...x.ground,p2:{id:"byakuya"}}},{...x.intro,ground:{...x.ground,contacts:null}}]){
