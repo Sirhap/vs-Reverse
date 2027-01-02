@@ -171,6 +171,7 @@ export const hasToushirouAirDashGrant=move=>toushirouAirDashGrants.has(move);
 export const hasBankaiAirDashGrant=move=>bankaiAirDashGrants.has(move);
 export const hasBankaiNeutralAir=move=>bankaiNeutralAir.has(move);
 export const hasJumpLandingAttack=move=>landingAttacks.has(move);
+export const consumeKonanLandingAttack=move=>hasJumpLandingAttack(move)&&move.actor.id==="konan"&&landingAttacks.delete(move);
 function seal(actor, jumpState, releaseRequired, row) {
   const sealed=Object.freeze({
     actor: Object.freeze(actor),

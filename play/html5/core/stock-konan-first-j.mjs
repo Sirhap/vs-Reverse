@@ -1,6 +1,7 @@
 // Original Konan #561. J1 F161 zeros motion via FighterMcCtrler.doAction,
 // F163–165 authored hit area, F169 grants J2/dash, F175 end, F178 idle.
 import {isOriginalKonanFirstJ,isOriginalKonanSecondJ,isOriginalKonanThirdJ,isOriginalKonanDownJ,isOriginalKonanDownFollow,isOriginalKonanUpJ,isOriginalKonanGroundU,isOriginalKonanDownU,isOriginalKonanUpU} from "./original-stock-konan.mjs";
+import {hasJumpLandingAttack,consumeKonanLandingAttack} from "./jump-preview-state.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
 import {stockSecondJIntersection,stockSecondJWorldRect} from "./stock-second-j.mjs";
 const live=new WeakSet(),own=s=>{live.add(s);return Object.freeze(s);};
@@ -15,7 +16,16 @@ const downSkill=i=>i?.skill===true&&i.down===true&&!i.up;
 const neutralSkill=i=>i?.skill===true&&!i.up&&!i.down;
 const upAttack=i=>i?.attack===true&&i.up===true&&!i.down&&!i.jump;
 const downAttack=i=>i?.attack===true&&i.down===true&&!i.up&&!i.jump;
-export function enterKonanFirstJ(a,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false,downPack,upPack,uPack,downUPack,upUPack}={}){
+export function enterKonanFirstJ(a,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false,fromLanding=false,actorSnapshot,roleEntry,mode,downPack,upPack,uPack,downUPack,upUPack}={}){
+ // touchFloor's delay:1 installs only the ordinary J grant. Directional
+ // W/S/K+J are not attack(); other ungranted actions cannot preempt it.
+ if(fromLanding){
+  const move=actorSnapshot?.move;
+  if(mode!==40||!isOriginalKonanFirstJ(roleEntry?.firstJ)||!enabled||preempted||alive!==true||grounded!==true||actorSnapshot?.slot!=="p2"||actorSnapshot.active!=="move"||
+    a?.id!=="konan"||a.actorSymbol!=null&&a.actorSymbol!==561||!hasJumpLandingAttack(move)||move.actor.id!=="konan"||a.pose!=="jump"||a.inAir||a.vecX!==0||a.vecY!==0||
+    a.frame!==move.actor.frame||a.frame<75||a.frame>77||a.facing!==move.actor.facing||a.x!==move.actor.x||a.y!==move.actor.y||!input?.attack||input.up||input.down||input.jump||!consumeKonanLandingAttack(move))return null;
+  return own({id:a.id,actorSymbol:561,x:a.x,y:a.y,facing:a.facing,frame:161,pose:"attack",actionState:10,actionLabel:"砍1",landingFrom:a.frame,vecX:0,vecY:0,dampingX:0,soundFrame:null,qiDelta:0});
+ }
  const du=isOriginalKonanDownU(downUPack)&&downSkill(input)&&!downAttack(input)&&a?.pose==="idle"&&a.frame===1&&!fromWalk;
  // Original renderFloorAction processes skill2 before zhao3, then jump later.
  const uu=isOriginalKonanUpU(upUPack)&&input?.skill===true&&input.up===true&&!input.down&&input.attack!==true;
