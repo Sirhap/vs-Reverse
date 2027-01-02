@@ -13,7 +13,7 @@ import {readStockFirstJFrame} from "../core/stock-first-j.mjs";
 const {chromium}=createRequire(import.meta.url)("playwright");
 const url=new URL(process.env.BVN_PREVIEW_URL);
 assert(!url.search&&!url.hash&&["127.0.0.1","localhost"].includes(url.hostname));
-const interruption=process.env.BVN_SAKURA_REPLAY==="zhao1-interruption",zhao2Wall=process.env.BVN_SAKURA_REPLAY==="zhao2-wall",skill2Wall=process.env.BVN_SAKURA_REPLAY==="skill2-wall",recover=process.env.BVN_SAKURA_REPLAY==="hurt-zhao2",zhao2=zhao2Wall||recover||process.env.BVN_SAKURA_REPLAY==="zhao2",zhao1=interruption||process.env.BVN_SAKURA_REPLAY==="zhao1";
+const airMoveTrial=process.env.BVN_SAKURA_REPLAY==="skill2-air-move",interruption=process.env.BVN_SAKURA_REPLAY==="zhao1-interruption",zhao2Wall=process.env.BVN_SAKURA_REPLAY==="zhao2-wall",skill2Wall=process.env.BVN_SAKURA_REPLAY==="skill2-wall",recover=process.env.BVN_SAKURA_REPLAY==="hurt-zhao2",zhao2=zhao2Wall||recover||process.env.BVN_SAKURA_REPLAY==="zhao2",zhao1=interruption||process.env.BVN_SAKURA_REPLAY==="zhao1";
 const sasuke=process.env.BVN_SASUKE_GUARD_REPLAY==="1";
 const reportPath=sasuke?process.env.BVN_SASUKE_GUARD_REPORT:process.env.BVN_ARCADE_SAKURA_LANDING_REPORT;
 const save=async value=>{if(reportPath)await writeFile(reportPath,JSON.stringify(value,null,2)+"\n");console.log(JSON.stringify(value));};
@@ -29,7 +29,7 @@ try{
  const lines=readFileSync(new URL("../core/stock-arcade-candidate-ai.mjs",import.meta.url),"utf8").split("\n");
  const skillLine=lines.findIndex(l=>l.includes('for(const k of available)if(sample(k,'))+1,attackLine=lines.findIndex(l=>l.includes('sample("attack"'))+1,moveLine=lines.findIndex(l=>l.includes('const pursue=moveFrame<60||sample("move"'))+1;assert(skillLine>0&&attackLine>0&&moveLine>0);
  if(sasuke)await installSasukeGuardReplay(p,lines);
- else await p.addInitScript(({skillLine,attackLine,moveLine,range,body,zhao2,zhao1,recover,skill2Wall,zhao2Wall,interruption})=>{
+ else await p.addInitScript(({skillLine,attackLine,moveLine,range,body,zhao2,zhao1,recover,skill2Wall,zhao2Wall,interruption,airMoveTrial})=>{
   Error.stackTraceLimit=50;const native=Math.random,c={mission:0,move:0,blocked:0,skill:null,landing:null};let tick=-1,k=0;
   const rect=(r,a)=>({left:a.x+(a.facing===1?r.x:-r.x-r.width),right:a.x+(a.facing===1?r.x+r.width:-r.x),top:a.y+r.y,bottom:a.y+r.y+r.height});
   const overlaps=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
@@ -39,17 +39,18 @@ try{
    if(a?.phase!=="candidate-active"||a.mission?.index!==0||a.mission?.p2.fighter!=="sakura"||!stack.includes("sampleArcadeCandidateNeutral"))return native();
    if(stack.includes("stock-arcade-candidate-ai.mjs:"+moveLine+":")&&!c.skill){c.move++;return .04;}
    if(stack.includes("stock-arcade-candidate-ai.mjs:"+skillLine+":")&&g){if(tick!==g.tick){tick=g.tick;k=0;}k++;
+    if(airMoveTrial&&!c.skill&&g.p1.x>=305&&g.p1.x<=760&&g.p1.pose==="walk"&&g.p2.pose==="walk"&&g.p1.facing===-1&&g.p2.facing===-1&&g.p2.x-g.p1.x>=49&&g.p2.x-g.p1.x<=70&&g.p1.y===570&&g.p2.y===570&&g.p1.hittable&&g.p2.hittable&&k===1&&overlaps(rect(range,g.p2),rect(body,g.p1))){c.skill={tick:g.tick,p1:g.p1,p2:g.p2,roll:.001};return .001;}
     if(interruption&&!c.skill&&g.p1.x>=970&&g.p2.x>=970&&Math.abs(g.p2.x-g.p1.x)<25&&g.p2.facing===-1&&g.p1.hittable&&g.p2.hittable&&["idle","walk"].includes(g.p1.pose)&&["idle","walk"].includes(g.p2.pose)&&k===(g.p2.pose==="walk"?2:3)&&overlaps(rect(range,g.p2),rect(body,g.p1))){c.skill={tick:g.tick,p1:g.p1,p2:g.p2,roll:.001};return .001;}
     if(recover&&!c.skill&&g.contacts.filter(h=>h.attacker==="p1").length===1&&g.p2.pose==="hurt"&&g.p2.frame===939&&g.p2.age===12&&g.p2.hitGap===0&&["idle","walk"].includes(g.p1.pose)&&k===4&&overlaps(rect(range,g.p2),rect(body,g.p1))){c.skill={tick:g.tick,p1:g.p1,p2:g.p2,roll:.001};return .001;}
     if(zhao2Wall&&!c.skill&&g.contacts.filter(h=>h.attacker==="p1").length>=2&&g.p1.isTouchSide===true&&g.p1.x===10&&g.p2.x>g.p1.x+15&&g.p2.x<g.p1.x+45&&g.p1.facing===1&&g.p2.facing===-1&&g.p1.pose==="idle"&&g.p2.pose==="idle"&&g.p1.bodyFrame===1&&g.p2.bodyFrame===1&&g.p1.hittable&&g.p2.hittable&&k===4&&overlaps(rect(range,g.p2),rect(body,g.p1))){c.skill={tick:g.tick,p1:g.p1,p2:g.p2,roll:.001};return .001;}
     if(skill2Wall&&!c.skill&&g.contacts.filter(h=>h.attacker==="p1").length>=2&&g.p1.x>=76&&g.p1.x<=85&&g.p2.x>g.p1.x+27&&g.p2.x<g.p1.x+40&&g.p1.facing===1&&g.p2.facing===-1&&g.p1.pose==="idle"&&g.p2.pose==="idle"&&g.p1.hittable&&g.p2.hittable&&k===2&&overlaps(rect(range,g.p2),rect(body,g.p1))){c.skill={tick:g.tick,p1:g.p1,p2:g.p2,roll:.001};return .001;}
-    if(!interruption&&!zhao2Wall&&!skill2Wall&&!recover&&!c.skill&&g.contacts.filter(h=>h.attacker==="p1").length>=2&&g.p1.x<=110&&g.p1.x>=55&&g.p2.x>g.p1.x&&g.p2.facing===-1&&(zhao2?g.p1.pose==="idle"&&g.p2.pose==="idle"&&k===4:zhao1?["idle","walk"].includes(g.p1.pose)&&["idle","walk"].includes(g.p2.pose)&&k===(g.p2.pose==="walk"?2:3):g.p1.facing===-1&&["idle","walk"].includes(g.p1.pose)&&["idle","walk"].includes(g.p2.pose)&&k===(g.p2.pose==="walk"?1:2))&&overlaps(rect(range,g.p2),rect(body,g.p1))){c.skill={tick:g.tick,p1:g.p1,p2:g.p2,roll:.001};return .001;}}
-   if(!skill2Wall&&!zhao2&&!zhao1&&stack.includes("stock-arcade-candidate-ai.mjs:"+attackLine+":")&&g&&c.skill&&!c.landing&&g.p2.active==="sakura-skill2"&&g.p2.frame===71&&g.p2.grounded===true&&g.p1.pose==="idle"&&g.p1.x<=11&&g.p2.facing===-1){c.landing={tick:g.tick,p1:g.p1,p2:g.p2,roll:.001};return .001;}
+    if(!airMoveTrial&&!interruption&&!zhao2Wall&&!skill2Wall&&!recover&&!c.skill&&g.contacts.filter(h=>h.attacker==="p1").length>=2&&g.p1.x<=110&&g.p1.x>=55&&g.p2.x>g.p1.x&&g.p2.facing===-1&&(zhao2?g.p1.pose==="idle"&&g.p2.pose==="idle"&&k===4:zhao1?["idle","walk"].includes(g.p1.pose)&&["idle","walk"].includes(g.p2.pose)&&k===(g.p2.pose==="walk"?2:3):g.p1.facing===-1&&["idle","walk"].includes(g.p1.pose)&&["idle","walk"].includes(g.p2.pose)&&k===(g.p2.pose==="walk"?1:2))&&overlaps(rect(range,g.p2),rect(body,g.p1))){c.skill={tick:g.tick,p1:g.p1,p2:g.p2,roll:.001};return .001;}}
+   if(!airMoveTrial&&!skill2Wall&&!zhao2&&!zhao1&&stack.includes("stock-arcade-candidate-ai.mjs:"+attackLine+":")&&g&&c.skill&&!c.landing&&g.p2.active==="sakura-skill2"&&g.p2.frame===71&&g.p2.grounded===true&&g.p1.pose==="idle"&&g.p1.x<=11&&g.p2.facing===-1){c.landing={tick:g.tick,p1:g.p1,p2:g.p2,roll:.001};return .001;}
    c.blocked++;return .95;
   };Object.defineProperty(window,"__sakuraLandingControl",{get:()=>c});
- },{skillLine,attackLine,moveLine,zhao2,zhao1,recover,skill2Wall,zhao2Wall,interruption,range:readArcadeCandidateNeutralGrant("sakura",zhao1?"zhao1":zhao2?"zhao2":"skill2").body,body:readStockFirstJFrame("ichigo",1).body});
+ },{skillLine,attackLine,moveLine,zhao2,zhao1,recover,skill2Wall,zhao2Wall,interruption,airMoveTrial,range:readArcadeCandidateNeutralGrant("sakura",zhao1?"zhao1":zhao2?"zhao2":"skill2").body,body:readStockFirstJFrame("ichigo",1).body});
  await p.addInitScript(()=>{
-  const media={audio:[],fx:[],paintCount:0,p2Inputs:[],keys:[],guardPaint:[],zhaoPaint:[],zhao1Paint:[],sakuraJ1Paint:[],sakuraSkill2Paint:[]},started=new WeakMap();
+  const media={audio:[],fx:[],paintCount:0,p2Inputs:[],keys:[],guardPaint:[],zhaoPaint:[],zhao1Paint:[],sakuraJ1Paint:[],sakuraSkill2Paint:[],sakuraFallPaint:[]},started=new WeakMap();
   const snap=()=>{
    const a=window.bvnStockArcadeEvidence,c=window.bvnStockCandidateIntro?.ground,n=window.bvnLocalDuelEvidence?.rows?.at(-1),r=c??n;
    return {phase:a?.phase??null,tick:r?.tick??-1,round:r?.round??null};
@@ -64,6 +65,7 @@ try{
     if(im.width===444&&im.height===4815&&args.length===8)media.zhaoPaint.push({...snap(),source:args.slice(0,4)});
     if(im.width===52&&im.height===205&&args.length===8)media.sakuraJ1Paint.push({...snap(),source:args.slice(0,4)});
     if(im.width===161&&im.height===1471&&args.length===8)media.sakuraSkill2Paint.push({...snap(),source:args.slice(0,4)});
+    if(im.width===47&&im.height===786&&args.length===8)media.sakuraFallPaint.push({...snap(),source:args.slice(0,4)});
     if(this.globalCompositeOperation==="lighter"&&args.length===8){
      const symbol=({"162x1135":603,"116x605":519,"59x184":662,"197x1773":651})[im.width+"x"+im.height];
      if(symbol&&media.fx.length<512)media.fx.push({...snap(),symbol,source:args.slice(0,4)});
@@ -173,12 +175,13 @@ try{
   assert.equal(w.a.loaded.jobs,6);
   if(naruto)assert.deepEqual([w.n.scope,w.n.mode,w.n.scene],["stock-mode20-naruto-first-stage",20,"muyecun"]);
   else assert.equal(w.c.id,mission.p2.fighter);
-  let current=w,latest=null,held=null,elapsed=0,jWait=0,done=null,wallReached=false,retreatFromWall=false,jIssued=false;
+  let current=w,latest=null,held=null,elapsed=0,jWait=0,done=null,wallReached=false,retreatFromWall=false,jIssued=false,airRetreat=false;
   const rows=[],contacts=new Map(),inputs=[];
   const observe=g=>{if(!g?.p1||!g?.p2)return;latest=g;if(rows.at(-1)?.tick===g.tick)return;
    assert.deepEqual([g.p1.id,g.p2.id],["ichigo","sakura"]);
    rows.push({tick:g.tick,round:g.round,time:g.time,freeze:g.freeze,phase:g.phase,p1:g.p1,p2:g.p2,score:g.score,decision:g.decisions?.at(-1),reason:g.reason,...(skill2Wall||zhao2Wall?{heavy:g.sakuraSkill2Heavy}: {}),...(interruption?{shots:g.sakuraShots,shadows:g.sakuraShadows}: {})});
    for(const h of g.contacts??[])contacts.set([h.round,h.tick,h.frame,h.attacker,h.target].join(":"),h);
+   if(airMoveTrial&&g.p2.frame===1&&g.p2.pose==="idle"&&g.p2.grounded&&g.p2.y===570&&rows.some(r=>r.p2.frame===63&&r.decision?.action==="air-move")&&rows.some(r=>r.p2.frame===68)&&!g.freeze){done=g;return;}
    const land=[...contacts.values()].find(h=>interruption?h.sourceAction==="sakura-zhao1-interruption":h.attacker==="p2"&&h.target==="p1"&&(skill2Wall?h.sourceAction==="sakura-skill2"&&h.window===329:zhao1?h.sourceAction==="sakura-zhao1":zhao2?h.sourceAction==="sakura-zhao2":[162,163].includes(h.frame)));
    if(land&&(!zhao1||g.sakuraShots?.length===0)&&g.p1.pose==="idle"&&g.p2.pose==="idle"&&g.p1.hittable&&g.p2.hittable&&g.p1.frame===1&&g.p2.frame===1&&!g.freeze)done=g;
   };
@@ -191,6 +194,14 @@ try{
    for(let i=0;i<1600&&!done&&!boundary(current)&&!latest?.reason&&!sourceStop;i++){
     const g=latest;if(!g||g.phase!=="battle"||g.freeze){await hold(null);await update(g?.freeze?16:33);continue;}
     if(jWait>0)jWait--;
+    if(airMoveTrial){
+      const control=await p.evaluate(()=>window.__sakuraLandingControl);
+      if(control.skill){
+        await hold(g.p2.frame===63||g.p2.frame>=68&&g.p2.frame<=73||rows.some(r=>r.p2.frame===63)?null:"KeyA");await update(16);continue;
+      }
+      if(g.p2.x-g.p1.x<65)airRetreat=true;
+      await hold(airRetreat?"KeyA":"KeyD");await update(16);continue;
+    }
     if(interruption){
       const c=await p.evaluate(()=>window.__sakuraLandingControl);
       if(c.skill){
@@ -222,8 +233,24 @@ try{
   const evidence=await p.evaluate(()=>window.__firstNaturalMedia),control=await p.evaluate(()=>window.__sakuraLandingControl);
   assert.deepEqual(evidence.p2Inputs,[]);assert(evidence.keys.every(k=>["KeyA","KeyD","KeyJ"].includes(k.code)));
   const status=boundary(current)||latest?.reason||sourceStop?"BOUNDARY":done?"PASS":"INCONCLUSIVE";
-  const report={status,scope:interruption?"controlled actual Sakura prethrow U interruption by physical J, true right wall; no combat state injection or natural RNG claim":zhao2Wall?"controlled actual Sakura zhao2 against warm ground F1 true left wall, no combat state injection or natural RNG claim":skill2Wall?"controlled actual Sakura W+J F329 warmed airborne near left wall; no combat state injection or natural RNG claim":recover?"controlled original retained-idle Sakura hurt→招2; no combat state injection, not natural RNG":zhao1?"controlled new legal Sakura zhao1 replay, no combat state injection; not prior Cloud RNG":zhao2?"controlled Sakura zhao2, no combat state injection":"one legal controlled native Sakura roster and two selected original AI rolls; not natural RNG",settings,mission,control,done:done?{tick:done.tick,p1:done.p1,p2:done.p2,score:done.score}:null,phase:current.a?.phase,sourceStop,reason:latest?.reason,notice:current.notice,contacts:[...contacts.values()],rows,inputs,media:evidence,errors,external};await save(report);
+  const report={status,scope:airMoveTrial?"controlled original Sakura W+J whiff → F63 horizontal air steering and real landing, legal native footwork; no state injection or natural RNG claim":interruption?"controlled actual Sakura prethrow U interruption by physical J, true right wall; no combat state injection or natural RNG claim":zhao2Wall?"controlled actual Sakura zhao2 against warm ground F1 true left wall, no combat state injection or natural RNG claim":skill2Wall?"controlled actual Sakura W+J F329 warmed airborne near left wall; no combat state injection or natural RNG claim":recover?"controlled original retained-idle Sakura hurt→招2; no combat state injection, not natural RNG":zhao1?"controlled new legal Sakura zhao1 replay, no combat state injection; not prior Cloud RNG":zhao2?"controlled Sakura zhao2, no combat state injection":"one legal controlled native Sakura roster and two selected original AI rolls; not natural RNG",settings,mission,control,done:done?{tick:done.tick,p1:done.p1,p2:done.p2,score:done.score}:null,phase:current.a?.phase,sourceStop,reason:latest?.reason,notice:current.notice,contacts:[...contacts.values()],rows,inputs,media:evidence,errors,external};await save(report);
   if(status!=="PASS"){process.exitCode=2;}
+  else if(airMoveTrial){
+   assert(control.skill&&control.mission===1&&!control.landing);
+   assert.equal(control.skill.p1.facing,-1);assert.equal(control.skill.p2.facing,-1);
+   assert.deepEqual([...contacts.values()],[]);
+   const air=rows.filter(r=>r.p2.frame===63&&r.p2.active==="sakura-skill2"&&r.p2.inAir);
+   const cast=rows.filter(r=>r.p2.active==="sakura-skill2"&&r.p2.frame>=309&&r.p2.frame<347);
+   assert.deepEqual([...new Set(cast.map(r=>r.p2.frame))],Array.from({length:38},(_,i)=>309+i));
+   const pairs=air.flatMap((r,i)=>{const n=air[i+1];return n&&n.tick===r.tick+1&&r.decision?.action==="air-move"&&r.decision.left===true&&r.decision.right===false?[{r,n}]:[];});
+   assert(pairs.length>=2,"Original repeated lawful air movement");
+   for(const {r,n} of pairs){assert.equal(n.p2.facing,-1);assert(Math.abs(n.p2.x-r.p2.x+3)<1e-8);assert.equal(n.p2.vecX,0);assert(n.p2.y>r.p2.y);}
+   assert.equal(done.p2.y,570);assert.equal(done.p2.frame,1);assert.equal(done.p2.grounded,true);
+   assert.deepEqual([done.p1.hp,done.p2.hp,done.p2.qi,done.score],[500,500,10,0]);
+   assert(evidence.sakuraSkill2Paint.length>0&&evidence.sakuraFallPaint.some(v=>v.source.join(",")==="1,638,45,73"&&air.some(r=>v.tick===r.tick)));
+   const actualAudio=evidence.audio.filter(v=>v.event==="start"&&v.running&&!v.loop&&v.tick>=cast[0].tick);
+   for(const [samples,rate,channels,count] of [[8064,44100,1,2],[18432,44100,2,1],[8261,22050,1,1]])assert.equal(actualAudio.filter(v=>v.samples===samples&&v.rate===rate&&v.channels===channels).length,count);
+  }
   else if(interruption){
    assert(control.skill&&control.mission===1);assert.equal(control.skill.p2.facing,-1);
    const hits=[...contacts.values()];assert.equal(hits.length,1);const h=hits[0],at=rows.find(r=>r.tick===h.tick),pre=rows.findLast(r=>r.tick<h.tick);

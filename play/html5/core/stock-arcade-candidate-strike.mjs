@@ -379,7 +379,7 @@ export function openArcadeSakuraSpecialStrike({resources,receipts,mission,entry,
   const next=enterStockSakuraLandingJ1(s,command,{enabled,position});if(next)strike.retire();return next;
  }
  const strike=f({read:()=>s,spawn(){return zhao1&&sakuraSpecialAuthority.has(strike)&&valid()?spawnSakuraZhao1Shot(pack,s):null;},body(){if(!sakuraSpecialAuthority.has(strike)||!valid()||!isState(s))return null;const b=s.phase==="attack"?null:entry.movement.body({...s,child:0});return s.phase==="attack"?pack.body(s):b?edges(b):null;},
- step(position,t){if(!sakuraSpecialAuthority.has(strike)||!valid()||!isState(s))return null;animation=t.animation;s=step(s,{stage:resources.map.stage,camera:{zoom:t.camera.zoom,autoZoomMin:1,screenRect:t.camera.targetRect},animation,speedPlus:t.speedPlus??.5,position});return s;},
+ step(position,t,airMove=null){if(!sakuraSpecialAuthority.has(strike)||!valid()||!isState(s))return null;animation=t.animation;s=step(s,{stage:resources.map.stage,camera:{zoom:t.camera.zoom,autoZoomMin:1,screenRect:t.camera.targetRect},animation,speedPlus:t.speedPlus??.5,position,...(!zhao1&&!zhao2?{airMove,enabled:t.actionEnabled!==false}:{})});return s;},
  unsupportedAirHit(v,position){
   if(!sakuraSpecialAuthority.has(strike)||!valid()||!isState(s)||!animation||!(v?.pose==="jump"&&v.jumpTrack?.jumpState||ownsArcadeIchigoAirJ(v,resources)||isArcadeIchigoDashBrake(v,resources)||ownsArcadeIchigoDownJStrike(v,mission)&&v.steel===true)||v.hitGap!==0||v.isAllowBeHit!==true)return false;
   const b=liveBody(v,entry,true,resources);if(!b)return false;

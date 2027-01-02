@@ -59,3 +59,35 @@ test("live #629 skill2 landing grants only the authored first J, once, after one
  const late=advanceTo(entry(),1);assert.equal(enter(late),null);
  const stale=advanceTo(entry(),69);advanceTo(stale,70);assert.equal(enter(stale),null);
 });
+
+// True #629 W+J -> F63. Original fall grants exactly one horizontal
+// translation (speed6 × world .5), after physics and before animation.
+// It neither turns the actor nor replaces either velocity channel.
+test("Sakura signed skill2 fall consumes lawful horizontal air command and stops at floor",()=>{
+ const command=direction=>({action:"air-move",left:direction<0,right:direction>0});
+ const toFall=dir=>{
+  let s=beginStockSakuraSkill2(seed(dir),{action:"skill2"},{enabled:true});
+  for(let i=0;i<120&&s.frame!==63;i++)s=stepStockSakuraSkill2(s,{stage:XIANSHI_STAGE,animation:i%2===0});
+  assert.equal(s.frame,63);assert(s.inAir&&s.phase==="fall");return s;
+ };
+ for(const dir of [-1,1]){
+  const step=(s,airMove,enabled=true,animation=false,worldRan=true)=>stepStockSakuraSkill2(s,{stage:XIANSHI_STAGE,airMove,enabled,animation,worldRan});
+  const a=toFall(dir);
+  assert.equal(step(a,command(-dir),true,false,false),a);
+  assert.equal(step({...a},command(dir)),null);
+  const neutral=step(toFall(dir),null);
+  const moved=step(a,command(-dir));
+  assert.equal(moved.frame,63);assert.equal(moved.facing,dir);
+  assert.equal(moved.x-neutral.x,-dir*3);
+  assert.deepEqual([moved.y,moved.gravity,moved.vecX,moved.vecY,moved.vec2X,moved.vec2Y],[neutral.y,neutral.gravity,neutral.vecX,neutral.vecY,neutral.vec2X,neutral.vec2Y]);
+  for(const bad of [{action:"air-move",left:true,right:true},{action:"skillAIR",left:true,right:false},null])assert.equal(step(toFall(dir),bad).x,neutral.x);
+  assert.equal(step(toFall(dir),command(dir),false).x,neutral.x);
+  let s=moved,i=0;
+  for(;s.inAir&&i<100;i++)s=step(s,command(dir),true,i%2===0);
+  assert(i<100&&s.phase==="land"&&s.frame===68&&s.grounded);
+  const stopped=s.x,next=step(s,command(dir),true,false);
+  assert.equal(next.x,stopped);assert.equal(next.frame,68);
+  const cast=beginStockSakuraSkill2(seed(dir),{action:"skill2"},{enabled:true});
+  assert.equal(step(cast,command(-dir)).x,seed(dir).x);
+ }
+});

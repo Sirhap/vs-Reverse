@@ -1,5 +1,5 @@
 // Sakura #629 COM1 W+J source timeline. Each placement is a distinct contact window.
-import {stepStockJumpPhysics,STOCK_JUMP_PROFILES} from "./stock-jump.mjs";
+import {pollStockJump,stepStockJumpPhysics,STOCK_JUMP_PROFILES} from "./stock-jump.mjs";
 import {stockSecondJIntersection,stockSecondJWorldRect} from "./stock-second-j.mjs";
 const f=Object.freeze,states=new WeakSet(),landingReceipts=new WeakMap(),J=STOCK_JUMP_PROFILES.sakura.frames,sy=65582/65536;
 const seal=(s,prior=null)=>{states.add(s);const receipt=prior?landingReceipts.get(prior):{head:null,spent:false};
@@ -19,11 +19,18 @@ export function beginStockSakuraSkill2(a,command,{enabled=false}={}){
  if(!enabled||a?.id!=="sakura"||a.actorSymbol!==629||a.slot!=="p2"||!a.alive||!a.grounded||a.inAir||a.active!=="move"||a.actionState!==0||!(a.pose==="idle"&&a.frame===1||a.pose==="walk"&&a.frame>=10&&a.frame<=23)||command?.action!=="skill2"||![a.x,a.y].every(Number.isFinite)||![1,-1].includes(a.facing))return null;
  return seal({...a,frame:309,pose:"attack",phase:"attack",active:"sakura-skill2",actionLabel:"砍技2",actionState:11,vecX:0,vecY:0,dampingX:0,dampingY:0,vec2X:a.vec2X??0,vec2Y:a.vec2Y??0,damping2X:a.damping2X??0,damping2Y:a.damping2Y??0,gravity:a.gravity??4,isApplyG:true,isFighter:true,qiDelta:0,sounds:f([]),shadow:false,childFrame:0});
 }
-export function stepStockSakuraSkill2(s,{stage,camera,animation=false,worldRan=true,speedPlus=.5,position=null}={}){
+export function stepStockSakuraSkill2(s,{stage,camera,animation=false,worldRan=true,speedPlus=.5,position=null,airMove=null,enabled=true}={}){
  if(!isStockSakuraSkill2State(s)||!stage)return null;if(!worldRan)return s;
  let a={...stepStockJumpPhysics(position?{...s,x:position.x,y:position.y,vec2X:position.vec2X??s.vec2X,damping2X:position.damping2X??s.damping2X}:s,{stage,camera,speedPlus,actorSpeedPlus:speedPlus}),qiDelta:0,sounds:f([])};a.grounded=!a.inAir;
  const idle=()=>seal({...a,phase:"idle",active:"move",pose:"idle",frame:1,actionState:0,actionLabel:"站立",vecX:0,vecY:0,dampingX:0,dampingY:0,shadow:false,childFrame:3},s);
  if(a.phase==="fall"&&!a.inAir)return seal({...a,phase:"land",frame:J.land,actionLabel:"落地",vecX:0,vecY:0,dampingX:0,dampingY:0,childFrame:0},s);
+ // The authored idle→fall grants horizontal movement; physics has already
+ // paid the existing velocity, and air steering must not turn the actor or
+ // introduce a new velocity channel. The source erases this grant on land.
+ if(a.phase==="fall"&&a.inAir&&enabled&&airMove?.action==="air-move"&&!!airMove.left!==!!airMove.right){
+  a.x=pollStockJump({...a,fighter:"sakura",isAlive:a.alive,falling:true,jumping:false,horizontalAirGrant:true},
+   {left:airMove.left,right:airMove.right},{speedPlus,actorSpeedPlus:speedPlus}).x;
+ }
  if(!animation)return seal(a,s);
  if(a.phase==="land")return ++a.frame>=J.landIdleCallback?idle():seal(a,s);
  if(a.phase==="fall")return seal({...a,childFrame:(a.childFrame%4)+1},s);
