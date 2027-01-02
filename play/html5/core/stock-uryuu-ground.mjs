@@ -91,11 +91,11 @@ export function sampleUryuuUpJ(pack,a,actor,target){
 // F254 moves to the actual target 100 px beyond it and turns back.
 // The move is not a teleport to the nearest floor or a generic dash.
 const downJHit=F({id:"kj1",power:130,hitType:5,hitx:8,hity:-2,hurtTime:0,hurtType:1,isBreakDef:false});
-export function enterUryuuDownJ(pack,a,input,{enabled=false}={}){
+export function enterUryuuDownJ(pack,a,input,{enabled=false,arcadeDefense=false}={}){
  if(!enabled||!isOriginalUryuuDownJ(pack)||a?.id!=="uryuu"||a.slot!=="p2"||a.actorSymbol!==387||!a.alive||!a.grounded||a.inAir||
    ![a.x,a.y].every(Number.isFinite)||![1,-1].includes(a.facing)||!input?.down||!input.attack||input.up||input.super||input.left||input.right)return null;
  const free=a.active==="move"&&a.actionState===0&&a.pose==="idle",grant=a.active==="candidate-j"&&hasUryuuDownJGrant(a.candidateJ)&&a.frame===a.candidateJ.frame;
- const defense=uryuuGuard.hasGrant(a);if(!free&&!grant&&!defense)return null;
+ const defense=uryuuGuard.hasGrant(a)||arcadeDefense===true&&a.active==="uryuu-arcade-guard"&&!a.defenseHiting&&a.actionState===20&&(a.isDefensing||a.pose==="guard-recovery"&&a.frame===967);if(!free&&!grant&&!defense)return null;
  return own(pack,{id:"uryuu",actorSymbol:387,frame:251,x:a.x,y:a.y,facing:a.facing,pose:"attack",phase:"attack",actionState:11,actionLabel:"砍技1",vecX:0,vecY:0,dampingX:0,dampingY:0,vec2X:0,vec2Y:0,damping2X:0,damping2Y:0,grounded:true,inAir:false,isApplyG:true,gravity:a.gravity??4,isFighter:true,isAlive:true,platformContact:a.platformContact??null,qiDelta:0,soundFrame:null,childFrame:0,shadow:false,slowCue:false,from:free?a.pose:defense?a.actionLabel:a.candidateJ.actionLabel});
 }
 export function stepUryuuDownJ(pack,a,{animation=false,worldRan=true,stage,camera,speedPlus=.5,target,constrainedX=a.x,constrainedY=a.y}={}){
@@ -121,6 +121,7 @@ export function stepUryuuDownJ(pack,a,{animation=false,worldRan=true,stage,camer
  }
  return own(pack,q);
 }
+export const ownsUryuuDownJState=(pack,a)=>isOriginalUryuuDownJ(pack)&&states.get(a)===pack&&a.id==="uryuu"&&a.actorSymbol===387&&((a.phase==="attack"&&a.actionLabel==="砍技1"&&a.frame>=251&&a.frame<286)||(a.phase==="fall"&&a.frame===63)||(a.phase==="land"&&a.frame>=68&&a.frame<71));
 export function sampleUryuuDownJ(pack,a,actor,target){
  if(!isOriginalUryuuDownJ(pack)||states.get(a)!==pack||a.phase!=="attack"||![265,266,267].includes(a.frame)||!target)return null;
  const marker=pack.attackArea(a.frame,actor.x,actor.y,actor.facing);

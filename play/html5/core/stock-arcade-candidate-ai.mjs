@@ -13,7 +13,7 @@ import {isFourTailIBullet} from "./stock-arcade-naruto-four-tail-i.mjs";
 import {isFourTailGroundShot} from "./stock-arcade-naruto-four-tail-u.mjs";
 import {arcadeSourceDifficultyThreshold} from "./stock-arcade-difficulty-thresholds.mjs";
 import {isArcadeNarutoDownShot,isNarutoDownShotActive} from "./stock-arcade-naruto-down-u.mjs";
-import {ownsBleachArcadeTarget,isArcadeBleachJ4Fall,isArcadeBleachNativeJump,isArcadeUryuuGuard,isArcadeUryuuZhao1} from "./stock-arcade-bleach-naruto-strike.mjs";
+import {ownsBleachArcadeTarget,isArcadeBleachJ4Fall,isArcadeBleachNativeJump,isArcadeUryuuGuard,isArcadeUryuuZhao1,isArcadeUryuuSkill1} from "./stock-arcade-bleach-naruto-strike.mjs";
 import {isArcadeNarutoGroundShot} from "./stock-arcade-naruto-ground-u.mjs";
 import {source as bleachFourthSource} from "./original-arcade-bleach-fourth-ai-data.mjs";
 import {source as bleachFifthSource} from "./original-arcade-bleach-fifth-ai-data.mjs";
@@ -28,7 +28,7 @@ import {isVerifiedOriginalMode21XianshiPack} from "./original-mode21-xianshi-res
 import {isVerifiedOriginalMode40JianchangPack} from "./original-mode40-jianchang-resources.mjs";
 import {isStockArcadeBleachFirstStage,isStockArcadeCandidateFirstStage} from "./stock-arcade-mission.mjs";
 import {isVerifiedOriginalMode40MuyecunPack} from "./original-mode40-muyecun-resources.mjs";
-import {isArcadeNarutoPlayer,isArcadeNarutoPlayerJump,isArcadeNarutoPlayerUryuuZhao1Fly,isArcadeNarutoPlayerZhao3,isArcadeNarutoPlayerInterrupted,isArcadeNarutoPlayerOrdinaryAirHurt,isArcadeNarutoPlayerAirJ,isArcadeNarutoPlayerAirU,readArcadeNarutoPlayerBody} from "./stock-arcade-naruto-player.mjs";
+import {isArcadeNarutoPlayer,isArcadeNarutoPlayerJump,isArcadeNarutoPlayerUryuuFly,isArcadeNarutoPlayerZhao3,isArcadeNarutoPlayerInterrupted,isArcadeNarutoPlayerOrdinaryAirHurt,isArcadeNarutoPlayerAirJ,isArcadeNarutoPlayerAirU,readArcadeNarutoPlayerBody} from "./stock-arcade-naruto-player.mjs";
 // Grounded neutral first-form CPU vs base Ichigo, with signed candidate ranges and mission difficulty.
 // Reports an original command or an explicit unsupported action. Does not start a game.
 import {isVerifiedOriginalMode40LoudingPack} from "./original-mode40-louding-resources.mjs";
@@ -206,8 +206,9 @@ export function selectArcadeRenjiJumpAction({jumpState,airAttack,skillAIR,landin
  return "jump-motion";
 }
 function sampleNeutral({mission,level,cpu,target,moveFrame,otherTargets,defenseWasHeld,renjiZhao3=null,rng=Math.random},forest,roster=source,waterfall=false,bleach=false,villageDifficulty=false){
-  const role=roles.get(cpu?.id),bleachJump=bleach&&(isArcadeNarutoPlayerUryuuZhao1Fly(target,mission)||isArcadeNarutoPlayerJump(target,mission)||ownsOneTailAirI(target,mission)||ownsOneTailAirDash(target,mission)||ownsOneTailAirJ(target,mission)||ownsOneTailAirU(target,mission)||isArcadeNarutoPlayerZhao3(target,mission)||isArcadeNarutoPlayerInterrupted(target,mission)||isArcadeNarutoPlayerOrdinaryAirHurt(target,mission)||isArcadeNarutoPlayerAirJ(target,mission)||isArcadeNarutoPlayerAirU(target,mission)||target.active==="naruto-sw-air-j"&&ownsFourTailAirJ(target,mission)||target.active==="naruto-sw-air-u"&&ownsFourTailAirU(target,mission)||target.active==="naruto-sw-hurt"&&target.formAirHurt&&target.inAir&&target.move?.jumpState?.fighter==="naruto_sw"||target.active==="naruto-yw-hurt"&&target.actorSymbol===1302&&target.formAirHurt&&target.inAir&&target.move?.jumpState?.fighter==="naruto_yw"),bleachFall=bleach&&(isArcadeBleachJ4Fall(cpu,mission)||isArcadeBleachNativeJump(cpu,mission));
-  if((level!==1&&(!bleach&&!villageDifficulty||!Number.isInteger(level)||level<2||level>6||level!==mission?.aiLevel))||!role||cpu.actorSymbol!==roster[cpu.id].actor||!base(cpu,waterfall)&&!bleachFall||!base(target,waterfall)&&!bleachJump||(bleach?!isArcadeNarutoPlayer(target,mission):target.id!=="ichigo"||target.actorSymbol!==642||!targetBodyFrame(target,waterfall))||typeof target.isAllowBeHit!=="boolean"||(!forest&&!bleachFall&&cpu.isTouchBottom!==true&&cpu.pose!=="ground-u-fly")||(!waterfall&&!bleachFall&&!bleachJump&&cpu.y!==target.y&&!(cpu.pose==="ground-u-fly"&&Math.abs(cpu.y-target.y)<=12))||
+  const uryuuSkill1=bleach&&isArcadeUryuuSkill1(cpu,mission);
+  const role=roles.get(cpu?.id),bleachJump=bleach&&(isArcadeNarutoPlayerUryuuFly(target,mission)||isArcadeNarutoPlayerJump(target,mission)||ownsOneTailAirI(target,mission)||ownsOneTailAirDash(target,mission)||ownsOneTailAirJ(target,mission)||ownsOneTailAirU(target,mission)||isArcadeNarutoPlayerZhao3(target,mission)||isArcadeNarutoPlayerInterrupted(target,mission)||isArcadeNarutoPlayerOrdinaryAirHurt(target,mission)||isArcadeNarutoPlayerAirJ(target,mission)||isArcadeNarutoPlayerAirU(target,mission)||target.active==="naruto-sw-air-j"&&ownsFourTailAirJ(target,mission)||target.active==="naruto-sw-air-u"&&ownsFourTailAirU(target,mission)||target.active==="naruto-sw-hurt"&&target.formAirHurt&&target.inAir&&target.move?.jumpState?.fighter==="naruto_sw"||target.active==="naruto-yw-hurt"&&target.actorSymbol===1302&&target.formAirHurt&&target.inAir&&target.move?.jumpState?.fighter==="naruto_yw"),bleachFall=bleach&&(isArcadeBleachJ4Fall(cpu,mission)||isArcadeBleachNativeJump(cpu,mission));
+  if((level!==1&&(!bleach&&!villageDifficulty||!Number.isInteger(level)||level<2||level>6||level!==mission?.aiLevel))||!role||cpu.actorSymbol!==roster[cpu.id].actor||!base(cpu,waterfall)&&!bleachFall&&!uryuuSkill1||!base(target,waterfall)&&!bleachJump||(bleach?!isArcadeNarutoPlayer(target,mission):target.id!=="ichigo"||target.actorSymbol!==642||!targetBodyFrame(target,waterfall))||typeof target.isAllowBeHit!=="boolean"||(!forest&&!bleachFall&&!uryuuSkill1&&cpu.isTouchBottom!==true&&cpu.pose!=="ground-u-fly")||(!waterfall&&!bleachFall&&!bleachJump&&!uryuuSkill1&&cpu.y!==target.y&&!(cpu.pose==="ground-u-fly"&&Math.abs(cpu.y-target.y)<=12))||
      !(Number.isFinite(cpu.qi)&&cpu.qi>=0&&cpu.qi<=300&&Number.isFinite(cpu.energy)&&cpu.energy>=0)||
      !Number.isInteger(moveFrame)||moveFrame<0||moveFrame>60||!(otherTargets===0||Array.isArray(otherTargets)&&otherTargets.every(s=>bleach?(isArcadeNarutoGroundShot(s)||isArcadeNarutoDownShot(s)||isFourTailGroundShot(s)||isFourTailIBullet(s,mission)):isStockGroundProjectile(s)&&s.profile===STOCK_ICHIGO_GROUND_U.projectile&&s.owner==="p1"))||typeof defenseWasHeld!=="boolean"||typeof rng!=="function")return null;
   const ordinary=cpu.id==="ichigo_wanjie"?STOCK_ARCADE_BANKAI_ORDINARY:["kenpachi","ichigo_xuhua","toushirou_wanjie","yin","aizen"].includes(cpu.id)?readStockArcadeBleachOrdinaryRoundSource(cpu.id)?.motion:null;
@@ -223,7 +224,7 @@ function sampleNeutral({mission,level,cpu,target,moveFrame,otherTargets,defenseW
   const guardRole=bleach&&isArcadeUryuuGuard(cpu,mission)||bleach&&cpu.id==="renji"&&isStockArcadeOppositeWinnerSecondStage(mission)&&isRenjiGuardLive(cpu)||(cid==="guard"||cid==="guard-recovery")&&!!ARCADE_ENEMY_GUARD_PROFILES[cpu.id]&&cpu.guardProfile===ARCADE_ENEMY_GUARD_PROFILES[cpu.id]&&
     (isStockArcadeEnemyGuard(cpu)||["hurt","ground-u-fly"].includes(cpu.pose));
   const uryuuZhao1=bleach&&isArcadeUryuuZhao1(cpu,mission);
-  if(!free&&!j1&&!dashRole&&!guardRole&&!jumpRole&&!recoveryRole&&!renjiZhao3&&!uryuuZhao1||cpu.pose==="dash"&&(at<dashFirst||at>=dashIdle||cpu.actionState!==(at<dashBrake?15:0))||cpu.pose==="hurt"&&cpu.actionState!==21||cpu.pose==="idle"&&(at!==1||cpu.actionState!==0)||
+  if(!free&&!j1&&!dashRole&&!guardRole&&!jumpRole&&!recoveryRole&&!renjiZhao3&&!uryuuZhao1&&!uryuuSkill1||cpu.pose==="dash"&&(at<dashFirst||at>=dashIdle||cpu.actionState!==(at<dashBrake?15:0))||cpu.pose==="hurt"&&cpu.actionState!==21||cpu.pose==="idle"&&(at!==1||cpu.actionState!==0)||
     cpu.pose==="walk"&&(!(at>=10&&at<=walkLast)||cpu.actionState!==0)||(cpu.pose==="j1"||sakuraJ2&&cpu.pose==="j2")&&(at<jStart||at>=jIdle||
       cpu.actionState!==(at<jEnd?10:40)))return null;
   const cache=Object.hasOwn(target,"cachedBodyFrame")?target.cachedBodyFrame:target.frame;
@@ -233,7 +234,7 @@ function sampleNeutral({mission,level,cpu,target,moveFrame,otherTargets,defenseW
   for(const [k,g] of Object.entries(role))inRange[k]=!!g.body&&!!intersectStockBodies(world(g.body,cpu),targetBody);
   const sample=(key,threshold)=>{const roll=rng();if(typeof roll!=="number"||!(roll>=0&&roll<1))throw RangeError("Unexpected AI draw");
     const pass=roll*10<threshold;draws.push(f({key,threshold,roll,pass}));return pass;};
-  const targJ=target.actionState===10,targU=target.actionState===11,targHurt=target.actionState===21,targGuard=target.actionState===20,cont=cpu.actionState===10||(!!renjiZhao3||uryuuZhao1)&&cpu.actionState===11;
+  const targJ=target.actionState===10,targU=target.actionState===11,targHurt=target.actionState===21,targGuard=target.actionState===20,cont=cpu.actionState===10||(!!renjiZhao3||uryuuZhao1||uryuuSkill1)&&cpu.actionState===11;
   const index=["hurt","ground-u-fly"].includes(cpu.pose)?cpu.retainedGrantFrame:at;
   const follow=j1&&index>=jFollow&&index<jEnd;
   const dist=Math.abs(cpu.x-target.x),deltaY=waterfall||bleach?cpu.y-target.y:0;
@@ -275,7 +276,7 @@ function sampleNeutral({mission,level,cpu,target,moveFrame,otherTargets,defenseW
     selectArcadeRenjiJumpAction({jumpState,airAttack,skillAIR:grants.has("skillAIR"),landingAttack:landingGrant&&attack,jump,dash:airGrant&&dash,energy:cpu.energy,energyOverLoad:cpu.energyOverLoad}):
     grants.has("bishaAIR")?"bishaAIR":grants.has("skillAIR")?"skillAIR":airAttack?"attackAIR":
     landingGrant&&attack?"landing-j":airGrant&&dash?"air-dash":jump&&jumpState.jumpGranted&&jumpState.jumpTimes>0?"jump":"jump-motion"):null;
-  const baseAction=uryuuZhao1?"zhao1-active":renjiZhao3?(grants.has("bisha")?"bisha":renjiZhao3.dashGrant&&dash&&(cpu.energy>=20||!cpu.energyOverLoad)?"dash":renjiZhao3.jumpGrant&&jump?"jump":"zhao3-active"):jumpRole?jumpAction:["hurt","ground-u-fly"].includes(cpu.pose)?"hurt":recoveryRole?"recover":(["bishaSuper","bishaUp","bisha","skill2","skill1","zhao3","zhao2",...(attack?["attack"]:[]),"zhao1"].find(k=>k==="attack"||grants.has(k))??
+  const baseAction=uryuuSkill1?"skill1-active":uryuuZhao1?"zhao1-active":renjiZhao3?(grants.has("bisha")?"bisha":renjiZhao3.dashGrant&&dash&&(cpu.energy>=20||!cpu.energyOverLoad)?"dash":renjiZhao3.jumpGrant&&jump?"jump":"zhao3-active"):jumpRole?jumpAction:["hurt","ground-u-fly"].includes(cpu.pose)?"hurt":recoveryRole?"recover":(["bishaSuper","bishaUp","bisha","skill2","skill1","zhao3","zhao2",...(attack?["attack"]:[]),"zhao1"].find(k=>k==="attack"||grants.has(k))??
     (guardRole?forest&&drop?"jump-down":"guard":dashRole?"dashing":follow&&dash&&["konan","madara"].includes(cpu.id)?"follow-dash":j1?"j1":defense?"defense":dash?"dash":jump?"jump":forest&&drop&&!cpu.isTouchBottom&&!left&&!right&&cid==="idle"?"jump-down":left||right?"walk":"idle"));
   const action=free&&!["hurt","ground-u-fly"].includes(cpu.pose)&&(catch1||catch2)?catch1?"catch1":"catch2":baseAction;
   return f({id:cpu.id,action:action==="attack"&&j1?"follow-j":action,frame:role[action]?.frame??null,...(action!==baseAction?{afterCatch:baseAction}:{}),nextMoveFrame,left,right,defense,inRange:f(inRange),draws:f(draws)});

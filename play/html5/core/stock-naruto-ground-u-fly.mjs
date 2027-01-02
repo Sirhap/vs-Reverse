@@ -29,7 +29,7 @@ import {isStockRukiaGroundBishaHit} from "./stock-rukia-ground-bisha-hit.mjs";
 import {isStockRukiaUpUContact} from "./stock-rukia-up-u.mjs";
 import {isIchigoGroundUHit,ichigoGroundUHitStage} from "./stock-ichigo-ground-u-hit.mjs";
 import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
-import {claimArcadeNarutoUryuuZhao1Fly} from "./stock-arcade-naruto-player.mjs";
+import {claimArcadeNarutoUryuuFly} from "./stock-arcade-naruto-player.mjs";
 
 export const STOCK_NARUTO_GROUND_U_FLY=Object.freeze({
   beaten:1033,fly:1046,land:1051,bounce:1061,down:1070,getUp:1079,
@@ -234,10 +234,10 @@ export function beginStockNarutoMode22SasukeU(target,contact){
  if(consumed.has(contact)||!claimMode22SasukeUFly(target,contact))return null;
  return startOrdinaryFly(target,contact);
 }
-// Exact source-certified #88 first-stage arrow, using the same Naruto
+// Exact source-certified #88 first-stage arrow or original #387 melee, using the same Naruto
 // ordinary fly callback world, authored art and recovery as Getsuga.
 export function beginStockNarutoArcadeUryuuFly(target,contact,stage){
- if(!stage||consumed.has(contact)||!claimArcadeNarutoUryuuZhao1Fly(target,contact,stage))return null;
+ if(!stage||consumed.has(contact)||!claimArcadeNarutoUryuuFly(target,contact,stage))return null;
  return startOrdinaryFly(target,contact,stage);
 }
 export function moveStockNarutoArcadeUryuuFly(state,x){
