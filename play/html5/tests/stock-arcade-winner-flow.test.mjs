@@ -41,3 +41,21 @@ test("original opposite-faction mission or copied result cannot grant either Win
   assert(!isStockArcadeOppositeWinnerSecondStage({...next}));
  }
 });
+
+test("explicit distinct representative draw is consumed only at true F26, never for original winner quote or rejected receipt",async()=>{
+ const mission=createStockSingleArcade(catalog,{comicType:0,p1:"ichigo",assist:"kon",keyMode:1,aiLevel:1},()=>0);
+ const {receipt,score}=await playWinnerSeries(mission,geometry,base);
+ const {representativeArcadeProfile,createRepresentativeMissionDraw}=await import("../core/stock-arcade-representative-profile.mjs");
+ const draw=createRepresentativeMissionDraw(catalog,representativeArcadeProfile(true,{comicType:0,p1:"ichigo",assist:"kon"}),1);
+ let quoteCalls=0,missionCalls=0;
+ const args={mission,receipt,score,quotes:["a","b","c"],random:()=>{quoteCalls++;return .99;},missionRandom:()=>{missionCalls++;return draw();}};
+ assert.equal(createArcadeWinnerFlow({...args,receipt:{...receipt}}),null);
+ assert.deepEqual([quoteCalls,missionCalls],[0,0]);
+ const h=createArcadeWinnerFlow(args);
+ assert.equal(h.read().quote,"c");assert.deepEqual([quoteCalls,missionCalls],[1,0]);
+ for(let i=0;i<91;i++)h.tick();
+ assert(h.goNext());for(let i=0;i<16;i++)h.tick();assert.equal(missionCalls,0);
+ const next=h.tick().next;assert(isStockArcadeWinnerNextStage(next));
+ assert.deepEqual([next.p2.fighter,next.score,quoteCalls,missionCalls],["kakashi",score+4000,1,1]);
+ h.tick();assert.deepEqual([quoteCalls,missionCalls],[1,1]);
+});

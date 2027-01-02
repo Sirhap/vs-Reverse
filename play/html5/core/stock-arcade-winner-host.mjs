@@ -10,13 +10,13 @@ import {isVerifiedOriginalLoadingCatalog} from "./original-loading-catalog.mjs";
 import {isVerifiedStockSettlementTransition,findStockSettlementTransition} from "./original-settlement-transition.mjs";
 const freeze=Object.freeze;
 export function mountStockArcadeWinner({canvas,pack,transition,catalog,cues,receipt,mission,score,audioContext,
-  getMusicGain=()=>.7,getSfxGain=()=>.7,stopPreviousBgm,onLoading,onStageReady,onMore,onExitRequest,random,readConfig}={}){
+  getMusicGain=()=>.7,getSfxGain=()=>.7,stopPreviousBgm,onLoading,onStageReady,onMore,onExitRequest,random,missionRandom,readConfig}={}){
   const win=canvas?.ownerDocument?.defaultView;
   const opposite=isStockArcadeNarutoResultStage(mission);
   if(!win||!canvas.getContext||!(opposite?isStockArcadeNarutoWinnerMedia(pack):isOriginalArcadeWinner(pack))||!isVerifiedStockSettlementTransition(transition)||
      !isVerifiedOriginalLoadingCatalog(catalog)||!audioContext?.createBufferSource||!cues?.[223]||!cues?.[224]||
      ![onLoading,stopPreviousBgm,onMore,onExitRequest,getMusicGain,getSfxGain].every(fn=>typeof fn==="function"))return null;
-  const flow=createArcadeWinnerFlow({mission,receipt,score,quotes:pack.quotes,random,readConfig});if(!flow)return null;
+  const flow=createArcadeWinnerFlow({mission,receipt,score,quotes:pack.quotes,random,missionRandom,readConfig});if(!flow)return null;
   const ctx=canvas.getContext("2d"),abort=new AbortController(),{signal}=abort,held=new Set(),voices=new Set();
   let closed=false,last=null,carry=0,raf=0,timer=0,hover=null,down=null,modal=false,lane=null,switched=false,claim=null,transfer=null,stageOpened=false;
   const read=()=>freeze({...flow.read(),modal,hover,down,loading:lane?.read()??null});

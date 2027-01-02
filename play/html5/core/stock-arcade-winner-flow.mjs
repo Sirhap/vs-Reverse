@@ -29,11 +29,11 @@ export const isStockArcadeWinnerSixthStage=m=>advanced.has(m)&&m.index===5||isCo
 export const isStockArcadeWinnerSeventhStage=m=>advanced.has(m)&&m.index===6||isContinuedStockFiveKage(m);
 export const isStockArcadeWinnerEighthStage=m=>advanced.has(m)&&m.index===7||isContinuedStockMadara(m);
 export const isWinnerMenuSelect=code=>["KeyJ","KeyK","KeyL","KeyU","KeyI","KeyO"].includes(code);
-export function createArcadeWinnerFlow({mission,receipt,score,quotes,random=Math.random,readConfig=()=>({aiLevel:mission.aiLevel,keyMode:mission.keyMode})}={}){
+export function createArcadeWinnerFlow({mission,receipt,score,quotes,random=Math.random,missionRandom=random,readConfig=()=>({aiLevel:mission.aiLevel,keyMode:mission.keyMode})}={}){
   const opposite=isStockArcadeNarutoResultStage(mission);
   if(!(opposite||isStockArcadeVillageFirstStage(mission)||isStockArcadeWinnerNextStage(mission)||isStockArcadeWinnerThirdStage(mission)||isStockArcadeWinnerFourthStage(mission)||isStockArcadeWinnerFifthStage(mission)||isStockArcadeWinnerSixthStage(mission)||isStockArcadeWinnerSeventhStage(mission))||!isStockArcadeSeriesExit(receipt,mission)||spent.has(receipt)||
      receipt.winner!==1||receipt.p1Wins!==2||![0,1].includes(receipt.p2Wins)||!["ko","time-over"].includes(receipt.cause)||!Number.isSafeInteger(score)||score<0||
-     !Array.isArray(quotes)||!quotes.length||!quotes.every(s=>typeof s==="string")||typeof random!=="function"||typeof readConfig!=="function")return null;
+     !Array.isArray(quotes)||!quotes.length||!quotes.every(s=>typeof s==="string")||typeof random!=="function"||typeof missionRandom!=="function"||typeof readConfig!=="function")return null;
   const draw=random();if(!Number.isFinite(draw)||draw<0||draw>=1)throw RangeError("Invalid winner quote draw");
   const quote=quotes[Math.floor(draw*quotes.length)],settled=noteStockArcadeResult(mission,{winner:1,score});
   let frame=1,age=0,phase="intro",next=null,loopStarted=false,overlay=createStockResultTransition({fps:30});
@@ -54,7 +54,7 @@ export function createArcadeWinnerFlow({mission,receipt,score,quotes,random=Math
         const t=advanceStockResultTransition(overlay);overlay=t.state;
         if(t.events.some(e=>e.type==="transition-complete")){
           // Read the session settings at transition time. No post-pick substitution.
-          next=advanceStockArcadeStage(settled,readConfig(),random);(opposite?oppositeAdvanced:advanced).set(next,freeze({receipt,sourceMission:mission}));phase="loading";
+          next=advanceStockArcadeStage(settled,readConfig(),missionRandom);(opposite?oppositeAdvanced:advanced).set(next,freeze({receipt,sourceMission:mission}));phase="loading";
         }
       }else if(phase==="choices"&&menuSelect===true)goNext();
       return read();

@@ -8,7 +8,7 @@ const url=new URL(process.env.BVN_PREVIEW_URL);
 assert(['localhost','127.0.0.1'].includes(url.hostname)&&!url.search&&!url.hash);
 const hero=process.env.BVN_ARCADE_ADMISSION_HERO??'ichigo';
 assert(['ichigo','naruto'].includes(hero));
-const ninja=hero==='naruto';
+const ninja=hero==='naruto',representative=process.env.BVN_ARCADE_PROFILE==='representative';
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
 try{
   const context=await browser.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,serviceWorkers:'block'});
@@ -56,6 +56,20 @@ try{
   // The scope text is visible before any fighter/assist confirmation.
   assert(await guide.isVisible());
   const summary=await guide.innerText();assert.match(summary,/一护/);assert.match(summary,/鸣人/);assert.match(summary,/魂/);assert.match(summary,/首关/);assert.match(summary,/有限|部分/);assert.match(summary,/未承诺|不代表|尚未|未完成/);
+  const profile=guide.getByRole("button",{name:"选择P0固定代表路线"});
+  assert.equal(await profile.getAttribute("aria-pressed"),"false");
+  assert.equal(w.arcade.profileSelected,false);
+  await profile.evaluate(b=>b.click()); // nontrusted cannot change the source choice
+  assert.equal(await profile.getAttribute("aria-pressed"),"false");noMission(await read());
+  if(representative){
+    await guide.locator("summary").click();
+    assert(await guide.getByText(/非原版随机/).isVisible());
+    await guide.locator("summary").click();
+    await profile.click();assert.equal(await profile.getAttribute("aria-pressed"),"true");
+    assert.equal((await read()).arcade.profileSelected,true);noMission(await read());
+    await profile.click();assert.equal(await profile.getAttribute("aria-pressed"),"false");
+    await profile.click();assert.equal(await profile.getAttribute("aria-pressed"),"true");
+  }
   // Original roster remains browsable: Rukia (legal original slot, not a
   // supported Mode20 player yet) focuses, but physical confirm is rejected.
   await press('d');w=await waitFor(v=>ready(v,'fighter')&&v.selection.seats[0].slot===1,'browse original Rukia');
@@ -83,9 +97,13 @@ try{
   w=await waitFor(v=>v.arcade?.mission,'original single first mission');
   assert.deepEqual(w.arcade.mission.p1,{fighter:hero,assister:'kon'});assert.equal(w.arcade.mission.index,0);
   const pool=ninja?['uryuu','chad','ichigo_zero']:['naruto','sakura','sasuke'];
-  assert.deepEqual(w.arcade.mission.enemyPool,pool);assert.equal(w.draws.length,1);
-  assert.deepEqual(w.arcade.mission.p2,{fighter:pool[Math.floor(w.draws[0]*pool.length)],assister:ninja?'orihime':'sai'});
+  assert.deepEqual(w.arcade.mission.enemyPool,pool);
+  if(representative){
+    assert.equal(w.draws.length,0,"explicit representative selection does not secretly sample native RNG");
+    assert.deepEqual(w.arcade.profile,{kind:"representative",comicType:ninja?1:0});
+  }else{assert.equal(w.draws.length,1);assert.equal(w.arcade.profile,null);}
+  assert.deepEqual(w.arcade.mission.p2,{fighter:representative?(ninja?'uryuu':'sakura'):pool[Math.floor(w.draws[0]*pool.length)],assister:ninja?'orihime':'sai'});
   assert.equal(w.arcade.mission.map,ninja?'jianchang':'muyecun');
-  console.log(JSON.stringify({hero,scope:summary,unsupportedFighter:'rukia',unsupportedAssist:'orihime',draws:w.draws,mission:w.arcade.mission}));
+  console.log(JSON.stringify({hero,representative,profile:w.arcade.profile,scope:summary,unsupportedFighter:'rukia',unsupportedAssist:'orihime',draws:w.draws,mission:w.arcade.mission}));
   await context.close();
 }finally{await browser.close();}

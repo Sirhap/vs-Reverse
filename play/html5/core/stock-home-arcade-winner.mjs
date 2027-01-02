@@ -7,7 +7,7 @@ import {loadOriginalStockPracticePause} from "./original-stock-practice-pause.mj
 import {loadOriginalStockPracticeTitleConfirm} from "./original-stock-practice-title-confirm.mjs";
 import {loadStockCpuLevel} from "./stock-cpu-level-pref.mjs";
 
-export function createHomeArcadeWinner({canvas,ctx,chrome,contents,assist,loading,getContext,getMusicGain,getSfxGain,notice,boundary,onPhase,onSecondStage,returnTitle}){
+export function createHomeArcadeWinner({canvas,ctx,chrome,contents,assist,loading,getContext,getMusicGain,getSfxGain,notice,boundary,onPhase,onSecondStage,returnTitle,missionRandomFor}){
   const owner=new AbortController(),{signal}=owner;
   let assets=null,narutoAssets=null,ui=null,loadingVoice=null,loadWitness=null,more=0,prompt=null,promptAssets=null;
   function prepare(mission){
@@ -58,7 +58,7 @@ export function createHomeArcadeWinner({canvas,ctx,chrome,contents,assist,loadin
     if(ui){ui.dispose();ui=null;prompt?.dispose();prompt=null;loadingVoice?.();loadingVoice=null;loadWitness=null;more=0;}
     armPrompt();
     ui=mountStockArcadeWinner({canvas,pack,transition:loading?.arcadeTransition,catalog:loading?.catalog,cues:contents.audio,
-      receipt,mission,score,audioContext:getContext(),getMusicGain,getSfxGain,stopPreviousBgm,
+      receipt,mission,score,audioContext:getContext(),getMusicGain,getSfxGain,stopPreviousBgm,missionRandom:missionRandomFor?.(mission),
       readConfig:()=>({aiLevel:loadStockCpuLevel(()=>globalThis.localStorage),keyMode:mission.keyMode}),
       onLoading:paintNext,onStageReady(args){
         return onSecondStage?.({...args,onBuilt(){loadingVoice?.();loadingVoice=null;}})===true;

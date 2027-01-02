@@ -111,7 +111,7 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
   }
   // Preserve the signed, browsable original grid. Explain the actual seat's
   // admission before confirmation; use its existing gate, not a second roster.
-  let practiceGuide=null,practiceFocus=null,teamHintKey=null;
+  let practiceGuide=null,practiceFocus=null,profileButton=null,teamHintKey=null;
   const teamGuide=mode===12&&team?.mayFirstFight,arcGuide=mode===20&&arcadeGuide;
   if(arcGuide||teamGuide||onCancelPractice&&mode===40&&admitChoice){
     const doc=canvas.ownerDocument;
@@ -122,6 +122,18 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
     summary.textContent=arcGuide?arcGuide.summary:teamGuide?"完整招式代表：一护、露琪亚义骸、露琪亚始解；首发组合受限，换人未全部完成，原目录可预载/浏览。":"练习可操控："+playable.map(tile=>tile.name).join("、");
     practiceFocus=doc.createElement("output");back.type="button";back.textContent=teamGuide?"取消选队":"返回标题";
     practiceGuide.append(summary,practiceFocus);canvas.before(practiceGuide);
+    if(arcGuide?.profile){
+      profileButton=doc.createElement("button");profileButton.type="button";
+      profileButton.setAttribute("aria-label","选择P0固定代表路线");
+      const details=doc.createElement("details"),head=doc.createElement("summary");
+      head.textContent="代表路线与限制";details.append(head);
+      const desc=doc.createElement("p");desc.textContent=arcGuide.profile.description;details.append(desc);
+      for(const row of arcGuide.profile.lines){const line=doc.createElement("p");line.textContent=row.hero+"＋魂："+row.opponents.join(" → ");details.append(line);}
+      practiceGuide.append(profileButton,details);
+      profileButton.addEventListener("click",e=>{
+        if(e.isTrusted&&inputReady()&&board.phase===stage){arcGuide.profile.set(!arcGuide.profile.get());syncPracticeGuide();}
+      },{signal});
+    }
     if(!arcGuide){
       practiceGuide.append(back);
       back.addEventListener("click",e=>{if(e.isTrusted)(teamGuide?team.returnToTitle:onCancelPractice)();},{signal});
@@ -135,6 +147,7 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
     const tile=mapStage?board.maps[board.index]:board.grid?.slots[board.seats?.[seatIndex]?.slot];
     let text="";
     if(arcGuide){
+      if(profileButton){const selected=arcGuide.profile.get();profileButton.textContent=selected?"P0固定代表路线：已选择（非原随机）":"原版随机：默认（点击切换代表路线）";profileButton.setAttribute("aria-pressed",String(selected));profileButton.disabled=!inputReady()||board.phase!==stage;}
       if(stage==="loading"||board.phase==="arcade-pending"){practiceGuide.remove();return;}
       if(tile){
         // Random previews keep the full original roster, with the honest

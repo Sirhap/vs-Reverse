@@ -13,6 +13,7 @@ import {loadOriginalArcadeMission,createStockSingleArcade,isStockArcadeNarutoFir
 import {isStockArcadeSeriesExit,readCompletedArcadeSeriesClock} from "./stock-rematch-time-result-runtime.mjs";
 import {createNativeLoop} from "./native-loop.mjs";
 import {loadStockFighterLife} from "./stock-fighter-life.mjs";
+import {representativeArcadeProfile,createRepresentativeMissionDraw} from "./stock-arcade-representative-profile.mjs";
 import {loadStockCpuLevel} from "./stock-cpu-level-pref.mjs";
 import {publishStockEvidenceGeneration} from "./stock-evidence-generations.mjs";
 export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,returnLogo,getBattle,getMusicGain,getSfxGain}){
@@ -36,11 +37,13 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
     const owner=new AbortController(),{signal}=owner,held=new Set();let releaseBattle=null,board=null,mission=null,loaded=null,series=null,seriesClock=null,button=null,finalScreen=null,finalMusic=null,phase="tutorial",skipPointer=null;
     const tutorial=createStockArcadeTutorial(pack,{audio:titleAudio}),post=createHomeArcadeContinue({canvas,getMusicGain,getSfxGain});
     const winner=createHomeArcadeWinner({canvas,ctx,chrome,contents,assist,loading,getContext:()=>post.audioContext,getMusicGain,getSfxGain,notice,boundary,returnTitle,
+      missionRandomFor:m=>representative&&representative.comicType===m.comicType?createRepresentativeMissionDraw(catalog,representative,m.index+1):undefined,
       onSecondStage(args){
         const host=getBattle?.()?.fresh?.();if(!host)return false;repeatBattle?.dispose();repeatBattle=host;host.unlock?.();
         return openForest(args,host);
       },onPhase(p,m){phase=p;mission=m;if(p==="next-loading")loaded=null;}});
     let selectedAudio=selectionAudio,laneLoading=loading,repeatBattle=null,nextAudio=null;
+    let representativeSelected=false,representative=null;
     function openForest(args,host){
       const {resources}=args,receipts=args.receipts??args.loadingReceipts;
       if(isStockArcadeOppositeWinnerSixthStage(resources.mission)||isStockArcadeOppositeWinnerSeventhStage(resources.mission)||isStockArcadeOppositeWinnerEighthStage(resources.mission)){
@@ -135,7 +138,7 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
                 const stopPreviousBgm=()=>{releaseBattle?.();releaseBattle=null;};
                 const shown=await winner.enter({receipt,mission:activeMission,score,stopPreviousBgm});
                 if(signal.aborted)return;
-                if(shown){phase="winner";notice(activeMission.index===6?(isStockArcadeOppositeWinnerSeventhStage(activeMission)?"瀞灵廷第七关胜利。":"水影村第七关胜利。"):activeMission.index===5?(isStockArcadeOppositeWinnerSixthStage(activeMission)?"双殛第六关胜利。":"温泉第六关胜利。"):activeMission.index===4?"宇智波村第五关胜利。":activeMission.index===3?(isStockArcadeOppositeWinnerFourthStage(activeMission)?"走廊第四关胜利。":"瀑布第四关胜利。"):activeMission.index===2?(isStockArcadeOppositeWinnerThirdStage(activeMission)?"流魂街第三关胜利。":"楼顶第三关胜利。"):activeMission.index===1?(isStockArcadeOppositeWinnerSecondStage(activeMission)?"现世第二关胜利。":"森林第二关胜利。"):"首关胜利。");}else{stopPreviousBgm();phase="winner-unavailable";boundary("胜利画面未通过校验，未进入下一关。");}
+                if(shown){phase="winner";notice((maps?.maps.find(m=>m.id===activeMission.map)?.name??activeMission.map)+"第"+(activeMission.index+1)+"关胜利。");}else{stopPreviousBgm();phase="winner-unavailable";boundary("胜利画面未通过校验，未进入下一关。");}
               });return;
             }
             nextAudio=createStockCharacterSelectAudio(contents.audio);
@@ -161,14 +164,18 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
       // Prior to initialization, signed first-stage player/assist combinations
       // alone may start a new bounded run. Continue retains original selection
       // (including a different faction) and the existing once-drawn boundary.
-      const mayNaruto=!reselect||reselect.index===0||reselect.index===1;
+      const mayNaruto=!reselect||reselect.index<=2;
       const mayPlay=({stage,seat,id,fighters})=>seat===1&&(stage==="fighter"
         ?id==="ichigo"||id==="naruto"&&mayNaruto
         :stage==="assist"&&id==="kon"&&(fighters?.[0]==="ichigo"||fighters?.[0]==="naruto"&&mayNaruto));
-      const summary="单人首关有限接入：一护＋魂、鸣人＋魂；不代表自然八关已完成。原目录可浏览。"+
-        (reselect?" 续关保留原合法选择及阵营；鸣人第二关恋次、第三关卍解一护已有限实战接入，其余原抽后明确停止。":" 未接入组合不可确认，不抽取关卡。");
+      const summary="单人首关有限接入：一护＋魂、鸣人＋魂；原版完整随机池尚未全部接入。"+
+        (reselect?" 续关保留原合法选择及阵营；鸣人第二关恋次、第三关卍解一护有限支持。":" 未接入主角/援助不可确认、无关卡抽取。");
+      const profileGuide={get:()=>representativeSelected,set:value=>{representativeSelected=value===true;},
+        description:"P0原池固定代表对手（非原版随机）。已有受控路线实测参数：生命50%、COM1，一护30秒、鸣人60秒。保持当前OPTION及原CPU随机/难度；未接技能、电脑动作、后段败北等可能停止。续关所选阵营重用对应路线；非代表组合切回原版随机。",
+        lines:["ichigo","naruto"].map((p1,comicType)=>({hero:contents.grid.slots.find(t=>t.id===p1)?.name??p1,
+          opponents:representativeArcadeProfile(true,{comicType,p1,assist:"kon"}).opponents.map(id=>loading.catalog.fighterModel[id]?.name??id)}))};
       board=selector.startStockCharacterSelect({canvas,ctx,chrome,contents,assist,audio:selectedAudio,mode:20,enableStockRandom:true,
-        loading:laneLoading,canConfirmSelection:reselect?()=>true:mayPlay,arcadeGuide:{summary,mayPlay,reselect:!!reselect},onTrustedSelect:unlockAudio,
+        loading:laneLoading,canConfirmSelection:reselect?()=>true:mayPlay,arcadeGuide:{summary,mayPlay,reselect:!!reselect,profile:profileGuide},onTrustedSelect:unlockAudio,
         onUnsupportedSelection(){notice("此项实战尚未接入，可浏览原目录；未抽取关卡。");},
         onArcadeLoading(resources,receipts){
           if(!resources){phase="loading-failed";boundary("首关加载未通过校验，未进入战斗。");return;}
@@ -206,7 +213,10 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
           boundary("木叶村首关已载入：黑崎·一护与魂对阵漩涡·鸣人与佐井。该关实战尚未接入。");
         },onArcadeChoice(choice){
           const pick={...choice,aiLevel:loadStockCpuLevel(()=>globalThis.localStorage),keyMode:1};
-          mission=reselect?resumeConfirmedForestChoice(reselect,pick):createStockSingleArcade(catalog,pick);phase="mission-boundary";
+          representative=representativeArcadeProfile(representativeSelected,pick);
+          if(representativeSelected&&!representative)representativeSelected=false;
+          const draw=representative?createRepresentativeMissionDraw(catalog,representative,reselect?.index??0):undefined;
+          mission=reselect?resumeConfirmedForestChoice(reselect,pick,draw):createStockSingleArcade(catalog,pick,draw);phase="mission-boundary";
           if(!mission){phase="loading-failed";boundary("续关选人无效，未重新抽取。");return;}
           if(isContinuedStockOppositeThirdStage(mission)||isContinuedStockOppositeSecondStage(mission)||isContinuedStockForest(mission)||isContinuedStockRooftop(mission)||isContinuedStockWaterfall(mission)||isContinuedStockUchiha(mission)||isContinuedStockHotSprings(mission)||isContinuedStockFiveKage(mission)||isContinuedStockMadara(mission)||isStockArcadeNarutoFirstStage(mission)||isStockArcadeCandidateFirstStage(mission)||isStockArcadeBleachFirstStage(mission)){
             if(laneLoading){post.prepare();winner.prepare(mission);phase="loading";return mission;}
@@ -233,7 +243,7 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
     document.addEventListener("visibilitychange",()=>{if(phase==="tutorial"){if(document.hidden)loop.pause();else loop.resume();}},{signal});
     tutorial.draw(ctx);onBuiltBeforeAudio();canvas.setAttribute("aria-label","BVN 3.3 闯关操作教程");
     publishStockEvidenceGeneration(window,"bvnStockArcadeEvidence",()=>Object.freeze({mode:20,phase,frame:tutorial.state.frame,skipping:tutorial.state.skipping,loaded,series,seriesClock,continue:post.read(),winner:winner.read(),
-      finalResult:finalScreen?.read()??null,mission:mission?Object.freeze({p1:mission.p1,p2:mission.p2,map:mission.map,enemyPool:mission.enemyPool,index:mission.index,aiLevel:mission.aiLevel,score:mission.score}):null}));
+      profile:representative?Object.freeze({kind:"representative",comicType:representative.comicType}):null,profileSelected:representativeSelected,finalResult:finalScreen?.read()??null,mission:mission?Object.freeze({p1:mission.p1,p2:mission.p2,map:mission.map,enemyPool:mission.enemyPool,index:mission.index,aiLevel:mission.aiLevel,score:mission.score}):null}));
     if(!document.hidden)loop.resume();
     return Object.freeze({dispose(){owner.abort();finalScreen?.dispose();finalMusic?.dispose();winner.dispose();post.dispose();nextAudio?.destroy();button?.remove();releaseBattle?.();repeatBattle?.dispose();loop.pause();tutorial.dispose();board?.dispose();titleAudio.destroy();}});
   }
