@@ -8,7 +8,7 @@ import {loadOriginalMode40MuyecunPack} from "../core/original-mode40-muyecun-res
 import {loadOriginalJumpPack,isVerifiedOriginalJumpPack} from "../core/original-jump-pack.mjs";
 import {loadOriginalStockGroundJumpFx,isVerifiedOriginalStockAirJumpFx} from "../core/original-stock-ground-jump-fx.mjs";
 import {createStockGroundJumpFx} from "../core/stock-ground-jump-fx.mjs";
-import {createArcadeFirstStageContact} from "../core/stock-arcade-level1-neutral.mjs";
+import {createArcadeFirstStageContact,consumeArcadeNarutoRoofDrop} from "../core/stock-arcade-level1-neutral.mjs";
 import {createLocalStockActor,makeLocalStockStep} from "../core/local-duel-actors.mjs";
 import {createJumpPreviewState} from "../core/jump-preview-state.mjs";
 import {localStockWorldBody,resolveLocalStockContacts} from "../core/local-duel-contact.mjs";
@@ -93,7 +93,9 @@ test("air direction draw is preserved; a winning second-jump roll needs the actu
 });
 
 function genuineRoof(){
- const {cpu,w,setRng}=setup(-1,{center:155}),step=makeLocalStockStep({capabilities:{p1:["walk"],p2:["walk","jump","ground-j1","guard"]}});
+ const {cpu,w,setRng}=setup(-1,{center:155}),regular=makeLocalStockStep({capabilities:{p1:["walk"],p2:["walk","jump","ground-j1","guard"]}});
+ const step=(a,b,k,c)=>regular(a,b,k,consumeArcadeNarutoRoofDrop(cpu,a,k,c)?{...c,arcadeNarutoRoofDrop:true}:c);
+
  const p1={...w.p1,...createLocalStockActor("ichigo",{slot:"p1",x:w.p1.x,y:570,facing:1}),renderX:w.p1.x,renderY:570,qi:13.6,hp:500,isAllowBeHit:true,canBeHit:true};
  let prior={...w,p1},a=w.p2;
  for(let tick=721;tick<900;tick++){
@@ -106,7 +108,7 @@ function genuineRoof(){
  }
  assert.fail("genuine normal jump must reach its actual roof");
 }
-test("genuine signed jump roof idle uses real FloorVO and ordinary neutral rolls, then reports actual winning drop without manufacturing fall",()=>{
+test("genuine signed jump roof idle uses real FloorVO and ordinary neutral rolls, then issues and completes original roof drop",()=>{
  const {cpu,row,setRng,step}=genuineRoof();
  assert.equal(cpu.read().reason,null);assert.equal(cpu.read().phase,"naruto-jump-roof-neutral");assert.equal(cpu.read().decision.action,"roof-idle");
  assert.equal(cpu.read().decision.draws.find(d=>d.id==="jump-down").threshold,2);assert.equal(cpu.read().decision.draws.find(d=>d.id==="jump-down").ok,false);
@@ -114,8 +116,26 @@ test("genuine signed jump roof idle uses real FloorVO and ordinary neutral rolls
  let n=0;setRng(()=>n++===12?.01:.95);
  const t=row.tick+2,next=step(row.p2,row.p1,cpu.next({enabled:true}),{...row,animation:true,tick:t,outerTick:t,actionEnabled:true});
  const after={...row,p2:{...next,renderX:next.x,renderY:next.y},tick:t,outerTick:t};cpu.afterWorld(after,row,true);
- assert.equal(cpu.read().reason,"roof-drop");assert.equal(cpu.read().decision.action,"roof-drop");assert.equal(cpu.read().decision.draws.find(d=>d.id==="jump-down").roll,.01);
+ assert.equal(cpu.read().reason,null);assert.equal(cpu.read().decision.action,"roof-drop");assert.equal(cpu.read().decision.draws.find(d=>d.id==="jump-down").roll,.01);
  assert(cpu.read().decision.draws.find(d=>d.id==="jump-down").ok);assert.equal(after.p2.frame,1);assert.equal(after.p2.platformContact,map.stage.floors[0]);assert.equal(after.p2.move.jumpState,null);
+ const keys=cpu.next({enabled:true});assert(keys.down&&keys.jump&&keys.narutoRoofDropRequest&&!keys.left&&!keys.right&&!keys.attack);
+ assert.equal(consumeArcadeNarutoRoofDrop(cpu,after.p2,{down:true,jump:true},after),false);
+ assert.equal(consumeArcadeNarutoRoofDrop(cpu,{...after.p2,move:{...after.p2.move}},keys,after),false);
+ assert.equal(consumeArcadeNarutoRoofDrop(cpu,after.p2,keys,{...after,mode:40}),false);
+ assert.equal(consumeArcadeNarutoRoofDrop(cpu,after.p2,keys,{...after,actionEnabled:false}),false);
+ setRng(()=>.95);let prior=after,a=after.p2;const sounds=[],fxClock=createStockGroundJumpFx(fx,{play:id=>sounds.push(id)},{seat:2});
+ let dropped=false,landed=false,done=false;
+ for(let tick=t+1;tick<t+100&&!done;tick++){
+  const animation=tick%2===0,k=cpu.next({enabled:true}),next=step(a,row.p1,k,{...row,animation,tick,outerTick:tick,actionEnabled:true});
+  a={...next,renderX:next.x,renderY:next.y};const current={...row,p2:a,tick,outerTick:tick,animation};fxClock.advanceEffectClock(animation);fxClock.observe(current,prior);
+  if(a.move.evidence.event==="drop"){assert(!dropped);dropped=true;assert.equal(a.frame,69);assert.equal(a.y,after.p2.y+1);assert.equal(a.vecY,5);assert.equal(a.move.jumpState.dampingY,1);assert.equal(a.move.jumpState.jumpTimes,0);
+   assert.equal(consumeArcadeNarutoRoofDrop(cpu,after.p2,keys,after),false);}
+  if(dropped&&a.move.jumpState&&a.move.evidence.event!=="land"&&!landed)assert.equal(a.move.jumpState.jumpTimes,0);
+  if(a.move.evidence.event==="land"){landed=true;assert.equal(a.y,570);assert.equal(a.move.jumpState.jumpTimes,2);}
+  cpu.afterWorld(current,prior,true);prior=current;assert.equal(cpu.read().reason,null,JSON.stringify(cpu.read()));
+  if(a.move.evidence.event==="idle")done=true;
+ }
+ assert(dropped&&landed&&done);assert.equal(a.frame,1);assert.equal(a.y,570);assert.deepEqual(sounds,[17]);
 });
 test("an elevated idle without the genuine earlier source jump and copied FloorVO are not roof admission",()=>{
  const {cpu,row}=genuineRoof();

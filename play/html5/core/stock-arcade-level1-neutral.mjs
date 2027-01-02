@@ -23,7 +23,17 @@ import {ownsZhao3InterruptedHurt} from "./stock-naruto-zhao3-counter.mjs";
 const still=Object.freeze({left:false,right:false,attack:false});
 const stand=["skill1","skill2","zhao1","zhao2","zhao3"],walk=["skill2","zhao1","zhao3"];
 const place=(r,a)=>({...r,x:a.renderX+(a.facing===1?r.x:-r.x-r.width),y:a.renderY+r.y});
-const signed=new WeakMap();
+const signed=new WeakMap(),roofDropRequests=new WeakMap();
+// Only the actual sampled, previously authenticated roof controller can issue
+// this one-use request. A matching position or a raw S+K is not a CPU grant.
+export function consumeArcadeNarutoRoofDrop(cpu,a,input,ctx){
+ const r=roofDropRequests.get(input?.narutoRoofDropRequest);
+ if(!r||!ownsArcadeFirstStageContact(cpu,r.mission,r.map)||ctx.mode!==20||ctx.arcadeMission!==r.mission||ctx.stage!==r.map.stage||
+    ctx.actionEnabled===false||!input.jump||!input.down||input.left||input.right||input.attack||
+    a.id!=="naruto"||a.slot!=="p2"||a.move!==r.move||a.x!==r.x||a.y!==r.floor.y||a.platformContact!==r.floor||
+    a.active!=="move"||a.pose!=="idle"||a.frame!==1||a.cachedBodyFrame!==1||a.inAir||a.isTouchBottom!==false||!a.grounded)return false;
+ roofDropRequests.delete(input.narutoRoofDropRequest);return true;
+}
 export function ownsArcadeFirstStageContact(cpu,mission,map){const own=signed.get(cpu);return !!own&&own.mission===mission&&own.map===map;}
 export function createArcadeLevelOneFirstContact({rng=Math.random}={}){return create(rng);}
 export function createArcadeFirstStageContact({mission,map,level=mission?.aiLevel,rng=Math.random,narutoZhao3=false,chain=null,j4Pack=null,upJ=null,groundU=null,jumpPack=null,jumpFx=null}={}){
@@ -72,6 +82,8 @@ function create(rng,level=1,mission=null,map=null,narutoZhao3=false,chain=null,j
       stop("naruto-jump-target-state");return;
     }
     if(ownJump&&!jumpTransition){
+      const dropPending=js.phase==="drop"&&b.frame===69&&!b.inAir&&js.jumpTimes===0;
+      if(dropPending){commands=still;phase="naruto-jump";return;}
       const launchPending=js.phase==="rise"&&b.frame===59&&!b.inAir,air=b.inAir&&["rise","midair","descent","fall"].includes(js.phase);
       if(!air&&!launchPending){stop("naruto-jump-phase");return;}
       const target=place(readStockFirstJFrame("ichigo",1).body,a);
@@ -161,8 +173,8 @@ function create(rng,level=1,mission=null,map=null,narutoZhao3=false,chain=null,j
     // attack, then zhao1. Preserve unsupported earlier actions as boundaries.
     // renderFloorAction performs dash, move and K before jumpDown. From
     // idle doMove/setMoveAction clears the drop grant; walk itself has no
-    // drop grant. The signed Mode20 host still lacks a roof-down consumer.
-    // Keep that actual winning request observable, never turn it into walk.
+    // drop grant. Preserve an actual winning request; only the own signed
+    // prior-jump roof path may hand it to the common jump-down controller.
     // doDash only consumes its grant if hasEnergy(20,true); an overloaded,
     // insufficient-stamina roll cannot erase the subsequent K/drop decision.
     const dashEligible=dash&&(!roof||b.energy>=20||!b.energyOverLoad);
@@ -182,6 +194,12 @@ function create(rng,level=1,mission=null,map=null,narutoZhao3=false,chain=null,j
     if(groundJump){
       commands=Object.freeze({...still,left,right,jump:true});jumpFlight=true;phase="naruto-jump-grant";
       decision=Object.freeze({tick:s.outerTick,moveFrame,inAttackRange:inRange("attack"),draws:Object.freeze(draws),action:"jump"});return;
+    }
+    if(blocked==="roof-drop"&&jumpRoofActive&&level===1&&jumpPack&&!b.move.releaseRequired&&b.frame===1&&b.canBeHit!==false&&!(b.hitGap>0)){
+      const request=Object.freeze({});roofDropRequests.set(request,{mission,map,move:b.move,x:b.x,floor:jumpRoof});
+      commands=Object.freeze({...still,down:true,jump:true,narutoRoofDropRequest:request});
+      jumpRoof=null;jumpFlight=true;phase="naruto-jump-roof-drop-grant";
+      decision=Object.freeze({tick:s.outerTick,moveFrame,inAttackRange:inRange("attack"),draws:Object.freeze(draws),action:"roof-drop"});return;
     }
     if(groundUCasting){
       decision=Object.freeze({tick:s.outerTick,moveFrame,inAttackRange:inRange("attack"),draws:Object.freeze(draws),action:blocked??"naruto-ground-u"});

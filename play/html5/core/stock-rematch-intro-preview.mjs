@@ -23,7 +23,7 @@ import {createNativeLoop} from "./native-loop.mjs";
 import {createLocalDuel,stepLocalDuel} from "./local-duel-state.mjs";
 import {isStockArcadeNarutoFirstStage} from "./stock-arcade-mission.mjs";
 import {readStockArcadeStageClockOrigin,completeStockArcadeStageBuild} from "./stock-arcade-stage-clock.mjs";
-import {ownsArcadeFirstStageContact} from "./stock-arcade-level1-neutral.mjs";
+import {ownsArcadeFirstStageContact,consumeArcadeNarutoRoofDrop} from "./stock-arcade-level1-neutral.mjs";
 import {loadStockFighterLife,resetMode22FighterLife} from "./stock-fighter-life.mjs";
 import {createLocalStockActor,makeLocalStockStep,localStockDrawable} from "./local-duel-actors.mjs";
 import {pushLocalStockBodies,resolveLocalStockContacts,localStockWorldBody} from "./local-duel-contact.mjs";
@@ -244,7 +244,8 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
         }
       }
       if(cpuUpJ&&a.slot==="p2")a=cpuUpJ.spendOrdinaryRecoil(a,c);
-      const next=regularActor(a,b,k,c);
+      const roofDrop=initialArcade&&a.slot==="p2"&&consumeArcadeNarutoRoofDrop(cpu,a,k,c);
+      const next=regularActor(a,b,k,roofDrop?{...c,arcadeNarutoRoofDrop:true}:c);
       if(initialArcade&&a.slot==="p2"&&c.actionEnabled!==false&&k.zhao3&&next.active!=="zhao3"){
         actionAdmissionBoundary="naruto-zhao3-ownership";return a;
       }

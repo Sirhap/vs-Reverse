@@ -11,7 +11,7 @@ import {readStockFirstJFrame} from "../core/stock-first-j.mjs";
 const {chromium}=createRequire(import.meta.url)("playwright");
 const url=new URL(process.env.BVN_PREVIEW_URL);
 assert(!url.search&&!url.hash&&["127.0.0.1","localhost"].includes(url.hostname));
-const reportPath=process.env.BVN_ARCADE_UP_J_REPORT,roofTrial=process.env.BVN_NARUTO_CPU_ROOF_NEUTRAL==="1",jumpTrial=roofTrial||process.env.BVN_NARUTO_CPU_JUMP==="1",wallLift=process.env.BVN_NARUTO_UP_J_WALL_LIFT==="1",wall=wallLift||process.env.BVN_NARUTO_UP_J_WALL==="1";
+const reportPath=process.env.BVN_ARCADE_UP_J_REPORT,roofTrial=process.env.BVN_NARUTO_CPU_ROOF_DROP==="1"||process.env.BVN_NARUTO_CPU_ROOF_NEUTRAL==="1",jumpTrial=roofTrial||process.env.BVN_NARUTO_CPU_JUMP==="1",wallLift=process.env.BVN_NARUTO_UP_J_WALL_LIFT==="1",wall=wallLift||process.env.BVN_NARUTO_UP_J_WALL==="1";
 const save=async value=>{if(reportPath)await writeFile(reportPath,JSON.stringify(value,null,2)+"\n");console.log(JSON.stringify(value));};
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true});
 try{
@@ -183,7 +183,7 @@ try{
   if(decision||row.p2.frame>=290&&row.p2.frame<=327)rows.push(row);
   const e=row.effects?.narutoUpJ;
   if(!roofTrial&&jumpTrial&&decision&&row.p2.pose==="idle"&&row.p2.frame===1&&row.p2.jumpEvidence?.event==="idle"&&rows.some(r=>r.p2.jumpEvidence?.event==="launch"))done=row;
-  if(roofTrial&&decision&&row.cpu?.reason==="roof-drop")done=row;
+  if(roofTrial&&decision&&row.p2.pose==="idle"&&row.p2.frame===1&&row.p2.y===570&&row.p2.jumpEvidence?.event==="idle"&&rows.some(r=>r.p2.jumpEvidence?.event==="drop"))done=row;
   if(!jumpTrial&&decision&&row.p2.pose==="idle"&&row.p1.pose==="idle"&&!row.p1.inAir&&row.p1.actionState===0&&e?.events.filter(x=>x.kind==="remove").length===2&&e.clones.length===0)done=row;
  }}
  async function update(ms){if(ms)await p.clock.runFor(ms);current=await read(last);check();ingest(current);}
@@ -207,8 +207,8 @@ try{
  const wallThaw=wallHit&&rows.find(r=>r.tick>wallHit.tick&&!r.frozen),wallThawComplete=wallThaw&&rows.some(r=>r.tick===wallThaw.tick+7);
  const lifted=[...contacts.values()].find(r=>r.h.sourceAction==="naruto-cpu-up-j"&&r.h.id==="kj25"&&r.h.wall===true);
  const liftThaw=lifted&&rows.find(r=>r.tick>lifted.tick&&!r.frozen),liftThawComplete=liftThaw&&rows.some(r=>r.tick===liftThaw.tick+6);
- const status=roofTrial&&done&&sourceStop==="roof-drop"?"PASS_ROOF_NEUTRAL_WITH_DROP_BOUNDARY":jumpTrial&&done?(sourceStop?"PASS_JUMP_WITH_LATER_BOUNDARY":"PASS"):wallLift&&liftThawComplete?(done?"PASS":"PASS_WALL_LIFT_WITH_LATER_BOUNDARY"):wall&&!wallLift&&wallThawComplete?(done?"PASS":"PASS_WALL_SLICE_WITH_LATER_BOUNDARY"):boundary(current)||sourceStop?"BOUNDARY":done?"PASS":"INCONCLUSIVE";
- const info={status,scope:roofTrial?"controlled legal original Naruto roof neutral after a genuine prior jump, exact FloorVO and native ground AI until original winning but unsupported roof drop":jumpTrial?"controlled legal COM1 ordinary Naruto ground K, source air steering and single landing only, no natural RNG claim":wallLift?"controlled legal Mode20 #236 true wall and subsequent same cast #249 true wall lift and full recovery, not an unseeded natural run":wall?"controlled legal Mode20 initial W+J true left wall #236 F14/15 and main owner recoil only, not an unseeded natural run":"controlled legal Mode20 same-facing W+J, not unseeded natural run",settings,mission,control,decision:summary(decision),last:summary(latest),done:summary(done),contacts:[...contacts.values()],
+ const status=roofTrial&&done?"PASS_ROOF_DROP":jumpTrial&&done?(sourceStop?"PASS_JUMP_WITH_LATER_BOUNDARY":"PASS"):wallLift&&liftThawComplete?(done?"PASS":"PASS_WALL_LIFT_WITH_LATER_BOUNDARY"):wall&&!wallLift&&wallThawComplete?(done?"PASS":"PASS_WALL_SLICE_WITH_LATER_BOUNDARY"):boundary(current)||sourceStop?"BOUNDARY":done?"PASS":"INCONCLUSIVE";
+ const info={status,scope:roofTrial?"controlled legal original Naruto roof drop after genuine prior jump, exact FloorVO and native original AI draw, common F69 drop and landing":jumpTrial?"controlled legal COM1 ordinary Naruto ground K, source air steering and single landing only, no natural RNG claim":wallLift?"controlled legal Mode20 #236 true wall and subsequent same cast #249 true wall lift and full recovery, not an unseeded natural run":wall?"controlled legal Mode20 initial W+J true left wall #236 F14/15 and main owner recoil only, not an unseeded natural run":"controlled legal Mode20 same-facing W+J, not unseeded natural run",settings,mission,control,decision:summary(decision),last:summary(latest),done:summary(done),contacts:[...contacts.values()],
   frames:[...new Set(rows.map(r=>r.p2.frame))],witness,rows:rows.map(summary),phase:current.a?.phase,sourceStop,notice:current.notice,
   media,errors,external};
  await save(info);
@@ -218,14 +218,24 @@ try{
  const roll=decision.cpu.decision.draws.find(d=>d.id===(jumpTrial?"jump":"skill2"));assert.equal(roll.roll,control.selected.roll);assert.equal(roll.threshold,jumpTrial?.01:.1);assert(roll.ok);
  assert.equal(control.selected.p1.facing,-1);assert.equal(control.selected.p2.facing,-1);
  if(roofTrial&&done){
-  assert.equal(status,"PASS_ROOF_NEUTRAL_WITH_DROP_BOUNDARY");assert(control.roofDropSelected);
+  assert.equal(status,"PASS_ROOF_DROP");assert(control.roofDropSelected);
   const neutral=rows.filter(r=>r.cpu?.phase==="naruto-jump-roof-neutral"&&r.cpu.decision?.tick===r.tick&&r.cpu.decision?.action==="roof-idle");
   assert(neutral.length>=2);const ground=neutral[0].p2.platformContact;assert(ground&&Math.abs(ground.y-458.95)<1e-6);
   for(const v of neutral){assert.equal(v.p2.frame,1);assert.equal(v.p2.inAir,false);assert.equal(v.p2.y,ground.y);assert.deepEqual(v.p2.platformContact,ground);
    const draw=v.cpu.decision.draws.find(d=>d.id==="jump-down");assert.equal(draw.threshold,2);assert.equal(draw.ok,false);assert.equal(v.cpu.commands.left,false);assert.equal(v.cpu.commands.right,false);}
-  assert.equal(done.p2.frame,1);assert.equal(done.p2.y,ground.y);assert.equal(done.p2.inAir,false);assert.deepEqual(done.p2.platformContact,ground);
-  const drop=done.cpu.decision.draws.find(d=>d.id==="jump-down");assert.equal(drop.threshold,2);assert.equal(drop.roll,control.roofDropSelected.roll);assert(drop.ok);
-  assert.equal(done.cpu.decision.action,"roof-drop");assert.equal(sourceStop,"roof-drop");assert.equal([...contacts.values()].length,0);
+  const grant=rows.find(r=>r.cpu?.phase==="naruto-jump-roof-drop-grant"&&r.cpu.decision?.tick===r.tick);
+  assert(grant);assert.equal(grant.p2.frame,1);assert.equal(grant.p2.y,ground.y);assert.equal(grant.p2.inAir,false);assert.deepEqual(grant.p2.platformContact,ground);
+  const lottery=grant.cpu.decision.draws.find(d=>d.id==="jump-down");assert.equal(lottery.threshold,2);assert.equal(lottery.roll,control.roofDropSelected.roll);assert(lottery.ok);
+  assert(grant.cpu.commands.down&&grant.cpu.commands.jump);assert(!grant.cpu.commands.left&&!grant.cpu.commands.right&&!grant.cpu.commands.attack);
+  const dropped=rows.filter(r=>r.p2.jumpEvidence?.event==="drop");assert.equal(dropped.length,1);const drop=dropped[0];assert.equal(drop.tick,grant.tick+1);assert.equal(drop.p2.frame,69);
+  assert.deepEqual([drop.p2.y,drop.p2.jumpEvidence.vecY,drop.p2.jumpEvidence.jumpTimes],[ground.y+1,5,0]);
+  const air=rows.filter(r=>r.tick>drop.tick&&r.p2.inAir);assert(air.length>0&&air.every(v=>v.p2.y>ground.y&&v.p2.jumpEvidence.jumpTimes===0));
+  const land=rows.filter(r=>r.p2.jumpEvidence?.event==="land"&&r.tick>drop.tick);assert.equal(land.length,1);assert.equal(land[0].p2.y,570);assert([74,75].includes(land[0].p2.frame));assert.equal(land[0].p2.jumpEvidence.jumpTimes,2);
+  assert.equal(done.p2.frame,1);assert.equal(done.p2.y,570);assert.equal(done.p2.inAir,false);assert.equal(done.p2.hp,500);assert.equal(done.p1.hp,500);assert(!sourceStop);assert.equal([...contacts.values()].length,0);
+  const sounds=media.audio.filter(v=>v.running&&!v.loop&&v.event==="start"&&v.tick>=decision.tick);
+  assert.equal(sounds.filter(v=>v.samples===8064&&v.rate===11025&&v.channels===1).length,1);
+  assert.equal(sounds.filter(v=>v.samples===3990&&v.rate===22050&&v.channels===1).length,2);
+  assert(media.normalJumpPaint.some(x=>x.tick>=drop.tick&&x.tick<=land[0].tick));assert(media.jumpMediaPaint.some(x=>x.kind==="land"&&x.tick>=land[0].tick));
  }else if(jumpTrial&&done){
   const events=rows.filter(r=>["admit","launch","land","idle"].includes(r.p2.jumpEvidence?.event));
   assert.deepEqual(events.map(r=>r.p2.jumpEvidence.event),["admit","launch","land","idle"]);
