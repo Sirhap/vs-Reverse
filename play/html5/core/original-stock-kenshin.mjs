@@ -6,7 +6,7 @@ import {loadOriginalAirDashClip,isOriginalAirDashClip} from "./stock-ground-dash
 import {loadOriginalLaunchImpactMedia,isOriginalLaunchImpactMedia} from "./original-stock-renji-direction-media.mjs";
 import {loadOriginalStockFireImpact,isOriginalStockFireImpact} from "./original-stock-fire-impact.mjs";
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
-const pins=Object.freeze({chain:"1ce84d3fa13e8852457773f6c105ea0e3fc2d0591f97d8f4a3a45d48d74773ed",air:"971ecb478290245bc32caf05f42b9ae44d0a2df5e6bcdf79f65e854d38138b16",
+const pins=Object.freeze({"down-j":"8cfec457a29302c5ac31bf2a72455ca1f9485d878fd277619861e2b2922ecaae",chain:"1ce84d3fa13e8852457773f6c105ea0e3fc2d0591f97d8f4a3a45d48d74773ed",air:"971ecb478290245bc32caf05f42b9ae44d0a2df5e6bcdf79f65e854d38138b16",
  motion:"5b982a81f849541a66423e528907357d527bec8efdbd0aa6d5a1beb14219a605",
  dash:"9e78ecf371bb6cdf52fdd8f419d80afd3130291aabb71d9333d7161458004129",
  j1:"22329b50e72125ba1cd35d8334172e0d838c023b2a19fa248c82547acb0ff1c7",
@@ -20,6 +20,25 @@ export const KENSHIN_SOURCE=F({id:"kenshin",actor:618,outerFrame:2,speed:12,jump
 const transform=(ctx,[a,b,c,d,x,y])=>ctx.transform(a/65536,b/65536,c/65536,d/65536,x/20,y/20);
 const point=([a,b,c,d,x,y],u,v)=>[(a*u+c*v)/65536+x/20,(b*u+d*v)/65536+y/20];
 const valid=(x,y,d)=>Number.isFinite(x)&&Number.isFinite(y)&&[1,-1].includes(d);
+// SWF SoundInfo positions are integer 44.1kHz ticks, even for an
+// 11.025kHz MP3. Render stereo gain envelopes on that exact timeline.
+async function soundInfoEnvelope(pcm,p){
+ const total=pcm.length*44100/pcm.sampleRate,start=p.in44??0,end=p.out44??total,points=p.envelopePoints;
+ if(!Number.isInteger(start)||!Number.isInteger(end)||start<0||start>=end||end>total||!Array.isArray(points)||!points.length||points[0][0]!==0||
+   points.some((q,i)=>q.length!==3||!q.every(Number.isInteger)||q[0]<0||q[0]>total||i&&q[0]<=points[i-1][0]||q.slice(1).some(v=>v<0||v>32768)))throw Error("Kenshin SoundInfo envelope");
+ const ctx=new OfflineAudioContext(2,end-start,44100),src=ctx.createBufferSource(),split=ctx.createChannelSplitter(pcm.numberOfChannels),merge=ctx.createChannelMerger(2);
+ src.buffer=pcm;src.connect(split);merge.connect(ctx.destination);
+ for(let ch=0;ch<2;ch++){
+  const gain=ctx.createGain(),v=ch+1;
+  let before=points[0],after=points.find(q=>q[0]>start);
+  for(const q of points){if(q[0]<=start)before=q;else break;}
+  const atStart=after?before[v]+(after[v]-before[v])*(start-before[0])/(after[0]-before[0]):before[v];
+  gain.gain.setValueAtTime(atStart/32768,0);
+  for(const q of points)if(q[0]>start)gain.gain.linearRampToValueAtTime(q[v]/32768,(q[0]-start)/44100);
+  split.connect(gain,pcm.numberOfChannels===1?0:ch);gain.connect(merge,0,ch);
+ }
+ src.start(0,start/44100);return ctx.startRendering();
+}
 async function load(group,{signal}={}){
  const dir=new URL("../assets/stock-kenshin-"+group+"/",import.meta.url),images=new Map(),sounds=new Map();
  const close=()=>{for(const i of images.values())i.close?.();images.clear();sounds.clear();};
@@ -35,6 +54,7 @@ async function load(group,{signal}={}){
    const im=await createImageBitmap(new Blob([await bytes(p.path,"image/png",131072,p.sha256)],{type:"image/png"}));images.set(key,im);
    if(im.width!==p.width||im.height!==p.height)throw Error("Kenshin dimensions");
   }
+  if(group==="down-j")images.set("shadow",await createImageBitmap(makeStockShadowAtlas(images.get("actor"),[255,50,-255],{allowPartialAlpha:true})));
   if(group==="motion"){
    // The walk F10 callback uses ShadowEffectView RGB offsets (+255,+50,-255) to the
    // original actor's bitmap; its transparency and source cels remain intact.
@@ -48,7 +68,8 @@ async function load(group,{signal}={}){
    const pcm=await new OfflineAudioContext(p.channels,1,p.hz).decodeAudioData(raw.buffer);
    if(pcm.sampleRate!==p.hz||pcm.numberOfChannels!==p.channels||pcm.length!==p.count)throw Error("Kenshin original PCM");
    const key=f.includes("-")?f:Number(f);
-   if(p.envelope){
+   if(p.envelopePoints){sounds.set(key,await soundInfoEnvelope(pcm,p));}
+   else if(p.envelope){
     const b=new AudioBuffer({numberOfChannels:2,sampleRate:p.hz,length:p.out44===undefined?p.count:p.out44*p.hz/44100});
     p.envelope.forEach((level,i)=>{const out=b.getChannelData(i),data=pcm.getChannelData(0);for(let n=0;n<out.length;n++)out[n]=data[n]*level/32768;});sounds.set(key,b);
    }else if(p.in44!==undefined||p.out44!==undefined){
@@ -74,7 +95,7 @@ async function load(group,{signal}={}){
     const chance=random(),choices=m.voiceRoles[role];if(!Number.isFinite(chance)||chance<0||chance>=1||chance>rate)return null;
     const pick=choices.length===1?0:random();return Number.isFinite(pick)&&pick>=0&&pick<1?sounds.get(choices[Math.floor(pick*choices.length)])??null:null;
    },
-   bodyArea:(f,x,y,d)=>box(1,f,x,y,d),attackArea:(f,x,y,d)=>box(2,f,x,y,d),
+   bodyArea:(f,x,y,d)=>box(1,f,x,y,d),attackArea:(f,x,y,d)=>box(2,f,x,y,d),checkerArea:(f,x,y,d)=>box(3,f,x,y,d),
    draw(ctx,f,x,y,d,childTick=0,shadow=false){
     if(shadow==="ghost"&&group==="motion"&&own.has(pack)&&!images.has("ghost"))
       images.set("ghost",makeStockShadowAtlas(images.get("actor"),[0,0,255],{allowPartialAlpha:true}));
@@ -96,10 +117,11 @@ export const loadOriginalKenshinDash=o=>load("dash",o),isOriginalKenshinDash=p=>
 export const loadOriginalKenshinFirstJ=o=>load("j1",o),isOriginalKenshinFirstJ=p=>own.get(p)==="j1";
 export const loadOriginalKenshinEncounter=o=>load("encounter",o),isOriginalKenshinEncounter=p=>own.get(p)==="encounter";
 export const loadOriginalKenshinChain=o=>load("chain",o),isOriginalKenshinChain=p=>own.get(p)==="chain";
+export const loadOriginalKenshinDownJ=o=>load("down-j",o),isOriginalKenshinDownJ=p=>own.get(p)==="down-j";
 export const isOriginalKenshinAir=p=>own.get(p)==="air";
 export async function loadKenshinTrainingExtras(signal){
- const [kenshinAir,kenshinLaunch,kenshinFire,kenshinAirDashClip,kenshinChain,kenshinType6,kenshinHurtVoice]=await Promise.all([
-  load("air",{signal}),loadOriginalLaunchImpactMedia({signal}),loadOriginalStockFireImpact({signal}),loadOriginalAirDashClip({signal}),loadOriginalKenshinChain({signal}),loadOriginalTentenType6({signal}),loadOriginalIchigoHurtVoice({signal})]);
- return {ready:isOriginalTentenType6(kenshinType6)&&isOriginalIchigoHurtVoice(kenshinHurtVoice)&&isOriginalKenshinChain(kenshinChain)&&isOriginalAirDashClip(kenshinAirDashClip)&&isOriginalKenshinAir(kenshinAir)&&isOriginalLaunchImpactMedia(kenshinLaunch)&&isOriginalStockFireImpact(kenshinFire),
-  fields:{kenshinAir,kenshinLaunch,kenshinFire,kenshinAirDashClip,kenshinChain,kenshinType6,kenshinHurtVoice},dispose(){kenshinType6?.dispose();kenshinHurtVoice?.dispose();kenshinChain?.dispose();kenshinAir?.dispose();kenshinLaunch?.dispose();kenshinFire?.dispose();kenshinAirDashClip?.dispose();}};
+ const [kenshinAir,kenshinLaunch,kenshinFire,kenshinAirDashClip,kenshinChain,kenshinType6,kenshinHurtVoice,kenshinDownJ]=await Promise.all([
+  load("air",{signal}),loadOriginalLaunchImpactMedia({signal}),loadOriginalStockFireImpact({signal}),loadOriginalAirDashClip({signal}),loadOriginalKenshinChain({signal}),loadOriginalTentenType6({signal}),loadOriginalIchigoHurtVoice({signal}),loadOriginalKenshinDownJ({signal})]);
+ return {ready:isOriginalKenshinDownJ(kenshinDownJ)&&isOriginalTentenType6(kenshinType6)&&isOriginalIchigoHurtVoice(kenshinHurtVoice)&&isOriginalKenshinChain(kenshinChain)&&isOriginalAirDashClip(kenshinAirDashClip)&&isOriginalKenshinAir(kenshinAir)&&isOriginalLaunchImpactMedia(kenshinLaunch)&&isOriginalStockFireImpact(kenshinFire),
+  fields:{kenshinAir,kenshinLaunch,kenshinFire,kenshinAirDashClip,kenshinChain,kenshinType6,kenshinHurtVoice,kenshinDownJ},dispose(){kenshinDownJ?.dispose();kenshinType6?.dispose();kenshinHurtVoice?.dispose();kenshinChain?.dispose();kenshinAir?.dispose();kenshinLaunch?.dispose();kenshinFire?.dispose();kenshinAirDashClip?.dispose();}};
 }

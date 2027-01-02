@@ -2,13 +2,16 @@
 // Existing walk pays before entry; new F158 movement pays on the next world.
 import {hasJumpLandingAttack} from "./jump-preview-state.mjs";
 import {STOCK_WALK_SPEED_PLUS} from "./stock-walk.mjs";
-import {isOriginalKenshinFirstJ,isOriginalKenshinChain} from "./original-stock-kenshin.mjs";
+import {isOriginalKenshinFirstJ,isOriginalKenshinChain,isOriginalKenshinDownJ} from "./original-stock-kenshin.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
 import {stockSecondJIntersection,stockSecondJWorldRect} from "./stock-second-j.mjs";
 const F=Object.freeze,live=new WeakSet(),own=s=>{live.add(s);return F(s);};
 const hit=F({id:"k1",power:20,hitType:2,hitx:2,hity:0,hurtTime:300,hurtType:0,isBreakDef:false});
 const k2=F({id:"k2",power:30,hitType:1,hitx:3,hity:0,hurtTime:400,hurtType:0,isBreakDef:false});
 const k3=F({id:"k3",power:60,hitType:6,hitx:8,hity:-8,hurtTime:600,hurtType:0,isBreakDef:false});
+const kj1=F({id:"kj1",power:50,hitType:1,hitx:-1,hity:0,hurtTime:500,hurtType:0,isBreakDef:false});
+const downClocks=new WeakMap(),downClock=(s,pack)=>{downClocks.set(s,pack);return own(s);};
+export const isKenshinDownJClock=(s,pack)=>isOriginalKenshinDownJ(pack)&&downClocks.get(s)===pack;
 const chainClocks=new WeakMap(),chain=(s,pack)=>{chainClocks.set(s,pack);return own(s);};
 const neutral=i=>![ "left","right","up","down","guard","catch","jump","dash","super","assist"].some(k=>i?.[k]);
 const attack=i=>i?.attack===true&&neutral(i)&&!i.skill;
@@ -22,16 +25,42 @@ export function enterKenshinFirstJ(a,input,{alive,grounded,enabled=true,preempte
    !(landing||a.pose==="idle"&&a.frame===1&&a.vecX===0||fromWalk&&a.pose==="walk"&&Number.isInteger(a.frame)&&a.frame>=10&&a.frame<=20&&a.vecX===12*a.facing))return null;
  return own({id:"kenshin",actorSymbol:618,pose:"attack",actionLabel:"砍1",actionState:10,frame:156,x:a.x,y:a.y,facing:a.facing,vecX:0,vecY:0,dampingX:0,soundFrame:null});
 }
-export function stepKenshinFirstJ(s,{worldRan=true,animation=false,constrainedX=s.x,input={},chainPack=null}={}){
+const startJ3=(s,x,chainPack)=>chain({...s,x,frame:194,pose:"attack",actionLabel:"砍3",actionState:10,
+ vecX:9.6*s.facing,dampingX:.96,soundFrame:null,shine:false,qiDelta:0,shadow:false,checkArmed:false,dashCue:false},chainPack);
+const bounds=r=>({left:r.x,top:r.y,right:r.x+r.width,bottom:r.y+r.height});
+function stepDownJ(s,x,vecX,{animation,input,chainPack,downPack,targetBody}){
+ if(!isKenshinDownJClock(s,downPack))throw Error("Expected signed Kenshin down J clock");
+ const marker=s.checkArmed&&downPack.checkerArea(s.frame,x,s.y,s.facing);
+ // FighterMcCtrler.renderCheckTargetHit runs on world ticks, before
+ // animation. This is a geometric action gate, never a HitVO.
+ if(marker&&targetBody&&stockSecondJIntersection(bounds(marker),bounds(targetBody)))
+  return downClock({...s,x,frame:234,actionLabel:"砍技12",vecX:9.6*s.facing,dampingX:.96,checkArmed:false,shadow:false,
+    earlyFrom:s.frame,soundFrame:234,qiDelta:0,dashCue:false,shine:false},downPack);
+ if(s.frame>=245&&s.frame<255&&isOriginalKenshinChain(chainPack)&&attack(input))return startJ3(s,x,chainPack);
+ const frame=s.frame+Number(animation);
+ if(frame===260)return F({...s,x,frame:1,pose:"idle",actionState:0,actionLabel:"站立",vecX:0,vecY:0,dampingX:0,
+   checkArmed:false,shadow:false,dashCue:false,soundFrame:null,qiDelta:0,shine:false});
+ const launch=animation&&frame===223,follow=animation&&frame===234;
+ return downClock({...s,x,frame,actionLabel:frame>=234?"砍技12":"砍技1",actionState:frame>=255?40:11,
+  vecX:launch?16.8*s.facing:follow?9.6*s.facing:vecX,dampingX:launch?0:follow?.96:s.dampingX,
+  checkArmed:launch||s.checkArmed&&frame<=234,shadow:launch||s.shadow&&frame<235,dashCue:launch,
+  qiDelta:animation&&frame===222?10:0,soundFrame:animation&&[222,223,234].includes(frame)?frame:null,
+  shine:animation&&frame===235},downPack);
+}
+export function stepKenshinFirstJ(s,{worldRan=true,animation=false,constrainedX=s.x,input={},chainPack=null,downPack=null,targetBody=null}={}){
  if(!live.has(s))throw Error("Expected original Kenshin #618 first strike");
  if(!worldRan)return s;if(!Number.isFinite(constrainedX))throw Error("Invalid stage clamp");
  const j2=s.actionLabel==="砍2",j3=s.actionLabel==="砍3",later=j2||j3;
  if(later&&(!isOriginalKenshinChain(chainPack)||chainClocks.get(s)!==chainPack))throw Error("Expected original Kenshin chain clock");
  const x=constrainedX+s.vecX*STOCK_WALK_SPEED_PLUS,vecX=Math.sign(s.vecX)*Math.max(0,Math.abs(s.vecX)-s.dampingX);
+ if(s.actionLabel==="砍技1"||s.actionLabel==="砍技12")return stepDownJ(s,x,vecX,{animation,input,chainPack,downPack,targetBody});
+ if(j2&&s.frame>=180&&s.frame<186&&isOriginalKenshinDownJ(downPack)&&input.attack&&input.down&&!input.up&&!input.skill&&!input.super)
+  return downClock({...s,x,frame:221,actionLabel:"砍技1",actionState:11,vecX:0,dampingX:0,soundFrame:null,shine:false,
+    shadow:false,checkArmed:false,dashCue:false,qiDelta:0,earlyFrom:null},downPack);
  const canFollow=!j3&&(j2?s.frame>=180&&s.frame<186:s.frame>=164&&s.frame<168);
  if(canFollow&&isOriginalKenshinChain(chainPack)&&attack(input))
-  return chain({...s,x,frame:j2?194:174,pose:"attack",actionLabel:j2?"砍3":"砍2",actionState:10,
-    vecX:j2?9.6*s.facing:0,dampingX:j2?.96:0,soundFrame:null,shine:false},chainPack);
+  return j2?startJ3(s,x,chainPack):chain({...s,x,frame:174,pose:"attack",actionLabel:"砍2",actionState:10,
+    vecX:0,dampingX:0,soundFrame:null,shine:false},chainPack);
  const frame=s.frame+Number(animation);
  if(frame===(j3?219:j2?192:171))return F({...s,x,frame:1,pose:"idle",actionLabel:"站立",actionState:0,vecX:0,vecY:0,dampingX:0,soundFrame:null,shine:false});
  const launch=animation&&frame===(j2?175:158)&&!j3,close=j3?211:j2?186:168;
@@ -41,6 +70,7 @@ export function stepKenshinFirstJ(s,{worldRan=true,animation=false,constrainedX=
 }
 export function readKenshinFirstJHitVO(pack,s){
  if(!live.has(s))return null;
+ if(isKenshinDownJClock(s,pack))return s.actionLabel==="砍技12"&&s.frame>=235&&s.frame<=244?kj1:null;
  if(isOriginalKenshinFirstJ(pack)&&s.actionLabel==="砍1")return hit;
  if(isOriginalKenshinChain(pack)&&chainClocks.get(s)===pack)return s.actionLabel==="砍2"?k2:s.actionLabel==="砍3"?k3:null;
  return null;

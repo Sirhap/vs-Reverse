@@ -17,13 +17,18 @@ CUES={"motion":{"937-57":57,"937-572":572,965:443},"dash":{},"j1":{160:39},"enco
 VOICES={}
 VOICE_ROLES={}
 NESTED={83:10,12:12,17:4,30:4,542:8,569:4,615:28,616:6}
-ENVELOPES={198:"080100000000914fb950",914:"080100000000e433bd32",922:"0ab8240000010000000007535555"}
+SOUND_INFO={222:"0ac3e6000001000000006a4e195b",223:"08020000000094401e3d5682000000000000"}
+ENVELOPES={234:"080100000000914fb950",198:"080100000000914fb950",914:"080100000000e433bd32",922:"0ab8240000010000000007535555"}
+DOWN=set(range(221,260))
+DOWN_CUES={222:181,223:184,234:154}
 CHAIN={*range(174,192),*range(194,219)}
 CHAIN_CUES={175:39,195:147,198:154}
 AIR={*range(80,98),*range(105,127),*range(128,149)}
 AIR_CUES={82:39,106:57,109:60,128:90}
 AIR_TRIMS={82:"02a6140000",106:"0138180000"}
 AUDIO={
+ 181:(11025,16128,0,"c815dfb052aac0b881222533af1e515e5fbce3bd19b99b26daac1cc298b163ca",None),
+ 184:(11025,9792,0,"f06b8d112d96c544b09bf2bbf898832592630e6529b800a33a2efa87a24b38a7","ff030c0000002b"),
  147:(11025,5111,1633,"81b48b38ec7b462b7fe09dcae9f4124b1141226612845b9b200177521f6f610a",None),
  154:(11025,4130,1661,"9921dc3bed9749ee0833699fd3db2bab444be494483dd4cbe69ffd78de8a123b",None),
  60:(11025,6345,1661,"e7ab12474157699cb0067a8b3fa65d8bf5d10e8be38f39282ee20e0c48a24e81",None),
@@ -38,7 +43,7 @@ AUDIO={
 }
 def sound(g,key,i,path):
  d=g(14,i);hz,n,seek,pin,trailer=AUDIO[i];mp3=d[9:]
- channels=2 if i==443 else 1
+ channels=2 if i in (443,181) else 1
  assert d[2]>>4==2 and (d[2]&1)==channels-1 and (5512,11025,22050,44100)[(d[2]>>2)&3]==hz
  assert struct.unpack_from("<Ih",d,3)==(n,seek) and W["sha"](mp3)==pin
  if trailer:
@@ -47,6 +52,12 @@ def sound(g,key,i,path):
  pcm=pcm[seek*channels*2:(seek+n)*channels*2];assert len(pcm)==n*channels*2
  with wave.open(str(path),"wb") as w:w.setparams((channels,2,hz,0,"NONE","not compressed"));w.writeframes(pcm)
  p=dict(path=path.name,id=i,hz=hz,count=n,channels=channels,sha256=W["sha"](path.read_bytes()),source=pin)
+ if key in SOUND_INFO:
+  t=bytes.fromhex(SOUND_INFO[key]);flags=t[0];o=1
+  assert flags in (8,10)
+  if flags&2:p["out44"]=struct.unpack_from("<I",t,o)[0];o+=4
+  size=t[o];o+=1;p["envelopePoints"]=[list(struct.unpack_from("<IHH",t,o+8*j)) for j in range(size)]
+  assert o+8*size==len(t)
  if key in AIR_TRIMS:
   tag=bytes.fromhex(AIR_TRIMS[key])
   p["in44" if tag[0]==1 else "out44"]=struct.unpack_from("<I",tag,1)[0]
@@ -55,9 +66,9 @@ def sound(g,key,i,path):
   if tag[0]&2:p["out44"]=struct.unpack_from("<I",tag,1)[0]
  return p
 
-def export(assets,jar,out,air_only=False,chain_only=False):
- groups={"chain":CHAIN} if chain_only else {"air":AIR} if air_only else GROUPS
- sounds={"chain":CHAIN_CUES} if chain_only else {"air":AIR_CUES} if air_only else CUES
+def export(assets,jar,out,air_only=False,chain_only=False,down_only=False):
+ groups={"down-j":DOWN} if down_only else {"chain":CHAIN} if chain_only else {"air":AIR} if air_only else GROUPS
+ sounds={"down-j":DOWN_CUES} if down_only else {"chain":CHAIN_CUES} if chain_only else {"air":AIR_CUES} if air_only else CUES
  source=assets/"fighter/kenshin.swf";raw=source.read_bytes()
  assert W["sha"](raw)==PIN and W["sha"](jar.read_bytes())==T["FFDEC_SHA"]
  cfg=(assets/"config/fighter.xml").read_bytes();assert W["sha"](cfg)=="b8efb5cc17d84f3215988b9a0cc689b0cd7401fdeafb0430463633bbe25c2624"
@@ -84,7 +95,7 @@ def export(assets,jar,out,air_only=False,chain_only=False):
     k,b=26,bytes([flag])+b[2:n]
   elif k==28:filtered.discard(W["u16"](b))
   if k==15 and f in wanted:
-   assert b[2:]==bytes.fromhex(ENVELOPES.get(f,AIR_TRIMS.get(f,"00")));i=W["u16"](b);cues[f if f!=937 else f"937-{i}"]=i
+   assert b[2:]==bytes.fromhex(SOUND_INFO.get(f,ENVELOPES.get(f,AIR_TRIMS.get(f,"00"))));i=W["u16"](b);cues[f if f!=937 else f"937-{i}"]=i
   tags.append((k,b))
   if k==1:
    assert f not in wanted or not filtered
@@ -95,7 +106,7 @@ def export(assets,jar,out,air_only=False,chain_only=False):
   visual=[];marks={}
   for depth,(sym,mat,name,color) in sorted(slots.items()):
    if name:
-    assert name in ("AImain","bdmn","k1atm","k2atm","k3atm","tkatm","tzatm")
+    assert name in ("AImain","bdmn","k1atm","k2atm","k3atm","kj10atm","kj1atm","tkatm","tzatm")
     if name=="AImain":assert sym==3
     else:assert sym==2;marks[name]=mat
     continue
@@ -114,8 +125,13 @@ def export(assets,jar,out,air_only=False,chain_only=False):
     else:anim=[[sym,W["IDENTITY"]]]
     children[sym]=anim;leaves.update(c[0] for c in anim if c is not None)
   assert bool(visual)==(f not in (29,30,31)),f
+  if down_only:rows[f]=[visual,marks.get("bdmn"),marks.get("kj1atm"),marks.get("kj10atm")];continue
   rows[f]=[visual,marks.get("bdmn"),marks.get("tkatm" if f<105 else "tzatm") if air_only else marks.get("k2atm" if f<194 else "k3atm") if chain_only else marks.get("k1atm")]
- if chain_only:
+ if down_only:
+  assert all(rows[f][1]==(26463,0,0,72356,-315 if f<223 else 305,-416) for f in DOWN)
+  assert {f:rows[f][3] for f in DOWN if rows[f][3]}==dict.fromkeys(range(223,235),(95952,0,0,80640,-336,-497))
+  assert {f:rows[f][2] for f in DOWN if rows[f][2]}=={**dict.fromkeys((235,236),(95952,0,0,80640,-336,-497)),**dict.fromkeys(range(237,245),(71920,0,0,213248,810,-2096))}
+ elif chain_only:
   assert all(rows[f][1]==(26463,0,0,72356,-315,-416) for f in CHAIN)
   assert {f:rows[f][2] for f in CHAIN if rows[f][2]}=={**dict.fromkeys((176,177),(73292,0,0,27146,-110,-236)),**dict.fromkeys((197,198),(81526,0,0,173272,-470,-1462))}
  elif air_only:
@@ -156,5 +172,5 @@ def export(assets,jar,out,air_only=False,chain_only=False):
 if __name__=="__main__":
  p=argparse.ArgumentParser(description=__doc__)
  for field in ("assets","jar","out"):p.add_argument(field,type=Path)
- mode=p.add_mutually_exclusive_group();mode.add_argument("--air-only",action="store_true");mode.add_argument("--chain-only",action="store_true")
- a=p.parse_args();export(a.assets,a.jar,a.out,a.air_only,a.chain_only)
+ mode=p.add_mutually_exclusive_group();mode.add_argument("--air-only",action="store_true");mode.add_argument("--chain-only",action="store_true");mode.add_argument("--down-only",action="store_true")
+ a=p.parse_args();export(a.assets,a.jar,a.out,a.air_only,a.chain_only,a.down_only)
