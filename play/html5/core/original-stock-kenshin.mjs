@@ -1,3 +1,5 @@
+import {loadOriginalKonAudio,isVerifiedOriginalKonAudio} from "./original-kon-audio.mjs";
+import {loadOriginalKonEffects,isVerifiedOriginalKonEffects} from "./original-kon-effects.mjs";
 import {loadOriginalNarutoThrow1Contact,isOriginalNarutoThrow1Contact} from "./original-naruto-throw1.mjs";
 import {loadOriginalStockLightMagicHit} from "./original-stock-light-magic-hit.mjs";
 import {loadOriginalChadGuard,isOriginalChadGuard} from "./original-stock-chad-guard.mjs";
@@ -14,7 +16,7 @@ import {loadOriginalAirDashClip,isOriginalAirDashClip} from "./stock-ground-dash
 import {loadOriginalLaunchImpactMedia,isOriginalLaunchImpactMedia} from "./original-stock-renji-direction-media.mjs";
 import {loadOriginalStockFireImpact,isOriginalStockFireImpact} from "./original-stock-fire-impact.mjs";
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
-const pins=Object.freeze({throw2:"d78be0e08808555157bb103061b97e1102731456aaabc9e2c660e4bfbaeb30e4",throw1:"5858113e3a286ae1bf517ecc4dd8f971fb393d8737d50ea26974675225f1ea36","up-u":"b6146a68f88d3bc2750e2acf508624de21776cea2aa3b1d26f75d838e6adc715","down-u":"51374cd836b84c7afe36f7760a359033abbcac4b61e05faa10a4d831835ffeed","ground-u":"1cdc5bd96e3318a5f6b8711f136f414aa8a5487c1e06909462646f593400a418","up-j":"6404eab4fbd0421b891e32914a37dde14e0ebb198480af11aeb5a8a0c784440d","down-j":"8cfec457a29302c5ac31bf2a72455ca1f9485d878fd277619861e2b2922ecaae",chain:"1ce84d3fa13e8852457773f6c105ea0e3fc2d0591f97d8f4a3a45d48d74773ed",air:"971ecb478290245bc32caf05f42b9ae44d0a2df5e6bcdf79f65e854d38138b16",
+const pins=Object.freeze({bisha:"18d4264e5e5bc9891240ecd7596df16add349ec8a8ab0094c86fd44b6f580182",throw2:"d78be0e08808555157bb103061b97e1102731456aaabc9e2c660e4bfbaeb30e4",throw1:"5858113e3a286ae1bf517ecc4dd8f971fb393d8737d50ea26974675225f1ea36","up-u":"b6146a68f88d3bc2750e2acf508624de21776cea2aa3b1d26f75d838e6adc715","down-u":"51374cd836b84c7afe36f7760a359033abbcac4b61e05faa10a4d831835ffeed","ground-u":"1cdc5bd96e3318a5f6b8711f136f414aa8a5487c1e06909462646f593400a418","up-j":"6404eab4fbd0421b891e32914a37dde14e0ebb198480af11aeb5a8a0c784440d","down-j":"8cfec457a29302c5ac31bf2a72455ca1f9485d878fd277619861e2b2922ecaae",chain:"1ce84d3fa13e8852457773f6c105ea0e3fc2d0591f97d8f4a3a45d48d74773ed",air:"971ecb478290245bc32caf05f42b9ae44d0a2df5e6bcdf79f65e854d38138b16",
  motion:"5b982a81f849541a66423e528907357d527bec8efdbd0aa6d5a1beb14219a605",
  dash:"9e78ecf371bb6cdf52fdd8f419d80afd3130291aabb71d9333d7161458004129",
  j1:"22329b50e72125ba1cd35d8334172e0d838c023b2a19fa248c82547acb0ff1c7",
@@ -62,7 +64,7 @@ async function load(group,{signal}={}){
    const im=await createImageBitmap(new Blob([await bytes(p.path,"image/png",131072,p.sha256)],{type:"image/png"}));images.set(key,im);
    if(im.width!==p.width||im.height!==p.height)throw Error("Kenshin dimensions");
   }
-  if(group==="down-j"||group==="up-u")images.set("shadow",await createImageBitmap(makeStockShadowAtlas(images.get("actor"),[255,50,-255],{allowPartialAlpha:true})));
+  if(group==="down-j"||group==="up-u"||group==="bisha")images.set("shadow",await createImageBitmap(makeStockShadowAtlas(images.get("actor"),[255,50,-255],{allowPartialAlpha:true})));
   if(group==="motion"){
    // The walk F10 callback uses ShadowEffectView RGB offsets (+255,+50,-255) to the
    // original actor's bitmap; its transparency and source cels remain intact.
@@ -99,7 +101,7 @@ async function load(group,{signal}={}){
    return {x:Math.min(...xx),y:Math.min(...yy),width:Math.max(...xx)-Math.min(...xx),height:Math.max(...yy)-Math.min(...yy)};
   }
   const pack=F({face:r=>own.has(pack)&&Object.hasOwn(m.faces,r)?images.get(r)??null:null,sound:f=>own.has(pack)&&Number.isInteger(f)?sounds.get(f)??null:null,
-   sounds:f=>own.has(pack)&&Number.isInteger(f)?(f===937?[sounds.get("937-57"),sounds.get("937-572")].filter(Boolean):f===316?[sounds.get("316-262"),sounds.get("316-263")].filter(Boolean):f===386?[sounds.get("386-318"),sounds.get("386-39")].filter(Boolean):[sounds.get(f)].filter(Boolean)):[],
+   sounds:f=>own.has(pack)&&Number.isInteger(f)?(f===937?[sounds.get("937-57"),sounds.get("937-572")].filter(Boolean):f===316?[sounds.get("316-262"),sounds.get("316-263")].filter(Boolean):f===386?[sounds.get("386-318"),sounds.get("386-39")].filter(Boolean):f===542?[sounds.get("542-147"),sounds.get("542-184")].filter(Boolean):[sounds.get(f)].filter(Boolean)):[],
    voice(role,{busy=false,rate=1,random=Math.random}={}){
     if(!own.has(pack)||!m.voiceRoles||busy||!Object.hasOwn(m.voiceRoles,role)||!Number.isFinite(rate)||rate<0||rate>1||typeof random!=="function")return null;
     const chance=random(),choices=m.voiceRoles[role];if(!Number.isFinite(chance)||chance<0||chance>=1||chance>rate)return null;
@@ -113,9 +115,9 @@ async function load(group,{signal}={}){
     ctx.save();try{ctx.translate(x,y);ctx.scale(d,1);transform(ctx,m.outer);
      for(const [sym,mat] of layers){
       const tick=childTick;
-      const bank=m.children[sym],index=sym===569?Math.max(0,f-936):sym===615?Math.max(0,f-1012):tick,cell=bank[index%bank.length];
+      const bank=m.children[sym],index=sym===569?Math.max(0,f-936):sym===615?Math.max(0,f-1012):group==="bisha"&&sym===408?Math.max(0,f-542):group==="bisha"&&sym===417?Math.min(6,tick):tick,cell=bank[index%bank.length];
       if(!cell)continue;const [leaf,child]=cell,[sx,sy,w,h,l,t]=m.cells[leaf];
-      ctx.save();try{transform(ctx,mat);transform(ctx,child);ctx.drawImage(image,sx,sy,w,h,l,t,w,h);}finally{ctx.restore();}
+      ctx.save();try{if(m.blends?.[sym])ctx.globalCompositeOperation=m.blends[sym];transform(ctx,mat);transform(ctx,child);ctx.drawImage(image,sx,sy,w,h,l,t,w,h);}finally{ctx.restore();}
      }
     }finally{ctx.restore();}return true;
    },dispose(){if(own.delete(pack))close();}
@@ -145,13 +147,14 @@ async function loadKenshinGuardMedia(signal){
  const p={fist,slash,heavySlash,fire,breakDef,impact,dispose(){for(const q of [fist,slash,heavySlash,fire,breakDef,impact])q?.dispose();}};
  if(!isOriginalKenshinGuardMedia(p)){p.dispose();return null;}return F(p);
 }
+export const loadOriginalKenshinNeutralBisha=o=>load("bisha",o),isOriginalKenshinNeutralBisha=p=>own.get(p)==="bisha";
 export const loadOriginalKenshinThrow2=o=>load("throw2",o),isOriginalKenshinThrow2=p=>own.get(p)==="throw2";
 export const loadOriginalKenshinThrow1=o=>load("throw1",o),isOriginalKenshinThrow1=p=>own.get(p)==="throw1";
 export const loadOriginalKenshinUpU=o=>load("up-u",o),isOriginalKenshinUpU=p=>own.get(p)==="up-u";
 export const isOriginalKenshinAir=p=>own.get(p)==="air";
 export async function loadKenshinTrainingExtras(signal){
- const [kenshinThrow2,kenshinThrow1,kenshinCatchFx,kenshinAir,kenshinLaunch,kenshinFire,kenshinAirDashClip,kenshinChain,kenshinType6,kenshinHurtVoice,kenshinDownJ,kenshinUpJ,kenshinGuard,kenshinGroundU,kenshinMagic,kenshinDownU,kenshinUpU]=await Promise.all([
-  loadOriginalKenshinThrow2({signal}),loadOriginalKenshinThrow1({signal}),loadOriginalNarutoThrow1Contact({signal}),load("air",{signal}),loadOriginalLaunchImpactMedia({signal}),loadOriginalStockFireImpact({signal}),loadOriginalAirDashClip({signal}),loadOriginalKenshinChain({signal}),loadOriginalTentenType6({signal}),loadOriginalIchigoHurtVoice({signal}),loadOriginalKenshinDownJ({signal}),loadOriginalKenshinUpJ({signal}),loadKenshinGuardMedia(signal),loadOriginalKenshinGroundU({signal}),loadOriginalStockLightMagicHit(),loadOriginalKenshinDownU({signal}),loadOriginalKenshinUpU({signal})]);
- return {ready:isOriginalKenshinThrow2(kenshinThrow2)&&isOriginalKenshinThrow1(kenshinThrow1)&&isOriginalNarutoThrow1Contact(kenshinCatchFx)&&isOriginalKenshinUpU(kenshinUpU)&&isOriginalKenshinDownU(kenshinDownU)&&isOriginalKenshinGroundU(kenshinGroundU)&&!!kenshinMagic&&isOriginalKenshinUpJ(kenshinUpJ)&&isOriginalKenshinGuardMedia(kenshinGuard)&&isOriginalKenshinDownJ(kenshinDownJ)&&isOriginalTentenType6(kenshinType6)&&isOriginalIchigoHurtVoice(kenshinHurtVoice)&&isOriginalKenshinChain(kenshinChain)&&isOriginalAirDashClip(kenshinAirDashClip)&&isOriginalKenshinAir(kenshinAir)&&isOriginalLaunchImpactMedia(kenshinLaunch)&&isOriginalStockFireImpact(kenshinFire),
-  fields:{kenshinThrow2,kenshinThrow1,kenshinCatchFx,kenshinAir,kenshinLaunch,kenshinFire,kenshinAirDashClip,kenshinChain,kenshinType6,kenshinHurtVoice,kenshinDownJ,kenshinUpJ,kenshinGuard,kenshinGroundU,kenshinMagic,kenshinDownU,kenshinUpU,ichigoGuard:kenshinGuard?.fist.actor},dispose(){kenshinThrow2?.dispose();kenshinThrow1?.dispose();kenshinCatchFx?.dispose();kenshinUpU?.dispose();kenshinDownU?.dispose();kenshinGroundU?.dispose();kenshinMagic?.dispose();kenshinUpJ?.dispose();kenshinGuard?.dispose();kenshinDownJ?.dispose();kenshinType6?.dispose();kenshinHurtVoice?.dispose();kenshinChain?.dispose();kenshinAir?.dispose();kenshinLaunch?.dispose();kenshinFire?.dispose();kenshinAirDashClip?.dispose();}};
+ const [kenshinBisha,kenshinBishaAudio,kenshinBishaFx,kenshinThrow2,kenshinThrow1,kenshinCatchFx,kenshinAir,kenshinLaunch,kenshinFire,kenshinAirDashClip,kenshinChain,kenshinType6,kenshinHurtVoice,kenshinDownJ,kenshinUpJ,kenshinGuard,kenshinGroundU,kenshinMagic,kenshinDownU,kenshinUpU]=await Promise.all([
+  loadOriginalKenshinNeutralBisha({signal}),loadOriginalKonAudio({signal}),loadOriginalKonEffects({signal}),loadOriginalKenshinThrow2({signal}),loadOriginalKenshinThrow1({signal}),loadOriginalNarutoThrow1Contact({signal}),load("air",{signal}),loadOriginalLaunchImpactMedia({signal}),loadOriginalStockFireImpact({signal}),loadOriginalAirDashClip({signal}),loadOriginalKenshinChain({signal}),loadOriginalTentenType6({signal}),loadOriginalIchigoHurtVoice({signal}),loadOriginalKenshinDownJ({signal}),loadOriginalKenshinUpJ({signal}),loadKenshinGuardMedia(signal),loadOriginalKenshinGroundU({signal}),loadOriginalStockLightMagicHit(),loadOriginalKenshinDownU({signal}),loadOriginalKenshinUpU({signal})]);
+ return {ready:isOriginalKenshinNeutralBisha(kenshinBisha)&&isVerifiedOriginalKonAudio(kenshinBishaAudio)&&isVerifiedOriginalKonEffects(kenshinBishaFx)&&isOriginalKenshinThrow2(kenshinThrow2)&&isOriginalKenshinThrow1(kenshinThrow1)&&isOriginalNarutoThrow1Contact(kenshinCatchFx)&&isOriginalKenshinUpU(kenshinUpU)&&isOriginalKenshinDownU(kenshinDownU)&&isOriginalKenshinGroundU(kenshinGroundU)&&!!kenshinMagic&&isOriginalKenshinUpJ(kenshinUpJ)&&isOriginalKenshinGuardMedia(kenshinGuard)&&isOriginalKenshinDownJ(kenshinDownJ)&&isOriginalTentenType6(kenshinType6)&&isOriginalIchigoHurtVoice(kenshinHurtVoice)&&isOriginalKenshinChain(kenshinChain)&&isOriginalAirDashClip(kenshinAirDashClip)&&isOriginalKenshinAir(kenshinAir)&&isOriginalLaunchImpactMedia(kenshinLaunch)&&isOriginalStockFireImpact(kenshinFire),
+  fields:{kenshinBisha,kenshinBishaAudio,kenshinBishaFx,kenshinThrow2,kenshinThrow1,kenshinCatchFx,kenshinAir,kenshinLaunch,kenshinFire,kenshinAirDashClip,kenshinChain,kenshinType6,kenshinHurtVoice,kenshinDownJ,kenshinUpJ,kenshinGuard,kenshinGroundU,kenshinMagic,kenshinDownU,kenshinUpU,ichigoGuard:kenshinGuard?.fist.actor},dispose(){kenshinBisha?.dispose();kenshinBishaAudio?.dispose?.();kenshinBishaFx?.dispose?.();kenshinThrow2?.dispose();kenshinThrow1?.dispose();kenshinCatchFx?.dispose();kenshinUpU?.dispose();kenshinDownU?.dispose();kenshinGroundU?.dispose();kenshinMagic?.dispose();kenshinUpJ?.dispose();kenshinGuard?.dispose();kenshinDownJ?.dispose();kenshinType6?.dispose();kenshinHurtVoice?.dispose();kenshinChain?.dispose();kenshinAir?.dispose();kenshinLaunch?.dispose();kenshinFire?.dispose();kenshinAirDashClip?.dispose();}};
 }
