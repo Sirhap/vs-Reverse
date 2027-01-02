@@ -25,7 +25,7 @@ export async function verifyArcadeGuard(page,owner){
    assert.deepEqual(await page.evaluate(()=>window.arcGuardAudio),[]);
    await key.up("s");await key.up("a");const idle=await until(g=>g.p1.pose==="idle"&&g.p2.pose==="idle","rear ordinary hurt recovery");
    assert.equal(idle.p1.hp,blocked.p1.hp);console.log(JSON.stringify({candidateRearGuard:start.id,frames:[...frames],hit}));
-   await key.down("k");await page.clock.runFor(100);await key.up("k");return;
+   const boundaryKey=owner==="bvnStockCandidateIntro"?"w":"k";await key.down(boundaryKey);await page.clock.runFor(100);await key.up(boundaryKey);return;
  }
  if(process.env.BVN_CANDIDATE_TRIAL==="guard-catch-far")assert(decisions.has("catch1"),JSON.stringify([...decisions]));
  assert.equal(hit.kind,"block");assert.equal(blocked.p1.hp,start.p1.hp-power*.05);
@@ -38,5 +38,5 @@ export async function verifyArcadeGuard(page,owner){
  const recovered=await until(g=>g.p1.energy>=100,"source guard stamina recovery");
  assert.equal(recovered.contacts.length,1);
  console.log(JSON.stringify({candidateGuard:start.id,frames:[...frames],decisions:[...decisions],hit,ready:ready.p1.frame,recovered:recovered.p1.energy,transition}));
- await key.down("k");await page.clock.runFor(100);await key.up("k");
+ const boundaryKey=owner==="bvnStockCandidateIntro"?"w":"k";await key.down(boundaryKey);await page.clock.runFor(100);await key.up(boundaryKey);
 }

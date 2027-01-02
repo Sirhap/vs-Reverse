@@ -26,5 +26,5 @@ export async function verifyArcadeGroundU(page,owner){
  assert(shots[0].velocity>=10&&shots.at(-1).velocity>shots[0].velocity);
  assert.equal(g.groundU.contacts.length,1);assert.equal(g.score-start.score,64);
  console.log(JSON.stringify({candidateGroundU:g.id,frames:[...frames],reactionFrames:[...reactionFrames],effectFrames:[...effectFrames],recovery:g.id==="kakashi"?[recovery.get(1210),recovery.get(1214)]:undefined,shots:shots.slice(0,3),contact:g.groundU.contacts[0],effects:g.groundU.effects}));
- await page.keyboard.down("k");await page.clock.runFor(100);await page.keyboard.up("k");
+ const boundaryKey=owner==="bvnStockCandidateIntro"?"w":"k";await page.keyboard.down(boundaryKey);await page.clock.runFor(100);await page.keyboard.up(boundaryKey);
 }

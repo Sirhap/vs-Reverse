@@ -72,3 +72,13 @@ test("high-level village sampler rejects forged mission/map, wrong candidate/sea
     {mission:createStockSingleArcade(catalog,{comicType:0,p1:"ichigo",assist:"orihime",aiLevel:6},()=>.5)}];
   for(const delta of edits)assert.equal(sample({...f,...delta,rng:()=>assert.fail("Invalid admission consumed RNG")}),null);
 });
+test("signed village height accepts only original surface or a live jump; higher target changes source jump threshold",()=>{
+  const f=fixture("sakura",1),floor=map.stage.floors.find(v=>v.y<570&&v.xTo-v.xFrom>30);
+  assert(floor);const x=(floor.xFrom+floor.xTo)/2;
+  const target={...f.target,x,y:floor.y,isTouchBottom:false,platformContact:floor};
+  const above=sample({...f,target});assert(above);assert.equal(draw(above,"jump").threshold,2);
+  const cpu={...f.cpu,x,y:floor.y,isTouchBottom:false,platformContact:floor};
+  const below=sample({...f,cpu,target:{...f.target,isTouchBottom:true}});assert(below);assert.equal(draw(below,"jumpDown").threshold,2);
+  assert.equal(sample({...f,cpu:{...cpu,platformContact:{...floor}},rng:()=>assert.fail("forged surface consumed RNG")}),null);
+  assert.equal(sample({...f,target:{...target,platformContact:{...floor}},rng:()=>assert.fail("forged surface consumed RNG")}),null);
+});

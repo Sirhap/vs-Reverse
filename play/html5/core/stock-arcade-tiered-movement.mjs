@@ -4,11 +4,12 @@ import {isVerifiedOriginalMode40PubuPack} from "./original-mode40-pubu-resources
 import {isVerifiedOriginalMode40WuyingcunPack} from "./original-mode40-wuyingcun-resources.mjs";
 import {isVerifiedOriginalMode40WenquanPack} from "./original-mode40-wenquan-resources.mjs";
 import {isVerifiedOriginalMode40YuzhibocunPack} from "./original-mode40-yuzhibocun-resources.mjs";
+import {isVerifiedOriginalMode40MuyecunPack} from "./original-mode40-muyecun-resources.mjs";
 import {createJumpPreviewState,stepJumpPreview} from "./jump-preview-state.mjs";
 import {STOCK_JUMP_PROFILES} from "./stock-jump.mjs";
 // Source collision ties the floor cache to the pre-velocity probe. Main
 // stage bottom is its own surface and may retain a stale FloorVO pointer.
-const roster=map=>isVerifiedOriginalMode40WuyingcunPack(map)?["ichigo","pain","konan"]:isVerifiedOriginalMode40PubuPack(map)?["ichigo","sasuke_xz","karin","juggo"]:isVerifiedOriginalMode40YuzhibocunPack(map)?["ichigo","itachi"]:isVerifiedOriginalMode40WenquanPack(map)?["ichigo","naruto_xianren","jiraiya","orochimaru"]:null;
+const roster=map=>isVerifiedOriginalMode40MuyecunPack(map)?["ichigo","sakura","sasuke"]:isVerifiedOriginalMode40WuyingcunPack(map)?["ichigo","pain","konan"]:isVerifiedOriginalMode40PubuPack(map)?["ichigo","sasuke_xz","karin","juggo"]:isVerifiedOriginalMode40YuzhibocunPack(map)?["ichigo","itachi"]:isVerifiedOriginalMode40WenquanPack(map)?["ichigo","naruto_xianren","jiraiya","orochimaru"]:null;
 export function readArcadeTieredSurface(a,map){
  if(!roster(map)||!a||a.inAir!==false)return null;
  if(a.isTouchBottom===true&&a.y===map.stage.playerBottom)return map.stage;

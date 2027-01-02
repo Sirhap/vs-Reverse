@@ -573,6 +573,10 @@ try{
       if(tick!==g.tick){tick=g.tick;draw=0;}draw++;
       if(!selected&&["idle","walk"].includes(g.p2.pose)&&g.p1.pose!=="hurt"&&Math.abs(g.p1.x-g.p2.x)<55&&draw===(g.p2.pose==="walk"?1:2)){selected=true;return .001;}
       return .95;};},line);
+   }else if(trial==="cpu-jump"){
+    const line=readFileSync(new URL("../core/stock-arcade-candidate-ai.mjs",import.meta.url),"utf8").split("\n").findIndex(l=>l.includes('const jump=sample("jump"'))+1;assert(line>0);
+    await p.evaluate(line=>{const normal=Math.random;let chosen=false;Math.random=()=>{const stack=Error().stack;if(!stack.includes("sampleArcadeCandidateNeutral"))return normal();const g=window.bvnStockCandidateIntro?.ground;
+      if(!chosen&&g&&["idle","walk"].includes(g.p2.pose)&&stack.includes("stock-arcade-candidate-ai.mjs:"+line+":")){chosen=true;return .0005;}return .95;};},line);
    }else if(trial==="sakura-cpu-guard"){
     const defenseLine=readFileSync(new URL("../core/stock-arcade-candidate-ai.mjs",import.meta.url),"utf8").split("\n").findIndex(l=>l.includes('sample("defense"'))+1;assert(defenseLine>0);
     await p.evaluate(line=>{const normal=Math.random;Math.random=()=>{const stack=Error().stack;if(!stack.includes("sampleArcadeCandidateNeutral"))return normal();const g=window.bvnStockCandidateIntro?.ground;
@@ -699,7 +703,7 @@ try{
                 const fresh=await p.evaluate(()=>window.bvnLocalDuelEvidence.rows.at(-1));assert.equal(await p.evaluate(()=>window.bvnLocalDuelEvidence.musicStarted),true);assert.equal(fresh.round??fresh.origin?.round??1,1);homeReturned=true;
               }else{
                 w=await wait(w=>["candidate-active","candidate-combat-boundary"].includes(w.a.phase),"whole pool sampled again on reselect");assert.equal(w.a.mission.p2.fighter,"sasuke");
-                if(w.a.phase==="candidate-active"){await p.keyboard.down("k");w=await wait(w=>w.a.phase==="candidate-combat-boundary","reselected candidate original action boundary");await p.keyboard.up("k");}
+                if(w.a.phase==="candidate-active"){await p.keyboard.down("w");w=await wait(w=>w.a.phase==="candidate-combat-boundary","reselected candidate original action boundary");await p.keyboard.up("w");}
               }
               assert.equal(w.a.mission.score,0);assert.equal(w.a.mission.index,0);assert.equal(w.a.series,null);
             }
@@ -809,13 +813,13 @@ try{
       }else if(trial==="sakura-cpu-guard"){
         assert.equal(mission.p2.fighter,"sakura");
         const {verifyArcadeEnemyGuard}=await import("./helpers/arcade-enemy-guard.mjs");await verifyArcadeEnemyGuard(p,"bvnStockCandidateIntro");
-        w=await wait(w=>w.a.phase==="candidate-combat-boundary","ordinary independent K boundary after actual guard recovery");
+        w=await wait(w=>w.a.phase==="candidate-combat-boundary","ordinary independent W boundary after actual guard recovery");
       }else if(trial==="guard-break"){
         const {verifyArcadeGuardBreak}=await import("./helpers/arcade-guard-break.mjs");await verifyArcadeGuardBreak(p,"bvnStockCandidateIntro");
-        w=await wait(w=>w.a.phase==="candidate-combat-boundary","later village unsupported K boundary");
+        w=await wait(w=>w.a.phase==="candidate-combat-boundary","later village unsupported W boundary");
       }else if(trial==="guard"||trial==="guard-catch-far"){
         const {verifyArcadeGuard}=await import("./helpers/arcade-guard.mjs");await verifyArcadeGuard(p,"bvnStockCandidateIntro");
-        w=await wait(w=>w.a.phase==="candidate-combat-boundary","later village unsupported K boundary");
+        w=await wait(w=>w.a.phase==="candidate-combat-boundary","later village unsupported W boundary");
       }else if(trial==="walk-u"){
         const {verifyArcadeWalkU}=await import("./helpers/arcade-walk-u.mjs");
         await verifyArcadeWalkU(p,"bvnStockCandidateIntro");
@@ -823,7 +827,7 @@ try{
       }else if(trial==="j-u"){
         const {verifyArcadeJToU}=await import("./helpers/arcade-j-u.mjs");
         await verifyArcadeJToU(p,"bvnStockCandidateIntro");
-        w=await wait(w=>w.a.phase==="candidate-combat-boundary","later village unsupported K boundary");
+        w=await wait(w=>w.a.phase==="candidate-combat-boundary","later village unsupported W boundary");
       }else if(trial==="ground-u-ko"){
         const {verifyArcadeGetsugaFatal}=await import("./helpers/arcade-getsuga-fatal.mjs");
         await verifyArcadeGetsugaFatal(p);
@@ -833,11 +837,46 @@ try{
       }else if(trial==="ground-u"){
         const {verifyArcadeGroundU}=await import("./helpers/arcade-ground-u.mjs");
         await verifyArcadeGroundU(p,"bvnStockCandidateIntro");
-        w=await wait(w=>w.a.phase==="candidate-combat-boundary","later village unsupported K boundary");
+        w=await wait(w=>w.a.phase==="candidate-combat-boundary","later village unsupported W boundary");
       }else if(trial==="j-chain"){
         const {verifyArcadeJChain}=await import("./helpers/arcade-j-chain.mjs");
         await verifyArcadeJChain(p,"bvnStockCandidateIntro");
         w=await wait(w=>w.a.phase==="candidate-combat-boundary","actual village J3 boundary");
+      }else if(trial==="cpu-jump"){
+        const ground=()=>p.evaluate(()=>window.bvnStockCandidateIntro.ground),initial=await ground();let g=initial;
+        const frames=new Set(); let launched=false,landed=false,selected=false;
+        for(let i=0;i<250;i++){g=await ground();assert.equal(g.reason,null,JSON.stringify({p1:g.p1,p2:g.p2,reason:g.reason}));
+          frames.add(g.p2.frame);selected ||= g.decisions.some(d=>d.action==="jump");
+          launched ||= g.jumpEvents?.some(e=>e.seat===2&&e.event==="launch");
+          landed ||= g.jumpEvents?.some(e=>e.seat===2&&e.event==="land");
+          if(launched&&landed&&g.p2.pose==="idle")break;await p.clock.runFor(34);
+        }
+        assert(selected&&launched&&landed&&g.p2.pose==="idle");assert.equal(g.p2.hp,initial.p2.hp);assert.equal(g.score,initial.score);
+        console.log(JSON.stringify({cpuJump:g.id,frames:[...frames],events:g.jumpEvents,actor:g.p2,decisions:g.decisions,fx:g.jumpFx}));
+      }else if(trial==="player-jump"){
+        const getGround=()=>p.evaluate(()=>window.bvnStockCandidateIntro.ground),initial=await getGround();
+        assert(s.playable); const logs=[]; let g=initial;
+        await p.evaluate(()=>{window.arcJumpProof={sound:[],draw:[]};const oldAudio=AudioBufferSourceNode.prototype.start,oldPaint=CanvasRenderingContext2D.prototype.drawImage;
+          AudioBufferSourceNode.prototype.start=function(...args){const b=this.buffer;if(!this.loop&&b?.numberOfChannels===1&&(b.sampleRate===11025&&b.length===8064||b.sampleRate===22050&&b.length===3990))window.arcJumpProof.sound.push([b.sampleRate,b.length]);return oldAudio.apply(this,args);};
+          CanvasRenderingContext2D.prototype.drawImage=function(im,...args){if(this.canvas.id==="duel"&&(im?.width===342&&im.height===22||im?.width===333&&im.height===17))window.arcJumpProof.draw.push([im.width,im.height]);return oldPaint.call(this,im,...args);};});
+        const until=async (condition,label)=>{for(let i=0;i<250;i++){g=await getGround();if(condition(g))return g;assert(!g.reason,JSON.stringify({label,reason:g.reason,p1:g.p1,p2:g.p2}));await p.clock.runFor(34);}assert.fail(label+JSON.stringify(g));};
+        await p.keyboard.down("a");await p.keyboard.down("k");
+        await until(g=>g.jumpEvents?.some(e=>e.seat===1&&e.event==="launch"),"real first K launch");
+        logs.push(g.p1);await p.keyboard.up("k");
+        await until(g=>g.p1.y<initial.p1.y-40,"real rise");
+        await p.keyboard.up("a");await p.keyboard.down("k");
+        await until(g=>g.jumpEvents?.some(e=>e.seat===1&&e.event==="air-launch"),"real second K launch");
+        logs.push(g.p1);await p.keyboard.up("k");
+        await until(g=>g.p1.pose==="idle"&&g.p1.y<initial.p1.y,"real signed platform landing");
+        const platformY=g.p1.y;logs.push(g.p1);await p.keyboard.down("s");await p.keyboard.down("k");
+        await until(g=>g.jumpEvents?.some(e=>e.seat===1&&e.event==="drop"),"real S+K drop");await p.keyboard.up("s");await p.keyboard.up("k");
+        await until(g=>g.p1.pose==="idle"&&g.p1.y>platformY,"real lower landing");
+        assert.equal(g.p1.y,initial.p1.y);assert(g.p1.x<initial.p1.x);assert.equal(g.p1.hp,initial.p1.hp);assert.equal(g.score,initial.score);logs.push(g.p1);
+        await p.keyboard.down("j");await until(g=>g.p1.frame>=127&&g.p1.frame<=138,"real ground J after landing");await p.keyboard.up("j");
+        const proof=await p.evaluate(()=>window.arcJumpProof);
+        assert.deepEqual(proof.sound,[[11025,8064],[11025,8064],[22050,3990],[22050,3990]]);
+        assert(proof.draw.some(([w,h])=>w===342&&h===22)&&proof.draw.some(([w,h])=>w===333&&h===17));
+        console.log(JSON.stringify({playerJump:logs,events:g.jumpEvents,fx:g.jumpFx,attack:g.p1,contacts:g.contacts,score:g.score,proof:{sound:proof.sound,draw:proof.draw.length}}));
       }else if(trial==="walk-time"){
         const {verifyCandidateWalkingTimeout}=await import("./helpers/arcade-walking-timeout.mjs");
         await verifyCandidateWalkingTimeout(p,"bvnStockCandidateIntro");
@@ -910,7 +949,7 @@ try{
 
       }
       if((await read()).a.phase==="candidate-active"){
-        await p.keyboard.down("k");w=await wait(w=>w.a.phase==="candidate-combat-boundary","real unported floor input refuses");await p.keyboard.up("k");
+        await p.keyboard.down("w");w=await wait(w=>w.a.phase==="candidate-combat-boundary","real unported up input refuses");await p.keyboard.up("w");
         assert.equal(w.a.mission.p2.fighter,mission.p2.fighter);
       }
     }

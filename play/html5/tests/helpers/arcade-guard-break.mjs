@@ -35,5 +35,5 @@ export async function verifyArcadeGuardBreak(page,owner){
  }
  assert(idle);assert.equal(idle.p1.hp,g.p1.hp);assert(idle.p1.energy>0);assert(frames.has(784));assert(holds.has(0));assert.equal(shake,6);
  console.log(JSON.stringify({candidateGuardBreak:start.id,frames:[...frames],holdCallbacks:holds.size,shake,after:idle.p1,hit}));
- await key.down("k");await page.clock.runFor(100);await key.up("k");
+ const boundaryKey=owner==="bvnStockCandidateIntro"?"w":"k";await key.down(boundaryKey);await page.clock.runFor(100);await key.up(boundaryKey);
 }

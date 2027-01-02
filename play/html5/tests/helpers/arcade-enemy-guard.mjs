@@ -25,5 +25,5 @@ export async function verifyArcadeEnemyGuard(page,channel="bvnStockForestIntro")
  assert(frames.has(roots[2]));if(start.id==="sakura")assert((await page.evaluate(()=>window.sakuraGuardDraw))>0);assert.equal(idle.p2.hp,guarded.p2.hp);
  const full=await until(g=>g.p2.energy>=100,"candidate guard stamina returns");assert.equal(full.contacts.length,1);
  console.log(JSON.stringify({enemyGuard:start.id,frames:[...frames],decisions:[...decisions],beforeDistance:close.p2.x-close.p1.x,hit,energy:full.p2.energy,originalSakuraGuardDraw:await page.evaluate(()=>window.sakuraGuardDraw)}));
- await key.down("k");await page.clock.runFor(100);await key.up("k");
+ const boundaryKey=channel==="bvnStockCandidateIntro"?"w":"k";await key.down(boundaryKey);await page.clock.runFor(100);await key.up(boundaryKey);
 }

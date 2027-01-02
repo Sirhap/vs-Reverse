@@ -25,5 +25,5 @@ export async function verifyArcadeJToU(page,owner){
  await key.down("j");await until(g=>g.contacts.length===3,"second J1 contact");await key.down("u");
  const priority=await until(g=>g.p1.frame===144||g.p1.frame===145,"J2 wins simultaneous J/U");await key.up("u");await key.up("j");
  console.log(JSON.stringify({priority:priority.p1.frame,directional,jToU:done.id,jFrame:first.p1.frame,grant:visible.p1.frame,entry:entered.p1.frame,contacts:done.contacts,hp:done.p2.hp,scoreDelta:done.score-start.score}));
- await key.down("k");await page.clock.runFor(100);await key.up("k");
+ const boundaryKey=owner==="bvnStockCandidateIntro"?"w":"k";await key.down(boundaryKey);await page.clock.runFor(100);await key.up(boundaryKey);
 }

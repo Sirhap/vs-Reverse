@@ -29,7 +29,7 @@ export async function loadOriginalArcadeGroundU({signal}={}){
 export async function loadOriginalArcadeIchigoPacks(job){
  if(job.id!=="ichigo"||job.seat!==1)return null;
  const [base,arcadeGroundU,arcadeJumpFx]=await Promise.all([loadOriginalMode21FighterPacks({...job,ichigoGuard:true}),loadOriginalArcadeGroundU(job),
-  job.arcadeFourth===true?loadOriginalStockGroundJumpFx({air:true}):null]);
+  job.arcadeFourth===true||job.arcadeVillageJump===true?loadOriginalStockGroundJumpFx({air:true}):null]);
  if(!base){arcadeGroundU?.dispose();arcadeJumpFx?.dispose();return null;}
  return Object.freeze({...base,...(arcadeGroundU?{arcadeGroundU}:{}),...(isVerifiedOriginalStockAirJumpFx(arcadeJumpFx)?{arcadeJumpFx}:{})});
 }
