@@ -4,17 +4,20 @@ import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 import {isOriginalAirDashClip,loadOriginalAirDashClip} from "./stock-ground-dash-fx.mjs";
 const pins=Object.freeze({motion:"a5f12a1b77ed428827f1e1b1a07af2a251c639e30eaf41b42075bdec02344595",
  j1:"72fc56d42f07bdbaf1e96d1ca055313b17037fd090f72932bb1e8b9ff0666857",
- reactions:"a6cb31797f095684fea2bdb0d68b64f9888d47fd0369cf627ba458e6692cccaa"});
+ reactions:"a6cb31797f095684fea2bdb0d68b64f9888d47fd0369cf627ba458e6692cccaa",air:"51a300c4ac6a66f68db870e2356429dd30779e59393fa61a3f350959d619248d"});
 const owned=new WeakMap(),source="135efe01dae37992def9ced356a3c5154cfeb7c01d638e13a0adffd0e20133c1";
 export const isOriginalGaaraMotion=p=>owned.get(p)==="motion";
 export const isOriginalGaaraFirstJ=p=>owned.get(p)==="j1";
 export const isOriginalGaaraReactions=p=>owned.get(p)==="reactions";
+export const isOriginalGaaraAir=p=>owned.get(p)==="air";
 export const loadOriginalGaaraMotion=opts=>load("motion",opts);
 export const loadOriginalGaaraFirstJ=opts=>load("j1",opts);
 export const loadOriginalGaaraReactions=opts=>load("reactions",opts);
+export const loadOriginalGaaraAir=opts=>load("air",opts);
 export async function loadGaaraTrainingExtras(signal){
- const gaaraAirDashClip=await loadOriginalAirDashClip({signal}),ready=isOriginalAirDashClip(gaaraAirDashClip);
- return {ready,fields:ready?{gaaraAirDashClip}:{},dispose(){gaaraAirDashClip?.dispose();}};
+ const [gaaraAirDashClip,gaaraAir]=await Promise.all([loadOriginalAirDashClip({signal}),loadOriginalGaaraAir({signal})]),
+  ready=isOriginalAirDashClip(gaaraAirDashClip)&&isOriginalGaaraAir(gaaraAir);
+ return {ready,fields:ready?{gaaraAirDashClip,gaaraAir}:{},dispose(){gaaraAirDashClip?.dispose();gaaraAir?.dispose();}};
 }
 const freezeTree=x=>{if(x&&typeof x==="object"){for(const v of Object.values(x))freezeTree(v);Object.freeze(x);}return x;};
 
@@ -63,6 +66,19 @@ async function load(group,{signal}={}){
    }
    startSounds.set(+frame,buffer);
   }
+  // The ordinary #500 air timeline has one mono outPoint and one stereo
+  // StartSound envelope; the already signed full #58 WAV remains reusable.
+  if(group==="air")for(const [frame,c] of Object.entries(m.startSounds)){
+   const original=sounds.get(c.id);if(!original||m.cues[frame]?.[0]!==c.id)throw Error("Gaara original air cue");
+   if(c.outPoint44===undefined&&!c.level)continue;
+   const length=c.outPoint44===undefined?original.length:c.outPoint44*original.sampleRate/44100,
+    channels=c.level?2:1;
+   if(!Number.isInteger(length)||length<=0||length>original.length||c.level&&c.envelopePos44!==0)throw Error("Gaara original air sound control");
+   const buffer=new AudioBuffer({length,numberOfChannels:channels,sampleRate:original.sampleRate}),raw=original.getChannelData(0);
+   if(c.level)for(const [i,level] of c.level.entries()){const dst=buffer.getChannelData(i);for(let j=0;j<length;j++)dst[j]=raw[j]*level/32768;}
+   else buffer.copyToChannel(raw.subarray(0,length),0);
+   startSounds.set(+frame,buffer);
+  }
   if(signal?.aborted)throw Error("cancelled Gaara load");
   const [a,,,d,tx,ty]=m.outer,ax=a/65536,ay=d/65536;
   const get=f=>Number.isInteger(f)&&Object.hasOwn(m.rows,f)?m.rows[f]:null;
@@ -98,6 +114,7 @@ async function load(group,{signal}={}){
    }:{}),
    bodyArea:(f,x,y,face)=>box("body",f,x,y,face),
    attackArea:(f,x,y,face)=>box("attack",f,x,y,face),
+   ...(group==="air"?{attackId:f=>owned.has(pack)?m.attackIds[f]??null:null}:{}),
    draw(ctx,f,x,y,face,child=0){
     const row=get(f),im=images.get("actor");
     if(!row||!im||!valid(x,y,face)||!Number.isSafeInteger(child)||
