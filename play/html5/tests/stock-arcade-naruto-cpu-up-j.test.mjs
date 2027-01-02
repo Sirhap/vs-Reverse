@@ -146,8 +146,7 @@ test("both main light windows and exact detached light/heavy/lift pay source raw
  }
 });
 
-test("signed #236 prior light to F14 world wall contact rebounds the original main owner, not detached clone",()=>{
- for(const dir of [-1,1]){
+function firstWall(dir){
   const mirror=x=>dir===-1?x:1000-x;
   let {p1,host,a,c}=launch(dir,mirror(115.15)),light=null,heavy=null;
   for(let i=0;i<100&&!heavy;i++){
@@ -177,8 +176,55 @@ test("signed #236 prior light to F14 world wall contact rebounds the original ma
     // Actual world callback after freeze spends the original owner channel exactly once.
     const next=host.step(r.p2,r.p1,{}, {...c,animation:false,outerTick:c.outerTick+24});assert(Math.abs(next.x-(r.p2.x-7*dir*.5))<1e-9);assert(Math.abs(next.vec2X-(-7*dir+.9*dir))<1e-9);
     heavy=r;
+    return {host,heavy,next,c:{...c,animation:false,outerTick:c.outerTick+24}};
    }
   }
   assert(heavy);
+}
+test("signed #236 prior light to F14 world wall contact rebounds the original main owner, not detached clone",()=>{
+ for(const dir of [-1,1])firstWall(dir);
+});
+test("signed second clone #249 after prior true wall #236 launches original grounded hurt and rebounds through F328 idle",()=>{
+ for(const dir of [-1,1]){
+  const mirror=x=>dir===-1?x:1000-x;
+  let {host,heavy,next:a,c}=firstWall(dir),lifted=null;
+  for(let i=0;i<28&&!lifted;i++){
+   c={...c,animation:i%2===0,outerTick:c.outerTick+1};a=host.step(a,heavy.p1,{},c)??a;
+   if(!c.animation)continue;
+   const cl=frameOf(host,249);if(cl?.frame!==15)continue;
+   const x=mirror(8.05),b={...heavy.p1,x,renderX:x,frame:783,cachedBodyFrame:783,hurtAge:6,hitGap:0,canBeHit:true,isAllowBeHit:true,isTouchSide:true};
+   const pair={p1:b,p2:a,contacts:[]};
+   for(const [bad,owner] of [[{...b,hp:b.hp-1},a],[{...b,frame:782,cachedBodyFrame:782},a],[b,{...a,arcadeCpuUpJ:{}}],[b,{...a,cachedBodyFrame:a.frame-1}]]){
+    const denied=host.contact({p1:bad,p2:owner,contacts:[]},bad,owner,c);assert.equal(denied.contacts[0]?.sourceAction,"naruto-up-j-wall");assert.equal(denied.p1.hp,bad.hp);
+   }
+   const r=host.contact(pair,b,a,c),h=r.contacts[0];
+   assert.equal(h?.kind,"hit",JSON.stringify({ownerX:a.x,cl,h}));assert.equal(h.id,"kj25");assert.equal(h.cloneSymbol,249);
+   assert.deepEqual([r.p1.hp,r.p1.frame,r.p1.actionState,r.p1.active,r.p1.hitGap,r.p1.vecX,r.p1.vecY,r.freeze],[310,777,21,"zhao3-hurt",4,4*dir,-13,24]);
+   assert(Math.abs(r.p2.vec2X+5.6*dir)<1e-9&&Math.abs(r.p2.damping2X-.9)<1e-9);
+   assert.equal(frameOf(host,249).x,cl.x);
+   assert.equal(host.contact(pair,b,a,c).contacts[0]?.sourceAction,"naruto-up-j-wall","already-spent wall predecessor cannot issue another hit");
+   const base=makeLocalStockStep({capabilities:{p1:["walk","jump"],p2:["walk","jump"]}});
+   let prior=r.p2,idleResidual=false;const poses=new Set();
+   for(let n=0;n<7;n++){
+    const ctx={...c,animation:n%2===1,tick:c.outerTick+24+n,outerTick:c.outerTick+24+n};
+    const special=host.step(prior,r.p1,{},ctx);
+    let ordinary=null;
+    if(!special){
+     const fake={...prior,arcadeCpuUpJRecoil:{...prior.arcadeCpuUpJRecoil}};
+     assert.equal(host.spendOrdinaryRecoil(fake,ctx),fake);
+     assert.equal(host.spendOrdinaryRecoil(prior,{...ctx,mode:22}),prior);
+     ordinary=host.spendOrdinaryRecoil(prior,ctx);
+     assert.equal(host.spendOrdinaryRecoil(prior,ctx),prior,"no second spend on the same real world callback");
+    }
+    const next=special??base(ordinary,r.p1,n===6?{left:dir===-1,right:dir===1}:{},ctx);
+    if(n===6){assert.equal(next.vecX,8*dir,"ordinary source movement input remains live during final secondary spend");}
+    assert(Math.abs(next.x-prior.x+dir*Math.max(0,5.6-.9*n)*.5)<1e-8,"world recoil "+n);
+    assert(Math.abs(next.vec2X+dir*Math.max(0,5.6-.9*(n+1)))<1e-8);
+    if(next.frame===1&&next.vec2X)idleResidual=true;poses.add(next.frame);prior=next;
+   }
+   assert(idleResidual&&poses.has(1));assert.equal(prior.vec2X,0);
+   lifted=r;
+  }
+  assert(lifted);
  }
 });

@@ -241,6 +241,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
           actionAdmissionBoundary=a.actionLabel==="砍4"||a.actionLabel==="砍3"?"naruto-j4-ownership":a.actionLabel==="砍2"?"naruto-j3-ownership":"naruto-j2-ownership";return a;
         }
       }
+      if(cpuUpJ&&a.slot==="p2")a=cpuUpJ.spendOrdinaryRecoil(a,c);
       const next=regularActor(a,b,k,c);
       if(initialArcade&&a.slot==="p2"&&c.actionEnabled!==false&&k.zhao3&&next.active!=="zhao3"){
         actionAdmissionBoundary="naruto-zhao3-ownership";return a;

@@ -88,7 +88,7 @@ const flatEdges=b=>b?{left:b.x,right:b.x+b.width,top:b.y,bottom:b.y+b.height}:nu
 const qi=(a,n)=>({...a,qi:Math.min(300,(a.qi??0)+n)});
 export function createStockArcadeCpuNarutoUpJ({mission:m,map,pack,worldBody,playSound=()=>{}}={}){
  if(!validCpuScope(m,map,pack)||typeof worldBody!=="function"||typeof playSound!=="function")return null;
- let clones=[],events=[],spawnId=0;
+ let clones=[],events=[],spawnId=0,ownerRecoil=new WeakMap();
  const inScope=c=>c.mode===20&&c.arcadeMission===m&&c.stage===map.stage;
  const record=e=>{events.push(f(e));if(events.length>96)events.shift();};
  function cue(symbol,frame,c){if(!pack.sounds(symbol,frame).length)return;playSound(symbol,frame);record({kind:"cue",symbol,frame,tick:c.outerTick});}
@@ -156,11 +156,16 @@ export function createStockArcadeCpuNarutoUpJ({mission:m,map,pack,worldBody,play
   // map edge. FighterAttacker.getHitModel obtains the fighter's HitVO, so
   // FighterMcCtrler.beHit rebounds P2, never the detached sprite.
   const previous=events.findLast(e=>e.kind==="hit");
-  const wallFollow=p1.isTouchSide&&!p2.isTouchSide&&horizontal&&active&&[320,321].includes(p2.frame)&&p2.cachedBodyFrame===p2.frame&&p2.facing===a.facing&&
-    p1.active==="hurt"&&p1.actionState===21&&p1.frame===784&&p1.cachedBodyFrame===784&&p1.hp===previous?.hpAfter&&
-    previous?.symbol===236&&[7,8].includes(previous.frame)&&previous.id==="kj23"&&previous.cloneId===h.id&&previous.tick<c.outerTick&&
+  const warmWall=p1.isTouchSide&&!p2.isTouchSide&&active&&p2.cachedBodyFrame===p2.frame&&p2.facing===a.facing&&
+    p1.active==="hurt"&&p1.actionState===21&&p1.cachedBodyFrame===p1.frame&&p1.hp===previous?.hpAfter&&previous?.symbol===236&&previous.tick<c.outerTick&&
     (p2.facing===-1?p1.x<=c.stage.left+10&&p1.x<p2.x:p1.x>=c.stage.right-10&&p1.x>p2.x);
-  const recoil=wallFollow?stockHitWallRecoil(p2,p1,vo):null;
+  const wallFollow=warmWall&&horizontal&&[320,321].includes(p2.frame)&&p1.frame===784&&
+    [7,8].includes(previous.frame)&&previous.id==="kj23"&&previous.cloneId===h.id;
+  // The second signed clone in the same cast follows the witnessed #236
+  // true-wall heavy contact, not an unrelated hurt or arbitrary wall launch.
+  const wallLift=warmWall&&lift&&[326,327].includes(p2.frame)&&[783,784].includes(p1.frame)&&
+    previous.wall===true&&[14,15].includes(previous.frame)&&previous.id==="kj24"&&previous.cloneId+1===h.id;
+  const recoil=wallFollow||wallLift?stockHitWallRecoil(p2,p1,vo):null;
   if((p1.isTouchSide||p2.isTouchSide)&&!recoil)return stop("wall",h);
   if(p1.defending||p1.active==="guard")return stop("guard",h);
   if(p1.hp<=vo.power)return stop("fatal",h);
@@ -174,11 +179,28 @@ export function createStockArcadeCpuNarutoUpJ({mission:m,map,pack,worldBody,play
   if(!hurt)return stop("lift-owner",h);
   const victim={...hurt,actionGrants:f({})};
   if(lift){const token=f({});cpuLiftVictims.set(token,{m,map,pack});victim.arcadeCpuUpJVictim=token;}
-  record({kind:"hit",symbol:h.detached?a.symbol:737,frame:a.frame,id:vo.id,tick:c.outerTick,hpAfter:hit.hpAfter,...(h.detached?{cloneId:h.id}:{})});
+  record({kind:"hit",symbol:h.detached?a.symbol:737,frame:a.frame,id:vo.id,tick:c.outerTick,hpAfter:hit.hpAfter,...(h.detached?{cloneId:h.id}:{}),...(recoil?{wall:true}:{})});
   const owner=recoil?{...p2,vec2X:recoil.x,vec2Y:0,damping2X:recoil.dampingX,damping2Y:0}:p2;
+  if(wallLift){const token=f({});ownerRecoil.set(token,{tick:c.outerTick,direction:Math.sign(recoil.x)});owner.arcadeCpuUpJRecoil=token;}
   return {p1:c.trackQi?qi(victim,vo.power*.08):victim,p2:c.trackQi?qi(owner,vo.power*(h.detached ? .13 : .17)):owner,freeze:stockHitEffectFreezeFrames(vo.hitType),contacts:[hit]};
  }
- return f({step,contact,drawActor(ctx,a){return ownsStockArcadeCpuNarutoUpJ(a,m,map,pack)&&pack.draw(ctx,737,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing);},
+ // idle() resets only the primary speed. On the following ordinary ground
+ // controller callback, spend the signed launch's still-live second channel
+ // before the ordinary controller handles its primary movement and input.
+ // Other source controllers continue to own their own physics.
+ function spendOrdinaryRecoil(a,c){
+  const token=a?.arcadeCpuUpJRecoil,w=ownerRecoil.get(token);
+  if(!inScope(c)||!w||c.outerTick<=w.tick||a.id!=="naruto"||a.slot!=="p2"||a.actorSymbol!==737||!a.alive||
+     !a.grounded||a.inAir||a.y!==map.stage.playerBottom)return a;
+  if(a.vec2X===0){ownerRecoil.delete(token);return {...a,arcadeCpuUpJRecoil:null};}
+  if(!Number.isFinite(a.vec2X)||Math.sign(a.vec2X)!==w.direction||Math.abs(a.vec2X)>5.6+1e-9||Math.abs(a.damping2X-.9)>1e-9)return a;
+  const speedPlus=c.speedPlus??.5,camera={zoom:c.camera.zoom,autoZoomMin:1,screenRect:c.camera.targetRect};
+  const moved=stepStockJumpPhysics({...a,vecX:0,vecY:0,isFighter:true},{stage:c.stage,camera,speedPlus});
+  w.tick=c.outerTick;
+  if(moved.vec2X===0)ownerRecoil.delete(token);
+  return {...a,x:moved.x,vec2X:moved.vec2X,arcadeCpuUpJRecoil:moved.vec2X===0?null:token};
+ }
+ return f({step,contact,spendOrdinaryRecoil,drawActor(ctx,a){return ownsStockArcadeCpuNarutoUpJ(a,m,map,pack)&&pack.draw(ctx,737,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing);},
   drawClones(ctx){for(const {sprite:s} of clones)pack.draw(ctx,s.symbol,s.frame,s.x,s.y,s.facing);},
-  clear(){clones=[];events=[];},read:()=>f({clones:clones.map(({id,sprite:s})=>f({id,symbol:s.symbol,frame:s.frame,x:s.x,y:s.y,facing:s.facing})),events:[...events]})});
+  clear(){clones=[];events=[];ownerRecoil=new WeakMap();},read:()=>f({clones:clones.map(({id,sprite:s})=>f({id,symbol:s.symbol,frame:s.frame,x:s.x,y:s.y,facing:s.facing})),events:[...events]})});
 }
