@@ -1,3 +1,5 @@
+import {isOriginalStockSasukeGuard} from "./original-stock-sasuke-guard.mjs";
+import {isOriginalStockLightSlashGuard} from "./original-stock-light-slash-guard.mjs";
 // Candidate first-J vs the signed original Ichigo #642 ground guard.
 // Positive-HP guard and stamina break; startup/rear are genuine unblocked hits.
 import {isVerifiedOriginalStockIchigoGuard,findOriginalStockIchigoGuardCell} from "./original-stock-ichigo-guard.mjs";
@@ -74,10 +76,13 @@ export function createArcadePlayerGuard(resources,entry,play){
 // Candidate guards must own their own encounter sprite; Naruto's pack contributes only common #571 art and #14 cue.
 export function createArcadeEnemyGuard(resources,entry,play,receipts){
  const profile=ARCADE_ENEMY_GUARD_PROFILES[entry?.id],common=resources.p1?.guard;
- const sakura=entry?.id==="sakura"&&isStockArcadeCandidateFirstStage(resources?.mission)&&resources?.p2?.candidate===entry&&
-    resources.mission.p2.fighter==="sakura"&&isOriginalArcadeCandidateEntry(entry,"sakura")&&isOriginalStockSakuraGuard(entry.sakuraGuard)&&ownsStockBattleLoadingReceipts(resources,receipts);
- if(!profile||(!sakura&&!isOriginalArcadeSecondFighter(entry))||!isVerifiedOriginalNarutoGuardPack(common))return null;
+ const village=resources.mode===20&&isStockArcadeCandidateFirstStage(resources.mission)&&resources.p2?.candidate===entry&&
+    isOriginalArcadeCandidateEntry(entry,resources.mission.p2.fighter)&&ownsStockBattleLoadingReceipts(resources,receipts);
+ const sakura=village&&entry.id==="sakura"&&isOriginalStockSakuraGuard(entry.sakuraGuard);
+ const sasuke=village&&entry.id==="sasuke"&&isOriginalStockSasukeGuard(entry.ownGuard)&&isOriginalStockLightSlashGuard(entry.slashGuard);
+ if(!profile||(!sakura&&!sasuke&&!isOriginalArcadeSecondFighter(entry))||!isVerifiedOriginalNarutoGuardPack(common))return null;
  const fx=createStockHitEffectTrack(m=>{
+   if(sasuke)return entry.slashGuard.read(m.age);
    const cell=common.layout.contact[Math.max(1,m.age)-1];return cell?{image:common.images.contact,cell}:null;
  });
  return Object.freeze({
@@ -86,20 +91,23 @@ export function createArcadeEnemyGuard(resources,entry,play,receipts){
      return stepGuard(a,{left:k.left,right:k.right,down:k.defense===true},t,profile);
    },
    contact(v,owner,hit){
-     if(!isStockArcadeEnemyGuard(v))return {boundary:true};
+     if(!isStockArcadeEnemyGuard(v)||v.guardProfile!==profile)return {boundary:true};
      if(!v.defenseActive||stockGuardRearHit(v,owner))return {unblocked:true};
      const vo=hit.hitVO,cost=Math.min(Math.trunc(vo.power/5),50),chip=vo.power*.05;
-     if(vo.hitType!==1||vo.hurtType!==0||v.hp<=chip||v.energy<cost||
+     if(vo.hitType!==1||vo.hurtType!==0||sasuke&&vo.isBreakDef||v.hp<=chip||v.energy<cost||
        !claimArcadeCandidateHit(hit,resources.mission,entry,v))return {boundary:true};
      const receipt=Object.freeze({kind:"block",hpBefore:v.hp,hpAfter:v.hp-chip,chip,energyBefore:v.energy,energyAfter:v.energy-cost,
        victimQiGain:Math.min(20,vo.power*.08),hitVO:vo,hitGap:4,holdAnimation:5,vectorX:hit.pushX,dampingX:1});
      const blocked=applyStockGuardContact(v,receipt);if(!blocked)return {boundary:true};
      const rect=hit.rect,center={x:rect.x+rect.width/2,y:rect.y+rect.height/2};
-     fx.mark({source:571,...center,facing:owner.facing,age:0,add:true});play(common.audio.contact);
+     // Base Sasuke defenseType 0 keeps Type1. Only defenseType 1 remaps it to Type2.
+     fx.mark({source:sasuke?603:571,...center,facing:owner.facing,age:0,add:true});
+     play(sasuke?entry.slashGuard.audio:common.audio.contact);
      return {actor:{...blocked,isAllowBeHit:false},receipt,center};
    },
    draw(ctx,a,x,y){
-     return isStockArcadeEnemyGuard(a)&&(sakura?entry.sakuraGuard.draw(ctx,a.frame,x,y,a.facing):entry.reactions.draw(ctx,a.frame,x,y,a.facing,0));
+     if(!isStockArcadeEnemyGuard(a)||a.guardProfile!==profile)return false;
+     return village?(sasuke?entry.ownGuard:entry.sakuraGuard).draw(ctx,a.frame,x,y,a.facing):entry.reactions.draw(ctx,a.frame,x,y,a.facing,0);
    },
    tick:fx.advance,drawFx:fx.draw,read:fx.witness,reset:fx.reset,
  });

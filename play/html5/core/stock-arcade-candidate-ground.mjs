@@ -111,7 +111,7 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
  const sakuraHeavy=e.sakuraHeavy?createStockHitEffectTrack(r=>{const pack=r.source===662?effect2:e.sakuraHeavy,cell=pack.frames[Math.max(0,r.age-1)];return cell?{cell,image:r.source===662?effect2.atlas:pack.image}:null;},{spliceOnExpiry:true}):null;
  const contacts=[],steps=[],decisions=[],jumpEvents=[],record=(log,a,n)=>{log.push(f({...a}));if(log.length>n)log.shift();};
  function body(a){if(a.cachedBodyFrame!==a.frame)return null;
-   if(a.active==="guard")return isStockArcadeEnemyGuard(a)?(e.id==="sakura"?flat(stockSecondJWorldRect(readStockGuardBody(a.frame,a.guardProfile),a)):e.reactions.bodyArea(a.frame,a.x,a.y,a.facing)):flat(stockSecondJWorldRect(readStockGuardBody(a.frame,ICHIGO_GUARD_PROFILE),a));
+   if(a.active==="guard")return isStockArcadeEnemyGuard(a)?(!forest?flat(stockSecondJWorldRect(readStockGuardBody(a.frame,a.guardProfile),a)):e.reactions.bodyArea(a.frame,a.x,a.y,a.facing)):flat(stockSecondJWorldRect(readStockGuardBody(a.frame,ICHIGO_GUARD_PROFILE),a));
    if(a.pose==="ground-u-fly")return forest?e.reactions.bodyArea(a.frame,a.x,a.y,a.facing):e.id==="sasuke"?e.actor.bodyArea(a.frame,a.x,a.y,a.facing):e.actor.reactions.body(a);
    if(a.pose==="dash")return (ownsArcadeIchigoFloorDash(a,resources)||ownsArcadeIchigoAirDash(a,resources))?flat(stockSecondJWorldRect(readIchigoNarutoJ1TargetBody(1),a)):e.dash.body(a);
    if((ownsArcadeIchigoJ3Lift(a,m)||ownsArcadeIchigoAirJHurt(a,m)||ownsArcadeIchigoUpJHurt(a,m)||ownsArcadeIchigoBishaHurt(a,m))&&a.pose==="hurt")return e.actor.reactions.body(a);

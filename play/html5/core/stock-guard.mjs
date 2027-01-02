@@ -60,8 +60,11 @@ export const YIN_GUARD_PROFILE=Object.freeze({fighterId:"yin",actorSymbol:435,de
 export const IKKAKU_GUARD_PROFILE=Object.freeze({fighterId:"ikkaku",actorSymbol:437,defenseType:0,speed:11,start:835,hold:838,recovery:842,body:marker([30393,67456,-285,-385],[65536,65582,-13,-478])});
 // Ordinary F2/#373, defenseType=1 and persistent #12 BDMN.
 export const ULQUIORRA_GUARD_PROFILE=Object.freeze({fighterId:"ulquiorra",actorSymbol:373,defenseType:1,speed:12,start:816,hold:819,recovery:822,body:marker([30392,72356,-405,-416],[65536,65536,-10,-485])});
-// Signed original forest encounter roots and BDMN transforms (base F2, not transformed actors).
+// Ordinary F2, sprite #548. Alternate forms have separate profiles.
+export const SASUKE_GUARD_PROFILE = Object.freeze({fighterId:"sasuke",actorSymbol:548,defenseType:0,speed:8,start:780,hold:783,recovery:786,body:marker([21529,89026,-216,-638],[65536,65582,-11,-454])});
+// Signed original Arcade encounter roots and BDMN transforms (base F2, not transformed actors).
 export const ARCADE_ENEMY_GUARD_PROFILES = Object.freeze({
+  sasuke:SASUKE_GUARD_PROFILE,
   sakura:Object.freeze({fighterId:"sakura",actorSymbol:629,defenseType:1,speed:6,start:908,hold:911,recovery:915,
     body:marker([21529,72356,-216,-416],[65536,65582,-11,-464])}),
   gaara:Object.freeze({fighterId:"gaara",actorSymbol:500,defenseType:1,speed:8,start:981,hold:984,recovery:988,
@@ -94,10 +97,8 @@ export const RUKIA_SHIKAI_GUARD_PROFILE = Object.freeze({
   fighterId:"rukia",actorSymbol:952,defenseType:0,speed:9,start:926,hold:929,recovery:932,
   body:marker([21528,72356,-66,-416],[65536,65536,-11,-474]),
 });
-// Ordinary F2/#548, not his cursed #966.
 export const SASUKE_ZY_GUARD_PROFILE=Object.freeze({fighterId:"sasuke_zy",actorSymbol:966,defenseType:1,speed:10,start:793,hold:796,recovery:799,body:marker([21529,63785,-191,-310],[63817,63817,-46,-459])});
 export const SASUKE_XZ_GUARD_PROFILE=Object.freeze({fighterId:"sasuke_xz",actorSymbol:602,defenseType:1,speed:12,start:1294,hold:1297,recovery:1300,body:marker([21529,89026,-216,-638],[65536,65582,-11,-454])});
-export const SASUKE_GUARD_PROFILE = Object.freeze({fighterId:"sasuke",actorSymbol:548,defenseType:0,speed:8,start:780,hold:783,recovery:786,body:marker([21529,89026,-216,-638],[65536,65582,-11,-454])});
 export const RENJI_GUARD_PROFILE=Object.freeze({fighterId:"renji",actorSymbol:696,defenseType:0,speed:8,start:1017,hold:1020,recovery:1023,body:marker([20561,72356,-175,-416],[65536,65582,-10,-469])});
 export const NARUTO_ONE_TAIL_GUARD_PROFILE=Object.freeze({fighterId:"naruto",actorSymbol:1302,defenseType:1,speed:10,start:777,hold:780,recovery:784,body:marker([39537,43076,-378,-22],[65536,65536,-15,-486])});
 export const NARUTO_FOUR_TAIL_GUARD_PROFILE=Object.freeze({fighterId:"naruto",actorSymbol:1858,defenseType:1,speed:10,start:916,hold:919,recovery:922,body:marker([30447,43076,-194,-22],[65536,65536,-15,-486])});
@@ -111,7 +112,7 @@ const isKnownProfile = profile => profile===TOUSHIROU_GUARD_PROFILE||profile===Y
   profile===ICHIGO_WANJIE_GUARD_PROFILE||profile===RENJI_GUARD_PROFILE||profile===CHAD_GUARD_PROFILE||profile===ULQUIORRA_GUARD_PROFILE||profile===RUKIA_SHIKAI_GUARD_PROFILE||Object.values(ARCADE_ENEMY_GUARD_PROFILES).includes(profile);
 export function isStockArcadeEnemyGuard(actor){
   const p=ARCADE_ENEMY_GUARD_PROFILES[actor?.id];
-  return !!p&&actor.guardProfile===p&&actor.active==="guard"&&actor.actionState===20&&
+  return !!p&&(p!==SASUKE_GUARD_PROFILE||actor.slot==="p2"&&actor.actorSymbol===p.actorSymbol)&&actor.guardProfile===p&&actor.active==="guard"&&actor.actionState===20&&
     (actor.pose==="guard"&&actor.frame>=p.start&&actor.frame<=p.hold||actor.pose==="guard-recovery"&&actor.frame===p.recovery);
 }
 

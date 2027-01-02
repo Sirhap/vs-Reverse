@@ -1,3 +1,4 @@
+import {isOriginalStockSasukeGuard} from "./original-stock-sasuke-guard.mjs";
 import {beginSakuraZhao2,stepSakuraZhao2,readSakuraZhao2Hit,isSakuraZhao2} from "./stock-sakura-zhao2.mjs";
 import {isOriginalSakuraZhao2} from "./original-stock-sakura-zhao2.mjs";
 import {resolveStagePosition} from "./xianshi-stage.mjs";
@@ -107,6 +108,7 @@ function liveBody(v,entry,tiered=false,resources,mission=resources?.mission){
     if(v.pose==="idle"&&!(Number.isInteger(v.child)&&v.child>=1&&v.child<=entry.idleFrames))return null;
     raw=sak?entry.movement.body(v):entry.movement.bodyArea(v.frame,v.x,v.y,v.facing);
   }else if(sak&&isStockArcadeEnemyGuard(v)&&isOriginalArcadeCandidateEntry(entry,"sakura")&&isOriginalStockSakuraGuard(entry.sakuraGuard))return stockSecondJWorldRect(readStockGuardBody(v.frame,v.guardProfile),v);
+  else if(isStockArcadeEnemyGuard(v)&&v.id==="sasuke"&&isOriginalArcadeCandidateEntry(entry,"sasuke")&&isOriginalStockSasukeGuard(entry.ownGuard))return stockSecondJWorldRect(entry.ownGuard.body(v.frame),v);
   else if(isStockArcadeEnemyGuard(v)&&isOriginalArcadeSecondFighter(entry))raw=entry.reactions.bodyArea(v.frame,v.x,v.y,v.facing);
   else if(v.pose==="dash"&&v.actionState===0&&v.frame>=entry.dash?.brake&&v.frame<entry.dash?.idle)raw=entry.dash.body(v);
   else if(v.pose==="hurt"&&v.actionState===21&&isOriginalArcadeSecondFighter(entry))raw=entry.reactions.bodyArea(v.frame,v.x,v.y,v.facing);

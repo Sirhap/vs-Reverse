@@ -1,6 +1,8 @@
-// Controlled replay of natural Sakura stops. Original menu, LIFE50/TIME30/COM1.
-// Select the landing J route by default or the stationary 招2 grant with
+// Controlled replay of natural first-stage stops. Original menu, LIFE50/TIME30/COM1.
+// BVN_SASUKE_GUARD_REPLAY=1 replays the ordinary Sasuke guard stop.
+// Select the Sakura landing J route by default or the stationary 招2 grant with
 // BVN_SAKURA_REPLAY=zhao2. No actor, HP, storage, timer or mission mutation.
+import {installSasukeGuardReplay,replaySasukeGuard} from "./helpers/arcade-sasuke-guard.mjs";
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 import {setTimeout as sleep} from "node:timers/promises";
@@ -12,7 +14,8 @@ const {chromium}=createRequire(import.meta.url)("playwright");
 const url=new URL(process.env.BVN_PREVIEW_URL);
 assert(!url.search&&!url.hash&&["127.0.0.1","localhost"].includes(url.hostname));
 const zhao2=process.env.BVN_SAKURA_REPLAY==="zhao2";
-const reportPath=process.env.BVN_ARCADE_SAKURA_LANDING_REPORT;
+const sasuke=process.env.BVN_SASUKE_GUARD_REPLAY==="1";
+const reportPath=sasuke?process.env.BVN_SASUKE_GUARD_REPORT:process.env.BVN_ARCADE_SAKURA_LANDING_REPORT;
 const save=async value=>{if(reportPath)await writeFile(reportPath,JSON.stringify(value,null,2)+"\n");console.log(JSON.stringify(value));};
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true});
 try{
@@ -25,7 +28,8 @@ try{
  });
  const lines=readFileSync(new URL("../core/stock-arcade-candidate-ai.mjs",import.meta.url),"utf8").split("\n");
  const skillLine=lines.findIndex(l=>l.includes('for(const k of available)if(sample(k,'))+1,attackLine=lines.findIndex(l=>l.includes('sample("attack"'))+1,moveLine=lines.findIndex(l=>l.includes('const pursue=moveFrame<60||sample("move"'))+1;assert(skillLine>0&&attackLine>0&&moveLine>0);
- await p.addInitScript(({skillLine,attackLine,moveLine,range,body,zhao2})=>{
+ if(sasuke)await installSasukeGuardReplay(p,lines);
+ else await p.addInitScript(({skillLine,attackLine,moveLine,range,body,zhao2})=>{
   Error.stackTraceLimit=50;const native=Math.random,c={mission:0,move:0,blocked:0,skill:null,landing:null};let tick=-1,k=0;
   const rect=(r,a)=>({left:a.x+(a.facing===1?r.x:-r.x-r.width),right:a.x+(a.facing===1?r.x+r.width:-r.x),top:a.y+r.y,bottom:a.y+r.y+r.height});
   const overlaps=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
@@ -41,7 +45,7 @@ try{
   };Object.defineProperty(window,"__sakuraLandingControl",{get:()=>c});
  },{skillLine,attackLine,moveLine,zhao2,range:readArcadeCandidateNeutralGrant("sakura",zhao2?"zhao2":"skill2").body,body:readStockFirstJFrame("ichigo",1).body});
  await p.addInitScript(()=>{
-  const media={audio:[],fx:[],paintCount:0,p2Inputs:[],keys:[],zhaoPaint:[],sakuraJ1Paint:[],sakuraSkill2Paint:[]},started=new WeakMap();
+  const media={audio:[],fx:[],paintCount:0,p2Inputs:[],keys:[],guardPaint:[],zhaoPaint:[],sakuraJ1Paint:[],sakuraSkill2Paint:[]},started=new WeakMap();
   const snap=()=>{
    const a=window.bvnStockArcadeEvidence,c=window.bvnStockCandidateIntro?.ground,n=window.bvnLocalDuelEvidence?.rows?.at(-1),r=c??n;
    return {phase:a?.phase??null,tick:r?.tick??-1,round:r?.round??null};
@@ -51,11 +55,12 @@ try{
    const ret=Reflect.apply(draw,this,[im,...args]);
    if(this.canvas.id==="duel"){
     media.paintCount++;
+    if(im.width===47&&im.height===115&&args.length===8)media.guardPaint.push({...snap(),source:args.slice(0,4)});
     if(im.width===444&&im.height===4815&&args.length===8)media.zhaoPaint.push({...snap(),source:args.slice(0,4)});
     if(im.width===52&&im.height===205&&args.length===8)media.sakuraJ1Paint.push({...snap(),source:args.slice(0,4)});
     if(im.width===161&&im.height===1471&&args.length===8)media.sakuraSkill2Paint.push({...snap(),source:args.slice(0,4)});
     if(this.globalCompositeOperation==="lighter"&&args.length===8){
-     const symbol=({"116x605":519,"59x184":662,"197x1773":651})[im.width+"x"+im.height];
+     const symbol=({"162x1135":603,"116x605":519,"59x184":662,"197x1773":651})[im.width+"x"+im.height];
      if(symbol&&media.fx.length<512)media.fx.push({...snap(),symbol,source:args.slice(0,4)});
     }
    }
@@ -150,11 +155,15 @@ try{
  assert(mission.enemyPool.includes(mission.p2.fighter));assert.equal(w.a.profile,null);assert.equal(w.a.profileSelected,false);
  const naruto=mission.p2.fighter==="naruto",activePhase=naruto?"active":"candidate-active";
  const boundary=r=>r.a?.phase?.includes("boundary")||r.a?.phase==="loading-failed"||r.a?.phase?.includes("unavailable");
- assert.equal(mission.p2.fighter,"sakura");console.error("One controlled original roster draw:",mission.p2.fighter);
+ assert.equal(mission.p2.fighter,sasuke?"sasuke":"sakura");console.error("One controlled original roster draw:",mission.p2.fighter);
  w=await wait(r=>r.a?.phase===activePhase||boundary(r),"original selected opponent first opening");
  if(w.a.phase!==activePhase){
   await save({status:"BOUNDARY",settings,mission,arcade:w.a,notice:w.notice,sourceStop,reason:w.c?.ground?.reason??w.n?.last?.cpu?.reason??null,errors,external});
   process.exitCode=2;
+ }else if(sasuke){
+  assert.equal(w.a.loaded.jobs,6);
+  await replaySasukeGuard({p,read,check,boundary,save,settings,mission,stop:()=>sourceStop});
+  check();assert.deepEqual(external,[]);assert.deepEqual(await prefs(),applied);
  }else{
   assert.equal(w.a.loaded.jobs,6);
   if(naruto)assert.deepEqual([w.n.scope,w.n.mode,w.n.scene],["stock-mode20-naruto-first-stage",20,"muyecun"]);
