@@ -1,3 +1,4 @@
+import {resolveArcadeSakuraJ1Trade} from "./stock-arcade-sakura-j1-trade.mjs";
 import {createStockHitEffectTrack} from "./stock-hit-effect-track.mjs";
 // Source-grounded playable prefix. Local P1 only; signed first-stage P2 uses the mission's difficulty.
 // An unimplemented *selected* action stops that encounter, never picks another opponent or retries RNG.
@@ -244,11 +245,15 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
  function resolveContacts(a,b,t){
    if(!t.animation||reason||t.suppressContacts)return {p1:a,p2:b};
    if(tiered&&(a.strike?.unsupportedHit(b,a.x)||b.strike?.unsupportedHit(a,b.x))){reason=(fiveKage?"five-kage-air-hit":hotSprings?"hot-springs-air-hit":uchiha?"uchiha-air-hit":"waterfall-air-hit");return {p1:a,p2:b};}
-   const flags={hitEnabled:true,simultaneous:false,earlierContact:false};
+   const flags={hitEnabled:true,simultaneous:false,earlierContact:false,sampleWall:t.outerTick};
    const skill=ownsArcadeSakuraSkill2(b,m),twoSkill=skill?b.skill2.contact(a,b):null;
    if(skill&&a.strike?.unsupportedSakuraSkill2(b,a.x)){reason=twoSkill?"sakura-skill2-trade":"sakura-skill2-interruption";return {p1:a,p2:b};}
    const one=a.strike?.contact(b,{...flags,attackerX:a.x}),two=twoSkill??b.strike?.contact(a,{...flags,attackerX:b.x});
-   if(one&&two){reason="trade";return {p1:a,p2:b};}
+   if(one&&two){
+     const trade=resolveArcadeSakuraJ1Trade({p1:a,p2:b,one,two,t,mission:m,entry:e,resources,receipts,round:clock.snapshot().round,score});
+     if(!trade){reason="trade";return {p1:a,p2:b};}
+     score=trade.score;for(const row of trade.contacts)record(contacts,row,48);return trade;
+   }
    const hit=one||two;if(!hit)return {p1:a,p2:b};
    const owner=one?a:b,victim=one?b:a,where=one?"p2":"p1";
    if(hit.sourceAction==="sakura-skill2"){
@@ -368,7 +373,7 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
      for(const e of assistEvidence.events)if(["unsupported-spawn","unsupported-contact"].includes(e.type))reason=(obito?"obito-assist-":tsunate?"tsunate-assist-":itachiAssist?"itachi-assist-":suigetsu?"suigetsu-":"shikamaru-")+e.reason;
      for(const hit of assistEvidence.contacts)record(contacts,{round:clock.snapshot().round,tick:battle.outerTick,kind:"assist",...hit},48);
    }
-   const hit=battle.contacts[0];for(let i=0;i<2;i++)fx[i].advance({animation:world.animation,contact:!["block","guard-break"].includes(hit?.kind)&&hit?.hitType!==5&&hit?.hitType!==3&&hit?.attacker===(i?"p2":"p1")?hit:null});
+   const first=battle.contacts[0];for(let i=0;i<2;i++){const hit=first?.sourceAction==="sakura-j1-trade"?battle.contacts.find(h=>h.attacker===(i?"p2":"p1")):first;fx[i].advance({animation:world.animation,contact:!["block","guard-break"].includes(hit?.kind)&&hit?.hitType!==5&&hit?.hitType!==3&&hit?.attacker===(i?"p2":"p1")?hit:null});}
    if(battle.phase==="time-over"){
      // Other motion remains unsupported; never settle an unresolved world.
      if(groundU?.targets().length||![battle.p1,battle.p2].every(a=>a.alive&&a.pose==="idle"&&!a.strike&&!a.hurt&&a.vecX===0&&!a.inAir)){reason="time-over";return;}

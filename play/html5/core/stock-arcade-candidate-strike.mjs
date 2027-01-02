@@ -44,7 +44,8 @@ export function ownsArcadeSakuraJ2Strike(strike,mission,frame){
 const contacts=new WeakMap(),forestActs={madara:[enterMadaraFirstJ,stepMadaraFirstJ,readMadaraFirstJHitVO],pain:[enterPainFirstJ,stepPainFirstJ,readPainFirstJHitVO],konan:[enterKonanFirstJ,stepKonanFirstJ,readKonanFirstJHitVO],naruto_xianren:[enterNarutoXianrenFirstJ,stepNarutoXianrenFirstJ,readNarutoXianrenFirstJHitVO],jiraiya:[enterJiraiyaFirstJ,stepJiraiyaFirstJ,readJiraiyaFirstJHitVO],orochimaru:[enterOrochimaruFirstJ,stepOrochimaruFirstJ,readOrochimaruFirstJHitVO],itachi:[enterItachiFirstJ,stepItachiFirstJ,readItachiFirstJHitVO],karin:[enterKarinFirstJ,stepKarinFirstJ,readKarinFirstJHitVO],sasuke_xz:[enterSasukeXzFirstJ,stepSasukeXzFirstJ,readSasukeXzFirstJHitVO],juggo:[enterJuggoFirstJ,stepJuggoFirstJ,readJuggoFirstJHitVO],gaara:[enterGaaraFirstJ,stepGaaraFirstJ,readGaaraFirstJHitVO],temari:[enterRooftopRivalFirstJ,stepRooftopRivalFirstJ,readRooftopRivalFirstJHitVO],killerbee:[enterRooftopRivalFirstJ,stepRooftopRivalFirstJ,readRooftopRivalFirstJHitVO],lee:[enterLeeFirstJ,stepLeeFirstJ,readLeeFirstJHitVO],kakashi:[enterKakashiFirstJ,stepKakashiFirstJ,readKakashiFirstJHitVO],neji:[enterNejiFirstJ,stepNejiFirstJ,readNejiFirstJHitVO]};
 const owned=e=>isOriginalArcadeCandidateEntry(e)||isOriginalArcadeSecondFighter(e);
 const onPlatform=(a,map,floor=a?.platformContact)=>a?.platformContact===floor&&!!floor&&map.stage.floors.includes(floor)&&a.isTouchBottom===false&&a.inAir===false&&a.y===floor.y&&a.x>floor.xFrom&&a.x<floor.xTo;
-export function claimArcadeCandidateHit(hit,mission,entry,victim){const b=contacts.get(hit);if(!b||b.mission!==mission||b.entry!==entry||b.victim!==victim||!owned(entry))return false;contacts.delete(hit);return true;}
+export function ownsArcadeCandidateHit(hit,mission,entry,victim,sampleWall,ownerStrike){const b=contacts.get(hit);return !!b&&b.mission===mission&&b.entry===entry&&b.victim===victim&&owned(entry)&&(sampleWall===undefined||b.sampleWall===sampleWall)&&(ownerStrike===undefined||b.strike===ownerStrike);}
+export function claimArcadeCandidateHit(hit,mission,entry,victim){if(!ownsArcadeCandidateHit(hit,mission,entry,victim))return false;contacts.delete(hit);return true;}
 function isGroundRole(a,id){return a?.id===id&&a.actorSymbol===STOCK_WALK_PROFILES[id]?.sprite&&a.grounded===true&&a.alive===true&&
   [a.x,a.y].every(Number.isFinite)&&[1,-1].includes(a.facing);}
 function neutral(a,id){return isGroundRole(a,id)&&a.actionState===0&&a.vecY===0&&
@@ -136,7 +137,7 @@ function openStrike({mission,entry,seat,attacker,input,enabled,preempted,resourc
     const own=seat===1?stockSecondJWorldRect(a,s):a?edges(a):null;
     if(!target||!own)return false;
     const delta=attackerX-s.x;return !!stockSecondJIntersection(own,{...target,left:target.left-delta,right:target.right-delta});
-  },contact(v,{hitEnabled,simultaneous,earlierContact,attackerX=s.x}={}){
+  },contact(v,{hitEnabled,simultaneous,earlierContact,attackerX=s.x,sampleWall}={}){
     if(!live.has(strike)||!owned(entry)||!animation||contacted||hitEnabled!==true||simultaneous!==false||earlierContact!==false||
       !isGroundRole(v,seat===1?entry.id:"ichigo")||forest&&!(tiered?readArcadeTieredSurface(v,resources.map)&&v.pose!=="jump":onPlatform(v,resources.map,attacker.platformContact))||v.cachedBodyFrame!==v.frame||!tiered&&v.y!==s.y||v.hitGap!==0||v.isAllowBeHit!==true||
       (v.defending!==false&&!(seat===2&&v.active==="guard"&&v.guardProfile===ICHIGO_GUARD_PROFILE||seat===1&&isStockArcadeEnemyGuard(v)))||v.steel!==false||v.hurtOverride!==false||v.defenseRate!==1||v.flatDefense!==0||
@@ -160,7 +161,7 @@ function openStrike({mission,entry,seat,attacker,input,enabled,preempted,resourc
     const wall=v.isTouchSide===true,recoil=wall&&Math.abs(v.x-attackerX)<100?Math.max(-20,Math.min(20,-vo.hitx*s.facing*1.4)):null;
     const hit=f({wall,recoil,attacker:id,target:v.id,frame:s.frame,rect:f({...rect,x:rect.x+delta}),hitVO:vo,power:vo.power,hpBefore:v.hp,hpAfter:Math.max(0,v.hp-vo.power),
       pushX:vo.hitx*s.facing,hurtTime:vo.hurtTime});
-    contacts.set(hit,{mission,entry,victim:v});return hit;
+    contacts.set(hit,{mission,entry,victim:v,sampleWall,strike});return hit;
   },retire:()=>live.delete(strike)});
   live.add(strike);return strike;
 }
