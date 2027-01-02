@@ -1,3 +1,5 @@
+import {loadOriginalIchigoZhao3Hurt,isVerifiedOriginalIchigoZhao3Hurt} from "./original-ichigo-zhao3-hurt.mjs";
+import {loadOriginalGroundKoArt,isVerifiedOriginalGroundKoArt} from "./original-ground-ko-art.mjs";
 import {loadOriginalTentenType6,isOriginalTentenType6} from "./original-tenten-type6.mjs";
 import {loadOriginalIchigoHurtVoice,isOriginalIchigoHurtVoice} from "./original-stock-ichigo-hurt-voice.mjs";
 // Original Konan F2 #561, layered paper animation and actual terminal absence.
@@ -5,6 +7,7 @@ import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const root=new URL("../assets/",import.meta.url),owned=new WeakMap(),pins=Object.freeze({
  motion:"98c879c060570f8bc2223495c9cd3abeebca8bbd8118ffaf579bf7ab7217e938",
  dash:"0703b03ea2571e1f179c364e9cb3d9fd972a664030562b17412d1cc7c53372c0",
+ "down-follow":"e382886d388dd97487f4718f072c592f2249ed7125d1f806acf168ca38804dea",
  "down-j":"42b8dd58b75cc1ea6de058236f73e44207f99d31d5b20b1295161b2c3aa9ccdd",
  j3:"fd516b18716fa795fd36117d291997a4769f741ddbb9855bfd348da051798bc2",
  j2:"0e727ca7aed7761504e131894aeea53655ab2e7b78967d64672a444b395c914c",
@@ -30,7 +33,7 @@ async function load(group,{signal,firstJ,thirdJ}={}){
    images.set(key,i);if(i.width!==p.width||i.height!==p.height)throw Error("source dimensions");
   }
   for(const [f,p] of Object.entries(m.audio)){
-   if(group==="j2"){
+   if(group==="j2"||group==="down-follow"){
     // The pinned F191 manifest aliases the same DefineSound #113 as F163.
     // Share its verified decoded buffer, not a second fetch/decode.
     if(!isOriginalKonanFirstJ(firstJ)||!firstJ.sound(163))throw Error("missing original J1 cue");
@@ -98,6 +101,7 @@ export const loadOriginalKonanDash=o=>load("dash",o),isOriginalKonanDash=p=>owne
 export const isOriginalKonanSecondJ=p=>owned.get(p)==="j2";
 export const isOriginalKonanThirdJ=p=>owned.get(p)==="j3";
 export const isOriginalKonanDownJ=p=>owned.get(p)==="down-j";
+export const isOriginalKonanDownFollow=p=>owned.get(p)==="down-follow";
 export async function loadKonanTrainingExtras(signal,firstJ){
  const konanJ2=await load("j2",{signal,firstJ});
  // A missing derivative must not disable verified motion / the original first attack.
@@ -105,5 +109,7 @@ export async function loadKonanTrainingExtras(signal,firstJ){
  const konanDownJ=await load("down-j",{signal,thirdJ:konanJ3});
  const impactReady=isOriginalTentenType6(konanType6)&&isOriginalIchigoHurtVoice(konanHurtVoice);
  const thirdReady=konanJ2&&isOriginalKonanThirdJ(konanJ3)&&impactReady,downReady=isOriginalKonanDownJ(konanDownJ)&&impactReady;
- return {fields:{...(konanJ2?{konanJ2}:{}),...(thirdReady?{konanJ3}:{}),...(downReady?{konanDownJ}:{}),...(thirdReady||downReady?{konanType6,konanHurtVoice}:{})},dispose(){konanJ2?.dispose();konanJ3?.dispose();konanDownJ?.dispose();konanType6?.dispose();konanHurtVoice?.dispose();}};
+ const [konanDownFollow,fly,ko]=downReady?await Promise.all([load("down-follow",{signal,firstJ}),loadOriginalIchigoZhao3Hurt({signal}),loadOriginalGroundKoArt()]):[];
+ const followReady=isOriginalKonanDownFollow(konanDownFollow)&&isVerifiedOriginalIchigoZhao3Hurt(fly)&&isVerifiedOriginalGroundKoArt(ko);
+ return {fields:{...(konanJ2?{konanJ2}:{}),...(thirdReady?{konanJ3}:{}),...(downReady?{konanDownJ}:{}),...(followReady?{konanDownFollow,konanLaunch:Object.freeze({fly,ko,floor:konanType6.floor})}:{}),...(thirdReady||downReady?{konanType6,konanHurtVoice}:{})},dispose(){konanJ2?.dispose();konanJ3?.dispose();konanDownJ?.dispose();konanDownFollow?.dispose();konanType6?.dispose();konanHurtVoice?.dispose();fly?.dispose();for(const image of Object.values(ko?.images??{}))image.close();}};
 }

@@ -16,6 +16,7 @@ GROUPS={
  "j2":(set(range(187,210)),{191:113}),
  "j3":(set(range(225,256)),{227:89,231:138}),
  "down-j":(set(range(269,285)),{270:89,272:138}),
+ "down-follow":(set(range(291,305)),{293:113}),
  "dash":(set(range(26,40)),{27:46}),
  "encounter":({*range(928,999),*range(1012,1019),*range(1117,1187),*range(1194,1219)},{1012:526,1120:536}),
 }
@@ -66,7 +67,7 @@ def export(assets,jar,out,group):
   for depth,(sid,m,name,col) in sorted(layers.items()):
    assert m[1:3]==(0,0)
    if name:
-    assert name in ["AImain","bdmn",({"j2":"k2atm","j3":"k3atm","down-j":"kj1atm"}.get(group,"k1atm"))] and sid==(6 if name=="AImain" else 5)
+    assert name in ["AImain","bdmn",({"j2":"k2atm","j3":"k3atm","down-j":"kj1atm","down-follow":"kj12atm"}.get(group,"k1atm"))] and sid==(6 if name=="AImain" else 5)
     marks[name]=m;continue
    gain,add=col;assert gain[:3]==(256,256,256) and add==(0,0,0,0) and 0<=gain[3]<=256
    if sid in NESTED:
@@ -84,7 +85,10 @@ def export(assets,jar,out,group):
    else:leaves.add(sid)
    paint.append([depth,sid,m[0]/65536,m[3]/65536,m[4]/20,m[5]/20,gain[3]/256])
   assert len(paint)<=(4 if group=="j3" else 2) and (paint or group=="encounter" and f in [1217,1218] or group=="dash" and 30<=f<=34)
-  rows[f]={"paint":paint,"body":marks.get("bdmn"),"hit":marks.get({"j2":"k2atm","j3":"k3atm","down-j":"kj1atm"}.get(group,"k1atm")),**({"label":label} if label else {})}
+  rows[f]={"paint":paint,"body":marks.get("bdmn"),"hit":marks.get({"j2":"k2atm","j3":"k3atm","down-j":"kj1atm","down-follow":"kj12atm"}.get(group,"k1atm")),**({"label":label} if label else {})}
+ if group=="down-follow":
+  assert rows[291]["label"]=="砍技12" and [f for f,r in rows.items() if r["hit"]]==[291,292,293,294,295]
+  assert all(rows[f]["hit"]==(64873,0,0,164176,-200,-2039) for f in [291,292,293,294,295])
  if group=="down-j":
   assert rows[269]["label"]=="砍技1" and [f for f,r in rows.items() if r["hit"]]==[273,274,275]
   assert all(rows[f]["hit"]==(107527,0,0,164176,-195,-1625) for f in [273,274,275])
@@ -160,7 +164,7 @@ def export(assets,jar,out,group):
    # owner of the same PCM in the motion pack.
    assert (out.parent/"motion"/file).read_bytes()==wav_bytes
    file="../stock-konan-motion/"+file
-  elif group=="j2":
+  elif group in ("j2","down-follow"):
    assert (out.parent/"j1"/file).read_bytes()==wav_bytes
    file="../stock-konan-j1/"+file
   elif group=="down-j":

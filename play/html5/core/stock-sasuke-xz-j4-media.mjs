@@ -1,3 +1,4 @@
+import {drawFirstFormLaunch} from "./stock-first-form-launch-draw.mjs";
 import {isOriginalKonanThirdJ,isOriginalKonanDownJ} from "./original-stock-konan.mjs";
 import {withByakuyaDirectionMedia} from "./stock-byakuya-direction-media.mjs";
 import {isOriginalByakuyaChain} from "./original-stock-byakuya.mjs";
@@ -23,7 +24,26 @@ export function createSasukeJ3Media(entry,{getSfxGain}={}){
 }
 export function createKonanJ3Media(entry,{getSfxGain}={}){
  if(entry?.id!=="konan"||!(isOriginalKonanThirdJ(entry.konanJ3)||isOriginalKonanDownJ(entry.konanDownJ))||!isOriginalTentenType6(entry.konanType6)||!isOriginalIchigoHurtVoice(entry.konanHurtVoice))return null;
- return createHeavyMedia(entry.konanType6,entry.konanHurtVoice.audio,["k3","kj1"],{getSfxGain});
+ const heavy=createHeavyMedia(entry.konanType6,entry.konanHurtVoice.audio,["k3","kj1"],{getSfxGain}),launch=entry.konanLaunch;
+ if(!launch)return heavy;
+ const floor=createStockHitEffectTrack(e=>launch.floor.readFloor(e.source===543?"normal-floor":"low-floor",e.age),{spliceOnExpiry:true});
+ const audio=createLocalRoundAudio({16:launch.floor.audio[16],22:launch.floor.audio[22]},[16,22],{getSfxGain});
+ let flyVoice=null;
+ return Object.freeze({...heavy,unlock(){heavy.unlock();audio.unlock();},
+  step(animation,contacts,battle,prior,worldRan){
+   heavy.step(animation,contacts,battle,prior,worldRan);floor.advance(animation);
+   if(worldRan)for(const e of battle.p1.zhao3Events??[]){
+    if(e.type==="victim-voice")flyVoice=heavy.playFlyVoice();
+    if(e.type==="normal-floor"||e.type==="low-floor"){
+     floor.mark({source:e.symbol,x:e.x,y:e.y,age:0});floor.startShake(2*e.shakeY,500);
+     audio.play(e.soundId);floor.cue(e.soundId);
+    }
+   }
+  },
+  draw(ctx){floor.draw(ctx);heavy.draw(ctx);},drawReaction:(ctx,a)=>drawFirstFormLaunch(ctx,a,launch),
+  shiftY:()=>heavy.shiftY()+floor.shiftY(),witness:()=>({...heavy.witness(),flyVoice,floor:floor.witness()}),
+  dispose(){heavy.dispose();audio.destroy();}
+ });
 }
 export function createIkkakuJ3Media(entry,{getSfxGain}={}){
  if(entry?.id!=="ikkaku"||!isOriginalIkkakuChain(entry.ikkakuChain)||!isOriginalTentenType6(entry.ikkakuType6)||!isOriginalIchigoHurtVoice(entry.ikkakuHurtVoice))return null;
