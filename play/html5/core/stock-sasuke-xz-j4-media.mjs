@@ -68,7 +68,7 @@ export function createKonanJ3Media(entry,{getSfxGain,magicAudio}={}){
    if(magic)for(const h of contacts)if(h.kind==="hit"&&h.attacker==="p2"&&h.id==="kj2"&&h.hitType===4){
     magic.mark({source:690,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});audio.play(3);magic.cue(3);
    }
-   if(type5)for(const h of contacts)if(h.kind==="hit"&&h.attacker==="p2"&&(h.id==="zh1"||h.id==="bs")&&h.hitType===5){
+   if(type5)for(const h of contacts)if(h.kind==="hit"&&h.attacker==="p2"&&["zh1","bs","cbs"].includes(h.id)&&h.hitType===5){
     type5.mark({source:679,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});type5.flash(.2);type5.startShake(6,400);audio.play(6);type5.cue(6);
    }
    if(floor&&worldRan)for(const e of battle.p1.zhao3Events??[]){

@@ -145,7 +145,8 @@ try{
  await p.keyboard.down("ArrowLeft");await wait(w=>w.f.p2.x-w.f.p1.x<31,"approach");await p.keyboard.up("ArrowLeft");await wait(w=>w.f.p2.pose==="idle"&&w.f.p2.x-w.f.p1.x<35&&w.f.p2.facing===-1&&w.f.p1.facing===1,"near standing");
  if(process.env.BVN_ROOFTOP_SCREENSHOT)await p.screenshot({path:process.env.BVN_ROOFTOP_SCREENSHOT});
  const konanIntro=fighter==="konan"?await p.evaluate(()=>bvnStockTrainingFightEvidence.rows):[];
- if(fighter==="konan"&&process.env.BVN_KONAN_UP_BISHA){const {verifyKonanUpperBisha}=await import("./helpers/konan-up-bisha.mjs");await verifyKonanUpperBisha({p,cdp,wait,read});}
+ if(fighter==="konan"&&process.env.BVN_KONAN_AIR_BISHA){const {verifyKonanAirBisha}=await import("./helpers/konan-air-bisha.mjs");await verifyKonanAirBisha({p,cdp,wait,read});}
+ else if(fighter==="konan"&&process.env.BVN_KONAN_UP_BISHA){const {verifyKonanUpperBisha}=await import("./helpers/konan-up-bisha.mjs");await verifyKonanUpperBisha({p,cdp,wait,read});}
  else if(fighter==="konan"&&process.env.BVN_KONAN_BISHA){const {verifyKonanBisha}=await import("./helpers/konan-bisha.mjs");await verifyKonanBisha({p,cdp,wait,read});}
  else if(fighter==="konan"&&process.env.BVN_KONAN_THROWS){const {verifyKonanThrows}=await import("./helpers/konan-throws.mjs");await verifyKonanThrows({p,cdp,wait,read});}
  else if(fighter==="konan"&&process.env.BVN_KONAN_AIR_GHOST){const {verifyKonanAirGhost}=await import("./helpers/konan-air-ghost.mjs");await verifyKonanAirGhost({p,cdp,wait,read});}
