@@ -20,9 +20,12 @@ export function stepKenshinDefense(e,a,input,c,fixed,clear){
   if(age>42)return {...clear(clearKenshinDefense(moved)),justDefenseFrames:6,canBeHit:false,isAllowBeHit:false,kenshinGuardResume:true};
   return {...moved,kenshinDefenseBreak:age,vecX:Math.sign(a.vecX)*Math.max(0,Math.abs(a.vecX)-.1),frame:845+Math.min(age,7),cachedBodyFrame:c.animation?845+Math.min(age,7):a.cachedBodyFrame,hitGap:gap,canBeHit:!gap,isAllowBeHit:!gap};
  }
- const guarding=current(e,a),dropInput=input.down&&input.jump&&!input.up&&!input.attack&&!input.skill&&!input.super,lowerJ=input.down&&input.attack&&!input.up&&!input.jump&&!input.super,
-  lowerU=input.down&&input.skill&&!input.up&&!input.attack&&!input.jump&&!input.super,lower=lowerJ||lowerU;
- if(!guarding&&(c.actionEnabled===false||a.active!=="move"||a.move?.jumpState||!input.down||input.up||input.jump&&!dropInput||input.super||input.assist||input.attack&&!lowerJ||lower&&a.pose!=="walk"))return null;
+ const guarding=current(e,a),dropInput=input.down&&input.jump&&!input.super,
+  lowerJ=input.down&&input.attack&&!input.super,lowerU=input.down&&input.skill&&!input.super,lower=lowerJ||lowerU;
+ // Standing and walking own upper grants. Standing and actual guarding
+ // also own lower grants; walking first enters defense if down is held.
+ if(!guarding&&(c.actionEnabled===false||a.active!=="move"||a.move?.jumpState||!input.down||input.super||
+    input.assist||input.up&&(input.attack||input.skill)||lower&&a.pose!=="walk"))return null;
  if(guarding&&c.actionEnabled!==false&&hasKenshinDefenseGrant(e,a)&&lower)return {grant:lowerJ?"down-j":"down-u"};
  if(!guarding&&(a.pose!=="idle"&&a.pose!=="walk"||fixed.inAir))return null;
  if(dropInput&&c.actionEnabled!==false&&(!guarding||hasKenshinDefenseGrant(e,a))&&c.stage===XIANSHI_STAGE&&!fixed.inAir&&!fixed.isTouchBottom&&XIANSHI_STAGE.floors.includes(fixed.platformContact))return {grant:"roof-drop"};

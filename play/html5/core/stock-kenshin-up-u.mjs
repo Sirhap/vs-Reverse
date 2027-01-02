@@ -17,7 +17,7 @@ export function stepKenshinUpU(entry,a,input,c){
  if(!isOriginalKenshinUpU(pack)||c.mode!==40||a.id!=="kenshin"||a.slot!=="p2"||!a.alive||a.actorSymbol!=null&&a.actorSymbol!==618)return null;
  const active=ownsKenshinUpU(entry,a),j3=a.active==="candidate-j"&&a.frame===a.candidateJ?.frame&&a.actionLabel==="砍3"&&hasKenshinJ3UpUGrant(a.candidateJ,entry.kenshinChain);
  const standing=a.active==="move"&&!a.move?.jumpState&&a.grounded&&a.vecY===0&&(a.pose==="idle"&&a.frame===1&&!a.vecX||a.pose==="walk"&&a.frame>=10&&a.frame<=20&&a.vecX===12*a.facing);
- if(!active&&(!standing&&!j3||c.actionEnabled===false||!input.skill||!input.up||input.down||input.super||input.attack&&!j3))return null;
+ if(!active&&(!standing&&!j3||c.actionEnabled===false||!input.skill||!input.up||input.super||input.attack&&!j3))return null;
  if(c.worldRan===false)return active?a:null;
  const p=stepStockJumpPhysics(createStockJump("kenshin",{...a,isApplyG:true,isFighter:true,isAlive:true}),c);
  const old=active?a.kenshinUpU:null,frame=(old?.frame??444)+Number(c.animation),motion=active?p:{...p,vecX:0,vecY:0,dampingX:0,dampingY:0};

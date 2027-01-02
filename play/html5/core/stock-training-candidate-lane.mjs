@@ -131,7 +131,7 @@ import {enterIchigoXuhuaHalfFirstJ,stepIchigoXuhuaHalfFirstJ,readIchigoXuhuaHalf
 import {enterIchigoNeixuFirstJ,stepIchigoNeixuFirstJ,readIchigoNeixuFirstJHitVO,readIchigoNeixuChainHitVO} from "./stock-ichigo-neixu-first-j.mjs";
 import {isFirstGhostActive} from "./stock-first-ghost-step.mjs";
 import {stepKenshinAir,sampleKenshinAir} from "./stock-kenshin-air.mjs";
-import {stepKenshinDefense,clearKenshinDefense,readIchigoJAgainstKenshinDefense,resolveKenshinDefense} from "./stock-kenshin-defense.mjs";
+import {isKenshinDefenseEntry,stepKenshinDefense,clearKenshinDefense,readIchigoJAgainstKenshinDefense,resolveKenshinDefense} from "./stock-kenshin-defense.mjs";
 import {enterKenshinFirstJ,stepKenshinFirstJ,readKenshinFirstJHitVO,hasKenshinJ3UpUGrant} from "./stock-kenshin-first-j.mjs";
 import {enterChadFirstJ,stepChadFirstJ,readChadFirstJHitVO,readChadJ234HitVO} from "./stock-chad-first-j.mjs";
 import {enterUryuuFirstJ,stepUryuuFirstJ} from "./stock-uryuu-first-j.mjs";
@@ -168,6 +168,7 @@ import {enterSasukeDownJ,stepSasukeDownJ,readSasukeDownJGeometry,readSasukeDownJ
 import {beginNarutoZhao3Victim,stepNarutoZhao3Victim,releaseNarutoZhao3HurtResume,appendStockHurtDamage} from "./stock-naruto-zhao3-victim.mjs";
 import {stepSasukeXzJ5Attackers,sampleSasukeXzJ5Attacker} from "./stock-sasuke-xz-j5-attacker.mjs";
 import * as itachiTrainingProfile from "./stock-training-itachi.mjs";
+import {stockJAllowsCatch} from "./stock-j-action.mjs";
 import {sampleStockThrowButton} from "./stock-throw-input.mjs";
 import {enterSasukeThrow1,stepSasukeThrow1,sampleSasukeThrow1Hit,enterSasukeThrow2,stepSasukeThrow2,sampleSasukeThrow2Hit} from "./stock-sasuke-throws.mjs";
 import {beginSasukeXzJ4Hurt,stepSasukeXzJ4Hurt,ownsStockSasukeRenjiHurt} from "./stock-sasuke-xz-j4-hurt.mjs";
@@ -1254,6 +1255,26 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
     const n=entered??stepKenpachiVariant(entry.kenpachiGround[src.group],src,{animation:c.animation,stage:c.stage,camera,speedPlus:c.speedPlus??.5,constrainedX:fixed.x,constrainedY:fixed.y});
     const actor={...a,...n,...(entered&&a.active==="guard"?leaveKenpachiGuard():{}),candidateJ:null,kenpachiGround:null,kenpachiVariant:n,qi:Math.min(300,a.qi+n.qiDelta),active:"kenpachi-variant",cachedBodyFrame:n.bodyWarm?n.frame:null};
     return n.phase==="idle"?{...clear(actor),kenpachiVariant:null}:actor;
+   }
+  }
+  // Ordinary stand/walk grants catches before direction skills. The actual
+  // throw actions belong to ticket X; reserve a real gate, never fake a hit.
+  if(id==="kenshin"&&isKenshinDefenseEntry(entry)&&c.mode===40&&a.slot==="p2"&&a.id==="kenshin"&&(a.actorSymbol==null||a.actorSymbol===618)){
+   const poll=c.actionEnabled!==false&&a.alive&&a.grounded&&!a.inAir&&!fixed.inAir&&!a.hitGap&&a.active==="move"&&!a.move?.jumpState&&
+    a.actionState===0&&(a.pose==="idle"&&a.frame===1||a.pose==="walk"&&a.frame>=10&&a.frame<=20);
+   const options={poll,wall:c.outerTick??c.tick};
+   const j=sampleStockThrowButton(a.kenshinCatchJ,input.attack,options),u=sampleStockThrowButton(a.kenshinCatchU,input.skill,options);
+   const prior=a.kenshinCatchReserved,p=poll?advanceStockWalkPosition(fixed):a,ab=poll?body({...a,x:p.x,y:p.y}):null,tb=poll?body(b):null;
+   const held=prior&&(input.attack||input.skill),geometry=!!(poll&&b.alive&&stockJAllowsCatch(p,{attackerBody:ab,targetBody:tb,targetY:b.y,targetActionState:b.actionState}));
+   const kind=poll&&(held?prior.kind:(input.left||input.right)&&(j.left||u.left)&&geometry?(j.left?1:2):0);
+   const reserved=kind?{kind,wall:held?prior.wall:options.wall,buffer:kind===1?j.left:u.left}:null;
+   const gate={eligible:poll,geometry,body:ab,target:tb,targetState:b.actionState,dy:p.y-b.y};
+   a={...a,kenshinCatchJ:j,kenshinCatchU:u,kenshinCatchReserved:reserved,kenshinCatchGate:gate};
+   if(reserved){
+    // No X animation is supplied; consume this gesture rather than converting
+    // an admitted throw to a different ordinary attack after six main ticks.
+    const n=base(a,b,{}, {...c,roleAirJump:true});
+    return {...n,kenshinCatchJ:j,kenshinCatchU:u,kenshinCatchReserved:reserved,kenshinCatchGate:gate};
    }
   }
   if(c.mode===40&&entry.kenshinUpU&&a.slot==="p2"){

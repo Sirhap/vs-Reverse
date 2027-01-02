@@ -54,16 +54,16 @@ try{
    own.push({d,hits,after,issued,end:[p2.hp,p2.energy,p2.frame],entry:rows.find(r=>r[0]===221||r[0]===222)});
   }
   const seed={id:"kenshin",actorSymbol:618,x:500,y:570,facing:1,vecX:0,vecY:0,frame:1,pose:"idle"},opt={alive:true,grounded:true,roleEntry:e,mode:40};
-  const valid=J.enterKenshinFirstJ(seed,DJ,opt),deny=[J.enterKenshinFirstJ({...seed,pose:"walk",frame:10,vecX:12},DJ,{...opt,fromWalk:true}),J.enterKenshinFirstJ(seed,{...DJ,up:true},opt),J.enterKenshinFirstJ({...seed,actorSymbol:1411},DJ,opt),J.enterKenshinFirstJ(seed,DJ,{...opt,grounded:false}),J.enterKenshinFirstJ(seed,DJ,{...opt,mode:20}),J.enterKenshinFirstJ(seed,DJ,{...opt,roleEntry:{kenshinDownJ:{...pack}}})].every(q=>q===null);
+  const valid=J.enterKenshinFirstJ(seed,DJ,opt),deny=[J.enterKenshinFirstJ({...seed,pose:"walk",frame:10,vecX:12},DJ,{...opt,fromWalk:true}),J.enterKenshinFirstJ({...seed,actorSymbol:1411},DJ,opt),J.enterKenshinFirstJ(seed,DJ,{...opt,grounded:false}),J.enterKenshinFirstJ(seed,DJ,{...opt,mode:20}),J.enterKenshinFirstJ(seed,DJ,{...opt,roleEntry:{kenshinDownJ:{...pack}}})].every(q=>q===null);
   const step=(s,input={},animation=true,targetBody=null)=>J.stepKenshinFirstJ(s,{animation,input,chainPack:e.kenshinChain,downPack:pack,targetBody});
   let s=valid;while(s.frame!==223)s=step(s);const gate=s,mark=pack.checkerArea(s.frame,s.x,s.y,s.facing);
   const early=step(gate,{},false,{x:mark.x+10,y:mark.y+1,width:12,height:10});let damage=early;while(damage.frame!==235)damage=step(damage);
   let cancel=damage;while(cancel.frame!==245)cancel=step(cancel);const follow=step(cancel,{attack:true},false).frame;
   const signed=[valid.frame,early.frame,early.earlyFrom,J.readKenshinFirstJHitVO(pack,gate),J.readKenshinFirstJHitVO(pack,early),J.readKenshinFirstJHitVO(pack,damage).power,follow];
-  const forged=J.readKenshinFirstJHitVO(pack,{...damage}),priority=J.enterKenshinFirstJ(seed,{...DJ,skill:true},opt)?.frame;e.dispose();return {traces,paths,own,signed,deny,forged,priority};
+  const forged=J.readKenshinFirstJHitVO(pack,{...damage}),priority=J.enterKenshinFirstJ(seed,{...DJ,skill:true},opt)?.frame,upperPriority=J.enterKenshinFirstJ(seed,{...DJ,up:true},opt)?.frame;e.dispose();return {traces,paths,own,signed,deny,forged,priority,upperPriority};
  });
  console.log(JSON.stringify(proof));
- assert(proof.deny&&proof.forged===null);assert.equal(proof.priority,221);assert.deepEqual(proof.signed,[221,234,223,null,null,50,194]);
+ assert(proof.deny&&proof.forged===null);assert.equal(proof.priority,221);assert.equal(proof.upperPriority,274);assert.deepEqual(proof.signed,[221,234,223,null,null,50,194]);
  for(const d of [-1,1]){
   const own=proof.traces.filter(t=>t.d===d),get=(gap,guard)=>own.find(t=>t.gap===gap&&t.guard===guard);
   assert(own.some(t=>!t.guard&&t.early?.[5]&&t.hits.some(h=>h.id==="kj1"&&h.damage===50)));
