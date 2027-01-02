@@ -139,6 +139,7 @@ export const hasByakuyaGroundBishaGrant=move=>byakuyaGroundBishaGrants.has(move)
 export const hasByakuyaAirDashGrant=move=>byakuyaAirDashGrants.has(move);
 export const hasItachiAirDashGrant=move=>itachiAirDashGrants.has(move);
 export const hasStockAirStrikeGrant=(move,fighter)=>stockAirStrikeGrants.has(move)&&move.actor.id===fighter;
+export const consumeKonanAirStrikeGrant=move=>hasStockAirStrikeGrant(move,"konan")&&stockAirStrikeGrants.delete(move);
 export const hasItachiAirStrikeGrant=move=>hasStockAirStrikeGrant(move,"itachi");
 const toushirouAirDashGrants=new WeakSet(),gaaraAirDashGrants=new WeakSet(),gaaraAirMovementReceipts=new WeakSet(),nejiAirDashGrants=new WeakSet(),nejiAirMovementReceipts=new WeakSet();
 export const hasNejiAirDashGrant=move=>nejiAirDashGrants.has(move);

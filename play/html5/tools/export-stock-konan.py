@@ -12,6 +12,7 @@ PIN="93c7551e3250e96333417a4916ab6c5fcbe635cc75af118e19ce429c7c7dc468"
 OUTER=(47078,0,0,47078,-8,-312)
 GROUPS={
  "motion":({1,*range(10,23),*range(53,78),*range(1037,1082)},{1041:46,1060:529}),
+ "air-j":(set(range(90,110)),{}),
  "j1":(set(range(161,178)),{163:113}),
  "j2":(set(range(187,210)),{191:113}),
  "j3":(set(range(225,256)),{227:89,231:138}),
@@ -165,6 +166,8 @@ def export(assets,jar,out,group):
      assert 501<=f<=503 and depth==24 and sid==342 and m==(107568,0,0,107568,2665,-304) and col==J["COLOR_IDENTITY"];continue
     if group=="down-u" and name=="zh2mc":
      assert 450<=f<=452 and depth==24 and sid==282 and m==(65536,0,0,65536,1913,-529) and col==J["COLOR_IDENTITY"];continue
+    if group=="air-j" and name in ("tk1atm","tkatm"):
+     assert depth==24 and sid==5 and col==J["COLOR_IDENTITY"];marks[name]=m;continue
     assert name in ["AImain","bdmn",({"j2":"k2atm","j3":"k3atm","down-j":"kj1atm","down-follow":"kj12atm","up-j":"kj2atm","ground-u":"zh1atm"}.get(group,"k1atm"))] and sid==(6 if name=="AImain" else 5)
     marks[name]=m;continue
    gain,add=col;assert gain[:3]==(256,256,256) and 0<=gain[3]<=256
@@ -188,6 +191,16 @@ def export(assets,jar,out,group):
    paint.append([depth,sid,m[0]/65536,m[3]/65536,m[4]/20,m[5]/20,gain[3]/256])
   assert len(paint)<=(4 if group=="j3" else 2) and (paint or group=="encounter" and f in [1217,1218] or group=="dash" and 30<=f<=34)
   rows[f]={"paint":paint,"body":marks.get("bdmn"),"hit":marks.get({"j2":"k2atm","j3":"k3atm","down-j":"kj1atm","down-follow":"kj12atm","up-j":"kj2atm","ground-u":"zh1atm"}.get(group,"k1atm")),**({"label":label} if label else {})}
+ if group=="air-j":
+  for f,(label,layers) in states.items():
+   hits=[(n,m) for _,(sid,m,n,col) in layers.items() if n in ("tk1atm","tkatm")]
+   assert len(hits)<=1
+   if hits:rows[f].update(hitId=hits[0][0][:-3],hit=hits[0][1])
+  assert rows[90]["label"]=="跳砍" and [f for f,r in rows.items() if r["hit"]]==[91,92,97,98,99]
+  assert all(rows[f]["hit"]==(59742,0,0,21295,4,-720) and rows[f]["hitId"]=="tk1" for f in (91,92))
+  assert all(rows[f]["hit"]==(104272,0,0,176404,12,-1676) and rows[f]["hitId"]=="tk" for f in (97,98,99))
+  assert all(r["body"]==(28581,0,0,121791,-331,-1043) and len(r["paint"])==1 for r in rows.values())
+  assert leaves=={64,66,68,70,72,74,76,78,80,82} and not cues
  if group=="up-u":
   assert rows[497]["label"]=="招3" and all(r["hit"] is None and len(r["paint"])==1 for r in rows.values()) and leaves=={285,287,344,346,348,350}
  if group=="down-u":

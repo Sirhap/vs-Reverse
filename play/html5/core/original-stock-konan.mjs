@@ -10,6 +10,7 @@ import {loadOriginalIchigoHurtVoice,isOriginalIchigoHurtVoice} from "./original-
 // Original Konan F2 #561, layered paper animation and actual terminal absence.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const root=new URL("../assets/",import.meta.url),owned=new WeakMap(),pins=Object.freeze({
+ "air-j":"861b5abaafb619ee03dbd359b72b5daf9cf4540a3e8f3e4d87448678c61a96cb",
  motion:"98c879c060570f8bc2223495c9cd3abeebca8bbd8118ffaf579bf7ab7217e938",
  dash:"0703b03ea2571e1f179c364e9cb3d9fd972a664030562b17412d1cc7c53372c0",
  "down-follow":"e382886d388dd97487f4718f072c592f2249ed7125d1f806acf168ca38804dea",
@@ -131,6 +132,7 @@ export const isOriginalKonanUpJ=p=>owned.get(p)==="up-j";
 export const isOriginalKonanGroundU=p=>owned.get(p)==="ground-u";
 export const isOriginalKonanDownU=p=>owned.get(p)==="down-u";
 export const isOriginalKonanUpU=p=>owned.get(p)==="up-u";
+export const loadOriginalKonanAirJ=o=>load("air-j",o),isOriginalKonanAirJ=p=>owned.get(p)==="air-j";
 export async function loadKonanTrainingExtras(signal,firstJ){
  const konanJ2=await load("j2",{signal,firstJ});
  // A missing derivative must not disable verified motion / the original first attack.
@@ -144,8 +146,8 @@ export async function loadKonanTrainingExtras(signal,firstJ){
  const [konanDownFollow,fly,ko]=await Promise.all([downReady?load("down-follow",{signal,firstJ}):null,...(downReady||uSourceReady||upUSourceReady?[loadOriginalIchigoZhao3Hurt({signal}),loadOriginalGroundKoArt()]:[null,null])]);
  const launchReady=isVerifiedOriginalIchigoZhao3Hurt(fly)&&isVerifiedOriginalGroundKoArt(ko);
  const followReady=isOriginalKonanDownFollow(konanDownFollow)&&launchReady,uReady=uSourceReady&&launchReady,upUReady=upUSourceReady&&launchReady;
- const [konanUpJ,konanMagic,konanGuard]=await Promise.all([load("up-j",{signal}),loadOriginalStockLightMagicHit(),loadOriginalNarutoGuardPack({signal,expectedManifestSha256:"1339f2237180880c63c33eb9f08d9dcbfe22fbf65832be76a16745ce9727d43b"})]);
+ const [konanAirJ,konanUpJ,konanMagic,konanGuard]=await Promise.all([loadOriginalKonanAirJ({signal}),load("up-j",{signal}),loadOriginalStockLightMagicHit(),loadOriginalNarutoGuardPack({signal,expectedManifestSha256:"1339f2237180880c63c33eb9f08d9dcbfe22fbf65832be76a16745ce9727d43b"})]);
  const upReady=isOriginalKonanUpJ(konanUpJ)&&!!konanMagic,guardReady=isVerifiedOriginalNarutoGuardPack(konanGuard)&&isOriginalStockGuardBreakEffects(konanType5);
 
- return {fields:{...(konanJ2?{konanJ2}:{}),...(thirdReady?{konanJ3}:{}),...(downReady?{konanDownJ}:{}),...(followReady?{konanDownFollow}:{}),...(followReady||uReady||upUReady?{konanLaunch:Object.freeze({fly,ko,floor:konanType6.floor})}:{}),...(uReady?{konanGroundU}:{}),...(uReady||guardReady?{konanType5}:{}),...(guardReady?{konanGuard}:{}),...(duReady?{konanDownU}:{}),...(upUReady?{konanUpU,konanCatchFx,konanFire}:{}),...(thirdReady||downReady||uReady||duReady||upUReady?{konanType6,konanHurtVoice}:{}),...(upReady?{konanUpJ,konanMagic}:{})},dispose(){konanJ2?.dispose();konanJ3?.dispose();konanDownJ?.dispose();konanDownFollow?.dispose();konanGroundU?.dispose();konanDownU?.dispose();konanUpU?.dispose();konanCatchFx?.dispose();konanFire?.dispose();konanType5?.dispose();konanGuard?.dispose?.();konanUpJ?.dispose();konanMagic?.dispose();konanType6?.dispose();konanHurtVoice?.dispose();fly?.dispose();for(const image of Object.values(ko?.images??{}))image.close();}};
+ return {fields:{...(isOriginalKonanAirJ(konanAirJ)?{konanAirJ}:{}),...(konanJ2?{konanJ2}:{}),...(thirdReady?{konanJ3}:{}),...(downReady?{konanDownJ}:{}),...(followReady?{konanDownFollow}:{}),...(followReady||uReady||upUReady?{konanLaunch:Object.freeze({fly,ko,floor:konanType6.floor})}:{}),...(uReady?{konanGroundU}:{}),...(uReady||guardReady?{konanType5}:{}),...(guardReady?{konanGuard}:{}),...(duReady?{konanDownU}:{}),...(upUReady?{konanUpU,konanCatchFx,konanFire}:{}),...(thirdReady||downReady||uReady||duReady||upUReady?{konanType6,konanHurtVoice}:{}),...(upReady?{konanUpJ,konanMagic}:{})},dispose(){konanAirJ?.dispose();konanJ2?.dispose();konanJ3?.dispose();konanDownJ?.dispose();konanDownFollow?.dispose();konanGroundU?.dispose();konanDownU?.dispose();konanUpU?.dispose();konanCatchFx?.dispose();konanFire?.dispose();konanType5?.dispose();konanGuard?.dispose?.();konanUpJ?.dispose();konanMagic?.dispose();konanType6?.dispose();konanHurtVoice?.dispose();fly?.dispose();for(const image of Object.values(ko?.images??{}))image.close();}};
 }
