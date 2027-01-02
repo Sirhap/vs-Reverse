@@ -13,7 +13,7 @@ import {loadOriginalAirDashClip,isOriginalAirDashClip} from "./stock-ground-dash
 import {loadOriginalLaunchImpactMedia,isOriginalLaunchImpactMedia} from "./original-stock-renji-direction-media.mjs";
 import {loadOriginalStockFireImpact,isOriginalStockFireImpact} from "./original-stock-fire-impact.mjs";
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
-const pins=Object.freeze({"down-u":"51374cd836b84c7afe36f7760a359033abbcac4b61e05faa10a4d831835ffeed","ground-u":"1cdc5bd96e3318a5f6b8711f136f414aa8a5487c1e06909462646f593400a418","up-j":"6404eab4fbd0421b891e32914a37dde14e0ebb198480af11aeb5a8a0c784440d","down-j":"8cfec457a29302c5ac31bf2a72455ca1f9485d878fd277619861e2b2922ecaae",chain:"1ce84d3fa13e8852457773f6c105ea0e3fc2d0591f97d8f4a3a45d48d74773ed",air:"971ecb478290245bc32caf05f42b9ae44d0a2df5e6bcdf79f65e854d38138b16",
+const pins=Object.freeze({"up-u":"b6146a68f88d3bc2750e2acf508624de21776cea2aa3b1d26f75d838e6adc715","down-u":"51374cd836b84c7afe36f7760a359033abbcac4b61e05faa10a4d831835ffeed","ground-u":"1cdc5bd96e3318a5f6b8711f136f414aa8a5487c1e06909462646f593400a418","up-j":"6404eab4fbd0421b891e32914a37dde14e0ebb198480af11aeb5a8a0c784440d","down-j":"8cfec457a29302c5ac31bf2a72455ca1f9485d878fd277619861e2b2922ecaae",chain:"1ce84d3fa13e8852457773f6c105ea0e3fc2d0591f97d8f4a3a45d48d74773ed",air:"971ecb478290245bc32caf05f42b9ae44d0a2df5e6bcdf79f65e854d38138b16",
  motion:"5b982a81f849541a66423e528907357d527bec8efdbd0aa6d5a1beb14219a605",
  dash:"9e78ecf371bb6cdf52fdd8f419d80afd3130291aabb71d9333d7161458004129",
  j1:"22329b50e72125ba1cd35d8334172e0d838c023b2a19fa248c82547acb0ff1c7",
@@ -61,7 +61,7 @@ async function load(group,{signal}={}){
    const im=await createImageBitmap(new Blob([await bytes(p.path,"image/png",131072,p.sha256)],{type:"image/png"}));images.set(key,im);
    if(im.width!==p.width||im.height!==p.height)throw Error("Kenshin dimensions");
   }
-  if(group==="down-j")images.set("shadow",await createImageBitmap(makeStockShadowAtlas(images.get("actor"),[255,50,-255],{allowPartialAlpha:true})));
+  if(group==="down-j"||group==="up-u")images.set("shadow",await createImageBitmap(makeStockShadowAtlas(images.get("actor"),[255,50,-255],{allowPartialAlpha:true})));
   if(group==="motion"){
    // The walk F10 callback uses ShadowEffectView RGB offsets (+255,+50,-255) to the
    // original actor's bitmap; its transparency and source cels remain intact.
@@ -144,10 +144,11 @@ async function loadKenshinGuardMedia(signal){
  const p={fist,slash,heavySlash,fire,breakDef,impact,dispose(){for(const q of [fist,slash,heavySlash,fire,breakDef,impact])q?.dispose();}};
  if(!isOriginalKenshinGuardMedia(p)){p.dispose();return null;}return F(p);
 }
+export const loadOriginalKenshinUpU=o=>load("up-u",o),isOriginalKenshinUpU=p=>own.get(p)==="up-u";
 export const isOriginalKenshinAir=p=>own.get(p)==="air";
 export async function loadKenshinTrainingExtras(signal){
- const [kenshinAir,kenshinLaunch,kenshinFire,kenshinAirDashClip,kenshinChain,kenshinType6,kenshinHurtVoice,kenshinDownJ,kenshinUpJ,kenshinGuard,kenshinGroundU,kenshinMagic,kenshinDownU]=await Promise.all([
-  load("air",{signal}),loadOriginalLaunchImpactMedia({signal}),loadOriginalStockFireImpact({signal}),loadOriginalAirDashClip({signal}),loadOriginalKenshinChain({signal}),loadOriginalTentenType6({signal}),loadOriginalIchigoHurtVoice({signal}),loadOriginalKenshinDownJ({signal}),loadOriginalKenshinUpJ({signal}),loadKenshinGuardMedia(signal),loadOriginalKenshinGroundU({signal}),loadOriginalStockLightMagicHit(),loadOriginalKenshinDownU({signal})]);
- return {ready:isOriginalKenshinDownU(kenshinDownU)&&isOriginalKenshinGroundU(kenshinGroundU)&&!!kenshinMagic&&isOriginalKenshinUpJ(kenshinUpJ)&&isOriginalKenshinGuardMedia(kenshinGuard)&&isOriginalKenshinDownJ(kenshinDownJ)&&isOriginalTentenType6(kenshinType6)&&isOriginalIchigoHurtVoice(kenshinHurtVoice)&&isOriginalKenshinChain(kenshinChain)&&isOriginalAirDashClip(kenshinAirDashClip)&&isOriginalKenshinAir(kenshinAir)&&isOriginalLaunchImpactMedia(kenshinLaunch)&&isOriginalStockFireImpact(kenshinFire),
-  fields:{kenshinAir,kenshinLaunch,kenshinFire,kenshinAirDashClip,kenshinChain,kenshinType6,kenshinHurtVoice,kenshinDownJ,kenshinUpJ,kenshinGuard,kenshinGroundU,kenshinMagic,kenshinDownU,ichigoGuard:kenshinGuard?.fist.actor},dispose(){kenshinDownU?.dispose();kenshinGroundU?.dispose();kenshinMagic?.dispose();kenshinUpJ?.dispose();kenshinGuard?.dispose();kenshinDownJ?.dispose();kenshinType6?.dispose();kenshinHurtVoice?.dispose();kenshinChain?.dispose();kenshinAir?.dispose();kenshinLaunch?.dispose();kenshinFire?.dispose();kenshinAirDashClip?.dispose();}};
+ const [kenshinAir,kenshinLaunch,kenshinFire,kenshinAirDashClip,kenshinChain,kenshinType6,kenshinHurtVoice,kenshinDownJ,kenshinUpJ,kenshinGuard,kenshinGroundU,kenshinMagic,kenshinDownU,kenshinUpU]=await Promise.all([
+  load("air",{signal}),loadOriginalLaunchImpactMedia({signal}),loadOriginalStockFireImpact({signal}),loadOriginalAirDashClip({signal}),loadOriginalKenshinChain({signal}),loadOriginalTentenType6({signal}),loadOriginalIchigoHurtVoice({signal}),loadOriginalKenshinDownJ({signal}),loadOriginalKenshinUpJ({signal}),loadKenshinGuardMedia(signal),loadOriginalKenshinGroundU({signal}),loadOriginalStockLightMagicHit(),loadOriginalKenshinDownU({signal}),loadOriginalKenshinUpU({signal})]);
+ return {ready:isOriginalKenshinUpU(kenshinUpU)&&isOriginalKenshinDownU(kenshinDownU)&&isOriginalKenshinGroundU(kenshinGroundU)&&!!kenshinMagic&&isOriginalKenshinUpJ(kenshinUpJ)&&isOriginalKenshinGuardMedia(kenshinGuard)&&isOriginalKenshinDownJ(kenshinDownJ)&&isOriginalTentenType6(kenshinType6)&&isOriginalIchigoHurtVoice(kenshinHurtVoice)&&isOriginalKenshinChain(kenshinChain)&&isOriginalAirDashClip(kenshinAirDashClip)&&isOriginalKenshinAir(kenshinAir)&&isOriginalLaunchImpactMedia(kenshinLaunch)&&isOriginalStockFireImpact(kenshinFire),
+  fields:{kenshinAir,kenshinLaunch,kenshinFire,kenshinAirDashClip,kenshinChain,kenshinType6,kenshinHurtVoice,kenshinDownJ,kenshinUpJ,kenshinGuard,kenshinGroundU,kenshinMagic,kenshinDownU,kenshinUpU,ichigoGuard:kenshinGuard?.fist.actor},dispose(){kenshinUpU?.dispose();kenshinDownU?.dispose();kenshinGroundU?.dispose();kenshinMagic?.dispose();kenshinUpJ?.dispose();kenshinGuard?.dispose();kenshinDownJ?.dispose();kenshinType6?.dispose();kenshinHurtVoice?.dispose();kenshinChain?.dispose();kenshinAir?.dispose();kenshinLaunch?.dispose();kenshinFire?.dispose();kenshinAirDashClip?.dispose();}};
 }

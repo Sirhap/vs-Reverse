@@ -24,13 +24,14 @@ export const isKenshinUpJClock=(s,pack)=>isOriginalKenshinUpJ(pack)&&upClocks.ge
 const downClocks=new WeakMap(),downClock=(s,pack)=>{downClocks.set(s,pack);return own(s);};
 export const isKenshinDownJClock=(s,pack)=>isOriginalKenshinDownJ(pack)&&downClocks.get(s)===pack;
 const chainClocks=new WeakMap(),chain=(s,pack)=>{chainClocks.set(s,pack);return own(s);};
+export const hasKenshinJ3UpUGrant=(s,pack)=>isOriginalKenshinChain(pack)&&chainClocks.get(s)===pack&&s.actionLabel==="砍3"&&s.frame>=203&&s.frame<=210;
 const neutral=i=>![ "left","right","up","down","guard","catch","jump","dash","super","assist"].some(k=>i?.[k]);
 const attack=i=>i?.attack===true&&neutral(i)&&!i.skill;
 export function enterKenshinFirstJ(a,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false,fromLanding=false,actorSnapshot,roleEntry,mode}={}){
  const move=actorSnapshot?.move;
  const landing=fromLanding&&hasJumpLandingAttack(move)&&move.actor.id==="kenshin"&&a?.pose==="jump"&&
   !a.inAir&&a.vecX===0&&a.frame===move.actor.frame&&a.facing===move.actor.facing&&a.x===move.actor.x&&a.y===move.actor.y;
- const up=mode===40&&!landing&&isOriginalKenshinUpJ(roleEntry?.kenshinUpJ)&&input.attack===true&&input.up&&!input.down&&!input.skill&&!input.super;
+ const up=mode===40&&!landing&&isOriginalKenshinUpJ(roleEntry?.kenshinUpJ)&&input.attack===true&&input.up&&!input.down&&!input.super;
  const u=mode===40&&!landing&&isOriginalKenshinGroundU(roleEntry?.kenshinGroundU)&&input.skill===true&&!input.attack&&!input.up&&!input.down&&!input.super;
  const fromGuard=mode===40&&hasKenshinDefenseGrant(roleEntry,actorSnapshot)&&a?.pose===actorSnapshot.pose&&a.frame===actorSnapshot.frame&&a.facing===actorSnapshot.facing;
  const du=mode===40&&!landing&&isOriginalKenshinDownU(roleEntry?.kenshinDownU)&&input.skill===true&&input.down&&!input.up&&!input.attack&&!input.jump&&!input.super&&(fromGuard||a?.pose==="idle"&&a.frame===1&&!a.vecX);

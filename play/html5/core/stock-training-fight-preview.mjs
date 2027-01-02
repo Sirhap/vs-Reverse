@@ -314,6 +314,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     if(candidate?.renjiBisha&&!renjiBisha)return false;
     const renjiDirection=candidate?.id==="renji"?createRenjiDirectionJMedia(candidate,ichigoFx,{getSfxGain}):null;
     if(candidate?.id==="renji"&&candidate.renjiDirection&&!renjiDirection)return false;
+    const kenshinSteelGlow=candidate?.kenshinUpU?createStockActorSteelGlow((g,a)=>drawTrainingCandidateActor(candidate,g,a),0xffffff):null;
     const zySteelGlow=candidate?.zyUpJ?createStockActorSteelGlow((g,a)=>drawTrainingCandidateActor(candidate,g,a),0xffffff):null;
     const zeroSteelGlow=candidate?.zeroDownU?createStockActorSteelGlow((g,a)=>drawTrainingCandidateActor(candidate,g,a),0xffffff):null;
     const zeroProjectileMedia=createZeroProjectileMedia(candidate,{getSfxGain,slash:ichigoFx}),neixuDirection=createNeixuDirectionMedia(candidate,{getSfxGain,magicAudio:narutoFx.audio.hit});if((candidate?.neixuDirectionJ||candidate?.zeroNeixu?.neixuDirectionJ)&&!neixuDirection)return false;
@@ -443,7 +444,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
           if(airJ&&actor.active==="ichigo-air-j"&&ichigoAirJ.draw(world,actor))continue;
           if(upU?.drawActor(world,actor)||downU?.drawActor(world,actor)||upJ?.drawActor(world,actor)||downJ?.drawActor(world,actor)||thirdJ?.drawActor(world,actor)||groundUPaint?.drawActor(world,actor)||tenten?.drawReaction(world,actor)||itachi?.drawReaction(world,actor)||tsunate?.drawReaction(world,actor)||padipata?.drawReaction(world,actor)||yamamoto?.drawReaction(world,actor)||soifon?.drawReaction(world,actor)||jiraiya?.drawReaction(world,actor)||tsuchikage?.drawReaction(world,actor)||madara?.drawReaction(world,actor)||white2?.drawReaction(world,actor)||minato?.drawReaction(world,actor)||shishio?.drawReaction(world,actor)||kenpachi?.drawReaction(world,actor)||halibel?.drawReaction(world,actor)||stake?.drawReaction(world,actor)||yin?.drawReaction(world,actor)||grimmjow?.drawReaction(world,actor)||throwMedia?.drawActor(world,actor)||kenshinAirMedia?.drawReaction(world,actor)||kenpachiHeavy?.drawReaction(world,actor)||xzJ5?.drawReaction(world,actor)||ikkakuGround?.drawReaction(world,actor)||yinGround?.drawReaction(world,actor)||karinGround?.drawReaction(world,actor)||ulquiorraGround?.drawReaction(world,actor)||uryuuMedia?.drawReaction(world,actor)||chadDownJ?.drawReaction(world,actor)||renjiDirection?.drawReaction(world,actor)||toushirouHeavy?.drawReaction(world,actor)||sasukeDownJ?.drawReaction(world,actor)||sasukeHeavy?.drawReaction?.(world,actor)||neixuDirection?.drawReaction(world,actor)||zeroProjectileMedia?.drawReaction(world,actor)||sasukeDownJ?.drawActor(world,actor))continue;
           if(actor.id===candidate?.id||actor.id==="sasuke_zy"&&candidate?.curse&&actor.sasukeForm||actor.id==="toushirou_wanjie"&&candidate?.toushirouWanjie&&actor.toushirouForm){
-            if(actor.isSuperSteelBody)burstGlow?.(world,actor);if(["zero-down-u","zero-ground-bisha"].includes(actor.active)&&actor.steelBody)zeroSteelGlow?.(world,actor);if(actor.active==="zy-up-j"&&actor.steelBody)zySteelGlow?.(world,actor);if((actor.active==="kenpachi-ground"||actor.active==="kenpachi-bisha")&&actor.steelBody&&!actor.isSuperSteelBody)kenpachiSteelGlow?.(world,actor);
+            if(actor.isSuperSteelBody)burstGlow?.(world,actor);if(["zero-down-u","zero-ground-bisha"].includes(actor.active)&&actor.steelBody)zeroSteelGlow?.(world,actor);if(actor.active==="kenshin-up-u"&&actor.steelBody)kenshinSteelGlow?.(world,actor);if(actor.active==="zy-up-j"&&actor.steelBody)zySteelGlow?.(world,actor);if((actor.active==="kenpachi-ground"||actor.active==="kenpachi-bisha")&&actor.steelBody&&!actor.isSuperSteelBody)kenpachiSteelGlow?.(world,actor);
             if(!drawTrainingCandidateActor(candidate,world,actor))throw Error("Missing authenticated "+candidate.id+" frame "+actor.frame);
             continue;
           }
@@ -555,6 +556,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
       ...(narutoGuard?{down:key?.down===true,guarding:actor.defenseActive===true,energy:actor.energy,energyCooldown:actor.energyCooldown??0}:{}),
       ...(kenshinDash&&actor.slot==="p2"?{energy:actor.energy,dashHeld:key?.dash===true,skillHeld:key?.skill===true,upHeld:key?.up===true,downHeld:key?.down===true,active:actor.active,vecX:actor.vecX,
         ...(actor.active==="kenshin-guard"||actor.active==="kenshin-guard-break"?{kenshinOwnGuard:{frame:actor.frame,active:actor.defenseActive===true,hiting:actor.defenseHiting===true,hold:actor.defenseHold??0,breakAge:actor.kenshinDefenseBreak??null}}:{}),
+        ...(actor.kenshinUpU?{kenshinUpU:{...actor.kenshinUpU,raw:[actor.vecX,actor.vecY],damping:[actor.dampingX,actor.dampingY],inAir:actor.inAir===true,hitGap:actor.hitGap}}:{}),
         ...(actor.candidateJ?{kenshinGround:{frame:actor.candidateJ.frame,earlyFrom:actor.candidateJ.earlyFrom??null,checker:actor.candidateJ.checkArmed===true,shadow:actor.candidateJ.shadow===true,qiDelta:actor.candidateJ.qiDelta??0}}:{}),
         allowBeHit:actor.isAllowBeHit!==false,dashBody:actor.active==="dash"?candidate.dash.body(actor):null}:{}),
       ...((groundDash||didalaDash||zyDash||karinDash)?{dashHeld:key?.dash===true,energy:actor.energy,energyCooldown:actor.energyCooldown??0,
@@ -738,6 +740,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
       }
       if(!blocked&&candidateVoice&&next.receipt.worldRan&&state.battle.p2.kenpachiThrow?.cueFrame!=null)candidateVoice.play(state.battle.p2.kenpachiThrow.cueFrame);
       if(!blocked&&candidateVoice&&next.receipt.worldRan&&konanDash&&state.battle.p2.konanDash!==priorBattle.p2.konanDash&&state.battle.p2.konanDash?.events.some(e=>e.type==="dash-effect"&&e.frame===27))candidateVoice.play(27);
+      if(!blocked&&candidateVoice&&next.receipt.worldRan&&state.battle.p2.kenshinUpU?.soundFrame!=null)candidateVoice.play(state.battle.p2.kenshinUpU.soundFrame);
       if(!blocked&&candidateVoice&&next.receipt.worldRan&&state.battle.p2.kenshinAir?.soundFrame!=null)candidateVoice.play(state.battle.p2.kenshinAir.soundFrame);
       if(!blocked&&candidateVoice&&next.receipt.worldRan&&state.battle.p2.kenpachiAir?.soundFrame!=null)candidateVoice.play(state.battle.p2.kenpachiAir.soundFrame);
       if(!blocked&&candidateVoice&&next.receipt.worldRan&&candidate?.id==="didala"){

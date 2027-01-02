@@ -8,7 +8,7 @@ import {isOriginalStockFireImpact} from "./original-stock-fire-impact.mjs";
 import {isOriginalLaunchImpactMedia} from "./original-stock-renji-direction-media.mjs";
 import {createStockPoseShadow} from "./stock-pose-shadow.mjs";
 import {findOriginalStockIchigoGuardCell} from "./original-stock-ichigo-guard.mjs";
-import {isOriginalKenshinAir,isOriginalKenshinDownJ,isOriginalKenshinGuardMedia} from "./original-stock-kenshin.mjs";
+import {isOriginalKenshinAir,isOriginalKenshinDownJ,isOriginalKenshinUpU,isOriginalKenshinGuardMedia} from "./original-stock-kenshin.mjs";
 
 // The landing shines are authored even on a miss. Only tz contact starts fire.
 export function createKenshinAirMedia(entry,{getSfxGain,magicAudio}={}){
@@ -32,10 +32,11 @@ export function createKenshinAirMedia(entry,{getSfxGain,magicAudio}={}){
  const hurtVoice=guard?createLocalRoundAudio(entry.kenshinHurtVoice.audio,[2,3],{getSfxGain}):null;
  const quality=stockQualityProfile(loadStockQuality());
  const seen=new WeakSet();
+ const upperShadow=isOriginalKenshinUpU(entry.kenshinUpU)?createStockPoseShadow(a=>a?.active==="kenshin-up-u"&&a.kenshinUpU?.shadow===true,()=>0,(ctx,a)=>entry.kenshinUpU.draw(ctx,a.frame,a.x,a.y,a.facing,0,true)):null;
  const shadow=isOriginalKenshinDownJ(entry.kenshinDownJ)?createStockPoseShadow(
   a=>a?.active==="candidate-j"&&a.candidateJ?.shadow===true,()=>0,
   (ctx,a)=>entry.kenshinDownJ.draw(ctx,a.frame,a.x,a.y,a.facing,0,true)):null;
- let attached=null,flashes=[],previous=null,previousJ=null,previousActor=null;
+ let attached=null,flashes=[],previous=null,previousJ=null,previousUpper=null,previousActor=null;
  const flash=(color,alpha)=>flashes.push({color,alpha});
  return Object.freeze({
   unlock(){sound.unlock();guardAudio?.unlock();hurtVoice?.unlock();},
@@ -54,6 +55,10 @@ export function createKenshinAirMedia(entry,{getSfxGain,magicAudio}={}){
    if(loss)flashes=flashes.map(f=>({...f,alpha:f.alpha-loss})).filter(f=>f.alpha>5);
    if(receipt.worldRan&&s?.shine&&s!==previous){flash(0xffffff,30);flash(12605448,20);}
    previous=s;
+   upperShadow?.advance(animation,previousActor);upperShadow?.observe(previousActor,battle.p2);
+   const upper=battle.p2.kenshinUpU;
+   if(receipt.worldRan&&upper!==previousUpper){if(upper?.dashCue){track.mark({source:386,x:battle.p2.x,y:battle.p2.y,facing:battle.p2.facing,age:0});sound.play(18);track.cue(18);}if(upper?.shine)flash(1085664,16);}
+   previousUpper=upper;
    shadow?.advance(animation,previousActor);shadow?.observe(previousActor,battle.p2);previousActor=battle.p2;
    const j=battle.p2.candidateJ;
    if(receipt.worldRan&&j?.dashCue&&j!==previousJ){track.mark({source:386,x:j.x,y:j.y,facing:j.facing,age:0});sound.play(18);track.cue(18);}
@@ -89,7 +94,7 @@ export function createKenshinAirMedia(entry,{getSfxGain,magicAudio}={}){
     }
    }
   },
-  drawShadows(ctx){shadow?.draw(ctx);},witness:()=>({dash:track.witness(),shadow:shadow?.read(),guard:guardTrack?.witness()}),
+  drawShadows(ctx){shadow?.draw(ctx);upperShadow?.draw(ctx);},witness:()=>({dash:track.witness(),shadow:shadow?.read(),upperShadow:upperShadow?.read(),guard:guardTrack?.witness()}),
   draw(ctx){track.draw(ctx);guardTrack?.draw(ctx);drawStockAttachedFire(ctx,fire,attached);},
   drawReaction(ctx,a){
    if(guard&&a.id==="ichigo"&&a.slot==="p1"&&a.active==="guard"){
