@@ -144,7 +144,8 @@ try{
  assert(await p.evaluate(([a,b])=>bvnStockTrainingFightEvidence.rows.some(r=>r.p2.frame===a||r.p2.frame===b),spec.jump),"rooftop original jump frames");
  await p.keyboard.down("ArrowLeft");await wait(w=>w.f.p2.x-w.f.p1.x<31,"approach");await p.keyboard.up("ArrowLeft");await wait(w=>w.f.p2.pose==="idle"&&w.f.p2.x-w.f.p1.x<35&&w.f.p2.facing===-1&&w.f.p1.facing===1,"near standing");
  if(process.env.BVN_ROOFTOP_SCREENSHOT)await p.screenshot({path:process.env.BVN_ROOFTOP_SCREENSHOT});
- if(fighter==="konan"&&process.env.BVN_KONAN_GROUND_U){const {verifyKonanGroundU}=await import("./helpers/konan-ground-u.mjs");await verifyKonanGroundU({p,cdp,wait,read});}
+ if(fighter==="konan"&&process.env.BVN_KONAN_DOWN_U){const {verifyKonanDownU}=await import("./helpers/konan-down-u.mjs");await verifyKonanDownU({p,cdp,wait,read});}
+ else if(fighter==="konan"&&process.env.BVN_KONAN_GROUND_U){const {verifyKonanGroundU}=await import("./helpers/konan-ground-u.mjs");await verifyKonanGroundU({p,cdp,wait,read});}
  else if(fighter==="konan"&&process.env.BVN_KONAN_UP_J){const {verifyKonanUpJ}=await import("./helpers/konan-up-j.mjs");await verifyKonanUpJ({p,cdp,wait,read});}
  else if(fighter==="konan"&&process.env.BVN_KONAN_DOWN_FOLLOW){const {verifyKonanDownFollow}=await import("./helpers/konan-down-follow.mjs");await verifyKonanDownFollow({p,cdp,wait,read});}
  else if(fighter==="konan"&&process.env.BVN_KONAN_DOWN_J){const {verifyKonanDownJ}=await import("./helpers/konan-down-j.mjs");await verifyKonanDownJ({p,cdp,wait,read});}
@@ -1407,6 +1408,11 @@ try{
  if(fighter==="kenshin"&&process.env.BVN_KENSHIN_GHOST){const {verifyKenshinGhost}=await import("./helpers/kenshin-ghost.mjs");await verifyKenshinGhost({p,cdp,read,wait});}
  if(fighter==="kenshin"&&process.env.BVN_KENSHIN_AIR){const {verifyKenshinAir}=await import("./helpers/kenshin-air.mjs");await verifyKenshinAir({p,hold,read,wait});}
  if(renjiChainTest){const {verifyRenjiJ23Training}=await import("./verify-renji-j23-training.mjs");await verifyRenjiJ23Training({p,c,cdp,wait,read});}
+ // G6a exits while the actual detached child is still live. The archived
+ // evidence may retain the last frame, but the live fight and drawing stop.
+ if(fighter==="konan"&&process.env.BVN_KONAN_DOWN_U){
+  await wait(w=>w.f.p1.pose==="idle"&&w.f.p2.pose==="idle","idle before active child exit");await p.keyboard.down("ArrowDown");await p.keyboard.down("Numpad4");await wait(w=>w.f.p2.konanDownUChildren?.some(q=>q.frame===2),"live detached child before title",4);await p.keyboard.up("Numpad4");await p.keyboard.up("ArrowDown");
+ }
  await p.keyboard.down("Escape");w=await wait(w=>w.pause?.open,"pause");await p.keyboard.up("Escape");
  const titleRow=w=>w.pause.paint.rows.find(r=>r.key==="game-title");
  await mid(titleRow(w));w=await wait(w=>w.pause?.paint?.focus==="game-title","title focus");await mid(titleRow(w));
@@ -1414,7 +1420,9 @@ try{
  w=await wait(w=>w.pause?.titleConfirm?.tweenProgress===1,"title confirm");await mid(yesRow(w));
  w=await wait(w=>w.pause?.titleConfirm?.paint?.focus==="yes","yes focus");await mid(yesRow(w));
  const exited=await wait(w=>w.t?.generation===titleGeneration+1&&w.returned&&!w.admitted,"return title");assert(await p.locator("#local-duel-controls").isHidden());
+ const duExitPaint=fighter==="konan"&&process.env.BVN_KONAN_DOWN_U?await p.evaluate(()=>konanDU.child):null;
  await p.clock.runFor(3500);assert.equal((await read()).f.tick,exited.f.tick);
+ if(duExitPaint!==null){assert.equal(await p.evaluate(()=>konanDU.child),duExitPaint);console.log(JSON.stringify({detachedExit:true,lastTick:exited.f.tick,paintStopped:true}));}
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  console.log(JSON.stringify({fighter,source:spec.symbol,frames:[...new Set(d.rows.map(r=>r.p2.frame))],contacts:d.rows.flatMap(r=>r.contacts),paint:d.obs.actor,clips:d.obs.clips,voices:d.obs.sounds,portrait:true,title:true}));
  }

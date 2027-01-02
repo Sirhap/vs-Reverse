@@ -19,11 +19,13 @@ GROUPS={
  "down-follow":(set(range(291,305)),{293:113}),
  "up-j":(set(range(329,373)),{331:163,333:166}),
  "ground-u":(set(range(390,428)),{392:197,398:138}),
+ "down-u":(set(range(442,474)),{444:89,450:283}),
  "dash":(set(range(26,40)),{27:46}),
  "encounter":({*range(928,999),*range(1012,1019),*range(1117,1187),*range(1194,1219)},{1012:526,1120:536}),
 }
 NESTED={15:12}
 AUDIO={
+ 283:(22050,21946,1633,"277ef6d164ee3315c53180b4e90201b710dcb505173d4413cb6aeea06590458c",None),
  197:(22050,10939,1669,"d29b14aaf922d9fa64379b7b7ee33e0ab53802d691c3be37909b358a2f617010",None),
  163:(22050,7472,1669,"5697ad6a8d39d6e484e99882dc3c5dcc1f1c4d6d82364f7e308c9da70dc97891",None),
  166:(22050,27264,1633,"2cc729ac7285ff7a7b4327a593e529cc1cc3ee64c27462c1e1b3990e4d6ca5ac",None),
@@ -37,6 +39,48 @@ AUDIO={
  536:(22050,51260,1669,"2e1cbaa1c5124fd435c06e5c21500230a0302ed31406574fc5a499b24607775e",None),
 }
 ENVELOPES={1012:"080100000000e433bd32"}
+OUT_POINTS={450:43258}
+
+def export_down_u_child(root,src,jar,out):
+ get=lambda k,i:W["definition"](root,k,i)
+ clip=get(39,282);assert W["u16"](clip,2)==31
+ marker=get(39,271);assert W["frame_states"](W["tags"](marker,4),1)[0][1]=={1:(270,W["IDENTITY"],None)}
+ bounds=W["rect"](get(32,270),2)[0];assert bounds==(0,1319,0,810)
+ tags=list(W["tags"](clip,4));assert all(k in (0,1,26,28,45) for k,_ in tags)
+ states=J["tracked_frames"](tags,set(range(1,32)));rows={};variants={};leaves=set()
+ for f,(label,slots) in states.items():
+  assert label is None;paint=[];hit=None
+  for depth,(sid,m,name,color) in sorted(slots.items()):
+   assert m[1:3]==(0,0)
+   if name:
+    assert depth==3 and sid==271 and name=="zh2atm" and color==J["COLOR_IDENTITY"]
+    hit=m;continue
+   gain,add=color;assert gain[0]==gain[1]==gain[2] and add[0]==add[1]==add[2] and add[3]==0 and 0<=gain[3]<=256
+   key=variants.setdefault((sid,gain[0],add[0]),len(variants)+1);leaves.add(sid)
+   paint.append([depth,key,m[0]/65536,m[3]/65536,m[4]/20,m[5]/20,gain[3]/256])
+  rows[f]={"paint":paint,"hit":hit}
+ assert [f for f,r in rows.items() if r["hit"]]==[3,4] and rows[3]["hit"]==rows[4]["hit"]==(84884,0,0,134794,-909,-650)
+ assert leaves=={261,263,265,267,269,273,275,277,279,281} and len(variants)==18
+ assert rows[29]["paint"][0][-1]==0 and rows[30]["paint"]==rows[31]["paint"]==[]
+ assert [(a,b) for i,a,b in variants if i==275]==[(0,255),(32,223),(64,191),(96,159),(128,128),(160,96),(192,64),(224,32),(256,0)]
+ clips={}
+ with TemporaryDirectory() as tmp:
+  t=Path(tmp);ids=",".join(map(str,sorted(leaves)))
+  for fmt in ["png","svg"]:T["ffdec"](jar,src,t/fmt,None,ids,"shape",fmt)
+  for sid in sorted(leaves):
+   l,r,top,bot=W["rect"](get(2,sid),2)[0]
+   assert T["translated_origin"](next((t/"svg").rglob(f"{sid}.svg")))==(-l/20,-top/20)
+   im=Image.open(next((t/"png").rglob(f"{sid}.png"))).convert("RGBA");assert im.size==(math.ceil((r-l)/20),math.ceil((bot-top)/20))
+   for (i,gain,add),key in variants.items():
+    if i!=sid:continue
+    rgba=bytearray(im.tobytes())
+    for pos in range(0,len(rgba),4):
+     if rgba[pos+3]:
+      for ch in range(3):rgba[pos+ch]=min(255,max(0,rgba[pos+ch]*gain//256+add))
+    clips[key]=(*im.size,bytes(rgba),None,(l,top))
+ png,w,h,rects=W["build_atlas"](dict(sorted(clips.items())));(out/"attacker.png").write_bytes(png)
+ cells={i:[*rects[i],xy[0]/20,xy[1]/20,W["sha"](rgba)] for i,(_,_,rgba,_,xy) in clips.items()}
+ return dict(symbol=282,spawnFrame=450,rootPlacement=(65536,0,0,65536,1913,-529),yOffset=(-529+OUTER[5])/20,removeFrame=30,rows=rows,markerBounds=bounds,variants={k:v for v,k in variants.items()},cells=cells,atlas=dict(path="attacker.png",width=w,height=h,sha256=W["sha"](png)))
 def export(assets,jar,out,group):
  wanted,cues=GROUPS[group];src=assets/"fighter/konan.swf";raw=src.read_bytes()
  assert W["sha"](raw)==PIN and W["sha"](jar.read_bytes())==T["FFDEC_SHA"]
@@ -62,7 +106,7 @@ def export(assets,jar,out,group):
   elif k==26 and not b[0]&1:special.discard(W["u16"](b,1))
   elif k==28:special.discard(W["u16"](b))
   if k in (15,89) and f in wanted:
-   assert k==15 and b[2:]==bytes.fromhex(ENVELOPES.get(f,"00"));actual[f]=W["u16"](b)
+   assert k==15 and b[2:]==(b"\x02"+struct.pack("<I",OUT_POINTS[f]) if f in OUT_POINTS else bytes.fromhex(ENVELOPES.get(f,"00")));actual[f]=W["u16"](b)
   if k==1 and f in wanted:assert not special,(f,special)
   ts.append((k,b));f+=k==1
  assert actual==cues
@@ -72,6 +116,8 @@ def export(assets,jar,out,group):
   for depth,(sid,m,name,col) in sorted(layers.items()):
    assert m[1:3]==(0,0)
    if name:
+    if group=="down-u" and name=="zh2mc":
+     assert 450<=f<=452 and depth==24 and sid==282 and m==(65536,0,0,65536,1913,-529) and col==J["COLOR_IDENTITY"];continue
     assert name in ["AImain","bdmn",({"j2":"k2atm","j3":"k3atm","down-j":"kj1atm","down-follow":"kj12atm","up-j":"kj2atm","ground-u":"zh1atm"}.get(group,"k1atm"))] and sid==(6 if name=="AImain" else 5)
     marks[name]=m;continue
    gain,add=col;assert gain[:3]==(256,256,256) and 0<=gain[3]<=256
@@ -95,6 +141,8 @@ def export(assets,jar,out,group):
    paint.append([depth,sid,m[0]/65536,m[3]/65536,m[4]/20,m[5]/20,gain[3]/256])
   assert len(paint)<=(4 if group=="j3" else 2) and (paint or group=="encounter" and f in [1217,1218] or group=="dash" and 30<=f<=34)
   rows[f]={"paint":paint,"body":marks.get("bdmn"),"hit":marks.get({"j2":"k2atm","j3":"k3atm","down-j":"kj1atm","down-follow":"kj12atm","up-j":"kj2atm","ground-u":"zh1atm"}.get(group,"k1atm")),**({"label":label} if label else {})}
+ if group=="down-u":
+  assert rows[442]["label"]=="招2" and all(r["hit"] is None and len(r["paint"])==1 for r in rows.values()) and leaves=={253,255,257,259}
  if group=="ground-u":
   assert rows[390]["label"]=="招1" and [f for f,r in rows.items() if r["hit"]]==list(range(398,415))
   assert rows[398]["hit"]==(73838,0,0,203902,-282,-2057) and rows[414]["hit"]==(73838,0,0,203902,6738,-4007)
@@ -176,6 +224,9 @@ def export(assets,jar,out,group):
    stamp=bytes.fromhex(trailer);assert mp3.endswith(stamp);mp3=mp3[:-len(stamp)]
   b=subprocess.run(["ffmpeg","-v","error","-f","mp3","-i","pipe:0","-f","s16le","pipe:1"],input=mp3,capture_output=True,check=True).stdout
   pcm=b[seek*2:(seek+n)*2];assert len(pcm)==n*2
+  source_count=n
+  if frame in OUT_POINTS:
+   n=(OUT_POINTS[frame]*hz+44099)//44100;assert 0<n<=source_count;pcm=pcm[:n*2]
   file=f"sound-{i}.wav"
   data=io.BytesIO()
   with wave.open(data,"wb") as wav:wav.setparams((1,2,hz,0,"NONE","not compressed"));wav.writeframes(pcm)
@@ -188,17 +239,19 @@ def export(assets,jar,out,group):
   elif group in ("j2","down-follow"):
    assert (out.parent/"j1"/file).read_bytes()==wav_bytes
    file="../stock-konan-j1/"+file
-  elif group=="down-j" or group=="ground-u" and frame==398:
+  elif group=="down-j" or group=="ground-u" and frame==398 or group=="down-u" and frame==444:
    assert (out.parent/"j3"/file).read_bytes()==wav_bytes
    file="../stock-konan-j3/"+file
   else:(out/file).write_bytes(wav_bytes)
   row=dict(path=file,id=i,hz=hz,count=n,sha256=W["sha"](wav_bytes),source=digest)
+  if frame in OUT_POINTS:row.update(outPoint44=OUT_POINTS[frame],sourceCount=source_count)
   if frame in ENVELOPES:
    tag=bytes.fromhex(ENVELOPES[frame]);assert tag[:6]==bytes.fromhex("080100000000")
    row["envelope"]=list(struct.unpack("<HH",tag[-4:]))
   audio[frame]=row
  m=dict(schema="konan-"+group+"/v1",source=PIN,actor=561,outer=OUTER,rows=rows,children=children,cells=cells,faces=faces,audio=audio,atlas=dict(path="actor.png",width=sheet.width,height=sheet.height,sha256=W["sha"](png)))
  if rgbAdds:m["rgbAdds"]=rgbAdds
+ if group=="down-u":m["attacker"]=export_down_u_child(root,src,jar,out)
  b=(json.dumps(m,separators=(",",":"),ensure_ascii=False)+"\n").encode();(out/"manifest.json").write_bytes(b);print(group,W["sha"](b),len(rows),len(cells),len(png))
 if __name__=="__main__":
  p=argparse.ArgumentParser(description=__doc__)
