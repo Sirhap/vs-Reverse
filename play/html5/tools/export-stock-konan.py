@@ -11,6 +11,7 @@ T=runpy.run_path(str(Path(__file__).with_name("export-stock-title-menu.py")))
 PIN="93c7551e3250e96333417a4916ab6c5fcbe635cc75af118e19ce429c7c7dc468"
 OUTER=(47078,0,0,47078,-8,-312)
 GROUPS={
+ "throws":({*range(556,570),*range(575,591)},{}),
  "motion":({1,*range(10,23),*range(53,78),*range(1037,1082)},{1041:46,1060:529}),
  "air-j":(set(range(90,110)),{}),
  "air-u":(set(range(122,151)),{124:89,127:96}),
@@ -164,6 +165,10 @@ def export(assets,jar,out,group):
   for depth,(sid,m,name,col) in sorted(layers.items()):
    assert m[1:3]==(0,0)
    if name:
+    if group=="throws" and name in ("sh1atm","sh12atm","sh2atm","sh22atm"):
+     expected={557:"sh1atm",558:"sh1atm",562:"sh12atm",563:"sh12atm",576:"sh2atm",577:"sh2atm",582:"sh22atm",583:"sh22atm"}
+     assert name==expected[f] and sid==5 and col==J["COLOR_IDENTITY"] and "throwHit" not in marks
+     marks["throwHit"]=m;continue
     if group=="up-u" and name=="aabb":
      assert 501<=f<=503 and depth==24 and sid==342 and m==(107568,0,0,107568,2665,-304) and col==J["COLOR_IDENTITY"];continue
     if group=="down-u" and name=="zh2mc":
@@ -194,7 +199,14 @@ def export(assets,jar,out,group):
    else:leaves.add(sid)
    paint.append([depth,sid,m[0]/65536,m[3]/65536,m[4]/20,m[5]/20,gain[3]/256])
   assert len(paint)<=(5 if group=="air-u" else 4 if group=="j3" else 2) and (paint or group=="encounter" and f in [1217,1218] or group=="dash" and 30<=f<=34)
-  rows[f]={"paint":paint,"body":marks.get("bdmn"),"hit":marks.get({"j2":"k2atm","j3":"k3atm","down-j":"kj1atm","down-follow":"kj12atm","up-j":"kj2atm","ground-u":"zh1atm"}.get(group,"k1atm")),**({"label":label} if label else {})}
+  rows[f]={"paint":paint,"body":marks.get("bdmn"),"hit":marks.get({"throws":"throwHit","j2":"k2atm","j3":"k3atm","down-j":"kj1atm","down-follow":"kj12atm","up-j":"kj2atm","ground-u":"zh1atm"}.get(group,"k1atm")),**({"label":label} if label else {})}
+ if group=="throws":
+  assert rows[556]["label"]=="摔1" and rows[575]["label"]=="摔2"
+  assert [f for f,r in rows.items() if r["hit"]]==[557,558,562,563,576,577,582,583]
+  assert all(r["body"] for r in rows.values())
+  for f in (557,558,576,577):assert rows[f]["hit"]==(61734,0,0,106859,162,-1312)
+  for f in (562,563):assert rows[f]["hit"]==(137378,0,0,106859,172,-1312)
+  for f in (582,583):assert rows[f]["hit"]==(72712,0,0,181040,-212,-2008)
  if group=="air-u":
   for f,(label,layers) in states.items():
    rows[f]["hits"]=[(n[:-3],m) for _,(sid,m,n,col) in sorted(layers.items()) if n in ("tzatm","tz2atm","tz3atm","tz4atm")]
@@ -334,5 +346,7 @@ def export(assets,jar,out,group):
 if __name__=="__main__":
  p=argparse.ArgumentParser(description=__doc__)
  for k in ["assets","jar","out"]:p.add_argument(k,type=Path)
+ p.add_argument("--throws-only",action="store_true")
  a=p.parse_args();assert not a.out.exists()
+ if a.throws_only:export(a.assets,a.jar,a.out,"throws");raise SystemExit
  for group in GROUPS:export(a.assets,a.jar,a.out/group,group)

@@ -16,3 +16,17 @@
 ## 执行登记
 
 - 原依赖 179 已验，普通地面 180 已完成，181 已按普通单招/鬼步可验部分发布并释放，原主音缺件及同拍 fresh 混键仍未完成，不跨入 181。先核原 #561 特殊投技、普通/上/超必杀及变身或反制是否存在；按源码标签和授权签名素材拆分，每独立功能真实验收并正常推送。先核真默认入口实际键触、资源和起停/攻击独立几何，不伪造原媒，不从外部下载原音乐，不计未验收内容。
+
+## #561 原始清单与范围
+
+- 认领 `a6175959d95bad72e70eb2a98e2bbf3b2a4da2ce`。授权 assets-original.zip（SHA-256 ed421440f20cbe3761758ed301fafb8c6f9c5103484bfb1be8e6a85c6c8f5d14）中 assets/config/fighter.xml 指向 konan.swf startFrame=1，文件 SHA-256 93c7551e3250e96333417a4916ab6c5fcbe635cc75af118e19ce429c7c7dc468。逐标签核对根 mc #561、konan_fla/卡卡西_1.as（小南原脚本类名）及 MainTimeline.as。
+- F556 摔1（sh1→sh12）、575 摔2（sh2→sh22）。FighterKeyCtrl.catch1/2 读取水平+J/U，FighterMcCtrler.as 779–790、1511、2063 起先验目标状态非21、身体、朝向、纵差<1、横隙<2，再走状态11。F557/576 加气10。两条根帧无独立 StartSound，实际接触用 Type11 和 Type6。
+- F599 必杀 bs、665 上必杀 sbsmc→sbs/sbs1、750 空中必杀（770 直连超必杀2）、787 超必杀、888 超必杀2、897 超必杀3（cbs1/cbs）。FighterMcCtrler.setBisha/UP/AIR 各100，SUPER 300。小南1/小南2 使用 bsface1/2。另核 F30 瞬步开三种地面必杀、F102 跳砍开空必杀、F199/F277 超、F239/F355 普通、F457 上必杀的实际取消条件。仅登记待验。
+- 根标签全表及原脚本未见独立万解、变身或角色专属反制，Cbshit 在 F788 赋 false 不能当成反制。公共鬼步、fresh 混键等 #181 遗留不在本票处理。
+
+## A 摔1、摔2及拒绝回退
+
+- RED 无参默认首页实际选人，Mode40 现世一护/小南，同高570、横距16.75，左+J 只到 F11、12、1，零接触。沿用公共 createBufferedFloorThrows、六拍按键缓冲、实时身体矩形、真实普通受击与击飞。冷身体不准捕捉，不能用两人坐标代替。失败的远距水平+J 回普通首砍。摔1/2 均无出生点传送或强制命中。
+- `python3 tools/export-stock-konan.py <assets> <ffdec.jar> <out> --throws-only` 复导比对一致。#561 的30帧、11原图单元，F557–558/562–563 与 F576–577/582–583 实测标记，清单 SHA-256 7707b8ae0b9748e5d1c1f2fb8f0c5ce042b5a9193afd2296860f0473249bc294。未新增音源。复用 #397/#25 与 #507/#29。
+- `node --test tests/*throw*.test.mjs tests/stock-konan*.test.mjs` 38/38。设 `BVN_PREVIEW_URL=http://127.0.0.1:8182/html5/` 和 `CHROMIUM_PATH=/usr/bin/chromium`，`node tests/stock-konan-throws.browser.mjs` 签名双朝向各两招，0气→10、295→300，J/U同拍先摔1；拒绝背向、状态21、异高、超距、未就绪身体及复制/已释放资源。
+- `BVN_ROOFTOP_FIGHTER=konan BVN_KONAN_THROWS=1 node tests/stock-default-rooftop-rival-training.browser.mjs` 通过。键盘 F557→562 HP1000→950，远距水平+J 出原首砍无接触。双指可信触屏 F576→582 HP1000→850，原 hitx10/hity−10 按 FighterMcCtrler.as 1744–1760 实际向左−10/−16，落左屋顶 y493.2 后人工按键走下。每次投技两个真实交集，各冻结24拍，Canvas 实绘抓取和重击，AudioBuffer 各一次逐样本比对 #25/#29；随后普通 J、受击、恢复、回标题。未计入任何必杀，继续认领。

@@ -144,6 +144,7 @@ import {advanceUryuuTrainingArrows} from "./stock-uryuu-training-arrow.mjs";
 import {enterIchigoZeroFirstJ,stepIchigoZeroFirstJ,readIchigoZeroFirstJHitVO,readIchigoZeroChainHitVO} from "./stock-ichigo-zero-first-j.mjs";
 import {enterMadaraFirstJ,stepMadaraFirstJ,readMadaraFirstJHitVO} from "./stock-madara-first-j.mjs";
 import {stepKonanDefense,leaveKonanDefense,readIchigoJAgainstKonanGuard,resolveKonanDefense,isKonanDefenseEntry} from "./stock-konan-defense.mjs";
+import {isKonanThrow,pollKonanThrow,sampleKonanThrow} from "./stock-konan-throws.mjs";
 import {enterKonanFirstJ,stepKonanFirstJ,hasKonanUpJJumpGrant,readKonanFirstJHitVO,readKonanSecondJHitVO,readKonanThirdJHitVO,readKonanDownJHitVO,readKonanDownFollowHitVO,readKonanUpJHitVO,readKonanGroundUHitVO} from "./stock-konan-first-j.mjs";
 import {fireKonanDownU,stepKonanDownUChild,sampleKonanDownUChild,hitKonanDownUChild} from "./stock-konan-down-u-child.mjs";
 import {fireKonanUpU,stepKonanUpUChild,sampleKonanUpUChild,hitKonanUpUChild} from "./stock-konan-up-u-child.mjs";
@@ -489,6 +490,7 @@ export function drawTrainingCandidateActor(entry,ctx,a){
  if(id==="didala"&&a.active==="didala-bisha"&&entry.didalaBisha)return entry.didalaBisha.draw(ctx,a.frame,x,y,a.facing,0);
  if(id==="kenshin"&&isFirstGhostActive(a))return entry.movement.draw(ctx,a.frame,x,y,a.facing,Math.max(0,a.ghostChildFrame-1));
  if(id==="neji"&&isFirstGhostActive(a))return entry.movement.draw(ctx,a.frame,x,y,a.facing,a.ghostChildFrame);
+ if(id==="konan"&&a.active==="konan-throw"&&isKonanThrow(entry.konanThrows,a.konanThrow))return entry.konanThrows.draw(ctx,a.frame,x,y,a.facing);
  if(id==="konan"&&isFirstGhostActive(a))return entry.movement.draw(ctx,a.frame,x,y,a.facing,0);
  if(a.active==="kenshin-air"&&a.kenshinAir)return entry.kenshinAir.draw(ctx,a.frame,x,y,a.facing,a.kenshinAir.childTick);
  if(a.active==="kenpachi-air"&&a.kenpachiAir){const p=a.kenpachiAir.group==="air-j"?entry.kenpachiAirJ:entry.kenpachiAirU;return p.draw(ctx,a.frame,x,y,a.facing,a.kenpachiAir.childTick);}
@@ -744,7 +746,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
  const curseHooks=entry.curse&&!teamResources?createTrainingCandidateHooks(entry.curse):null;
  const id=entry.id,ground=profiles[id].ground,exactIchigo=["ichigo_zero","ichigo_wanjie","ichigo_xuhua_half","ichigo_neixu","kenshin"].includes(id),{symbol,hurtFrame,idleFrames,enterJ,stepJ,readHitVO}=profiles[id],forest=id!=="sasuke"&&id!=="sakura",
    reaction=forest?entry.reactions:id==="sakura"?entry.actor.reactions:entry.actor;
- const clear=a=>{const {candidateJ,kenshinThrow,kenshinUpU,kenshinBisha,yinGround,yinThrow,yinBisha,ikkakuDirection,ikkakuAir,ikkakuThrow,ikkakuBisha,karinGround,zySuperBisha,zyBisha,uryuuDash,uryuuDashReceipt,kenpachiThrow,kenpachiBisha,kenpachiAir,uryuuBisha,uryuuThrow,zyDownJ,zyUpJ,zyDownU,zyGroundU,zyUpU,uryuuUpU,uryuuGroundU,uryuuUpJ,uryuuDownJ,uryuuDownU,uryuuAir,zeroDirectionJ,zeroGroundProjectile,zeroDownU,zeroAirJ,zeroThrow,zeroUpperBisha,zeroGroundBisha,neixuDirectionJ,neixuDownU,neixuGroundProjectile,ulquiorraGround,ulquiorraNeutralBisha,ulquiorraUpperBisha,ulquiorraAirJ,ulquiorraAirU,ulquiorraAirBisha,ulquiorraSuperBisha,ulquiorraThrow,chadSuperBisha,chadUpperBisha,chadNeutralBisha,chadThrow,chadAir,chadDownJ,chadUpJ,chadUpU,chadDownU,chadGroundU,renjiDirectionJ,renjiGroundU,renjiDownU,didalaThrow,didalaAir,didalaAirSpent,didalaDash,didalaBisha,didalaBishaUp,didalaBishaSuper,obitoDash,sasukeDownJ,sasukeUpJ,sasukeGroundU,sasukeDownU,sasukeUpU,sasukeAirJ,sasukeAirU,xzAirU,xzAirBisha,xzGroundBisha,xzUpperBisha,xzSuperBisha,xzThrow1,xzThrow2,xzGroundU,xzDownU,xzUpU,xzDownJStart,xzDownJEnd,xzUpJ,...old}=a;return {...old,...createLocalStockActor(id,a),hp:a.hp,hpMax:a.hpMax,qi:a.qi,fzqi:a.fzqi,
+ const clear=a=>{const {candidateJ,konanThrow,kenshinThrow,kenshinUpU,kenshinBisha,yinGround,yinThrow,yinBisha,ikkakuDirection,ikkakuAir,ikkakuThrow,ikkakuBisha,karinGround,zySuperBisha,zyBisha,uryuuDash,uryuuDashReceipt,kenpachiThrow,kenpachiBisha,kenpachiAir,uryuuBisha,uryuuThrow,zyDownJ,zyUpJ,zyDownU,zyGroundU,zyUpU,uryuuUpU,uryuuGroundU,uryuuUpJ,uryuuDownJ,uryuuDownU,uryuuAir,zeroDirectionJ,zeroGroundProjectile,zeroDownU,zeroAirJ,zeroThrow,zeroUpperBisha,zeroGroundBisha,neixuDirectionJ,neixuDownU,neixuGroundProjectile,ulquiorraGround,ulquiorraNeutralBisha,ulquiorraUpperBisha,ulquiorraAirJ,ulquiorraAirU,ulquiorraAirBisha,ulquiorraSuperBisha,ulquiorraThrow,chadSuperBisha,chadUpperBisha,chadNeutralBisha,chadThrow,chadAir,chadDownJ,chadUpJ,chadUpU,chadDownU,chadGroundU,renjiDirectionJ,renjiGroundU,renjiDownU,didalaThrow,didalaAir,didalaAirSpent,didalaDash,didalaBisha,didalaBishaUp,didalaBishaSuper,obitoDash,sasukeDownJ,sasukeUpJ,sasukeGroundU,sasukeDownU,sasukeUpU,sasukeAirJ,sasukeAirU,xzAirU,xzAirBisha,xzGroundBisha,xzUpperBisha,xzSuperBisha,xzThrow1,xzThrow2,xzGroundU,xzDownU,xzUpU,xzDownJStart,xzDownJEnd,xzUpJ,...old}=a;return {...old,...createLocalStockActor(id,a),hp:a.hp,hpMax:a.hpMax,qi:a.qi,fzqi:a.fzqi,
    ...(ground?.keepEnergy?.(entry,a)??{}),
    ...(id==="konan"&&entry.dash?{energy:a.energy,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true}:{}),
    ...(id==="kenshin"&&entry.kenshinDownU?{energy:a.energy,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true,kenshinDefenseGrant:null,kenshinDefenseBreak:null,guardProfile:null,defenseActive:false,defending:false,isDefensing:false,defenseHiting:false,defenseHold:0,defenseHit:null}:{}),
@@ -829,9 +831,9 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    if(a.kenshinThrowHold!=null){const n=stepStockAssistOrdinaryVictim(a,c,{holdKey:"kenshinThrowHold",resumeKey:"kenshinThrowResume"});return a.kenshinCatchStopped&&n.active==="hurt"&&c.animation?{...n,frame:777,cachedBodyFrame:777}:n;}
    if(a.kenshinThrowResume&&c.animation)a={...a,kenshinThrowResume:false,kenshinCatchStopped:false,canBeHit:true,isAllowBeHit:true};
   }
-  if(c.mode===40&&entry.konanUpU&&a.slot==="p1"){
-   if(a.konanCatchHold!=null){const n=stepStockAssistOrdinaryVictim(a,c,{holdKey:"konanCatchHold",resumeKey:"konanCatchResume"});return n.active==="hurt"&&c.animation?{...n,frame:777,cachedBodyFrame:777}:n;}
-   if(a.konanCatchResume&&c.animation)a={...a,konanCatchResume:false,canBeHit:true,isAllowBeHit:true};
+  if(c.mode===40&&(entry.konanUpU||entry.konanThrows)&&a.slot==="p1"){
+   if(a.konanCatchHold!=null){const n=stepStockAssistOrdinaryVictim(a,c,{holdKey:"konanCatchHold",resumeKey:"konanCatchResume"});return !a.konanThrowReleased&&n.active==="hurt"&&c.animation?{...n,frame:777,cachedBodyFrame:777}:n;}
+   if(a.konanCatchResume&&c.animation)a={...a,konanCatchResume:false,konanThrowReleased:false,canBeHit:true,isAllowBeHit:true};
   }
   if(c.mode===40&&entry.zyThrows&&a.slot==="p1"){
    if(a.zyThrowHold!=null){const n=stepStockAssistOrdinaryVictim(a,c,{holdKey:"zyThrowHold",resumeKey:"zyThrowResume"});return n.active==="hurt"&&c.animation?{...n,frame:777,cachedBodyFrame:777}:n;}
@@ -895,7 +897,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    }
    if(a.gaaraAirJResume&&c.animation)a={...a,gaaraAirJResume:false,canBeHit:true,isAllowBeHit:true};
   }
-  if(a.slot==="p1"&&(entry.kakashiAirJ||entry.konanAirJ||entry.konanDownU||entry.konanUpJ||entry.kenshinAir||id==="didala"&&entry.didalaChain||id==="ichigo_neixu"&&entry.neixuChain||id==="kenpachi"&&entry.kenpachiChain||id==="ichigo_zero"&&entry.zeroDirectionJ||id==="sasuke_zy"&&entry.zyChain||id==="sasuke"&&entry.groundU||id==="renji"&&entry.renjiDirection||id==="chad"&&entry.chadUpJ||id==="ulquiorra"&&entry.ulquiorraGround||id==="ikkaku"&&entry.ikkakuDirectionJ||id==="karin"&&entry.karinChain||id==="uryuu"&&entry.uryuuUpJ)&&a.xzAirHurt){const n=stepSasukeXzJ4Hurt(a,{...c,speedPlus:.5});return {...n,isAllowBeHit:n.canBeHit!==false};}
+  if(a.slot==="p1"&&(entry.kakashiAirJ||entry.konanThrows||entry.konanAirJ||entry.konanDownU||entry.konanUpJ||entry.kenshinAir||id==="didala"&&entry.didalaChain||id==="ichigo_neixu"&&entry.neixuChain||id==="kenpachi"&&entry.kenpachiChain||id==="ichigo_zero"&&entry.zeroDirectionJ||id==="sasuke_zy"&&entry.zyChain||id==="sasuke"&&entry.groundU||id==="renji"&&entry.renjiDirection||id==="chad"&&entry.chadUpJ||id==="ulquiorra"&&entry.ulquiorraGround||id==="ikkaku"&&entry.ikkakuDirectionJ||id==="karin"&&entry.karinChain||id==="uryuu"&&entry.uryuuUpJ)&&a.xzAirHurt){const n=stepSasukeXzJ4Hurt(a,{...c,speedPlus:.5});return {...n,isAllowBeHit:n.canBeHit!==false};}
   if(!playerRole&&a.slot==="p1"){
    if(isTrainingIchigoGuardEntry(entry)&&c.mode===40){
     const guard=stepTrainingIchigoGuard(entry,a,input,c);if(guard)return guard;
@@ -1056,6 +1058,13 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    }
   }
   if(id==="konan"&&c.mode===40&&a.slot==="p2"&&(a.actorSymbol==null||a.actorSymbol===561)){
+   if(entry.konanThrows){
+    const {actor,next}=pollKonanThrow(entry.konanThrows,a,b,input,c,body,resolveStagePosition({...a,isFighter:true},{stage:c.stage,camera}).x);
+    a=actor;
+    if(next?.phase==="idle")return clear(a);
+    if(next)return {...a,...next,active:"konan-throw",candidateJ:null,konanThrow:next,
+      qi:Math.min(300,a.qi+next.qiDelta),cachedBodyFrame:next.bodyWarm?next.frame:null};
+   }
    if(a.konanDash&&a.active!=="dash")a={...a,konanDash:null};
    if(a.dashUsed&&!input.dash)a={...a,dashUsed:false};
    const dash=stepKonanGroundDash(entry,{...a,actorSymbol:561,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true},b,input,c);if(dash)return dash;
@@ -1936,7 +1945,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    const start=advanceStockWalkPosition(fixed);
    // FighterKeyCtrl.attack() excludes W/S/K, not horizontal movement. Only
    // now that the earlier signed catch branch had its chance may ordinary J win.
-   const jInput=(entry.karinThrows||entry.ikkakuThrows||id==="didala"&&entry.didalaThrow1||id==="kenpachi"&&entry.kenpachiThrow1||id==="sasuke_zy"&&entry.zyThrows||id==="uryuu"&&entry.uryuuThrow1||id==="chad"&&entry.chadThrow1||id==="ulquiorra"&&entry.ulquiorraThrow1||id==="ichigo_zero"&&entry.zeroThrows)&&c.mode===40&&a.grounded&&(!fromLanding||id==="karin")&&input.attack?{...input,left:false,right:false}:input;
+   const jInput=(entry.konanThrows||entry.karinThrows||entry.ikkakuThrows||id==="didala"&&entry.didalaThrow1||id==="kenpachi"&&entry.kenpachiThrow1||id==="sasuke_zy"&&entry.zyThrows||id==="uryuu"&&entry.uryuuThrow1||id==="chad"&&entry.chadThrow1||id==="ulquiorra"&&entry.ulquiorraThrow1||id==="ichigo_zero"&&entry.zeroThrows)&&c.mode===40&&a.grounded&&(!fromLanding||id==="karin")&&input.attack?{...input,left:false,right:false}:input;
    j=enterJ((id==="didala"||id==="karin")&&fromLanding?{...start,move:a.move}:start,jInput,{alive:a.alive,grounded:a.grounded,fromWalk:a.pose==="walk",fromLanding,enabled:true,preempted:false,jumpMove,roleEntry:entry,mode:c.mode,target:b,bodyOf:body,actorSnapshot:a,downPack:c.mode===40&&a.slot==="p2"?(id==="mayuri"?entry.mayuriDownJ:id==="konan"?entry.konanDownJ:null):null,upPack:id==="konan"&&c.mode===40&&a.slot==="p2"?entry.konanUpJ:null,uPack:id==="konan"&&c.mode===40&&a.slot==="p2"?entry.konanGroundU:null,downUPack:id==="konan"&&c.mode===40&&a.slot==="p2"?entry.konanDownU:null,upUPack:id==="konan"&&c.mode===40&&a.slot==="p2"?entry.konanUpU:null});
   }
   if(!j){if(id==="konan"&&c.mode===40&&a.slot==="p2"){consumeKonanLandingAttack(a.move);retireKonanAirMovementReceipt(a.move);} // native movement seals the next live receipt, not this old F75–77
@@ -2155,7 +2164,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   if(id==="ichigo_zero"&&a.id===id&&a.actorSymbol===729)return (a.active==="neixu-ground-projectile"?entry.zeroNeixu.neixuGroundProjectiles:a.active==="neixu-down-u"?entry.zeroNeixu.neixuDownU:a.active==="neixu-direction-j"?entry.zeroNeixu.neixuDirectionJ:a.active==="zero-neixu-j"?(a.actionLabel==="砍1"?entry.zeroNeixu.firstJ:entry.zeroNeixu.neixuChain):a.active==="candidate-hurt"?entry.zeroNeixu.reactions:entry.zeroNeixu.movement).bodyArea(a.frame,a.x,a.y,a.facing);
   if(id==="ulquiorra"&&a.id===id&&a.actorSymbol===814)return (a.active==="guiren-j1"?entry.guiren.j1:a.active==="candidate-hurt"?entry.guiren.reactions:entry.guiren.movement).bodyArea(a.frame,a.x,a.y,a.facing);
   // F2/#642 F54–78 use the identical #16/#15 BDMN as F1 (source probe).
-  if((entry.konanDownU||entry.konanGroundU||entry.konanUpU||entry.kenshinAir||ground?.ichigoAirBody?.(entry)||id==="sasuke"&&entry.airJ||id==="chad"&&entry.chadAir||id==="ichigo_zero"&&entry.zeroGroundProjectiles||id==="uryuu"&&entry.uryuuDownU||entry.karinNeutralBisha||entry.yinDirectionU)&&ichigoJumpBody(a))return flat(stockSecondJWorldRect(readStockFirstJFrame("ichigo",1).body,a));
+  if((entry.konanThrows||entry.konanDownU||entry.konanGroundU||entry.konanUpU||entry.kenshinAir||ground?.ichigoAirBody?.(entry)||id==="sasuke"&&entry.airJ||id==="chad"&&entry.chadAir||id==="ichigo_zero"&&entry.zeroGroundProjectiles||id==="uryuu"&&entry.uryuuDownU||entry.karinNeutralBisha||entry.yinDirectionU)&&ichigoJumpBody(a))return flat(stockSecondJWorldRect(readStockFirstJFrame("ichigo",1).body,a));
   // Original #642 F777 and F778 have identical #16 BDMN; only a stopped, warmed catch keeps F777 collidable.
   if(a.id==="ichigo"&&a.active==="hurt"&&a.sasukeThrowHeld&&a.frame===777)
    return flat(stockSecondJWorldRect(readIchigoNarutoJ1TargetBody(778),a));
@@ -2173,6 +2182,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    return entry.movement.body(pose);
   }
   if(id==="konan"&&a.active==="konan-air-u"&&isKonanAirU(entry.konanAirU,a.konanAirU))return entry.konanAirU.bodyArea(a.frame,a.x,a.y,a.facing);
+  if(id==="konan"&&a.active==="konan-throw"&&isKonanThrow(entry.konanThrows,a.konanThrow))return entry.konanThrows.bodyArea(a.frame,a.x,a.y,a.facing);
   if(id==="kakashi"&&a.active==="kakashi-air-j"&&isKakashiAirJ(entry.kakashiAirJ,a.kakashiAirJ))return entry.kakashiAirJ.bodyArea(a.frame,a.x,a.y,a.facing);
   if(id==="konan"&&a.active==="konan-air-j"&&isKonanAirJ(entry.konanAirJ,a.konanAirJ))return entry.konanAirJ.bodyArea(a.frame,a.x,a.y,a.facing);
   if(id==="konan"&&a.active==="dash"&&isKonanGroundDashReceipt(entry.dash,a.konanDash))return entry.dash.body(a);
@@ -2337,6 +2347,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   if(!world.animation||!a.alive||!b.alive||a.renjiBisha?.casterOnly||b.renjiBisha?.casterOnly)return null;
   if(id==="gaara"&&entry.gaaraAir&&world.mode===40&&a.active==="gaara-air-u")return sampleGaaraAirU(entry.gaaraAir,a,b,world);
   if(id==="neji"&&entry.nejiAir&&world.mode===40&&a.active==="neji-air-u")return sampleNejiAirU(entry.nejiAir,a,b,world);
+  if(id==="konan"&&a.active==="konan-throw")return sampleKonanThrow(entry.konanThrows,a,b,body(b),world);
   if(id==="konan"&&entry.konanAirU&&world.mode===40&&a.active==="konan-air-u")return sampleKonanAirU(entry.konanAirU,a,b,body(b),world);
   if(id==="kakashi"&&entry.kakashiAirJ&&a.active==="kakashi-air-j")return sampleKakashiAirJ(entry.kakashiAirJ,a,b,body(b),world);
   if(id==="konan"&&entry.konanAirJ&&world.mode===40&&a.active==="konan-air-j")return sampleKonanAirJ(entry.konanAirJ,a,b,body(b),world);
@@ -2836,6 +2847,12 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
     }
    }
    if(owner.active==="kenpachi-bisha"&&isKenpachiSuper(entry,owner.kenpachiBisha)&&hitVO.id==="cbs1"){const next=beginSasukeXzJ4Hurt(victim,hit);return {...next,kenpachiSuperCurrent:{sample:h,hp:next.hp},qi:Math.min(300,victim.qi+hitVO.power*.08)};}
+   if(h.konanThrow&&isKonanThrow(entry.konanThrows,owner.konanThrow)){
+    const qi=Math.min(300,victim.qi+hitVO.power*.08);
+    if(hitVO.id==="sh22")return {...beginNarutoZhao3Victim({...victim,konanCatchHold:null,konanCatchResume:false,xzAirHurt:false},hit),qi};
+    const hurt=beginStockAssistOrdinaryVictim({...victim,xzAirHurt:false,zhao3Victim:null},hit,{active:"hurt",hold:33,holdKey:"konanCatchHold"});
+    return {...hurt,konanThrowReleased:hitVO.hitType!==11,currentHurtDamage:appendStockHurtDamage(victim,hit),qi};
+   }
    if(id==="konan"&&entry.konanUpU&&h.detachedSymbol===342&&owner.slot==="p2"&&victim.id==="ichigo"){
     const qi=Math.min(300,victim.qi+hitVO.power*.08);
     if(hitVO.id==="zh31")return {...beginStockAssistOrdinaryVictim({...victim,xzAirHurt:false,zhao3Victim:null},hit,{active:"hurt",hold:15,holdKey:"konanCatchHold"}),currentHurtDamage:appendStockHurtDamage(victim,hit),qi};
