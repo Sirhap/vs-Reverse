@@ -1,3 +1,4 @@
+import {ownsArcadeSasukeDownJ} from "./stock-arcade-sasuke-down-j.mjs";
 import {isOriginalStockSakuraJ3} from "./original-stock-sakura-j3.mjs";
 import {claimArcadeSasukeZhao1Hit,claimArcadeSasukeZhao3Hit,ownsArcadeSasukeZhao3,ownsArcadeSasukeZhao1} from "./stock-arcade-sasuke-zhao1.mjs";
 import {isOriginalSakuraZhao1} from "./original-stock-sakura-zhao1.mjs";
@@ -343,8 +344,8 @@ function openStrike({mission,entry,seat,attacker,input,enabled,preempted,resourc
     return !!(own&&target&&stockSecondJIntersection(stockSecondJWorldRect(own,{...s,x:attackerX}),target));
   },
   unsupportedSasukeZhao1(v,attackerX=s.x){
-    if(seat!==1||!live.has(strike)||!animation||alreadyContacted()||!(ownsArcadeSasukeZhao1(v,mission)||ownsArcadeSasukeZhao3(v,mission))||v.hitGap!==0||v.isAllowBeHit!==true)return false;
-    const lane=v.sasukeZhao3??v.sasukeU,own=ichigoFrame()?.attack,b=lane.body(),p=lane.read();
+    if(seat!==1||!live.has(strike)||!animation||alreadyContacted()||!(ownsArcadeSasukeZhao1(v,mission)||ownsArcadeSasukeZhao3(v,mission)||ownsArcadeSasukeDownJ(v,mission))||v.hitGap!==0||v.isAllowBeHit!==true)return false;
+    const lane=v.sasukeZhao3??v.sasukeU??v.sasukeDownJ,own=ichigoFrame()?.attack,b=lane.body(),p=lane.read();
     return !!(own&&b&&stockSecondJIntersection(stockSecondJWorldRect(own,{...s,x:attackerX}),{left:b.left+v.x-p.x,right:b.right+v.x-p.x,top:b.top+v.y-p.y,bottom:b.bottom+v.y-p.y}));
   },
   unsupportedSakuraSpecial(v,attackerX=s.x){

@@ -1,3 +1,4 @@
+import {claimArcadeSasukeDownJHit} from "./stock-arcade-sasuke-down-j.mjs";
 // Original ordinary #548 last 砍技2 hit. Only the actual living
 // same-cast warm wall or all-open cohort can consume this source Type9 receipt.
 import {readArcadeSasukeUpJFinish} from "./stock-arcade-candidate-hurt.mjs";
@@ -14,10 +15,17 @@ export function beginArcadeSasukeUpJFly(args={}){
  const n=beginNarutoZhao3Victim({...v,currentHurtDamage:source.damage},{kind:"hit",id:"kj2",hitVO:hit.hitVO,hpAfter:hit.hpAfter,hurtVelocity:{x:hit.pushX,y:0}});
  return {...n,sasukeUpJFly:token,sakuraLift:null,hurt:null,strike:null,defending:false,steel:false};
 }
-export function ownsArcadeSasukeUpJFly(a,m){return !!m&&tokens.get(a?.sasukeUpJFly)===m&&a.id==="ichigo"&&a.slot==="p1"&&a.actorSymbol===642&&ownsStockNarutoZhao3Victim(a);}
+// S+J and W+J use the same signed original #642 heavy-fly clock.
+export function beginArcadeSasukeDownJFly({hit,mission,entry,victim:v,attacker:a,timeoutHpLocked=false}={}){
+ if(timeoutHpLocked||!isOriginalStockShockImpact(entry?.arcadeSasukeUpJShock)||!claimArcadeSasukeDownJHit(hit,mission,entry,v,a))return null;
+ const token=f({});tokens.set(token,mission);
+ const n=beginNarutoZhao3Victim(v,hit);
+ return {...n,sasukeDownJFly:token,sakuraLift:null,hurt:null,strike:null,defending:false,steel:false};
+}
+export function ownsArcadeSasukeUpJFly(a,m){return !!m&&tokens.get(a?.sasukeUpJFly??a?.sasukeDownJFly)===m&&a.id==="ichigo"&&a.slot==="p1"&&a.actorSymbol===642&&ownsStockNarutoZhao3Victim(a);}
 export function stepArcadeSasukeUpJFly(a,t){
- if(!tokens.has(a?.sasukeUpJFly))return null;
+ const token=a?.sasukeUpJFly??a?.sasukeDownJFly;if(!tokens.has(token))return null;
  const n=stepNarutoZhao3Victim(a,{...t,worldRan:true});if(!n)return null;
- if(n.active==="move"){tokens.delete(a.sasukeUpJFly);return {...n,sasukeUpJFly:null,child:n.idleFrame};}
+ if(n.active==="move"){tokens.delete(token);return {...n,sasukeUpJFly:null,sasukeDownJFly:null,child:n.idleFrame};}
  return n;
 }
