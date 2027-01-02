@@ -18,7 +18,9 @@ VOICES={}
 VOICE_ROLES={}
 NESTED={408:4,417:11,83:10,12:12,17:4,30:4,542:8,569:4,615:28,616:6}
 SOUND_INFO={"542-184":"08020000000094401e3d5682000000000000","386-39":"07bc020000881300000e00","316-263":"0ba61300000217010002000000000080008080fb000000000000",222:"0ac3e6000001000000006a4e195b",223:"08020000000094401e3d5682000000000000"}
-ENVELOPES={298:"080100000000914fb950",234:"080100000000914fb950",198:"080100000000914fb950",914:"080100000000e433bd32",922:"0ab8240000010000000007535555"}
+ENVELOPES={741:"080100000000914fb950",298:"080100000000914fb950",234:"080100000000914fb950",198:"080100000000914fb950",914:"080100000000e433bd32",922:"0ab8240000010000000007535555"}
+SUPER_BISHA=set(range(687,806))
+SUPER_BISHA_CUES={734:57,741:154,746:263,"776-237":237,"776-154":154,801:443}
 UPPER_BISHA=set(range(624,675))
 UPPER_BISHA_CUES={642:434,645:443}
 BISHA=set(range(520,616))
@@ -41,7 +43,7 @@ CHAIN={*range(174,192),*range(194,219)}
 CHAIN_CUES={175:39,195:147,198:154}
 AIR={*range(80,98),*range(105,127),*range(128,149)}
 AIR_CUES={82:39,106:57,109:60,128:90}
-AIR_TRIMS={"542-147":"0120030000",448:"01d0070000",449:"01f00a0000",287:"0144160000",82:"02a6140000",106:"0138180000"}
+AIR_TRIMS={746:"0264710100","542-147":"0120030000",448:"01d0070000",449:"01f00a0000",287:"0144160000",82:"02a6140000",106:"0138180000"}
 AUDIO={
  434:(11025,15776,1661,"f2b9cdded21859bd3d28bee8918bc4bc58303e54a9df32fe5eb158ffa0ee2821",None),
  399:(11025,4130,1661,"9921dc3bed9749ee0833699fd3db2bab444be494483dd4cbe69ffd78de8a123b",None),
@@ -91,9 +93,9 @@ def sound(g,key,i,path):
   if tag[0]&2:p["out44"]=struct.unpack_from("<I",tag,1)[0]
  return p
 
-def export(assets,jar,out,air_only=False,chain_only=False,down_only=False,up_only=False,ground_u_only=False,lower_u_only=False,upper_u_only=False,throw1_only=False,throw2_only=False,bisha_only=False,upper_bisha_only=False):
- groups={"upper-bisha":UPPER_BISHA} if upper_bisha_only else {"bisha":BISHA} if bisha_only else {"throw2":THROW2} if throw2_only else {"throw1":THROW1} if throw1_only else {"up-u":UPPER_U} if upper_u_only else {"down-u":LOWER_U} if lower_u_only else {"ground-u":GROUND_U} if ground_u_only else {"up-j":UP} if up_only else {"down-j":DOWN} if down_only else {"chain":CHAIN} if chain_only else {"air":AIR} if air_only else GROUPS
- sounds={"upper-bisha":UPPER_BISHA_CUES} if upper_bisha_only else {"bisha":BISHA_CUES} if bisha_only else {"throw2":THROW2_CUES} if throw2_only else {"throw1":THROW1_CUES} if throw1_only else {"up-u":UPPER_U_CUES} if upper_u_only else {"down-u":LOWER_U_CUES} if lower_u_only else {"ground-u":GROUND_U_CUES} if ground_u_only else {"up-j":UP_CUES} if up_only else {"down-j":DOWN_CUES} if down_only else {"chain":CHAIN_CUES} if chain_only else {"air":AIR_CUES} if air_only else CUES
+def export(assets,jar,out,air_only=False,chain_only=False,down_only=False,up_only=False,ground_u_only=False,lower_u_only=False,upper_u_only=False,throw1_only=False,throw2_only=False,bisha_only=False,upper_bisha_only=False,super_bisha_only=False):
+ groups={"super-bisha":SUPER_BISHA} if super_bisha_only else {"upper-bisha":UPPER_BISHA} if upper_bisha_only else {"bisha":BISHA} if bisha_only else {"throw2":THROW2} if throw2_only else {"throw1":THROW1} if throw1_only else {"up-u":UPPER_U} if upper_u_only else {"down-u":LOWER_U} if lower_u_only else {"ground-u":GROUND_U} if ground_u_only else {"up-j":UP} if up_only else {"down-j":DOWN} if down_only else {"chain":CHAIN} if chain_only else {"air":AIR} if air_only else GROUPS
+ sounds={"super-bisha":SUPER_BISHA_CUES} if super_bisha_only else {"upper-bisha":UPPER_BISHA_CUES} if upper_bisha_only else {"bisha":BISHA_CUES} if bisha_only else {"throw2":THROW2_CUES} if throw2_only else {"throw1":THROW1_CUES} if throw1_only else {"up-u":UPPER_U_CUES} if upper_u_only else {"down-u":LOWER_U_CUES} if lower_u_only else {"ground-u":GROUND_U_CUES} if ground_u_only else {"up-j":UP_CUES} if up_only else {"down-j":DOWN_CUES} if down_only else {"chain":CHAIN_CUES} if chain_only else {"air":AIR_CUES} if air_only else CUES
  source=assets/"fighter/kenshin.swf";raw=source.read_bytes()
  assert W["sha"](raw)==PIN and W["sha"](jar.read_bytes())==T["FFDEC_SHA"]
  cfg=(assets/"config/fighter.xml").read_bytes();assert W["sha"](cfg)=="b8efb5cc17d84f3215988b9a0cc689b0cd7401fdeafb0430463633bbe25c2624"
@@ -120,7 +122,7 @@ def export(assets,jar,out,air_only=False,chain_only=False,down_only=False,up_onl
     k,b=26,bytes([flag])+b[2:n]
   elif k==28:filtered.discard(W["u16"](b))
   if k==15 and f in wanted:
-   i=W["u16"](b);key=f"{f}-{i}" if f in (316,386,542,937) else f
+   i=W["u16"](b);key=f"{f}-{i}" if f in (316,386,542,776,937) else f
    assert b[2:]==bytes.fromhex(SOUND_INFO.get(key,ENVELOPES.get(key,AIR_TRIMS.get(key,"00"))));cues[key]=i
   tags.append((k,b))
   if k==1:
@@ -132,16 +134,18 @@ def export(assets,jar,out,air_only=False,chain_only=False,down_only=False,up_onl
   visual=[];marks={}
   for depth,(sym,mat,name,color) in sorted(slots.items()):
    if name:
-    assert name in ("AImain","bdmn","k1atm","k2atm","k3atm","kj10atm","kj1atm","kj21atm","kj2atm","zh1atm","zh2atm","zh3atm","tkatm","tzatm","sh1atm","sh12atm","sh2atm","sh22atm","bs10atm","bsatm","bs1atm","sbsatm")
+    assert name in ("AImain","bdmn","k1atm","k2atm","k3atm","kj10atm","kj1atm","kj21atm","kj2atm","zh1atm","zh2atm","zh3atm","tkatm","tzatm","sh1atm","sh12atm","sh2atm","sh22atm","bs10atm","bsatm","bs1atm","sbsatm","cbs1atm","cbs2atm","cbsatm")
     if name=="AImain":assert sym==3
     else:assert sym==2;marks[name]=mat
     continue
    if sym==458:
-    assert color==((256,256,256,0),(0,0,0,0)) and 936<=f<=1062;continue
+    assert color==((256,256,256,0),(0,0,0,0)) and (936<=f<=1062 or super_bisha_only and 741<=f<=777);continue
    if up_only and sym in (239,243):
     assert f in (289,290,291) and color==((0,0,0,256),(255,255,255,0))
+   elif super_bisha_only and (f,sym) in ((776,510),(777,514),(778,466),(779,517)):
+    assert color==((256,256,256,205),(0,0,0,0))
    else:assert color==J["COLOR_IDENTITY"]
-   visual.append([sym,mat])
+   visual.append([sym,mat,205/256] if super_bisha_only and color[0][3]==205 else [sym,mat])
    if sym not in children:
     if sym in NESTED:
      clip=g(39,sym);count=W["u16"](clip,2);assert count==NESTED[sym]
@@ -155,6 +159,7 @@ def export(assets,jar,out,air_only=False,chain_only=False,down_only=False,up_onl
     else:anim=[[sym,W["IDENTITY"]]]
     children[sym]=anim;leaves.update(c[0] for c in anim if c is not None)
   assert bool(visual)==(f not in (29,30,31)),f
+  if super_bisha_only:rows[f]=[visual,marks.get("bdmn"),marks.get("cbs1atm") or marks.get("cbs2atm") or marks.get("cbsatm")];continue
   if upper_bisha_only:rows[f]=[visual,marks.get("bdmn"),marks.get("sbsatm")];continue
   if bisha_only:rows[f]=[visual,marks.get("bdmn"),marks.get("bsatm") or marks.get("bs1atm"),marks.get("bs10atm")];continue
   if throw2_only:rows[f]=[visual,marks.get("bdmn"),marks.get("sh2atm") or marks.get("sh22atm")];continue
@@ -165,7 +170,11 @@ def export(assets,jar,out,air_only=False,chain_only=False,down_only=False,up_onl
   if up_only:rows[f]=[visual,marks.get("bdmn"),marks.get("kj21atm") or marks.get("kj2atm")];continue
   if down_only:rows[f]=[visual,marks.get("bdmn"),marks.get("kj1atm"),marks.get("kj10atm")];continue
   rows[f]=[visual,marks.get("bdmn"),marks.get("tkatm" if f<105 else "tzatm") if air_only else marks.get("k2atm" if f<194 else "k3atm") if chain_only else marks.get("k1atm")]
- if upper_bisha_only:
+ if super_bisha_only:
+  assert all(rows[f][1]==(None if f<779 else (23976,0,0,67456,-146,-365)) for f in SUPER_BISHA)
+  assert {f:rows[f][2] for f in SUPER_BISHA if rows[f][2]}=={**dict.fromkeys((741,742),(0,-57479,125302,0,30,380)),**dict.fromkeys(range(744,770),(0,-213551,355934,0,-1839,1475)),**dict.fromkeys((776,777),(0,-205704,396644,0,-2276,1573))}
+  assert not any(k==76 and b"bsface1" in b for k,b in root)
+ elif upper_bisha_only:
   assert all(rows[f][1]==(None if f<639 else (25940,0,0,67456,-46,-385)) for f in UPPER_BISHA)
   assert {f:rows[f][2] for f in UPPER_BISHA if rows[f][2]}==dict.fromkeys((644,645),(0,-42988,1585510,0,-10321,401))
   assert not any(k==76 and b"bsface1" in b for k,b in root)
@@ -227,7 +236,7 @@ def export(assets,jar,out,air_only=False,chain_only=False,down_only=False,up_onl
    rasters[i]=(*im.size,pixels,None,(l,top))
  for group,frames in groups.items():
   dest=out/("stock-kenshin-"+group);dest.mkdir(parents=True)
-  used={s for f in frames for s,_ in rows[f][0]};used_leaves={c[0] for s in used for c in children[s] if c is not None};tiles={l:rasters[l] for l in sorted(used_leaves)}
+  used={layer[0] for f in frames for layer in rows[f][0]};used_leaves={c[0] for s in used for c in children[s] if c is not None};tiles={l:rasters[l] for l in sorted(used_leaves)}
   png,width,height,rects=W["build_atlas"](tiles);(dest/"actor.png").write_bytes(png)
   cells={l:[*rects[l],xy[0]/20,xy[1]/20] for l,(_,_,_,_,xy) in tiles.items()}
   faces={};audio={}
@@ -237,10 +246,10 @@ def export(assets,jar,out,air_only=False,chain_only=False,down_only=False,up_onl
     faces[role]=dict(path=path,source=src,width=im.width,height=im.height,sha256=W["sha"](raw))
   for key,i in {**sounds[group],**(VOICES if group=="encounter" else {})}.items():audio[key]=sound(g,key,i,dest/f"sound-{i}.wav")
   m=dict(schema="kenshin-"+group+"/v1",actor=618,source=PIN,outer=OUTER,rows={f:rows[f] for f in sorted(frames)},children={s:children[s] for s in sorted(used)},
-         cells=cells,faces=faces,audio=audio,**({"voiceRoles":VOICE_ROLES} if group=="encounter" else {}),**({"blends":{"417":"screen"},"faceSource":None} if group=="bisha" else {"faceSource":None} if group=="upper-bisha" else {}),atlas=dict(path="actor.png",width=width,height=height,sha256=W["sha"](png)))
+         cells=cells,faces=faces,audio=audio,**({"voiceRoles":VOICE_ROLES} if group=="encounter" else {}),**({"blends":{"417":"screen"},"faceSource":None} if group=="bisha" else {"faceSource":None} if group in ("upper-bisha","super-bisha") else {}),atlas=dict(path="actor.png",width=width,height=height,sha256=W["sha"](png)))
   b=(json.dumps(m,separators=(",",":"))+"\n").encode();(dest/"manifest.json").write_bytes(b);print(group,W["sha"](b),len(b),len(png),flush=True)
 if __name__=="__main__":
  p=argparse.ArgumentParser(description=__doc__)
  for field in ("assets","jar","out"):p.add_argument(field,type=Path)
- mode=p.add_mutually_exclusive_group();mode.add_argument("--air-only",action="store_true");mode.add_argument("--chain-only",action="store_true");mode.add_argument("--down-only",action="store_true");mode.add_argument("--up-only",action="store_true");mode.add_argument("--ground-u-only",action="store_true");mode.add_argument("--lower-u-only",action="store_true");mode.add_argument("--upper-u-only",action="store_true");mode.add_argument("--throw1-only",action="store_true");mode.add_argument("--throw2-only",action="store_true");mode.add_argument("--bisha-only",action="store_true");mode.add_argument("--upper-bisha-only",action="store_true")
- a=p.parse_args();export(a.assets,a.jar,a.out,a.air_only,a.chain_only,a.down_only,a.up_only,a.ground_u_only,a.lower_u_only,a.upper_u_only,a.throw1_only,a.throw2_only,a.bisha_only,a.upper_bisha_only)
+ mode=p.add_mutually_exclusive_group();mode.add_argument("--air-only",action="store_true");mode.add_argument("--chain-only",action="store_true");mode.add_argument("--down-only",action="store_true");mode.add_argument("--up-only",action="store_true");mode.add_argument("--ground-u-only",action="store_true");mode.add_argument("--lower-u-only",action="store_true");mode.add_argument("--upper-u-only",action="store_true");mode.add_argument("--throw1-only",action="store_true");mode.add_argument("--throw2-only",action="store_true");mode.add_argument("--bisha-only",action="store_true");mode.add_argument("--upper-bisha-only",action="store_true");mode.add_argument("--super-bisha-only",action="store_true")
+ a=p.parse_args();export(a.assets,a.jar,a.out,a.air_only,a.chain_only,a.down_only,a.up_only,a.ground_u_only,a.lower_u_only,a.upper_u_only,a.throw1_only,a.throw2_only,a.bisha_only,a.upper_bisha_only,a.super_bisha_only)

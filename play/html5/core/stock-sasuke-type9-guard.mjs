@@ -34,7 +34,7 @@ const isKenshinGuardEntry=e=>e?.id==="kenshin"&&isOriginalKenshinUpJ(e.kenshinUp
  isVerifiedOriginalStockIchigoGuard(e.ichigoGuard)&&e.ichigoGuard===e.kenshinGuard.fist.actor;
 function ownsKenshinGuardSample(e,s,a,b){
  if(!isKenshinGuardEntry(e)||!a.alive||a.id!=="kenshin"||a.slot!=="p2"||a.actorSymbol!==618||
-  b.id!=="ichigo"||b.slot!=="p1"||b.actorSymbol!==642||a.frame!==a.cachedBodyFrame||b.frame!==b.cachedBodyFrame)return false;
+  b.id!=="ichigo"||b.slot!=="p1"||b.actorSymbol!==642||a.kenshinBisha?.group!=="super"&&a.frame!==a.cachedBodyFrame||b.frame!==b.cachedBodyFrame)return false;
  const rect=stockSecondJWorldRect(readStockGuardBody(b.frame,b.guardProfile),b);
  if(!rect)return false;
  const body={x:rect.left,y:rect.top,width:rect.right-rect.left,height:rect.bottom-rect.top};

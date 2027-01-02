@@ -1365,7 +1365,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    const reserved=!old&&token!=null&&(a.kenshinBishaReserve===token||reservesKenshinSuperBisha(entry,a,input,c));
    if(reserved||a.kenshinBishaReserve!=null)a={...a,kenshinBishaReserve:reserved?token:null};
    const n=old?stepKenshinBisha(entry,a,b,{...c,camera},body(b)):reserved?null:enterKenshinBisha(entry,{...a,actorSymbol:symbol},{...input,super:button?.left>0},{...c,camera});
-   if(n){const gap=c.animation?Math.max(0,(a.hitGap??0)-1):a.hitGap??0,actor={...a,...n,active:"kenshin-bisha",kenshinBisha:n,qi:old?a.qi:n.qi,candidateJ:null,kenshinFloorDash:null,kenshinCatchReserved:null,airDash:false,isDashing:false,isCross:false,isApplyG:true,gravityEnabled:true,grounded:!n.inAir,hitGap:gap,canBeHit:gap===0,isAllowBeHit:gap===0,cachedBodyFrame:n.bodyWarm?n.frame:null};
+   if(n){const gap=c.animation?Math.max(0,(a.hitGap??0)-1):a.hitGap??0,actor={...a,...(n.group==="super"?clearKenshinDefense(a):{}),...n,active:"kenshin-bisha",kenshinBisha:n,qi:old?a.qi:n.qi,candidateJ:null,kenshinFloorDash:null,kenshinCatchReserved:null,airDash:false,isDashing:false,isCross:false,isApplyG:true,gravityEnabled:true,grounded:!n.inAir,hitGap:gap,canBeHit:gap===0,isAllowBeHit:gap===0,cachedBodyFrame:n.bodyWarm?n.frame:null};
     if(n.phase==="fall"){const walk=createJumpPreviewState(createStockWalk(id,n)),j=createStockJump(id,{...n,phase:"action-end",controllerOnFloor:false,jumping:false,falling:false}),move=resumeJumpFromAction(walk,j,c.tick,{fromFrame:n.frame,jumpTimes:a.move?.evidence?.jumpTimes??2,event:"kenshin-bisha-fall"});return {...actor,...move.actor,move,active:"move",pose:"jump",actionLabel:"落",actionState:0,grounded:false,cachedBodyFrame:null,kenshinBisha:null};}
     return n.phase==="idle"?clear(actor):actor;
    }
@@ -2847,7 +2847,8 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    if(ground?.clearDefense)victim={...victim,...ground.clearDefense(victim)};
    if(id==="kenshin"&&victim.id==="kenshin"&&["kenshin-guard","kenshin-guard-break"].includes(victim.active))victim=clearKenshinDefense(victim);
    if(id==="konan"&&victim.id==="konan"&&["konan-guard","konan-guard-break"].includes(victim.active))victim=leaveKonanDefense(victim,v=>v);
-   if(h.kenshinBisha&&["bs1","sbs"].includes(hitVO.id)){const n=beginNarutoZhao3Victim({...victim,xzAirHurt:false},hit);return {...n,...(hit.hurtVelocity.x===0?{facing:victim.facing}:{}),qi:Math.min(300,victim.qi+Math.min(20,hitVO.power*.08))};}
+   if(h.kenshinBisha&&["cbs1","cbs2"].includes(hitVO.id))return {...beginSasukeXzJ4Hurt(victim,hit),isAllowBeHit:false,qi:Math.min(300,victim.qi+Math.min(20,hitVO.power*.08))};
+   if(h.kenshinBisha&&["bs1","sbs","cbs"].includes(hitVO.id)){const n=beginNarutoZhao3Victim({...victim,xzAirHurt:false},hit);return {...n,...(hit.hurtVelocity.x===0?{facing:victim.facing}:{}),qi:Math.min(300,victim.qi+Math.min(20,hitVO.power*.08))};}
    if(h.kenshinThrow&&hitVO.id==="sh22")return {...beginNarutoZhao3Victim({...victim,kenshinThrowHold:null,kenshinCatchStopped:false,kenshinThrowResume:false,xzAirHurt:false},hit),qi:Math.min(300,victim.qi+hitVO.power*.08)};
    if(h.kenshinThrow)return {...beginStockAssistOrdinaryVictim(victim,hit,{active:"hurt",hold:33,holdKey:"kenshinThrowHold"}),kenshinCatchStopped:hitVO.hitType===11,currentHurtDamage:appendStockHurtDamage(victim,hit),qi:Math.min(300,victim.qi+hitVO.power*.08)};
    if(entry.kenshinChain&&owner.active==="candidate-j"&&owner.id==="kenshin"&&owner.slot==="p2"&&["k3","kj21"].includes(hitVO.id))return {...beginSasukeXzJ4Hurt(victim,hit),isAllowBeHit:false,qi:Math.min(300,victim.qi+hitVO.power*.08)};

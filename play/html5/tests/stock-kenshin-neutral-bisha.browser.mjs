@@ -45,7 +45,7 @@ try{
    priorities.push([kind,a.active,a.frame,a.qi]);
   }
   const a=mk("kenshin","p2",500,1,100),c={mode:40,stage,camera,animation:false,actionEnabled:true},i={super:true};
-  const reject=[T.enterKenshinNeutralBisha({...e,kenshinBisha:{...e.kenshinBisha}},a,i,c),T.enterKenshinNeutralBisha({...e,kenshinBisha:null},a,i,c),T.enterKenshinNeutralBisha(e,{...a,id:"konan",actorSymbol:561},i,c),T.enterKenshinNeutralBisha(e,{...a,actorSymbol:1411},i,c),T.enterKenshinNeutralBisha(e,{...a,slot:"p1"},i,c),T.enterKenshinNeutralBisha(e,a,i,{...c,mode:20}),T.enterKenshinNeutralBisha(e,a,i,{...c,actionEnabled:false})].every(x=>x===null);
+  const reject=[T.enterKenshinNeutralBisha({...e,kenshinBisha:{...e.kenshinBisha}},a,i,c),T.enterKenshinNeutralBisha({...e,kenshinBisha:null},a,i,c),T.enterKenshinNeutralBisha(e,{...a,qi:300},{...i,down:true},c),T.enterKenshinNeutralBisha(e,{...a,id:"konan",actorSymbol:561},i,c),T.enterKenshinNeutralBisha(e,{...a,actorSymbol:1411},i,c),T.enterKenshinNeutralBisha(e,{...a,slot:"p1"},i,c),T.enterKenshinNeutralBisha(e,a,i,{...c,mode:20}),T.enterKenshinNeutralBisha(e,a,i,{...c,actionEnabled:false})].every(x=>x===null);
   const canvas=document.createElement("canvas");canvas.width=700;canvas.height=500;const ctx=canvas.getContext("2d");let art=0,blend=0;
   for(const d of [-1,1])for(let f=520;f<616;f++){ctx.clearRect(0,0,700,500);if(pack.draw(ctx,f,350,300,d,Math.max(0,f-555))&&ctx.getImageData(0,0,700,500).data.some((x,i)=>i%4===3&&x))art++;}
   const orig=ctx.drawImage.bind(ctx);ctx.drawImage=(...args)=>{if(ctx.globalCompositeOperation==="screen")blend++;return orig(...args);};for(let age=0;age<11;age++)pack.draw(ctx,555+age,350,300,1,age);
@@ -54,7 +54,8 @@ try{
  });console.log(JSON.stringify(proof));
  assert.equal(proof.art,192);assert.equal(proof.blend,6);assert.deepEqual(proof.audio,[[11025,4911,1,true],[44100,39168,2,true]]);assert(proof.exact&&proof.reject);assert.deepEqual(proof.priorities,[["J","kenshin-bisha",520,0],["U","kenshin-bisha",520,0],["catchJ","kenshin-throw",472,105],["catchU","kenshin-throw",489,110]]);
  for(const row of proof.rows){
-  if(["low","up","down"].includes(row.kind)){assert.equal(row.admit.active,"move");assert.equal(row.admit.qi,row.qi);assert(!row.contacts.length&&!row.black);continue;}
+  if(row.kind==="down"){assert.equal(row.admit.frame,687);assert.equal(row.admit.qi,0);assert(row.held&&row.black===100);assert(row.contacts.every(h=>["cbs1","cbs2","cbs"].includes(h[0])));continue;}
+  if(["low","up"].includes(row.kind)){assert.equal(row.admit.active,"move");assert.equal(row.admit.qi,row.qi);assert(!row.contacts.length&&!row.black);continue;}
   assert.equal(row.admit.frame,520);assert.equal(row.admit.qi,0);assert(row.held&&row.black===36);assert.deepEqual(row.cues,[542]);
   if(row.kind==="far"){assert.deepEqual(row.landing,[601,24*row.d,2.4]);assert(!row.early&&!row.teleport&&!row.contacts.length);assert.equal(row.end[3],1000);assert(row.shadowSeen>0);}
   else if(row.kind==="guard"){assert(row.early&&row.teleport&&row.slowCue);assert.deepEqual(row.contacts.map(z=>[z[0],z[1],z[2],z[3],z[4],z[7]]),[...Array.from({length:8},(_,i)=>["bs",558+i*5,1,"block",3,3]),["bs1",598,6,"break",9,30]]);assert.equal(row.end[3],967);}

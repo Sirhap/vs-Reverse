@@ -42,11 +42,12 @@ try{
   const canvas=document.createElement("canvas");canvas.width=1000;canvas.height=600;const ctx=canvas.getContext("2d");let art=0;
   for(const d of [-1,1])for(let f=624;f<675;f++){ctx.clearRect(0,0,1000,600);if(pack.draw(ctx,f,500,570,d)&&ctx.getImageData(0,0,1000,600).data.some((x,i)=>i%4===3&&x))art++;}
   const motion=await K.loadOriginalKenshinMotion(),audio=[642,645].map(f=>{const b=pack.sound(f);return [b.sampleRate,b.length,b.numberOfChannels,b.getChannelData(0).some(x=>x!==0)];}),exact=[0,1].every(c=>pack.sound(645).getChannelData(c).every((x,n)=>x===motion.sound(965).getChannelData(c)[n]));
-  const area=[-1,1].map(d=>pack.attackArea(644,500,570,d));motion.dispose();e.dispose();return {rows,grants,repress,reject,art,audio,exact,area};
- });console.log(JSON.stringify(proof));assert.equal(proof.art,102);assert.deepEqual(proof.audio,[[11025,15776,1,true],[11025,5184,2,true]]);assert(proof.exact&&proof.reject);
+  const area=[-1,1].map(d=>pack.attackArea(644,500,570,d));const missingSuper={...e,kenshinSuperBisha:null},full={...a,qi:300},both={super:true,up:true,down:true};const reserveMissing=T.reservesKenshinSuperBisha(missingSuper,full,both,c)&&!T.enterKenshinBisha(missingSuper,full,both,c);motion.dispose();e.dispose();return {rows,grants,repress,reject,art,audio,exact,area,reserveMissing};
+ });console.log(JSON.stringify(proof));assert.equal(proof.art,102);assert.deepEqual(proof.audio,[[11025,15776,1,true],[11025,5184,2,true]]);assert(proof.exact&&proof.reject&&proof.reserveMissing);
  for(const row of proof.rows){
   const hits=row.contacts.map(h=>h.map(x=>Object.is(x,-0)?0:x));
-  if(["poor","both-full"].includes(row.kind)){assert.equal(row.admit.frame,1);assert.equal(row.admit.qi,row.qi);assert(!row.contacts.length&&!row.black);if(row.kind==="both-full"){assert.equal(row.reserve.length,7);assert(row.reserve.slice(0,6).every((x,i)=>x[1]===6-i&&x[2]!=null&&x[3]===1&&x[4]===300));assert.deepEqual(row.reserve.at(-1),[20,0,null,1,300]);}continue;}
+  if(row.kind==="both-full"){assert.equal(row.admit.frame,687);assert.equal(row.admit.qi,0);assert(row.held&&row.black===100);assert(row.contacts.every(h=>["cbs1","cbs2","cbs"].includes(h[0])));continue;}
+  if(row.kind==="poor"){assert.equal(row.admit.frame,1);assert.equal(row.admit.qi,row.qi);assert(!row.contacts.length&&!row.black);continue;}
   assert.equal(row.admit.frame,624);assert.equal(row.admit.qi,row.qi-100);assert(row.held&&row.black===24&&row.bodyNone);assert.deepEqual(row.cues,[642,645]);assert.equal(row.end[1],row.qi-100);
   if(["outside","high","low"].includes(row.kind)){assert(!row.contacts.length);assert.equal(row.end[3],1000);}
   else if(row.kind==="guard"){assert.deepEqual(hits,[["sbs",644,6,"block",20,0,0,24,50]]);assert.equal(row.hit.after[3],20);}
@@ -55,5 +56,5 @@ try{
   else{assert.deepEqual(hits,[["sbs",644,6,"hit",400,0,0,24,100]]);assert.equal(row.hit.after[1],row.hit.before[1]);assert.equal(row.hit.after[3],22);assert.equal(row.hit.after[5],20);assert.equal(row.minY,564.75);assert(row.victimFrames.includes(790)&&row.victimFrames.includes(795)&&row.victimFrames.includes(805)&&row.victimFrames.includes(814)&&row.victimFrames.includes(823));}
  }
  for(const x of proof.grants){assert(!x.missing);const yes=x.kind==="j1"&&[162,164,167].includes(x.f)||x.kind==="dash"&&[28,29,31].includes(x.f);assert.equal(x.frame===624,yes,JSON.stringify(x));if(yes)assert(x.from===(x.kind==="j1"?"砍1":"瞬步")&&x.qi===0);}
- for(const x of proof.repress){assert(x.rows.some(q=>q[0]===0&&q[3]===6&&q[4]!=null));assert(x.rows.some(q=>q[0]===6&&q[3]===0&&q[4]===null));assert(x.rows.slice(0,35).every(q=>q[1]!==520&&q[1]!==624&&q[2]===300));assert.deepEqual(x.rows.at(-1).slice(1,3),[624,200]);}
+ for(const x of proof.repress){assert.deepEqual(x.rows[0].slice(1,5),[687,0,6,null]);assert(x.rows.slice(0,35).every(q=>q[1]>=687&&q[2]===0&&q[4]===null));assert(x.rows.at(-1)[1]>=687&&x.rows.at(-1)[2]===0);}
 }finally{await browser.close();}
