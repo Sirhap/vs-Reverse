@@ -10,6 +10,7 @@ import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
 const states=new WeakMap(),victims=new WeakMap(),F=Object.freeze,hit=F({id:"tk",power:40,hitType:2,hitx:3,hity:3,hurtTime:400,hurtType:0,isBreakDef:false});
 const own=(p,s)=>(states.set(s,p),F(s));
 export const isGaaraAirJ=(p,s)=>isOriginalGaaraAir(p)&&states.get(s)===p;
+export function retireGaaraAirJ(p,s){return isGaaraAirJ(p,s)&&states.delete(s);}
 export const hasGaaraAirUSkillGrant=(p,s)=>isGaaraAirJ(p,s)&&s.skillGrant===true&&s.frame>=87&&s.frame<91;
 // The F87 grant belongs to this live signed J clock, not to a copied actor.
 export function consumeGaaraAirUSkillGrant(p,s){

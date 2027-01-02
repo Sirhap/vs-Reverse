@@ -7,6 +7,7 @@ import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
 const states=new WeakMap(),F=Object.freeze,hit=F({id:"tz",power:100,hitType:5,hitx:2,hity:6,hurtTime:0,hurtType:1,isBreakDef:false});
 const own=(p,s)=>(states.set(s,p),F(s));
 export const isGaaraAirU=(p,s)=>isOriginalGaaraAir(p)&&states.get(s)===p;
+export function retireGaaraAirU(p,s){return isGaaraAirU(p,s)&&states.delete(s);}
 export const readGaaraAirUHitVO=(p,s)=>isGaaraAirU(p,s)&&p.attackId(s.frame)==="tz"?hit:null;
 const valid=(a,c)=>c.mode===40&&c.stage===XIANSHI_STAGE&&a?.alive&&a.slot==="p2"&&a.id==="gaara"&&a.actorSymbol===500;
 function physics(s,a,c){
