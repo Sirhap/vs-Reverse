@@ -1,5 +1,6 @@
 // fighter.xml neji/startFrame 1 → outer F2/#539. Two StartSounds on J1 F124; preserve ordering.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
+import {makeStockShadowAtlas} from "./stock-ground-dash-shadow-paint.mjs";
 import {loadNejiAirUImpact,isOriginalNejiAirUImpact} from "./stock-gaara-air-u-media.mjs";
 import {isOriginalAirDashClip,loadOriginalAirDashClip} from "./stock-ground-dash-fx.mjs";
 const pins=Object.freeze({reactions:"e8ff2b799f5ff7735d181040b3004921db68702e97c92b76b0eb4f7e4ef1fe54",motion:"ea34890f1e513b47032dff2b14de55e0966e1b07949253bdffbcd2304b11758b",
@@ -100,8 +101,12 @@ async function load(group,{signal}={}){
    },
    bodyArea:(f,x,y,face)=>box(group==="air"?"body":5,f,x,y,face),attackArea:(f,x,y,face)=>box(group==="air"?"attack":6,f,x,y,face),
    ...(group==="air"?{attackId:f=>owned.has(p)?m.attackIds[f]??null:null}:{}),
-   draw(ctx,f,x,y,face,child=0){
-    const r=get(f),im=images.get("actor");
+   draw(ctx,f,x,y,face,child=0,shadow=false){
+    if(shadow==="ghost"){
+     if(group!=="motion"||!owned.has(p)||![50,60].includes(f))return false;
+     if(!images.has("ghost"))images.set("ghost",makeStockShadowAtlas(images.get("actor"),[0,0,255],{allowPartialAlpha:true}));
+    }
+    const r=get(f),im=images.get(shadow==="ghost"?"ghost":"actor");
     if(!r||!im||!args(x,y,face)||!Number.isSafeInteger(child))return false;
     if(group==="air"){
      if(child!==0)return false;
@@ -115,7 +120,7 @@ async function load(group,{signal}={}){
     ctx.save();ctx.translate(x,y);ctx.scale(face,1);ctx.translate(ox,oy);ctx.scale(ax,ay);ctx.translate(dx,dy);ctx.scale(mx,my);
     ctx.drawImage(im,sx,sy,w,h,l,t,w,h);ctx.restore();return true;
    },
-   dispose(){if(owned.delete(p)){for(const im of images.values())im.close();images.clear();sounds.clear();startSounds.clear();}}
+   dispose(){if(owned.delete(p)){for(const im of images.values())im.close?.();images.clear();sounds.clear();startSounds.clear();}}
   });owned.set(p,group);return p;
- }catch{for(const im of images.values())im.close();return null;}
+ }catch{for(const im of images.values())im.close?.();return null;}
 }

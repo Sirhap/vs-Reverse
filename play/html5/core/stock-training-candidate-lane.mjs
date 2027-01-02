@@ -469,6 +469,7 @@ export function drawTrainingCandidateActor(entry,ctx,a){
  if(id==="didala"&&a.active==="didala-bisha-up"&&entry.didalaBishaUp)return entry.didalaBishaUp.draw(ctx,a.frame,x,y,a.facing,0);
  if(id==="didala"&&a.active==="didala-bisha"&&entry.didalaBisha)return entry.didalaBisha.draw(ctx,a.frame,x,y,a.facing,0);
  if(id==="kenshin"&&isFirstGhostActive(a))return entry.movement.draw(ctx,a.frame,x,y,a.facing,Math.max(0,a.ghostChildFrame-1));
+ if(id==="neji"&&isFirstGhostActive(a))return entry.movement.draw(ctx,a.frame,x,y,a.facing,a.ghostChildFrame);
  if(a.active==="kenshin-air"&&a.kenshinAir)return entry.kenshinAir.draw(ctx,a.frame,x,y,a.facing,a.kenshinAir.childTick);
  if(a.active==="kenpachi-air"&&a.kenpachiAir){const p=a.kenpachiAir.group==="air-j"?entry.kenpachiAirJ:entry.kenpachiAirU;return p.draw(ctx,a.frame,x,y,a.facing,a.kenpachiAir.childTick);}
  if(a.active==="guard"&&id==="kenpachi"&&entry.kenpachiGuard)return entry.kenpachiGuard.draw(ctx,a.frame,x,y,a.facing);

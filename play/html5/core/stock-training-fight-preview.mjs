@@ -255,6 +255,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     let ghostWalkAtlas=null,ghostJumpAtlas=null;
     const ghostShadow=createStockPoseShadow(isFirstGhostActive,a=>a.ghostChildFrame??0,(ctx,row)=>{
       if(candidate?.id==="kenshin"){candidate.movement.draw(ctx,row.frame,row.x,row.y,row.facing,Math.max(0,row.child-1),"ghost");return;}
+      if(candidate?.id==="neji"){if(!candidate.movement.draw(ctx,row.frame,row.x,row.y,row.facing,row.child,"ghost"))throw Error("Missing signed Neji ghost pose");return;}
       const air=row.frame===59||row.frame===69,cell=air?findOriginalJumpCell(byId.ichigo.jump,"ichigo",row.frame,row.child):findOriginalWalkCell(byId.ichigo.walk,"ichigo","walk",row.frame);
       if(!cell)throw Error("Missing signed ghost pose");
       const atlas=air?(ghostJumpAtlas??=makeStockShadowAtlas(byId.ichigo.jump.images.ichigo,[0,0,255])):(ghostWalkAtlas??=makeStockShadowAtlas(byId.ichigo.walk.images.ichigo,[0,0,255]));
@@ -608,7 +609,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
       const blocked=menu?.receipt.blockWorld===true;
       const keys=input.sample();
       const priorBattle=state.battle;
-      if(!blocked){ghostShadow.advance(animation,candidate?.id==="kenshin"?priorBattle.p2:priorBattle.p1);ghostStepFx?.advance(animation);}
+      if(!blocked){ghostShadow.advance(animation,["kenshin","neji"].includes(candidate?.id)?priorBattle.p2:priorBattle.p1);ghostStepFx?.advance(animation);}
       if(!blocked&&!candidate?.karinDirections&&!candidate?.ulquiorraGround&&!candidate?.uryuuDownJ&&!candidate?.xzUpJ&&!candidate?.itachiAirU)jumpFx?.advanceEffectClock(animation);
       if(!blocked){renjiAirDash?.advance(animation,priorBattle.p2);zeroAirDash?.advance(animation,priorBattle.p2);if(!candidate?.xzUpJ)xzAirDash?.advance(animation);gaaraAirDash?.advance(animation);nejiAirDash?.advance(animation);}
       if(!blocked)kenshinWalkShadow?.advance(animation,priorBattle.p2);if(!blocked)sasukeDownJ?.advance(animation,priorBattle.p2);
@@ -622,7 +623,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
         resumeHitstop:pendingManualResume&&!blocked});
       if(!blocked)pendingManualResume=false;
       state=next.state;
-      if(!blocked){ghostShadow.observe(candidate?.id==="kenshin"?priorBattle.p2:priorBattle.p1,candidate?.id==="kenshin"?state.battle.p2:state.battle.p1);ghostStepFx?.observe(priorBattle.p1,state.battle.p1);}
+      if(!blocked){ghostShadow.observe(["kenshin","neji"].includes(candidate?.id)?priorBattle.p2:priorBattle.p1,["kenshin","neji"].includes(candidate?.id)?state.battle.p2:state.battle.p1);ghostStepFx?.observe(priorBattle.p1,state.battle.p1);}
       if(!blocked&&(next.receipt.ulquiorraSlow||next.receipt.uryuuSlow||next.receipt.xzUpJSlow||next.receipt.kenpachiSlow||next.receipt.karinSlow||next.receipt.yinSlow||next.receipt.itachiSlow)){animation=(next.receipt.ulquiorraSlow??next.receipt.uryuuSlow??next.receipt.xzUpJSlow??next.receipt.kenpachiSlow??next.receipt.karinSlow??next.receipt.yinSlow??next.receipt.itachiSlow).effectAnimation;jumpFx?.advanceEffectClock(animation);if(candidate?.xzUpJ)xzAirDash?.advance(animation);}
       if(!blocked&&state.battle.p2.energyBurst!==priorBattle.p2.energyBurst&&state.battle.p2.energyBurst?.playSound)burstAudio?.play(state.battle.p2.energyBurst.playSound);
       if(!blocked&&state.battle.p2.narutoReplacement!==priorBattle.p2.narutoReplacement&&state.battle.p2.narutoReplacement?.playSound)replacementAudio?.play(10);

@@ -4,14 +4,14 @@
 
 **阻塞任务：** [R-neji](147-r-neji.md)
 
-**状态：** 认领中（P1；普通 #539 的原空中动作与落地续接，先审原证和旧断点）
+**状态：** 未完成（原声缺件待补；已验几何）
 
-**认领方：** 原 Dot 原生（2027-01-02 17:05 UTC+08:00，依赖147已验；P0-08a独立执行方仍认领，08b/09a待依赖）。
+**认领方：** 无（原Dot原生已释放；2027-01-02，依赖147已验；仅待授权原`main.swf`/2213 `snd_ghost_jump`及真机原音回归后再认领）。
 
 ## 验收
 
 - [ ] 先列该形态的原版条目，再逐招验证 起跳、空中可用与禁止的动作、落地恢复；核对帧与身体区域；含实际音画及一个关键反例。
-- [ ] 过大则按单招再拆；原版没有的动作以出处标不适用，不能以缺代码代替不适用。
+- [x] 过大则按单招再拆；原版没有的动作以出处标不适用，不能以缺代码代替不适用。
 
 ### 2027-01-02：分片一，普通宁次原落地接J（#539）
 - 147仅验证真实入场，不计本片。保留原先未完成交接zip SHA256 `d6b332a3e4e10bf4101e15a9fd34680abe992d14635cd38875ab9cbc534dfc52` 内净WIP patch SHA256 `228beb4082421a51084b5c4a7ec9d2bb5f54a5a816540edebd83c49e92944a5c`，此次基于最新dc74532对应runtime选择净生产/测试差异，重建离线索引、不覆盖他人内容。原 neji.swf 外F2/#539 SHA256 `50712038ac587694436def8c60e9be2bb44c0661b708f9af93be22538583efe9`；原签 stock-neji-motion `ea34890f1e513b47032dff2b14de55e0966e1b07949253bdffbcd2304b11758b`、stock-neji-j1 `ddb758e441e2b9ed1f145075520ba65aeeab14cd4326b286fa3bfde2d4a4e401`、stock-neji-reactions `e8ff2b799f5ff7735d181040b3004921db68702e97c92b76b0eb4f7e4ef1fe54` 均核实。原FighterMcCtrler.touchFloor 延一动画回调授 setAttack，FighterKeyCtrl.attack 禁W/S/K、方向横J合法。原F65/66拒、F67–69许可、F70站立；原J1 F122, F123 movePercent1/damp.2, F124/125原矩阵 k1 raw20 Type2 ±2,0/hurt300，F124同帧#60 3304@22050/#61 8064@44100，F128下一招、F133 endAct、F137回站。真实本人 move 私有弱集凭据及位置/帧/朝向匹配才进入原J1，保留其固有时钟；Mode40 P2 only。
@@ -77,7 +77,34 @@
 - 只增加真实签名候选hook/浏览器验证，不改生产模块。源级3/3，普通默认角色无额外注入的方向/多键共11组原优先级（J+U、J/U+K/L及方向）、满气I未产生原空必杀、S+L不得误作普通L、低位S+K拒；高空L后0/1保留，J、U各自消费而不重入，真落后新跃可J/U；屋顶S+K从F60 drop的真实源轨迹可分别J/U，再真落2/1。首轮源夹具选择过低空L，动作结束已落而无法检测`仍在空中再按`，改用真实高位F50/F55跳再L，仅修测试不动机制。最终源日志 SHA256 `0eeb9cc8c02129d690445d865e3a734c825f9bb641a6426e0c29df0df996ebdf`。
 - 实际默认Mode40 6原加载/一护魂 vs 宁次我爱罗/现世真实菜单后，键盘真实W+J+U只进F79 J（T44），S+J F79（T80），W+U+K只进F95 U（T116），S物理键+可见U真实CDP触摸F95（T156），各一次且无误入另一招/地J/L/12/13状态、0命中；主地面S+K T190→196无跳。实际高位F40回落T264保余0/1→T265 F78 J，T286仍空气action-end余0/0，再按J+K+L不重入，T290真落2/1、T298站，下一真实跳T360 F79；U对应T450保0/1→T451 F94 U，T474仍空余0/0，再按U+K+L拒，T496真落2/1、T504站、下一真实跳T564 F95。两轮皆真实先只支付普通L，再消费空击，非手工输入counter。
 - 宁次实际行走、越过对手并真实跳上原#26左屋顶 T896 x217.1/y493.2；S+K T897 F60 drop y494.2、0/1（该源回调仍inAir=false，不误称已空中），真实落下后T899 F78 J y503.6，T921真底F65 y570才变2/1、T930 F1；走出屋顶至实地新跃T992 F95 U、T1026站。整轮0 contacts，原#539 motion实际绘制793次，输出见签原 J双声、U双声、跳/落及空瞬原声音长度，单招精确PCM及原画碰撞为前片独立已验；本片不重复宣称每一输入方向的PCM逐采样额外验证。真实宁次头像/返回title及退出停止计时、无脚本/外部请求错误。真实 EXIT0 SHA256 `cc7e8873678b27e6d3f21b74a6aaa03e8fee79d294565ea2e66c63fa2f11955b`。
-- **整票暂不关闭。** 原普通#539无独立空中必杀，但公共上下鬼步并非不存在：原 `FighterKeyCtrl`199–206 W+L/S+L、`renderAirAction`1054–1060、`doGhostJump/Down/startGhostStep`2156–2196，气60/耐80、W+L在普通空气L前后顺序及原保留预算均有原证。当前Neji未接入公共独占鬼步host；225普通剑心已明确将其纳入空中票，150特殊票无公共鬼步覆盖，不把S+L普通dash拒当鬼步已实现。本轮I未绑定，源级满气I拒不能包装成真机I。原 `EffectCtrl.ghostStep`953–962隐藏地图并调用独立 `snd_ghost_jump`，`decompiled/main/scripts/snd_ghost_jump.as` 指向原 `/_assets/2213_snd_ghost_jump.mp3`；原用户授权 ZIP 只有 `assets/effect.swf`，未含主包=`main.swf` 69,431,196字节/SHA256 `5ddf9410af93872c2b988af81e2580d466cc0f87d5e885198687f129cc00ba3e`；仓内只有 `stock-ghost-step-fx` 原地面走影#313/~#21，并非鬼跳音。若原主包/确切授权音源不补，不闭全验收、不替换/重构原音。墙边、其他攻防类型、致死、全模式仍属其他战斗验收边界。
+- **整票暂不关闭。** 原普通#539无独立空中必杀，但公共上下鬼步并非不存在：原 `FighterKeyCtrl`199–206 W+L/S+L、`renderAirAction`1054–1060、`doGhostJump/Down/startGhostStep`2156–2196，气60/耐80、W+L在普通空气L前后顺序及原保留预算均有原证。截至本分片Neji尚未接入公共独占鬼步host（随后分片八已完成几何接入但原音缺件）；225普通剑心已明确将其纳入空中票，150特殊票无公共鬼步覆盖，不把S+L普通dash拒当鬼步已实现。本轮I未绑定，源级满气I拒不能包装成真机I。原 `EffectCtrl.ghostStep`953–962隐藏地图并调用独立 `snd_ghost_jump`，`decompiled/main/scripts/snd_ghost_jump.as` 指向原 `/_assets/2213_snd_ghost_jump.mp3`；原用户授权 ZIP 只有 `assets/effect.swf`，未含主包=`main.swf` 69,431,196字节/SHA256 `5ddf9410af93872c2b988af81e2580d466cc0f87d5e885198687f129cc00ba3e`；仓内只有 `stock-ghost-step-fx` 原地面走影#313/~#21，并非鬼跳音。若原主包/确切授权音源不补，不闭全验收、不替换/重构原音。墙边、其他攻防类型、致死、全模式仍属其他战斗验收边界。
 - 复验 `BVN_NEJI_AIR_SCOPE=1 node play/html5/tests/stock-default-neji-training.browser.mjs`；`node --test play/html5/tests/stock-neji-air-scope.test.mjs`。
 
 - 根验收实际最新测试树：Node 3/3，日志 SHA256 `621d5c9f849278c07e6d4f2ac3042c9ac799d4993569f4a19ab88b7a264df518`。
+
+### 2027-01-02：分片八，普通 #539 原公共上下鬼步（几何/原画实机通过，原音缺件）
+- 原 `FighterKeyCtrl` 94–97/199–206 与 `FighterMcCtrler.renderAirAction` 987–1060：普通L先于W/S+L鬼步，S排除普通L；`doDashAir`1390–1406需余K≥1耐30，清余跳、暂停重力；`doGhostJump`2156–2166向目标、vy−12/damp.1、Neji原F50跳、原jumpTimes--不设下界，`doGhostJumpDown`2168–2176 vy+15、原F60落、不额外清余K；`startGhostStep`2178–2196气60耐80、原过载规则、不可受击与穿越；`renderGhostStep`2199–2223原13动画回调结束或下鬼步真实触底，`endGhostStep`2225–2231回idle，真实未触地继续fall且保留余空击，真落才重授。原`EffectCtrl.ghostStep`953–962隐藏地图并单施法者渲染、调用独立`snd_ghost_jump`，`FighterEffectCtrl`193–204原蓝影shadow(0,0,255)。复用已签 `stock-neji-motion` manifest `ea34890f1e513b47032dff2b14de55e0966e1b07949253bdffbcd2304b11758b` /57×1117 actor `57a5690aa61b3b30f71a9fd094304e01eab9a1e167b7355937da45e9915684b1`，F50/F60原四子帧、不借别形态；共用`stepStockGhost`、旧P2独占host及蓝影/黑底，无新角色引擎。Mode40现世P2普通已签#539的真实move/J/U/L私有时钟才能进，默认blank actorSymbol只在真实签move许可补记539；成功才退役旧move/J/U/L及每个旧独占时钟，失败仍走原普通L，原Kenshin/P1/Arcade边界不变。
+- 源级RED旧无#539 host 0/3（真实默认F50 y528.75）SHA `76a33c5a299f166bea3cf56b7f2a997c55dea629faa128c45a1ae3c0c280d742`；GREEN真签候选hook 16组（双向×普通jump、空J、空U、空L×上下），第二跳耗空余仍可上鬼、低气/耐/过载/错误角色/Mode22/禁控/错误显式形态/复制及过期时钟拒，真初始支付失败不提前退役原普通L；独立原签影子loader/字节蓝偏移单测。相关67/67 SHA `8bae8527100fe4ff3c25438d5f2dc9b3861c4ce7de4a71eda35c71778c2497b4`；代理实际源+原签证据不等于浏览器。根相关17/17日志 SHA `dbcb32134252e3f0b4cbcac9d4f3537dbcc77b9f2b2ed828ec19729426926638`。净patch `47aa94e25391d159e957f90df1de50522142e60dae3b689e82331bb61d03cc8b`，源离线4470→4471仅新增一runtime、3241原资产逐行不变，无新素材；源release `f7e51bb108f499d56ecf8b10e4e4c31572801bde33f878652ce1e22849ee3b7e`。
+- 正式默认Mode40 6原加载/一护魂 vs 宁次我爱罗/现世真实菜单后，八组原空中来源及第二跳耗尽后上鬼均真实按键（下鬼move与空U用S物理键+可见L的真实CDP触摸），每次立即下一外墙回调进入，气300→240；P1位置/动作/帧不推进、该世界tick在独占期间保持不变、0命中。以下T为外墙tick，F为原root，浮点耐按实际近似显示。
+
+| 真实来源/方向 | 来源T/F → 入鬼T/F → 结束T/F | 本次普通L另扣/总耐（鬼步成本80含原过载） | 结束余K/空击 | 真实结束Y/回调数/原因 | 站回F1 T |
+|---|---|---|---|---|---|
+| 普通跳上鬼 | 60/F50→61/F50→86/F60 | 30 / 100.0→0.0 | -1/1 | 335.25/13/clock | 156 |
+| 普通跳下鬼·触摸L | 300/F50→301/F60→312/F60 | 0 / 100.0→20.0 | 1/1 | 577.50/6/bottom | 322 |
+| 空J上鬼 | 452/F79→453/F50→478/F60 | 0 / 100.0→20.0 | -1/0 | 336.15/13/clock | 548 |
+| 空J下鬼 | 604/F79→605/F60→616/F60 | 0 / 100.0→20.0 | 0/0 | 577.50/6/bottom | 626 |
+| 空U上鬼 | 756/F95→757/F50→782/F60 | 0 / 100.0→20.0 | -1/0 | 336.15/13/clock | 852 |
+| 空U下鬼·触摸L | 908/F95→909/F60→920/F60 | 0 / 100.0→20.0 | 0/0 | 577.50/6/bottom | 930 |
+| 空L上鬼 | 1068/F31→1069/F50→1094/F60 | 0 / 70.0→0.0 | -1/1 | 335.25/13/clock | 1164 |
+| 空L下鬼 | 1318/F31→1319/F60→1332/F60 | 0 / 70.0→0.0 | 0/1 | 577.50/7/bottom | 1342 |
+| 普通跳（二跳耗尽）上鬼 | 1572/F50→1573/F50→1598/F60 | 0 / 100.0→20.0 | -1/1 | 312.15/13/clock | 1672 |
+
+- 所有上鬼原F50、13源回调按原clock转F60继续空气；下鬼原F60，真实bottom判定6/7源回调结束，末回调y577.5为真实原物理overshoot/phase=fall，而非已经重新取得地面权限，随后原合法落地并最终站F1/y570。普通K余空击1与空瞬余空击1保留，已经空J/U余空击0保留；原W+L首跳先普通耐30再鬼步80且允许未过载透支，100→0为过载，二跳耗0后原普通L拒、鬼步单扣80。已开始的空L真实F31耐70，鬼步不重复支付普通L。实际独占每段原一护世界位置/帧冻结；无新J/U/L或命中，实际返回合法原title且退出停止世界、原宁次头像/actor绘制2223次、无脚本/外部请求错误。真实9路径完整 EXIT0 SHA `a5f13b81b281214ce2709b4a6ecc9d1c842daddda773b18d00e4a5f54d4a7115`。
+- 原画真实验证：九条活动独占样本实际黑底不透明黑像素425737–429903、蓝像素1524–1632；真实渲染原普通Neji 57×1117源actor及按原蓝偏移的同图残影，比较实际浏览器原PNG与影子Canvas中21364个不透明像素，蓝偏移正确21364、错0，原半透明像素非PNG逐字节声明；每个分支都有ghostShadow实际捕获/绘制。原普通瞬步F29的17952原声明只出现在预先真实L两条，实时鬼步窗口均无借用#21/普通L#18/被中断J/U声或任何替代声事件（`excludedCueSounds=[]`），独占receipt明确`sound:missing-source`。**不是原鬼步声音已验，静音不是原音。**
+- 实际仅左向站位代表九条，不冒称镜像真机；双向/低气低耐/错误身份/错误或过期receipt/模式等为上述源级。先同时按J/U与W/S+L、双方向W+S+L等更复杂同帧复合冲突未验，当前共享驱动按既有优先级保留，不把普通输入类测试冒作所有鬼步组合。墙边、其他攻防类型、致死、全模式仍属其他战斗验收边界。原普通#539无独立`空中必杀`及`跳招2`，但W/S+L公共鬼步有原证，不可标不适用。
+- **唯一明确原件阻塞：** 原 `decompiled/main/scripts/snd_ghost_jump.as` 为 `[Embed(source="/_assets/2213_snd_ghost_jump.mp3")]`；仓内只有Class，已授权两份相同`assets-original.zip` 65,699,574字节/SHA `ed421440f20cbe3761758ed301fafb8c6f9c5103484bfb1be8e6a85c6c8f5d14`、407项，含`assets/effect.swf`而无原主包/2213音；须补用户明确授权或仓内登记的`main.swf` 69,431,196字节/SHA256 `5ddf9410af93872c2b988af81e2580d466cc0f87d5e885198687f129cc00ba3e`，亦可补来自该原主包且可独立核来源的对应2213原音（当前未知音文件独立SHA，不能虚构）。`stock-ghost-step-fx/ghost-step.wav` 原#21 SHA `f3d2101ecb5001ff8ae8da886a2502b88d546291c0063c045f8b8c46142d0df7`、原走尘图#313，均不是原鬼跳one-shot；禁替代、外取或重建。
+- 当前复验 `BVN_NEJI_AIR_GHOST=1 node play/html5/tests/stock-default-neji-training.browser.mjs`（已有签node依赖/正常本机`CHROMIUM_PATH`及`BVN_PREVIEW_URL`）、`node --test play/html5/tests/stock-neji-air-ghost.test.mjs`。补件后先独立核原main签、2213/SymbolClass→原编码/声道/采样与哈希、仅登记实际得到的原音，不将主包/第三方缓存纳Git；在既有公共鬼步host补独立一次性播放并扩源级反例和本真实fixture，改其当前`missing-source`断言为原PCM真实逐样本、一次、同真实入鬼wall、暂停/失败无声、不借#21/#18，再跑上述命令及相邻原签检查。音未通过前，第一项包含实际音画的整体验收保持未勾；第二项已完成按单招拆片及原没有的label原证，不以缺件代替不适用。释放149供补原声后再认领，不继续扩大该票。
+
+- 根最终合并最新Konan/Kenshin及P0小樱中断，相关Node17/17日志 SHA256 `dbcb32134252e3f0b4cbcac9d4f3537dbcc77b9f2b2ed828ec19729426926638`，离线库存 release `f5355f7a124f130dcf0f46630424b83ca1aefebae6bef24015c5a9b850860cdd` 双次核验，原签资源无变。真实原生路径此前已验同源，不宣称另已验peer。
+
+- 再对齐最新 Konan 上J跳取消 peer `f3dbcc0f`，保留其新增签名和代码；新增共享 `groundJumpTimes` 参数仅 Konan 专用，普通宁次既验运行路径不变。最新相关 Node17/17日志 SHA256 `cdb2aca8a6f16a40c2db38377ff6ef274ce6631de84985574980f9069863c042`，库存 release `e33f33df3091fb1322739f564eff764ac538a337db7ec7679edcf9dc53c117f8` 双次核验、原签资源不变。

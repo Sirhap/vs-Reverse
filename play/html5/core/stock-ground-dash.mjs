@@ -185,6 +185,10 @@ export function stepGaaraAirDash(entry,a,b,input,c){
 // their attacks/individual admission rules remain outside this slice.
 const nejiAirDashReceipts=new WeakMap(),nejiBishaGrants=freeze(["normal","up","super"]);
 export const isNejiAirDashReceipt=(pack,r)=>!!pack&&nejiAirDashReceipts.get(r)===pack;
+// Ghost admission ends a live air dash without inventing a hurt event or cue.
+export function retireNejiAirDashReceipt(pack,a){
+ return a?.id==="neji"&&a.actorSymbol===539&&a.slot==="p2"&&a.active==="dash"&&a.airDash===true&&isNejiAirDashReceipt(pack,a.nejiDash)&&a.nejiDash.frame===a.frame&&nejiAirDashReceipts.delete(a.nejiDash);
+}
 export function isNejiAirDashBrake(pack,a){
  const r=a?.nejiDash;
  return a?.id==="neji"&&a.actorSymbol===539&&a.slot==="p2"&&a.active==="dash"&&a.airDash===true&&

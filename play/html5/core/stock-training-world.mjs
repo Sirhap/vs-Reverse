@@ -1,4 +1,5 @@
 import {stepKenshinAirGhost} from "./stock-kenshin-air.mjs";
+import {stepNejiAirGhost} from "./stock-neji-air-ghost.mjs";
 import {stepFirstGhost} from "./stock-first-ghost-step.mjs";
 import {isByakuyaAirBisha} from "./stock-byakuya-air-bisha.mjs";
 import {isToushirouBisha} from "./stock-toushirou-neutral-bisha.mjs";
@@ -391,9 +392,11 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
     stepFirstGhost(before.p1,before.p2,sampled[0]??{},{
       stage:before.stage,camera:before.camera,animation:effect.effectAnimation,world:before.tick,
       canStart:!prior.kon?.actor?.cinematic&&!prior.garra?.actor?.cinematic}):null;
-  const candidateGhost=!manuallyPaused&&before.freeze===0&&trainingCandidate(owner.resources)?.kenshinAir?
-    stepKenshinAirGhost(before.p2,before.p1,sampled[1]??{},{stage:before.stage,camera:before.camera,
-      animation:effect.effectAnimation,world:before.tick,canStart:!prior.kon?.actor?.cinematic&&!prior.garra?.actor?.cinematic},trainingCandidate(owner.resources)):null;
+  const candidateGhostRole=trainingCandidate(owner.resources);
+  const candidateGhostStep=candidateGhostRole?.kenshinAir?stepKenshinAirGhost:candidateGhostRole?.id==="neji"?stepNejiAirGhost:null;
+  const candidateGhost=!manuallyPaused&&before.freeze===0&&candidateGhostStep?
+    candidateGhostStep(before.p2,before.p1,sampled[1]??{},{mode:40,stage:before.stage,camera:before.camera,
+      animation:effect.effectAnimation,world:before.tick,canStart:!prior.kon?.actor?.cinematic&&!prior.garra?.actor?.cinematic},candidateGhostRole):null;
   // EffectCtrl still animates ordinary visual effects while GameCtrl freezes non-caster sprites.
   // Do not admit a new ghost during an already exclusive assister cut-in.
 
