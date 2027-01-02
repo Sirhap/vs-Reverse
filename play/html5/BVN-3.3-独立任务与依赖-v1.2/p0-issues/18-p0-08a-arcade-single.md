@@ -1,6 +1,6 @@
 # P0-08a：单人闯关全流程
 
-**状态：** 认领中（05b已完成，先复核原两阵营任务和真实首关阻塞）
+**状态：** 认领中（代表配置与两阵营受控八关真实终局已验；继续实际自然AI可达动作及未接失败边界）
 
 **认领方：** 原 Dot（独立云端协作者，2027-01-02 03:35 UTC+08:00；07b 已释放，当前仅本票）
 
@@ -12,9 +12,12 @@
 
 ## 验收
 
-- [ ] 有界支持阵容/配置显式标注，原 mission 数据、关数、难度、对手/地图约束不修改；不得跳关或假造关卡。
+- [x] 有界支持阵容/配置显式标注，原 mission 数据、关数、难度、对手/地图约束不修改；不得跳关或假造关卡。
 - [ ] 实际从首关至末关运行、含中段败北续关/放弃、积分及真实终局；两种阵营配置的功能流程有覆盖。
-- [ ] 缺原胜利美术可用明示项目自有界面实现功能，原表现单独保留 P1；未能完成的关不宣称通过。
+- [x] 缺原胜利美术可用明示项目自有界面实现功能，原表现单独保留 P1；未能完成的关不宣称通过。
+
+截至 2027-01-02 11:21，第一、三项通过（正式368038c/7cac768；两阵营代表路线真实终局及明确自有页）。第二项代表受控八关、代表中段败北/续关/放弃、积分和终局均已有实证，但实际自然AI仍能合法选择当前未接动作并暂停，影响玩家真实功能闭环，故仍不勾，不把 P0-08a 或功能完整版宣称完成。P0 17/20 不变。
+
 
 ## 执行规则
 
@@ -340,3 +343,8 @@
 - 一护新显式路线 UTC03:13:29→03:18:07 EXIT0：Sakura→Kakashi→Gaara→Juggo→Itachi→仙人鸣人→Pain→Madara，8真实原关，均2:0；真实首结算32832，R2 69664、R3 106496、R4 143328、R5 180160、R6 216992、R7 253824、R8 290656，末真实F26 sourceIndex7/round3、真实分稳定、8真实stage无第九抽、真实返回标题。该场验实际项目自有末页及Logo/title返回，未独立新增终局音乐assert（不得冒称此场全部音频接管实证）。完整raw log SHA256 62a12a6cf724bf20e1dde5272b48c98e6f7afc5b5dce5a281d2135252ec99d6e，audit包 SHA f05518c2307b5821d196bb82a1e094983204921a45e7bf693b1eaf1d0bf88a5d。
 - 实际完整专项：BVN_ARCADE_PROFILE=representative BVN_ARCADE_COMPACT_ART=1 BVN_BLEACH_GROUND=ground-u-series BVN_BLEACH_RIVAL=uryuu BVN_BLEACH_WINNER_NEXT=1 BVN_BLEACH_SECOND_DRAW=.99 BVN_BLEACH_R2_RESULT=player-ko BVN_BLEACH_THIRD_DRAW=0 BVN_BLEACH_R3_RESULT=player-ko BVN_BLEACH_R4_RESULT=player-ko BVN_BLEACH_R5_RESULT=player-ko BVN_BLEACH_R6_RESULT=player-ko BVN_BLEACH_R7_RESULT=player-ko BVN_BLEACH_R8_RESULT=player-ko node play/html5/tests/stock-default-arcade-bleach-first.browser.mjs；一护 BVN_ARCADE_PROFILE=representative BVN_CANDIDATE_SERIES=player BVN_FOREST_TRIAL=p1 BVN_FOREST_SERIES=1 BVN_ROOFTOP_TRIAL=series BVN_WATERFALL_TRIAL=series BVN_UCHIHA_TRIAL=series BVN_HOT_SPRINGS_TRIAL=series BVN_FIVE_KAGE_TRIAL=series BVN_MADARA_TRIAL=series node play/html5/tests/stock-default-arcade-tutorial.browser.mjs。旧SECOND/THIRD是fixture预期及阶段启用，原native initSingle mission RNG一旦实际调用即拒，无测试roster值代替显式选择。
 - 本片test-only净适配最新9572c50保后续Sakura J2/石田skill1正式生产，实际纵向测试逻辑保持不变、只保留独立Sakura J2测试分支，无新运行代码或asset、库存4370不改；净Node21/21 SHA28fe4896409ea8b7d4415a2dec31a3c8097eabc021942fd65bc9ce992252b2b3，语法检查通过。两阵营代表路线真实受控全8终局已能证明新玩家实际入口，不冒称原随机池/自然AI或任意角色技能全接通；自然AI实证仍有待补的玩家、电脑动作及后段失败等，整票先保持认领。
+
+### 实际自然AI复核：新增普通J2通过，下一合法skill2边界
+
+- 最新9572c50正常无参真实显式一护代表选项，真实可信触控/方向/J，原Math.random引用完全未改；COM1/50%/30s，实际T54 Sakura F162原30伤、T74 F186原40伤，P1 HP500→470→430，真实J2动作已回站走位。T110原AI合法选择skill2、T111真实candidate-combat-boundary（reason=skill2），时钟29秒/r22/phase1；真实自然普通连段已发生，不因前两次受控测试假定。EXIT0 只指成功观测和保留真实边界，不代表自然AI战斗完整。原log SHA256 7f0ba7144f8b3d33db34035006d543c5f319b8bb7b882d004073bb951ffa196e、原fixture SHA12d79f080ada8a45141a3da80cae46f4e02374c75ba95659700276b4831e1a8a。继续按原skill2源帧/命中/升空应有真实实现，勿降低AI随机或覆盖原技能。
+- 原石田普通#72 F149原签组件双向复核：原spawn hold18、60Hz第17个真实world仍hold1、第18个移后销毁；慢速.333独立世界回调消耗、冻结/暂停不消耗，命中后原F5–F8 hold不变 F9销毁，原owner变hurt不提前撤、无重复触碰；原#72原hold.3×60正确，不修改生产，也不得将其他同帧#88箭与skill1组合冒称已验。组件日志SHA a9dd4add14dbd9593fb745c4e75ccbeb3eda006eed11664bd7316a8cbd1f7439，独立fixture SHA cb6cc10ec63affcf31f1a180eaf8faf746918ee2ad0430807f30bdf55dd7ff66。
