@@ -209,3 +209,5 @@
 - 水影村：`S-wuyingcun`
 
 逐项票、完整依赖边和可导入 CSV 均在随附 ZIP 中；**未创建 GitHub Issue**。
+
+- 2027-01-02 15:24 UTC+08:00：原 Dot 原生与其唯一官方 Codex Cloud 分别执行独立单票。Cloud 保持 P0-08a；原 Dot 原生认领 P1 [R-gaara-A](issues/145-r-gaara-a.md)，依赖 R-gaara 已验证。恢复原暂停断点，优先实际原落地 J，未验不勾整票；与普通剑心及小南地面票不同任务，禁止共享调度覆盖。
