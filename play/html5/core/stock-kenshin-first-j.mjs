@@ -1,5 +1,6 @@
 // Original Kenshin #618 F156, F158 speed12*0.5 and damping0.6, F164 grants J2/W+I.
 // Existing walk pays before entry; new F158 movement pays on the next world.
+import {hasJumpLandingAttack} from "./jump-preview-state.mjs";
 import {STOCK_WALK_SPEED_PLUS} from "./stock-walk.mjs";
 import {isOriginalKenshinFirstJ} from "./original-stock-kenshin.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
@@ -8,10 +9,14 @@ const F=Object.freeze,live=new WeakSet(),own=s=>{live.add(s);return F(s);};
 const hit=F({id:"k1",power:20,hitType:2,hitx:2,hity:0,hurtTime:300,hurtType:0,isBreakDef:false});
 const neutral=i=>![ "left","right","up","down","guard","catch","jump","dash","super","assist"].some(k=>i?.[k]);
 const attack=i=>i?.attack===true&&neutral(i)&&!i.skill;
-export function enterKenshinFirstJ(a,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false}={}){
- if(!enabled||preempted||alive!==true||grounded!==true||!attack(input)||a?.id!=="kenshin"||
+export function enterKenshinFirstJ(a,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false,fromLanding=false,actorSnapshot}={}){
+ const move=actorSnapshot?.move;
+ const landing=fromLanding&&hasJumpLandingAttack(move)&&move.actor.id==="kenshin"&&a?.pose==="jump"&&
+  !a.inAir&&a.vecX===0&&a.frame===move.actor.frame&&a.facing===move.actor.facing&&a.x===move.actor.x&&a.y===move.actor.y;
+ const pressed=landing?input?.attack===true&&!input.up&&!input.down&&!input.jump:attack(input);
+ if(!enabled||preempted||alive!==true||grounded!==true||!pressed||a?.id!=="kenshin"||
    a.actorSymbol!=null&&a.actorSymbol!==618||![1,-1].includes(a.facing)||a.vecY!==0||![a.x,a.y].every(Number.isFinite)||
-   !(a.pose==="idle"&&a.frame===1&&a.vecX===0||fromWalk&&a.pose==="walk"&&Number.isInteger(a.frame)&&a.frame>=10&&a.frame<=20&&a.vecX===12*a.facing))return null;
+   !(landing||a.pose==="idle"&&a.frame===1&&a.vecX===0||fromWalk&&a.pose==="walk"&&Number.isInteger(a.frame)&&a.frame>=10&&a.frame<=20&&a.vecX===12*a.facing))return null;
  return own({id:"kenshin",actorSymbol:618,pose:"attack",actionLabel:"砍1",actionState:10,frame:156,x:a.x,y:a.y,facing:a.facing,vecX:0,vecY:0,dampingX:0,soundFrame:null});
 }
 export function stepKenshinFirstJ(s,{worldRan=true,animation=false,constrainedX=s.x,input={}}={}){

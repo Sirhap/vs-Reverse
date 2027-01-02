@@ -1386,6 +1386,7 @@ try{
  if(fighter==="ichigo_zero"&&process.env.BVN_ZERO_PROJECTILES==="1"){const {verifyIchigoZeroProjectileTraining}=await import("./verify-ichigo-zero-projectile-training.mjs");await verifyIchigoZeroProjectileTraining({p,cdp,wait,read});}
  if(fighter==="ichigo_zero"&&process.env.BVN_ZERO_DIRECTION==="1"){const {verifyIchigoZeroDirectionTraining}=await import("./verify-ichigo-zero-direction-training.mjs");await verifyIchigoZeroDirectionTraining({p,cdp,wait,read});}
  if(fighter==="ichigo_zero"&&process.env.BVN_ZERO_CHAIN==="1"){const {verifyIchigoZeroJ23Training}=await import("./verify-ichigo-zero-j23-training.mjs");await verifyIchigoZeroJ23Training({p,cdp,wait,read});}
+ if(fighter==="kenshin"&&process.env.BVN_KENSHIN_AIR){const {verifyKenshinAir}=await import("./helpers/kenshin-air.mjs");await verifyKenshinAir({p,hold,read,wait});}
  if(renjiChainTest){const {verifyRenjiJ23Training}=await import("./verify-renji-j23-training.mjs");await verifyRenjiJ23Training({p,c,cdp,wait,read});}
  await p.keyboard.down("Escape");w=await wait(w=>w.pause?.open,"pause");await p.keyboard.up("Escape");
  const titleRow=w=>w.pause.paint.rows.find(r=>r.key==="game-title");

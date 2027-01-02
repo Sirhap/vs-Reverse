@@ -12,3 +12,11 @@
 
 - [ ] 先列该形态的原版条目，再逐招验证 起跳、空中可用与禁止的动作、落地恢复；核对帧与身体区域；含实际音画及一个关键反例。
 - [ ] 过大则按单招再拆；原版没有的动作以出处标不适用，不能以缺代码代替不适用。
+
+## A 二段跳和落地首砍
+
+- 认领 `6fddf35b4f0252529cc96888cfac57b339c12d7e`。用户提供 assets-original.zip 的 SHA-256 为 ed421440f20cbe3761758ed301fafb8c6f9c5103484bfb1be8e6a85c6c8f5d14。仅取 fighter/kenshin.swf（2dbcc860…a899）与 config/fighter.xml（b8efb5cc…2624），同 223。普通剑心 slot54/F2 #618，非 F3 #1411。逐个读取原 1108 帧标签，与 kenshin_fla/全动作_1.as 和 MainTimeline.as frame2 对照。
+- 地面及通用标签为站立 1、走 10、瞬步 27、砍1/2/3 156/174/194、砍技1/12/2 221/234/274、招1/2/3 316/376/444、摔1/2 471/488、防御/恢复 828/837、被打 845、击飞及落弹倒起 858/863/873/882/891、起身 912。必杀/1/0 520/555/601、上必杀 624、超必杀 687、万解 1069，过场开场/胜利/失败 932/1012/1042。224/226 另验。
+- 空中条目为起跳/跳/跳中/落/落地 43/48/53/58/63、跳砍 80（F91 开放跳招）、跳招/2/3 105/110/128。FighterMain.as 45–47 两跳一次空击。FighterMcCtrler.as 246–253、419–445、987–1053、1169–1197、1390–1453、1546–1569 和 FighterKeyCtrl.as 70–97、164 起限定空中 J/U、二跳和复用瞬步 L，空中必杀因无此标签而不授权。普通落地 setAttack 延迟 1，第二动画回调后才读 J，排除上下及跳。经典 jumpQuick 不适用。共用鬼步条件独立于这些根标签，未据缺代码判为不适用。
+- 红例：真实练习 P2 剑心，落地触控 J 原先走 64/65/66/67/1，未进首砍。另一次空中按 J 真实 j=true、y=515.75 仍 move F48，留下一片。Node 初测 F65 未得到 156。复用 jump-preview-state 的真实落地授权及 roleAirJump，限定 Mode40 P2；拒绝克隆授权、过早、下+J 和跳+J。
+- `node --test tests/stock-kenshin-motion.test.mjs tests/stock-jump*.test.mjs tests/jump-preview-state.test.mjs` 60/60。play/html5 本机 HTTP 无参首页，`BVN_PREVIEW_URL=http://127.0.0.1:8125/html5/ CHROMIUM_PATH=/usr/bin/chromium BVN_ROOFTOP_FIGHTER=kenshin BVN_KENSHIN_AIR=1 node tests/stock-default-rooftop-rival-training.browser.mjs` 通过。现世一护/剑心，键盘 K、真实触控 J，F64/65→156…170→1。首跳及触控二跳 y=570/424.25，均 vecY=-17，实际原画原声、回标题通过。继续空击和空中瞬步，保留认领。

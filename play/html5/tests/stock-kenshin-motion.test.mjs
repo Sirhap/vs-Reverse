@@ -19,3 +19,20 @@ test("Kenshin #618 launches with source power17 and lands from F63 through F68",
  for(let i=0;i<300;i++){s=stepStockJumpWorld(s,{jump:i<5},{animate:i%2===0});frames.add(s.frame);highest=Math.min(highest,s.y);if(s.frame===48&&!launch)launch=[s.vecY,s.jumpTimes];if(i>10&&s.phase==="idle")break;}
  assert.deepEqual(launch,[-17,1]);assert.equal(highest,421.25);assert.deepEqual([...frames],[43,48,53,64,65,66,67,1]);assert.equal(s.y,570);assert.equal(s.jumpTimes,2);
 });
+
+import {enterKenshinFirstJ} from "../core/stock-kenshin-first-j.mjs";
+test("Kenshin touchFloor grants only J after two animation callbacks, bound to the live move",()=>{
+ let move=createJumpPreviewState(createStockWalk("kenshin",{x:500,y:570,facing:-1}));
+ const accepted=new Set();
+ for(let world=1;world<110;world++){
+  move=stepJumpPreview(move,{jump:world===1},{world,animation:world%2===0,airJumpEnabled:true});
+  if(move.jumpState?.phase!=="landing")continue;
+  const a=move.actor;
+  const press=(keys={},source=move)=>enterKenshinFirstJ(a,{attack:true,...keys},{alive:true,grounded:true,fromLanding:true,actorSnapshot:{move:source}});
+  if(press())accepted.add(a.frame);
+  assert.equal(press({down:true}),null);assert.equal(press({jump:true}),null);
+  assert.equal(press({},{...move}),null);
+  if(a.frame>=65)assert.equal(press({left:true})?.frame,156);
+ }
+ assert.deepEqual([...accepted],[65,66,67]);
+});
