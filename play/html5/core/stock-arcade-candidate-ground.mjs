@@ -54,7 +54,7 @@ import {resolveStagePosition} from "./xianshi-stage.mjs";
 import {STOCK_WALK_PROFILES,stepStockWalk,advanceStockWalkPosition} from "./stock-walk.mjs";
 import {readIchigoNarutoJ1TargetBody} from "./stock-naruto-j.mjs";
 import {stockSecondJWorldRect} from "./stock-second-j.mjs";
-import {resolveStockForestBodyPush,resolveStockVillageBodyPush} from "./stock-body-push.mjs";
+import {intersectStockBodies,resolveStockForestBodyPush,resolveStockVillageBodyPush} from "./stock-body-push.mjs";
 import {createArcadeFootstepVoice} from "./original-stock-footsteps.mjs";
 import {findOriginalSecondJCell} from "./original-second-j-pack.mjs";
 import {findOriginalFirstJCell} from "./original-first-j-pack.mjs";
@@ -62,6 +62,46 @@ import {findOriginalLocal2pCell} from "./original-local-2p-pack.mjs";
 import {findOriginalWalkCell} from "./original-walk-pack.mjs";
 const f=Object.freeze, flat=r=>r?{x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top}:null;
 const compact=a=>({id:a.id,x:a.x,y:a.y,frame:a.frame,child:a.child,pose:a.pose,hp:a.hp,qi:a.qi,energy:a.energy,fzqi:a.fzqi,cross:!!a.isCross,hittable:a.isAllowBeHit,facing:a.facing,age:a.age??0,hitGap:a.hitGap,...(a.id==="sasuke"&&["j2","j3"].includes(a.pose)?{active:a.pose==="j2"?"sasuke-j2":"sasuke-j3",actionState:a.actionState,bodyFrame:a.cachedBodyFrame,vecX:a.vecX}:{}),...(a.id==="sakura"&&(a.hurt||a.justHurtResume)?{bodyFrame:a.cachedBodyFrame,justHurtResume:a.justHurtResume,retainedGrant:a.retainedGrant,retainedGrantFrame:a.retainedGrantFrame}:{}),...(a.skill2||a.sakuraLift||a.sasukeU||a.sasukeUFly||a.sakuraBishaVictim||a.j3Lift||a.airJHurt||a.bishaHurt||a.upJHurt?{active:a.active,vecX:a.vecX,vecY:a.vecY,inAir:a.inAir,grounded:a.grounded,bodyFrame:a.cachedBodyFrame,hurtAge:a.sakuraBishaVictim?a.zhao3Victim?.age:a.hurtAge,hurtHold:a.suigetsuHurtHold??a.hurtHold,...(a.active==="sakura-zhao2"?{steel:a.steel}:{})}:{}),...(a.active==="ichigo-down-j"?{active:a.active,steel:a.steel,vec2X:a.vec2X,damping2X:a.damping2X,energyCooldown:a.energyCooldown}:a.active==="ground-u-fly"?{active:a.active,flyPhase:a.flyPhase,flyLeft:a.flyLeft,downLeft:a.downLeft,vecX:a.vecX,vecY:a.vecY,actionState:a.actionState}:{}),...(a.jumpTrack?{jump:a.jumpTrack.evidence,inAir:a.inAir,grounded:a.grounded}:{}),...(a.sakuraBishaState&&a.active==="sakura-bisha"?{active:a.active,casterOnly:a.sakuraBishaState.casterOnly,checker:a.sakuraBishaState.checker,actionState:a.actionState,bodyFrame:a.cachedBodyFrame,vecX:a.vecX,vec2X:a.vec2X,branch:a.sakuraBishaState.branch}:{}),...(a.bishaState&&a.active==="ichigo-ground-bisha"?{active:a.active,casterOnly:a.bishaState.casterOnly,energyCooldown:a.energyCooldown}:{}),...((a.arcadeAirJ||a.arcadeAirU||a.arcadeAirUHurt)?{active:a.active,inAir:a.inAir,grounded:a.grounded,vecX:a.vecX,vecY:a.vecY,airJSpent:a.airJSpent}:{}),...(a.arcadeIchigoDash?{airDash:!!a.airDash,inAir:a.inAir,grounded:a.grounded,vecY:a.vecY,jumpTimes:a.move?.jumpState?.jumpTimes,isApplyG:a.isApplyG,vecX:a.vecX,dampingX:a.dampingX,energyCooldown:a.energyCooldown,energyOverLoad:a.energyOverLoad}:{}),...(a.active==="guard"?{defenseActive:a.defenseActive,guardHold:a.defenseHold,energyCooldown:a.energyCooldown,vecX:a.vecX,dampingX:a.dampingX}:a.hurt&&a.guardBreakHold!=null?{guardBreakHold:a.guardBreakHold,energyCooldown:a.energyCooldown,vecX:a.vecX,dampingX:a.dampingX}:{})});
+// The timer closes input before the actor/body world. Preserve the verified
+// clear lane and separately admit the original signed Sakura wall pursuit:
+// BaseGameSprite.render spends old velocity, then FighterMcCtrler idles
+// the walk; GameMainLogic still pushes the actual ground bodies.
+export function canFinishArcadeCandidateTimeout({p1:a,p2:b,stage,camera,mode,phase,arcadeMission:m},{body,tiered=false,forest=false,resources,receipts,pending=false}){
+   const position=v=>resolveStagePosition(v,{stage,camera:{zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect}});
+   const clear=v=>{
+     const next=position(advanceStockWalkPosition(v));
+     return v.alive&&["idle","walk"].includes(v.pose)&&!v.strike&&!v.hurt&&!v.inAir&&!v.isTouchSide&&
+       v.actionState===0&&!v.vec2X&&v.vecY===0&&!next.isTouchSide&&!next.inAir&&
+       (tiered?readArcadeTieredSurface(v,resources.map)&&readArcadeTieredSurface(v,resources.map)===readArcadeTieredSurface(next,resources.map):forest?v.platformContact&&v.platformContact===a.platformContact&&next.platformContact===v.platformContact:next.isTouchBottom);
+   };
+   if((a.pose==="walk"||b.pose==="walk")&&clear(a)&&clear(b)){
+     const aa=body(advanceStockWalkPosition(a)),bb=body(advanceStockWalkPosition(b));
+     if(aa&&bb&&(aa.x+aa.width<=bb.x||bb.x+bb.width<=aa.x))return true;
+   }
+   // Keep the unrelated timeout boundaries closed. Only the first-stage
+   // Ichigo walking toward a stationary original Sakura on a true map wall.
+   if(pending||forest||tiered||mode!==20||phase!=="battle"||m!==resources?.mission||
+       !isStockArcadeCandidateFirstStage(m)||m.aiLevel!==1||m.hpRate!==1||m.attackRate!==1||
+       stage!==resources.map.stage||!isVerifiedOriginalMode40MuyecunPack(resources.map)||
+       !ownsStockBattleLoadingReceipts(resources,receipts)||!isOriginalArcadeCandidateEntry(resources.p2.candidate,"sakura")||
+       a.slot!=="p1"||a.id!=="ichigo"||a.actorSymbol!==642||b.slot!=="p2"||b.id!=="sakura"||b.actorSymbol!==629)return false;
+   const neutral=v=>v.active==="move"&&v.alive===true&&v.hp>0&&v.grounded===true&&v.inAir===false&&
+     v.isTouchBottom===true&&v.actionState===0&&!v.strike&&!v.hurt&&!v.isCross&&!v.vec2X&&!v.vec2Y&&v.vecY===0&&
+     v.hitGap===0&&v.isAllowBeHit===true&&v.cachedBodyFrame===v.frame;
+   const direction=a.facing;
+   if(!neutral(a)||!neutral(b)||![1,-1].includes(direction)||b.facing!==-direction||
+       a.pose!=="walk"||a.actionLabel!=="走"||a.frame<10||a.frame>25||a.vecX!==6*direction||a.isTouchSide!==false||
+       b.pose!=="idle"||b.actionLabel!=="站立"||b.frame!==1||b.vecX!==0||b.isTouchSide!==true||
+       b.x!==(direction===1?stage.right-10:stage.left+10))return false;
+   const fixedA=position(a),fixedB=position(b),moved=advanceStockWalkPosition(fixedA);
+   if(fixedA.x!==a.x||fixedB.x!==b.x||fixedA.isTouchSide||!fixedB.isTouchSide||
+       !fixedA.isTouchBottom||!fixedB.isTouchBottom||fixedA.inAir||fixedB.inAir||
+       (fixedB.x-moved.x)*direction<=0)return false;
+   // At the zero animation callback the old walk stops before body push;
+   // #642 walk/standing share the signed body. Never use visual bounds.
+   const overlap=intersectStockBodies(body(moved),body(fixedB));
+   return !!overlap; // <=2px is the original valid no-push branch.
+}
 export function createArcadeCandidateGround({resources,receipts,cast,camera,clock,controls,context,getSfxGain,playBuffer,playCandidateBuffer,isCandidateVoiceBusy,koPack,resultPack,winnerArt,effect1,effect2,createFx,rng=Math.random}={}){
  const m=resources?.mission,forest=!!resources?.p2?.stageTwo,rooftop=forest&&m?.index===2,waterfall=forest&&m?.index===3,uchiha=forest&&m?.index===4,hotSprings=forest&&m?.index===5,fiveKage=forest&&m?.index===6,madara=forest&&m?.index===7,tiered=waterfall||uchiha||hotSprings||fiveKage,e=forest?resources.p2.stageTwo:resources?.p2?.candidate;
  const villageDifficulty=!forest&&resources?.mode===20&&isStockArcadeCandidateFirstStage(m)&&
@@ -647,19 +687,9 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
    if(!cel)return false;
    ctx.save();ctx.translate(x,y);ctx.scale(a.facing,1);ctx.drawImage((chain?p.chain:attack?p.basic:hurt?p.reciprocal:p.walk).images.ichigo,cel.sx,cel.sy,cel.sw,cel.sh,cel.x,cel.y,cel.width,cel.height);ctx.restore();return true;
  }
- // Only a clear pair of source ground bodies can finish their previous walking step
- // on the zero wall. Do not admit pending strikes, recoil, body push, walls or floor edges.
- function ordinaryTimeoutCohort({p1:a,p2:b,stage,camera}){
-   const clear=v=>{
-     const next=resolveStagePosition(advanceStockWalkPosition(v),{stage,camera:{zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect}});
-     return v.alive&&["idle","walk"].includes(v.pose)&&!v.strike&&!v.hurt&&!v.inAir&&!v.isTouchSide&&
-       v.actionState===0&&!v.vec2X&&v.vecY===0&&!next.isTouchSide&&!next.inAir&&
-       (tiered?readArcadeTieredSurface(v,resources.map)&&readArcadeTieredSurface(v,resources.map)===readArcadeTieredSurface(next,resources.map):forest?v.platformContact&&v.platformContact===a.platformContact&&next.platformContact===v.platformContact:next.isTouchBottom);
-   };
-   if(a.pose!=="walk"&&b.pose!=="walk"||!clear(a)||!clear(b))return false;
-   const aa=body(advanceStockWalkPosition(a)),bb=body(advanceStockWalkPosition(b));
-   return !!aa&&!!bb&&(aa.x+aa.width<=bb.x||bb.x+bb.width<=aa.x);
- }
+ const ordinaryTimeoutCohort=state=>canFinishArcadeCandidateTimeout(state,{body,tiered,forest,resources,receipts,
+   pending:!!(sakuraShots.length||groundU?.targets().length||bisha?.hasPending()||sakuraBisha?.cinematic()||
+     kon&&(kon.state()?.active||kon.buff()&&!kon.buff().finished))});
  let lastRound=1;
  return f({step(keys,world){if(reason||closed)return;const prev=battle;
    bisha?.advanceFx(world.animation);sakuraBisha?.advanceFx(world.animation);

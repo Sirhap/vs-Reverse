@@ -101,3 +101,68 @@ test("actual signed Sakura Type5 fatal receipt reaches series core exactly once,
  assert.equal(result.state.p2Wins,1);assert.equal(result.state.p1Wins,0);assert.equal(result.state.allowLoseHP,false);
  assert.equal(settleStockNormalJKoResult(result.state,fatal).state,result.state);
 }));
+
+
+// Original TIME OVER occurs before actor rendering, with current HP already
+// leased by the clock. This source integration test uses the signed first-stage
+// loading receipt and bdmn, not a browser entry or fabricated hit receipt.
+test("Sakura ordinary grounded wall pursuit completes its old movement on TIME OVER",async()=>withSignedResources(async({mission,resources,receipts})=>{
+ const {canFinishArcadeCandidateTimeout}=await import(origin+"/core/stock-arcade-candidate-ground.mjs");
+ const {createBattleClock,ownsBattleTimeout}=await import(origin+"/core/battle-clock.mjs");
+ const {stepLocalDuel}=await import(origin+"/core/local-duel-state.mjs");
+ const {createBattleCamera}=await import(origin+"/core/game-camera.mjs");
+ const {resolveStagePosition}=await import(origin+"/core/xianshi-stage.mjs");
+ const {advanceStockWalkPosition,stepStockWalk}=await import(origin+"/core/stock-walk.mjs");
+ const {resolveStockVillageBodyPush}=await import(origin+"/core/stock-body-push.mjs");
+ const stage=resources.map.stage,e=resources.p2.candidate;
+ const body=a=>{
+   if(a.cachedBodyFrame!==a.frame)return null;
+   if(a.id==="sakura")return e.movement.body(a);
+   const r=stockSecondJWorldRect(readIchigoNarutoJ1TargetBody(a.frame),a);
+   return r&&{x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top};
+ };
+ const actor=(id,x,slot,facing,wall=false)=>({id,actorSymbol:id==="ichigo"?642:629,slot,alive:true,grounded:true,inAir:false,isTouchBottom:true,isTouchSide:wall,isAllowBeHit:true,active:"move",pose:slot==="p1"?"walk":"idle",actionLabel:slot==="p1"?"走":"站立",actionState:0,frame:slot==="p1"?20:1,cachedBodyFrame:slot==="p1"?20:1,child:slot==="p1"?0:7,hitGap:0,x,y:570,facing,hp:slot==="p1"?280:1000,hpMax:1000,vecX:slot==="p1"?6*facing:0,vecY:0,vec2X:0,vec2Y:0,isFighter:true,idleFacingTicks:0,isCross:false});
+ const states=(face,separation=21.3)=>{
+   const wall=face===1?stage.right-10:stage.left+10;
+   const p1=actor("ichigo",wall-face*separation,"p1",face),p2=actor("sakura",wall,"p2",-face,true);
+   const clock=createBattleClock({fightTime:1});
+   for(let i=0;i<61;i++)assert.equal(clock.tick({p1Hp:280,p2Hp:1000}).timeOver,null);
+   return {mode:20,arcadeMission:mission,phase:"battle",tick:61,outerTick:61,p1,p2,stage,camera:createBattleCamera({stageWidth:stage.stageWidth,stageHeight:stage.stageHeight,mapBottom:stage.bottom,playerBottom:stage.playerBottom}),clock,freeze:0,result:null};
+ };
+ const options={body,resources,receipts};
+ const admits=s=>canFinishArcadeCandidateTimeout(s,options);
+ for(const face of [1,-1])for(const separation of [21.3,19.3]){
+   const s=states(face,separation),seen=[];
+   assert(admits(s),"signed old walk into actual Sakura idle wall");
+   const world={
+     continueOrdinaryTimeout:admits,
+     stepActor(a,b,k,t){
+       assert.equal(t.actionEnabled,false);assert(!k.left&&!k.right&&!k.attack&&!k.jump);
+       const fixed=resolveStagePosition(a,{stage,camera:{zoom:t.camera.zoom,autoZoomMin:1,screenRect:t.camera.targetRect}});
+       const v=stepStockWalk(advanceStockWalkPosition(fixed),{...k,animate:t.animation,targetX:b.x});
+       seen.push(a.slot);return {...v,cachedBodyFrame:t.animation?v.frame:a.cachedBodyFrame,child:a.pose==="walk"?3:a.child};
+     },
+     pushBodies(a,b){seen.push("body");const prop=v=>({...v,fighterId:v.id,body:body(v),destroyed:false,heavy:v.id==="ichigo"?3:2,speedPlus:.5});const p=resolveStockVillageBodyPush(prop(a),prop(b),{renderHit:true,gameSpeedPlus:.5},e);assert.equal(!!p,separation===19.3,"original <=2px branch stays put; >2px pushes only the off-wall fighter");return p?{p1:{...a,x:p.xA},p2:{...b,x:p.xB}}:{p1:a,p2:b};},
+     resolveContacts(){assert.fail("ordinary TIME locks hits");},beforeContacts(){assert.fail("ordinary TIME locks extra contacts");},
+     stepGroundProjectiles(){assert.fail("ordinary TIME locks projectiles");},stepBishaProjectiles(){assert.fail("ordinary TIME locks supers");}
+   };
+   const n=stepLocalDuel(s,[{right:true,left:true,attack:true,jump:true},{attack:true}],world);
+   assert.deepEqual(seen,["p1","p2","body"]);
+   assert.equal(n.phase,"time-over");assert.equal(n.ordinaryTimeoutWorld,true);assert(ownsBattleTimeout(s.clock,n.result));
+   assert.deepEqual(n.result.outcome,{winner:2,loser:1,draw:false});assert.deepEqual([n.p1.hp,n.p2.hp],[280,1000]);
+   assert.deepEqual([n.p1.frame,n.p2.frame,n.p1.vecX,n.p2.vecX],[1,1,0,0]);
+   assert.equal(n.p1.renderX,s.p1.x+3*face);assert.equal(n.p1.x,n.p1.renderX-(separation===19.3?1.25*face:0));assert.equal(n.p2.x,s.p2.x);
+ }
+ const s=states(1),a=s.p1,b=s.p2;
+ for(const bad of [
+   {...s,mode:21},{...s,arcadeMission:{...mission}},{...s,stage:{...stage}},
+   {...s,p1:{...a,actionState:21}},{...s,p1:{...a,vec2X:1}},{...s,p1:{...a,vec2Y:1}},{...s,p1:{...a,isCross:true}},
+   {...s,p1:{...a,vecX:-6,facing:-1}},{...s,p1:{...a,vecX:0}},{...s,p1:{...a,cachedBodyFrame:null}},
+   {...s,p2:{...b,isTouchSide:false}},{...s,p2:{...b,x:b.x-5}},{...s,p2:{...b,pose:"walk",frame:20,cachedBodyFrame:20,child:0,vecX:-6}},
+   {...s,p2:{...b,id:"sasuke",actorSymbol:548}},{...s,p2:{...b,hurt:{}}},{...s,p2:{...b,inAir:true}},{...s,p2:{...b,vecY:-1}},
+ ])assert.equal(admits(bad),false);
+ assert.equal(canFinishArcadeCandidateTimeout(s,{...options,receipts:[...receipts].reverse()}),false);
+ assert.equal(canFinishArcadeCandidateTimeout(s,{...options,pending:true}),false);
+ // Preserve the old off-wall clear walking path independently of the new rule.
+ assert(admits({...s,p1:{...a,x:300},p2:{...b,x:600,isTouchSide:false}}));
+}));

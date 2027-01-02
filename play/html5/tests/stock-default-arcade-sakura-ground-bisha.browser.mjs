@@ -11,6 +11,8 @@ const {chromium}=createRequire(import.meta.url)("playwright");
 const url=new URL(process.env.BVN_PREVIEW_URL);
 assert(!url.search&&!url.hash&&["127.0.0.1","localhost"].includes(url.hostname));
 const reportPath=process.env.BVN_ARCADE_SAKURA_BISHA_REPORT;
+const rightTimeout=process.env.BVN_ARCADE_SAKURA_RIGHT_TIMEOUT==="1";
+const resultManifest=JSON.parse(readFileSync(new URL("../assets/round-result/manifest.json",import.meta.url),"utf8"));
 const save=async value=>{if(reportPath)await writeFile(reportPath,JSON.stringify(value,null,2)+"\n");console.log(JSON.stringify(value));};
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true});
 try{
@@ -52,7 +54,7 @@ try{
   };Object.defineProperty(window,"__sakuraBishaControl",{get:()=>c});
  },{skillLine,superLine,moveLine,groundU:readArcadeCandidateNeutralGrant("sakura","zhao1").body,bisha:readArcadeCandidateNeutralGrant("sakura","bisha").body,body:readStockFirstJFrame("ichigo",1).body});
  await p.addInitScript(()=>{
-  const media={audio:[],fx:[],paintCount:0,p2Inputs:[],keys:[],sakuraBishaPaint:[],facePaint:[]},started=new WeakMap();
+  const media={audio:[],fx:[],paintCount:0,p2Inputs:[],keys:[],sakuraBishaPaint:[],facePaint:[],roundResultPaint:[]},started=new WeakMap();
   const snap=()=>{
    const a=window.bvnStockArcadeEvidence,c=window.bvnStockCandidateIntro?.ground,n=window.bvnLocalDuelEvidence?.rows?.at(-1),r=c??n;
    return {phase:a?.phase??null,tick:r?.tick??-1,round:r?.round??null};
@@ -64,6 +66,7 @@ try{
     media.paintCount++;
     if(im.width===256&&im.height===2323&&args.length===8)media.sakuraBishaPaint.push({...snap(),source:args.slice(0,4)});
     if(im.width===169&&im.height===120)media.facePaint.push({...snap(),args});
+    if(im.width===1961&&im.height===1334&&args.length===8)media.roundResultPaint.push({...snap(),source:args.slice(0,4)});
     if(this.globalCompositeOperation==="lighter"&&args.length===8){
      const symbol=({"116x605":519,"59x184":662,"197x1773":651,"738x424":842})[im.width+"x"+im.height];
      if(symbol&&media.fx.length<512)media.fx.push({...snap(),symbol,source:args.slice(0,4)});
@@ -164,7 +167,7 @@ try{
   if(naruto)assert.deepEqual([w.n.scope,w.n.mode,w.n.scene],["stock-mode20-naruto-first-stage",20,"muyecun"]);
   else assert.equal(w.c.id,mission.p2.fighter);
   let current=w,latest=null,last=-1,held=null,elapsed=0,firstDecision=null,lastRound=0,jWait=0;
-  const rounds=new Map(),contacts=new Map(),trace=[],tail=[],inputLog=[],bishaRows=[];
+  const rounds=new Map(),contacts=new Map(),trace=[],tail=[],inputLog=[],bishaRows=[],timeoutRows=[];
   const serialize=r=>r&&{tick:r.tick,round:r.round,clock:r.clock,clockSnapshot:r.clockSnapshot,phase:r.phase,open:r.open,frozen:r.frozen,p1:r.p1,p2:r.p2,command:r.command,reason:r.reason,result:r.result,score:r.score,contacts:r.contacts,sakuraBisha:r.sakuraBisha};
   const stopFor=r=>boundary(r)||r.a?.series;
   function observe(r){
@@ -181,6 +184,7 @@ try{
       state.outcome={tick:r.tick,clock:r.clock,p1hp:r.p1.hp,p2hp:r.p2.hp,result:r.result,phase:r.phase};
     firstDecision??=r.command?serialize(r):null;
     if(r.p2.active==="sakura-bisha"&&bishaRows.at(-1)?.tick!==r.tick)bishaRows.push(serialize(r));
+    if(rightTimeout&&r.round===1&&r.phase==="time-over"&&timeoutRows.at(-1)?.tick!==r.tick)timeoutRows.push(serialize(r));
     for(const h of r.contacts??[]){
       if(h.kind==="boundary")continue;
       // Naruto rows carry contacts for their own current world; candidate
@@ -216,11 +220,12 @@ try{
    await update(16);
    // Acquire Qi through genuine original U casts and real damage, then walk
    // toward the real left wall, mirror of the observed R2 right-wall boundary.
-   for(let i=0;i<4000&&elapsed<190000&&!stopFor(current)&&!latest?.reason;i++){
+   for(let i=0;i<(rightTimeout?6000:4000)&&elapsed<190000&&!stopFor(current)&&!latest?.reason;i++){
+    if(rightTimeout&&latest?.round===2&&latest.open)break;
     const r=latest;if(!r||!r.open||r.frozen){await hold(null);await update(16);continue;}
     if(r.p2.active==="sakura-bisha"){await hold(null);await update(16);continue;}
     if(!neutral(r.p1)){await hold(null);await update(16);continue;}
-    if(r.p2.qi>=100){await hold("KeyA");await update(16);continue;}
+    if(r.p2.qi>=100){await hold(rightTimeout?"KeyD":"KeyA");await update(16);continue;}
     if(r.p2.active==="sakura-zhao1"){await hold(null);await update(16);continue;}
     const dx=r.p2.x-r.p1.x,gap=Math.abs(dx),toward=dx>0?"KeyD":"KeyA";
     if(r.p1.x<230){await hold("KeyD");await update(16);continue;}
@@ -236,11 +241,26 @@ try{
   assert.deepEqual(evidence.p2Inputs,[]);
   assert(evidence.keys.every(k=>["KeyA","KeyD","KeyJ"].includes(k.code)));
   const control=await p.evaluate(()=>window.__sakuraBishaControl);
-  const passed=sourceStop==="sakura-bisha-followup-boundary"||latest?.reason==="sakura-bisha-followup-boundary";
-  const status=passed?"PASS_STARTUP_WITH_FOLLOWUP_BOUNDARY":boundary(current)||sourceStop||latest?.reason?"BOUNDARY":"INCONCLUSIVE";
-  const receipt={status,scope:"controlled original Sakura ground I real charge, stop at authored follow-up; no HP/Qi/actor/clock injection",settings,mission,control,loaded:w.a.loaded,elapsed,rounds:[...rounds.values()],contacts:[...contacts.values()],firstDecision,last:serialize(latest),trace,tail,bishaRows,inputs:inputLog,phase:current.a?.phase,sourceStop,reason:latest?.reason??sourceStop,notice:current.notice,media:evidence,errors,external};
+  const passed=rightTimeout?latest?.round===2&&latest.open&&!sourceStop:sourceStop==="sakura-bisha-followup-boundary"||latest?.reason==="sakura-bisha-followup-boundary";
+  const status=passed?(rightTimeout?"PASS_RIGHT_WALL_TIMEOUT_ROUND_FLOW":"PASS_STARTUP_WITH_FOLLOWUP_BOUNDARY"):boundary(current)||sourceStop||latest?.reason?"BOUNDARY":"INCONCLUSIVE";
+  const receipt={status,scope:rightTimeout?"controlled original Sakura six-U charge and truthful right-wall walk until native 60s timeout, no actor/HP/Qi/clock injection":"controlled original Sakura ground I real charge, stop at authored follow-up; no HP/Qi/actor/clock injection",settings,mission,control,loaded:w.a.loaded,elapsed,rounds:[...rounds.values()],contacts:[...contacts.values()],firstDecision,last:serialize(latest),trace,tail,bishaRows,timeoutRows,inputs:inputLog,phase:current.a?.phase,sourceStop,reason:latest?.reason??sourceStop,notice:current.notice,media:evidence,errors,external};
   await save(receipt);
-  if(!passed){process.exitCode=2;}else{
+  if(!passed){process.exitCode=2;}else if(rightTimeout){
+    const first=rounds.get(1),next=rounds.get(2),hitRows=[...contacts.values()];
+    assert.equal(control.casts.length,6);assert.equal(control.super,null);assert.equal(first.contacts,24);assert.equal(hitRows.length,24);
+    assert(first.outcome&&timeoutRows.length>0);assert.equal(first.outcome.clock,0);assert.deepEqual([first.outcome.p1hp,first.outcome.p2hp],[280,1000]);
+    assert.deepEqual(first.outcome.result.outcome,{cause:"time-over",winner:2,loser:1,draw:false});
+    assert.deepEqual([first.outcome.result.p1Wins,first.outcome.result.p2Wins],[0,1]);
+    assert(timeoutRows.every(r=>r.p1.hp===280&&r.p2.hp===1000&&r.clock===0));
+    assert(timeoutRows.some(r=>r.p2.isTouchSide&&r.p2.x>=980));
+    assert(timeoutRows.some(r=>r.result?.card?.kind==="timeOver"&&r.result.card.frame===220));
+    assert(timeoutRows.some(r=>r.result?.card?.kind==="timeOver"&&r.result.card.frame===263));
+    const cells=new Set(resultManifest.layout.timeOver.filter(r=>!r.blank).map(r=>[r.sx,r.sy,r.sw,r.sh].join(",")));
+    assert(evidence.roundResultPaint.some(r=>r.round===1&&cells.has(r.source.join(","))));
+    assert.equal(evidence.audio.filter(r=>r.round===1&&r.event==="start"&&r.samples===12960&&r.rate===11025&&r.channels===1&&r.tick>=first.outcome.tick).length,1);
+    assert(next.start.open&&next.start.clock===60);assert.deepEqual([next.start.p1.hp,next.start.p2.hp,next.start.p1.frame,next.start.p2.frame],[1000,1000,1,1]);
+    assert.deepEqual([next.start.result.p1Wins,next.start.result.p2Wins],[0,1]);
+  }else{
   assert(control.super&&control.super.p2.qi>=100&&control.super.p1.isTouchSide);
   assert(bishaRows.length>0);
   const enter=bishaRows[0],cinema=bishaRows.filter(r=>r.p2.casterOnly),after=bishaRows.find(r=>r.p2.frame===583),check=bishaRows.find(r=>r.p2.frame===588);
