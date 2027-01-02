@@ -1,6 +1,6 @@
 // Original Konan #561. J1 F161 zeros motion via FighterMcCtrler.doAction,
 // F163–165 authored hit area, F169 grants J2/dash, F175 end, F178 idle.
-import {isOriginalKonanFirstJ,isOriginalKonanSecondJ,isOriginalKonanThirdJ,isOriginalKonanDownJ,isOriginalKonanDownFollow,isOriginalKonanUpJ,isOriginalKonanGroundU,isOriginalKonanDownU} from "./original-stock-konan.mjs";
+import {isOriginalKonanFirstJ,isOriginalKonanSecondJ,isOriginalKonanThirdJ,isOriginalKonanDownJ,isOriginalKonanDownFollow,isOriginalKonanUpJ,isOriginalKonanGroundU,isOriginalKonanDownU,isOriginalKonanUpU} from "./original-stock-konan.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
 import {stockSecondJIntersection,stockSecondJWorldRect} from "./stock-second-j.mjs";
 const live=new WeakSet(),own=s=>{live.add(s);return Object.freeze(s);};
@@ -15,23 +15,25 @@ const downSkill=i=>i?.skill===true&&i.down===true&&!i.up;
 const neutralSkill=i=>i?.skill===true&&!i.up&&!i.down;
 const upAttack=i=>i?.attack===true&&i.up===true&&!i.down&&!i.jump;
 const downAttack=i=>i?.attack===true&&i.down===true&&!i.up&&!i.jump;
-export function enterKonanFirstJ(a,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false,downPack,upPack,uPack,downUPack}={}){
+export function enterKonanFirstJ(a,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false,downPack,upPack,uPack,downUPack,upUPack}={}){
  const du=isOriginalKonanDownU(downUPack)&&downSkill(input)&&!downAttack(input)&&a?.pose==="idle"&&a.frame===1&&!fromWalk;
+ // Original renderFloorAction processes skill2 before zhao3, then jump later.
+ const uu=isOriginalKonanUpU(upUPack)&&input?.skill===true&&input.up===true&&!input.down&&input.attack!==true;
  const u=isOriginalKonanGroundU(uPack)&&neutralSkill(input)&&(!input.attack||input.jump);
  const up=isOriginalKonanUpJ(upPack)&&upAttack(input);
  const down=isOriginalKonanDownJ(downPack)&&downAttack(input)&&a?.pose==="idle"&&a.frame===1&&!fromWalk;
  if(!enabled||preempted||alive!==true||grounded!==true||a?.id!=="konan"||a.actorSymbol!=null&&a.actorSymbol!==561||
     !(a.pose==="idle"&&a.frame===1&&a.vecX===0||fromWalk&&a.pose==="walk"&&a.frame>=10&&a.frame<23&&a.vecX===10*a.facing)||
-    a.vecY!==0||![1,-1].includes(a.facing)||![a.x,a.y].every(Number.isFinite)||(!du&&!u&&input?.attack!==true)||
-    (!du&&!u&&!down&&!up&&["left","right","up","down","guard","catch","jump","dash","super","skill","assist"].some(k=>input[k]&&!(k==="skill"&&isOriginalKonanGroundU(uPack)&&neutralSkill(input)))))return null;
- return own({id:a.id,actorSymbol:561,x:a.x,y:a.y,facing:a.facing,frame:du?442:u?390:up?329:down?269:161,pose:"attack",actionState:du||u||up||down?11:10,actionLabel:du?"招2":u?"招1":up?"砍技2":down?"砍技1":"砍1",
+    a.vecY!==0||![1,-1].includes(a.facing)||![a.x,a.y].every(Number.isFinite)||(!du&&!u&&!uu&&input?.attack!==true)||
+    (!du&&!u&&!uu&&!down&&!up&&["left","right","up","down","guard","catch","jump","dash","super","skill","assist"].some(k=>input[k]&&!(k==="skill"&&isOriginalKonanGroundU(uPack)&&neutralSkill(input)))))return null;
+ return own({id:a.id,actorSymbol:561,x:a.x,y:a.y,facing:a.facing,frame:uu?497:du?442:u?390:up?329:down?269:161,pose:"attack",actionState:uu||du||u||up||down?11:10,actionLabel:uu?"招3":du?"招2":u?"招1":up?"砍技2":down?"砍技1":"砍1",
    vecX:0,vecY:0,dampingX:0,soundFrame:null,qiDelta:0});
 }
 export function stepKonanFirstJ(a,{animation=false,worldRan=true,constrainedX=a.x,input,chainPack,thirdPack,downPack,followPack,upPack,uPack,downUPack,speedPlus=.5}={}){
  if(!live.has(a))throw new TypeError("Live original Konan first J required");
  if(!worldRan)return a;
  if(!Number.isFinite(constrainedX))throw new TypeError("Invalid source stage position");
- const third=a.actionLabel==="砍3",down=a.actionLabel==="砍技1",follow=a.actionLabel==="砍技12",up=a.actionLabel==="砍技2",u=a.actionLabel==="招1",du=a.actionLabel==="招2",x=constrainedX+((third||down||follow)?a.vecX*speedPlus:0);
+ const third=a.actionLabel==="砍3",down=a.actionLabel==="砍技1",follow=a.actionLabel==="砍技12",up=a.actionLabel==="砍技2",u=a.actionLabel==="招1",du=a.actionLabel==="招2",uu=a.actionLabel==="招3",x=constrainedX+((third||down||follow)?a.vecX*speedPlus:0);
  // Source FighterKeyCtrl.attack excludes up/down/jump, not horizontal movement.
  if(a.actionLabel==="砍1"&&a.frame>=169&&a.frame<175&&input?.attack===true&&!input.up&&!input.down&&!input.jump&&isOriginalKonanSecondJ(chainPack)){
   return own({...a,x,actionLabel:"砍2",frame:187+Number(animation),soundFrame:null});
@@ -64,8 +66,8 @@ export function stepKonanFirstJ(a,{animation=false,worldRan=true,constrainedX=a.
  }
  const frame=a.frame+Number(animation),propel=animation&&(third&&frame===227||down&&frame===270||follow&&frame===292);
  const vecX=propel?(follow?10:down?15:5)*a.facing:Math.sign(a.vecX)*Math.max(0,Math.abs(a.vecX)-a.dampingX*speedPlus/.5),dampingX=propel?(follow?2:down?1.5:.5):a.dampingX;
- if(frame===(du?474:u?428:up?373:follow?305:down?285:third?256:second?210:178))return Object.freeze({...a,x,frame:1,pose:"idle",actionState:0,actionLabel:"站立",soundFrame:null,vecX:0,dampingX:0,qiDelta:0});
- return own({...a,x,frame,vecX,dampingX,soundFrame:animation&&(du?[444,450].includes(frame):u?[392,398].includes(frame):up?[331,333].includes(frame):follow?frame===293:down?[270,272].includes(frame):third?[227,231].includes(frame):frame===(second?191:163))?frame:null,...(du?{fire:animation&&frame===450}:{}),qiDelta:animation&&du&&frame===443?10:animation&&u&&frame===391?5:animation&&(up&&frame===330||down&&frame===270)?10:0,actionState:du?(frame>=466?40:11):u?11:frame>=(up?364:follow?297:down?282:third?247:second?207:175)?40:up||down?11:10});
+ if(frame===(uu?548:du?474:u?428:up?373:follow?305:down?285:third?256:second?210:178))return Object.freeze({...a,x,frame:1,pose:"idle",actionState:0,actionLabel:"站立",soundFrame:null,vecX:0,dampingX:0,qiDelta:0});
+ return own({...a,x,frame,vecX,dampingX,soundFrame:animation&&(uu?frame===500:du?[444,450].includes(frame):u?[392,398].includes(frame):up?[331,333].includes(frame):follow?frame===293:down?[270,272].includes(frame):third?[227,231].includes(frame):frame===(second?191:163))?frame:null,...(du||uu?{fire:animation&&frame===(uu?501:450)}:{}),qiDelta:animation&&uu&&frame===498?10:animation&&du&&frame===443?10:animation&&u&&frame===391?5:animation&&(up&&frame===330||down&&frame===270)?10:0,actionState:uu?11:du?(frame>=466?40:11):u?11:frame>=(up?364:follow?297:down?282:third?247:second?207:175)?40:up||down?11:10});
 }
 export const readKonanFirstJHitVO=(pack,a)=>isOriginalKonanFirstJ(pack)&&live.has(a)&&a.actionLabel==="砍1"?hitVO:null;
 export function sampleKonanFirstJContact(pack,a,target,{animationTick,opposingPair}={}){
@@ -85,3 +87,5 @@ export const readKonanUpJHitVO=(pack,a)=>isOriginalKonanUpJ(pack)&&live.has(a)&&
 export const readKonanGroundUHitVO=(pack,a)=>isOriginalKonanGroundU(pack)&&live.has(a)&&a.actionLabel==="招1"?hitU:null;
 
 export const readKonanDownUFire=(pack,a)=>isOriginalKonanDownU(pack)&&live.has(a)&&a.actionLabel==="招2"&&a.frame===450&&a.fire===true;
+
+export const readKonanUpUFire=(pack,a)=>isOriginalKonanUpU(pack)&&live.has(a)&&a.actionLabel==="招3"&&a.frame===501&&a.fire===true;

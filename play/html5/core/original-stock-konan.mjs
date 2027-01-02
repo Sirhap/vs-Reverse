@@ -1,3 +1,5 @@
+import {loadOriginalNarutoThrow1Contact,isOriginalNarutoThrow1Contact} from "./original-naruto-throw1.mjs";
+import {loadOriginalStockFireImpact,isOriginalStockFireImpact} from "./original-stock-fire-impact.mjs";
 import {loadOriginalStockGuardBreakEffects,isOriginalStockGuardBreakEffects} from "./original-stock-guard-break-effects.mjs";
 import {loadOriginalStockLightMagicHit} from "./original-stock-light-magic-hit.mjs";
 import {loadOriginalIchigoZhao3Hurt,isVerifiedOriginalIchigoZhao3Hurt} from "./original-ichigo-zhao3-hurt.mjs";
@@ -11,6 +13,7 @@ const root=new URL("../assets/",import.meta.url),owned=new WeakMap(),pins=Object
  dash:"0703b03ea2571e1f179c364e9cb3d9fd972a664030562b17412d1cc7c53372c0",
  "down-follow":"e382886d388dd97487f4718f072c592f2249ed7125d1f806acf168ca38804dea",
  "down-u":"0b7482bc838c708a183918da045c3845a0dbda310b4de79fbe8fc21ca65beb8e",
+ "up-u":"58d29c14ae54e5f3ea3a3bb8b93333304f483144b7bc525110fcc002131cbb5b",
  "ground-u":"3599b6c31108c15e1f042d4030fd63ce98c1fcc3ce9534f5d0b7f42322ff7327",
  "up-j":"e9d3db3fbee77236f2546849993200bf09726dbcb30e8ad4e39ca85e401b2a4c",
  "down-j":"42b8dd58b75cc1ea6de058236f73e44207f99d31d5b20b1295161b2c3aa9ccdd",
@@ -44,15 +47,15 @@ async function load(group,{signal,firstJ,thirdJ}={}){
     if(!isOriginalKonanFirstJ(firstJ)||!firstJ.sound(163))throw Error("missing original J1 cue");
     sounds.set(+f,firstJ.sound(163));continue;
    }
-   if((group==="down-j"||group==="ground-u"&&+f===398||group==="down-u"&&+f===444)&&isOriginalKonanThirdJ(thirdJ)){
-    const cue=thirdJ.sound([270,444].includes(+f)?227:231);
+   if((group==="down-j"||group==="ground-u"&&+f===398||group==="down-u"&&+f===444||group==="up-u"&&+f===500)&&isOriginalKonanThirdJ(thirdJ)){
+    const cue=thirdJ.sound([270,444,500].includes(+f)?227:231);
     if(!cue)throw Error("missing original shared Konan cue");
     sounds.set(+f,cue);continue;
    }
    const data=await bytes(p.path,"audio/wav",p.sha256,44+p.count*2),
     raw=await new OfflineAudioContext(1,1,p.hz).decodeAudioData(data.buffer);
    if(raw.numberOfChannels!==1||raw.sampleRate!==p.hz||raw.length!==p.count)throw Error("source sound");
-   const key=f==="voice"?f:+f;
+   const key=f==="voice"||f==="child20"?f:+f;
    if(p.envelope){
     // Original F1012 StartSound has one sample-position-zero point
     // with independent authored L/R gains. Retain both channels.
@@ -86,7 +89,9 @@ async function load(group,{signal,firstJ,thirdJ}={}){
     const a=owned.has(pack)&&m.attacker,r=a?.rows[f],image=images.get("attacker");if(!r||!image||!valid(x,y,d)||f>=a.removeFrame)return false;
     // The exported #282 loses its root parent scale after addAttacker reparenting;
     // the local source matrices and baked RGB transforms are now world-local.
-    ctx.save();try{ctx.translate(x,y);ctx.scale(d,1);
+    // BaseGameSprite.direct resets X to ±1, but leaves the authored Y scale of #342.
+    // FighterAttacker.getCurrentRect uses the unscaled local bounds separately.
+    ctx.save();try{ctx.translate(x,y);ctx.scale(d,a.symbol===342?a.rootPlacement[3]/65536:1);
      for(const [,key,sx,sy,dx,dy,alpha] of r.paint){const [cx,cy,w,h,l,t]=a.cells[key];ctx.save();try{ctx.translate(dx,dy);ctx.scale(sx,sy);ctx.globalAlpha*=alpha;ctx.drawImage(image,cx,cy,w,h,l,t,w,h);}finally{ctx.restore();}}
     }finally{ctx.restore();}return true;
    },
@@ -124,20 +129,22 @@ export const isOriginalKonanDownFollow=p=>owned.get(p)==="down-follow";
 export const isOriginalKonanUpJ=p=>owned.get(p)==="up-j";
 export const isOriginalKonanGroundU=p=>owned.get(p)==="ground-u";
 export const isOriginalKonanDownU=p=>owned.get(p)==="down-u";
+export const isOriginalKonanUpU=p=>owned.get(p)==="up-u";
 export async function loadKonanTrainingExtras(signal,firstJ){
  const konanJ2=await load("j2",{signal,firstJ});
  // A missing derivative must not disable verified motion / the original first attack.
  const [konanJ3,konanType6,konanHurtVoice]=await Promise.all([load("j3",{signal}),loadOriginalTentenType6({signal}),loadOriginalIchigoHurtVoice({signal})]);
- const [konanDownJ,konanGroundU,konanDownU,konanType5]=await Promise.all([load("down-j",{signal,thirdJ:konanJ3}),load("ground-u",{signal,thirdJ:konanJ3}),load("down-u",{signal,thirdJ:konanJ3}),loadOriginalStockGuardBreakEffects({signal})]);
+ const [konanDownJ,konanGroundU,konanDownU,konanType5,konanUpU,konanCatchFx,konanFire]=await Promise.all([load("down-j",{signal,thirdJ:konanJ3}),load("ground-u",{signal,thirdJ:konanJ3}),load("down-u",{signal,thirdJ:konanJ3}),loadOriginalStockGuardBreakEffects({signal}),load("up-u",{signal,thirdJ:konanJ3}),loadOriginalNarutoThrow1Contact({signal}),loadOriginalStockFireImpact({signal})]);
  const impactReady=isOriginalTentenType6(konanType6)&&isOriginalIchigoHurtVoice(konanHurtVoice);
  const thirdReady=konanJ2&&isOriginalKonanThirdJ(konanJ3)&&impactReady,downReady=isOriginalKonanDownJ(konanDownJ)&&impactReady;
  const duReady=isOriginalKonanDownU(konanDownU)&&impactReady;
  const uSourceReady=isOriginalKonanGroundU(konanGroundU)&&isOriginalStockGuardBreakEffects(konanType5)&&impactReady;
- const [konanDownFollow,fly,ko]=await Promise.all([downReady?load("down-follow",{signal,firstJ}):null,...(downReady||uSourceReady?[loadOriginalIchigoZhao3Hurt({signal}),loadOriginalGroundKoArt()]:[null,null])]);
+ const upUSourceReady=isOriginalKonanUpU(konanUpU)&&isOriginalNarutoThrow1Contact(konanCatchFx)&&isOriginalStockFireImpact(konanFire)&&impactReady;
+ const [konanDownFollow,fly,ko]=await Promise.all([downReady?load("down-follow",{signal,firstJ}):null,...(downReady||uSourceReady||upUSourceReady?[loadOriginalIchigoZhao3Hurt({signal}),loadOriginalGroundKoArt()]:[null,null])]);
  const launchReady=isVerifiedOriginalIchigoZhao3Hurt(fly)&&isVerifiedOriginalGroundKoArt(ko);
- const followReady=isOriginalKonanDownFollow(konanDownFollow)&&launchReady,uReady=uSourceReady&&launchReady;
+ const followReady=isOriginalKonanDownFollow(konanDownFollow)&&launchReady,uReady=uSourceReady&&launchReady,upUReady=upUSourceReady&&launchReady;
  const [konanUpJ,konanMagic]=await Promise.all([load("up-j",{signal}),loadOriginalStockLightMagicHit()]);
  const upReady=isOriginalKonanUpJ(konanUpJ)&&!!konanMagic;
 
- return {fields:{...(konanJ2?{konanJ2}:{}),...(thirdReady?{konanJ3}:{}),...(downReady?{konanDownJ}:{}),...(followReady?{konanDownFollow}:{}),...(followReady||uReady?{konanLaunch:Object.freeze({fly,ko,floor:konanType6.floor})}:{}),...(uReady?{konanGroundU,konanType5}:{}),...(duReady?{konanDownU}:{}),...(thirdReady||downReady||uReady||duReady?{konanType6,konanHurtVoice}:{}),...(upReady?{konanUpJ,konanMagic}:{})},dispose(){konanJ2?.dispose();konanJ3?.dispose();konanDownJ?.dispose();konanDownFollow?.dispose();konanGroundU?.dispose();konanDownU?.dispose();konanType5?.dispose();konanUpJ?.dispose();konanMagic?.dispose();konanType6?.dispose();konanHurtVoice?.dispose();fly?.dispose();for(const image of Object.values(ko?.images??{}))image.close();}};
+ return {fields:{...(konanJ2?{konanJ2}:{}),...(thirdReady?{konanJ3}:{}),...(downReady?{konanDownJ}:{}),...(followReady?{konanDownFollow}:{}),...(followReady||uReady||upUReady?{konanLaunch:Object.freeze({fly,ko,floor:konanType6.floor})}:{}),...(uReady?{konanGroundU,konanType5}:{}),...(duReady?{konanDownU}:{}),...(upUReady?{konanUpU,konanCatchFx,konanFire}:{}),...(thirdReady||downReady||uReady||duReady||upUReady?{konanType6,konanHurtVoice}:{}),...(upReady?{konanUpJ,konanMagic}:{})},dispose(){konanJ2?.dispose();konanJ3?.dispose();konanDownJ?.dispose();konanDownFollow?.dispose();konanGroundU?.dispose();konanDownU?.dispose();konanUpU?.dispose();konanCatchFx?.dispose();konanFire?.dispose();konanType5?.dispose();konanUpJ?.dispose();konanMagic?.dispose();konanType6?.dispose();konanHurtVoice?.dispose();fly?.dispose();for(const image of Object.values(ko?.images??{}))image.close();}};
 }

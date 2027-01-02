@@ -20,11 +20,13 @@ GROUPS={
  "up-j":(set(range(329,373)),{331:163,333:166}),
  "ground-u":(set(range(390,428)),{392:197,398:138}),
  "down-u":(set(range(442,474)),{444:89,450:283}),
+ "up-u":(set(range(497,548)),{500:89}),
  "dash":(set(range(26,40)),{27:46}),
  "encounter":({*range(928,999),*range(1012,1019),*range(1117,1187),*range(1194,1219)},{1012:526,1120:536}),
 }
 NESTED={15:12}
 AUDIO={
+ 293:(22050,31936,1633,"0cdafce2dd69e1584d164d309264072100ede2732132a252e06bb799d2b785c5",None),
  283:(22050,21946,1633,"277ef6d164ee3315c53180b4e90201b710dcb505173d4413cb6aeea06590458c",None),
  197:(22050,10939,1669,"d29b14aaf922d9fa64379b7b7ee33e0ab53802d691c3be37909b358a2f617010",None),
  163:(22050,7472,1669,"5697ad6a8d39d6e484e99882dc3c5dcc1f1c4d6d82364f7e308c9da70dc97891",None),
@@ -81,6 +83,49 @@ def export_down_u_child(root,src,jar,out):
  png,w,h,rects=W["build_atlas"](dict(sorted(clips.items())));(out/"attacker.png").write_bytes(png)
  cells={i:[*rects[i],xy[0]/20,xy[1]/20,W["sha"](rgba)] for i,(_,_,rgba,_,xy) in clips.items()}
  return dict(symbol=282,spawnFrame=450,rootPlacement=(65536,0,0,65536,1913,-529),yOffset=(-529+OUTER[5])/20,removeFrame=30,rows=rows,markerBounds=bounds,variants={k:v for v,k in variants.items()},cells=cells,atlas=dict(path="attacker.png",width=w,height=h,sha256=W["sha"](png)))
+def export_up_u_child(root,src,jar,out):
+ get=lambda k,i:W["definition"](root,k,i)
+ clip=get(39,342);assert W["u16"](clip,2)==46
+ assert W["frame_states"](W["tags"](get(39,290),4),1)[0][1]=={1:(289,W["IDENTITY"],None)}
+ marker=get(39,271);assert W["frame_states"](W["tags"](marker,4),1)[0][1]=={1:(270,W["IDENTITY"],None)}
+ bounds=W["rect"](get(32,270),2)[0];assert bounds==(0,1319,0,810)
+ tags=list(W["tags"](clip,4));assert all(k in (0,1,15,26,28,45) for k,_ in tags)
+ f=1;cues={}
+ for k,b in tags:
+  if k==15:assert b.hex()=="250100";cues[f]=W["u16"](b)
+  f+=k==1
+ assert cues=={20:293}
+ rows={};leaves=set()
+ for f,(label,slots) in J["tracked_frames"](tags,set(range(1,47))).items():
+  assert label is None;paint=[];hit=None;hitId=None
+  for depth,(sid,m,name,color) in sorted(slots.items()):
+   assert m[1:3]==(0,0)
+   if name:
+    assert sid==271 and (name,depth) in [("zh31atm",3),("zh3atm",2)] and color==J["COLOR_IDENTITY"]
+    hit=m;hitId=name[:-3];continue
+   gain,add=color;assert gain[:3]==(256,256,256) and 0<=gain[3]<=256 and add==(0,0,0,0)
+   if sid==290:sid=289
+   leaves.add(sid)
+   paint.append([depth,sid,m[0]/65536,m[3]/65536,m[4]/20,m[5]/20,gain[3]/256])
+  rows[f]={"paint":paint,"hit":hit,"hitId":hitId}
+ assert [f for f,r in rows.items() if r["hitId"]=="zh31"]==[11,12,13]
+ assert all(rows[f]["hit"]==(45279,0,0,112139,-492,-709) for f in (11,12,13))
+ assert [f for f,r in rows.items() if r["hitId"]=="zh3"]==[20,21,22]
+ assert all(rows[f]["hit"]==(62087,0,0,112139,-591,-709) for f in (20,21,22))
+ assert leaves=={289,292,*range(295,342,2)} and rows[45]["paint"]==rows[46]["paint"]==[]
+ clips={}
+ with TemporaryDirectory() as tmp:
+  t=Path(tmp);ids=",".join(map(str,sorted(leaves)))
+  for fmt in ["png","svg"]:T["ffdec"](jar,src,t/fmt,None,ids,"shape",fmt)
+  for sid in sorted(leaves):
+   l,r,top,bot=W["rect"](get(2,sid),2)[0]
+   assert T["translated_origin"](next((t/"svg").rglob(f"{sid}.svg")))==(-l/20,-top/20)
+   im=Image.open(next((t/"png").rglob(f"{sid}.png"))).convert("RGBA");assert im.size==(math.ceil((r-l)/20),math.ceil((bot-top)/20))
+   clips[sid]=(*im.size,im.tobytes(),None,(l,top))
+ png,w,h,rects=W["build_atlas"](clips);(out/"attacker.png").write_bytes(png)
+ cells={i:[*rects[i],xy[0]/20,xy[1]/20,W["sha"](rgba)] for i,(_,_,rgba,_,xy) in clips.items()}
+ return dict(symbol=342,spawnFrame=501,rootPlacement=(107568,0,0,107568,2665,-304),yOffset=-20,removeFrame=45,rows=rows,markerBounds=bounds,cells=cells,atlas=dict(path="attacker.png",width=w,height=h,sha256=W["sha"](png)))
+
 def export(assets,jar,out,group):
  wanted,cues=GROUPS[group];src=assets/"fighter/konan.swf";raw=src.read_bytes()
  assert W["sha"](raw)==PIN and W["sha"](jar.read_bytes())==T["FFDEC_SHA"]
@@ -116,6 +161,8 @@ def export(assets,jar,out,group):
   for depth,(sid,m,name,col) in sorted(layers.items()):
    assert m[1:3]==(0,0)
    if name:
+    if group=="up-u" and name=="aabb":
+     assert 501<=f<=503 and depth==24 and sid==342 and m==(107568,0,0,107568,2665,-304) and col==J["COLOR_IDENTITY"];continue
     if group=="down-u" and name=="zh2mc":
      assert 450<=f<=452 and depth==24 and sid==282 and m==(65536,0,0,65536,1913,-529) and col==J["COLOR_IDENTITY"];continue
     assert name in ["AImain","bdmn",({"j2":"k2atm","j3":"k3atm","down-j":"kj1atm","down-follow":"kj12atm","up-j":"kj2atm","ground-u":"zh1atm"}.get(group,"k1atm"))] and sid==(6 if name=="AImain" else 5)
@@ -141,6 +188,8 @@ def export(assets,jar,out,group):
    paint.append([depth,sid,m[0]/65536,m[3]/65536,m[4]/20,m[5]/20,gain[3]/256])
   assert len(paint)<=(4 if group=="j3" else 2) and (paint or group=="encounter" and f in [1217,1218] or group=="dash" and 30<=f<=34)
   rows[f]={"paint":paint,"body":marks.get("bdmn"),"hit":marks.get({"j2":"k2atm","j3":"k3atm","down-j":"kj1atm","down-follow":"kj12atm","up-j":"kj2atm","ground-u":"zh1atm"}.get(group,"k1atm")),**({"label":label} if label else {})}
+ if group=="up-u":
+  assert rows[497]["label"]=="招3" and all(r["hit"] is None and len(r["paint"])==1 for r in rows.values()) and leaves=={285,287,344,346,348,350}
  if group=="down-u":
   assert rows[442]["label"]=="招2" and all(r["hit"] is None and len(r["paint"])==1 for r in rows.values()) and leaves=={253,255,257,259}
  if group=="ground-u":
@@ -214,6 +263,7 @@ def export(assets,jar,out,group):
    original=ch.find("face").get(key);p=assets.parent/original;b=p.read_bytes();name=p.name.replace("_","-");im=Image.open(io.BytesIO(b)).convert("RGBA");(out/name).write_bytes(b)
    faces[role]=dict(path=name,source=original,width=im.width,height=im.height,sha256=W["sha"](b))
  audio={}
+ if group=="up-u":cues={**cues,"child20":293}
  if group=="encounter":
   assert sum(k==76 and b"\x01\x00snd_hurt1\x00" in b for k,b in root)==1
   cues={**cues,"voice":1}
@@ -239,7 +289,7 @@ def export(assets,jar,out,group):
   elif group in ("j2","down-follow"):
    assert (out.parent/"j1"/file).read_bytes()==wav_bytes
    file="../stock-konan-j1/"+file
-  elif group=="down-j" or group=="ground-u" and frame==398 or group=="down-u" and frame==444:
+  elif group=="down-j" or group=="ground-u" and frame==398 or group=="down-u" and frame==444 or group=="up-u" and frame==500:
    assert (out.parent/"j3"/file).read_bytes()==wav_bytes
    file="../stock-konan-j3/"+file
   else:(out/file).write_bytes(wav_bytes)
@@ -252,6 +302,7 @@ def export(assets,jar,out,group):
  m=dict(schema="konan-"+group+"/v1",source=PIN,actor=561,outer=OUTER,rows=rows,children=children,cells=cells,faces=faces,audio=audio,atlas=dict(path="actor.png",width=sheet.width,height=sheet.height,sha256=W["sha"](png)))
  if rgbAdds:m["rgbAdds"]=rgbAdds
  if group=="down-u":m["attacker"]=export_down_u_child(root,src,jar,out)
+ if group=="up-u":m["attacker"]=export_up_u_child(root,src,jar,out)
  b=(json.dumps(m,separators=(",",":"),ensure_ascii=False)+"\n").encode();(out/"manifest.json").write_bytes(b);print(group,W["sha"](b),len(rows),len(cells),len(png))
 if __name__=="__main__":
  p=argparse.ArgumentParser(description=__doc__)
