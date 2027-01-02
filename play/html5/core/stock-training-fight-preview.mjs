@@ -332,7 +332,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     const candidateVoice=candidateCues?createLocalRoundAudio(candidateCues.buffers,candidateCues.ids,{getSfxGain,segments:candidateCues.segments}):null;
     const fx1=createFirstJFx({frames:ichigoFx.frames,atlas:ichigoFx.atlas,play:a1.play,
       guardFrames:guardArt?.layout.contact,guardAtlas:guardArt?.images.contact,guardBreakFrame:breakFrame});
-    const secondaryHit=(candidate?.kenshinAir||candidate?.konanJ2||candidate?.konanDownFollow||candidate?.konanAirJ)?ichigoFx:candidate?.ikkakuChain?narutoFx:null;
+    const secondaryHit=(candidate?.kakashiAirJ||candidate?.kenshinAir||candidate?.konanJ2||candidate?.konanDownFollow||candidate?.konanAirJ)?ichigoFx:candidate?.ikkakuChain?narutoFx:null;
     const a2Extra=secondaryHit?createFirstJAudio(secondaryHit.audio,targets,["Numpad1"],{getSfxGain}):null;
     const fx2Base=createFirstJFx({frames:(candidateSlash?ichigoFx:narutoFx).frames,atlas:(candidateSlash?ichigoFx:narutoFx).atlas,play:a2.play,hitType:candidateSlash?1:2});
     const fx2Extra=a2Extra?createFirstJFx({frames:secondaryHit.frames,atlas:secondaryHit.atlas,play:a2Extra.play,hitType:candidateSlash?2:1}):null;

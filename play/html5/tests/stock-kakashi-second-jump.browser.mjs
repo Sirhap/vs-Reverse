@@ -25,19 +25,19 @@ try{
       actorSymbol:kind==="wrong-form"?551:kind==="unstamped"?null:642};
     const b=createLocalStockActor("ichigo",{slot:"p1",x:600+150*facing,y:570,facing:-facing});
     const events=[],mode=kind==="other-mode"?22:40;
-    let third=false,landed=false;
+    let exhaustedGrant=false,landed=false;
     for(let t=1;t<=145;t++){
      const c={mode,stage,camera,tick:t,outerTick:t,animation:t%2===0,actionEnabled:kind!=="disabled"};
      const input={jump:kind!=="late"||t===1||t>=52,attack:kind==="J+K"&&a.inAir,down:kind==="down+K"};
      a=hook.stepActor(a,b,input,c);
      const m=a.move;
      if(m?.evidence.event)events.push([t,m.evidence.event,m.evidence.jumpTimes,a.frame,a.y]);
-     if(m?.jumpState?.jumpTimes===0&&m.jumpState.jumpGranted&&input.jump)third=true;
+     if(m?.jumpState?.jumpTimes===0&&m.jumpState.jumpGranted&&input.jump)exhaustedGrant=true;
      if(m?.evidence.event==="land")landed=true;
      if(a.energy!==energy)throw Error("ordinary jump changed energy");
      if(landed&&a.pose==="idle")break;
     }
-    out.push({kind,facing,energy,events,third,end:[a.pose,a.frame,a.y]});
+    out.push({kind,facing,energy,events,exhaustedGrant,end:[a.pose,a.frame,a.y]});
    }
   }finally{entry.dispose();}
   return out;
@@ -47,9 +47,13 @@ try{
   const double=["zero","low","unstamped","late"].includes(r.kind);
   const ground=["disabled","down+K"].includes(r.kind);
   assert.deepEqual(r.events.map(e=>e.slice(1,3)),ground?[]:[
-   ["admit",2],["launch",1],...(double?[["air-launch",0]]:[]),["land",2],["idle",2]
+   ["admit",2],["launch",1],...(double?[["air-launch",0]]:[]),...(r.kind==="J+K"?[["action-end",0]]:[]),["land",2],["idle",2]
   ],r.kind);
-  assert.equal(r.third,double,r.kind);
+  // fall() sets jump after the strike, but the jump budget stays at zero.
+  assert.equal(r.exhaustedGrant,double||r.kind==="J+K",r.kind);
+  if(r.kind==="J+K")assert.deepEqual(r.events.slice(2),[
+   [28,"action-end",0,59,570],[29,"land",2,64,570],[38,"idle",2,1,570]
+  ]);
   if(double)assert.equal(r.events[2][0],r.kind==="late"?52:38);
   assert.deepEqual(r.end,["idle",1,570]);
  }
