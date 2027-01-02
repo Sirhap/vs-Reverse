@@ -1,3 +1,10 @@
+import {isArcadeSakuraIdleHurtResume,takeArcadeSakuraIdleHurtResume} from "./stock-arcade-candidate-hurt.mjs";
+const hurtResumeCommands=new WeakMap();
+export function takeArcadeSakuraHurtResumeZhao2(a,command,mission,entry){
+ const lease=hurtResumeCommands.get(command);
+ if(!lease||lease.hurt!==a?.hurt||lease.mission!==mission||command.action!=="zhao2"||!takeArcadeSakuraIdleHurtResume(a,mission,entry))return false;
+ hurtResumeCommands.delete(command);return true;
+}
 import {ownsArcadeSasukeZhao1,ownsArcadeSasukeZhao1Fly} from "./stock-arcade-sasuke-zhao1.mjs";
 import {ownsArcadeIchigoAirU,ownsArcadeIchigoAirUShot,ownsArcadeIchigoAirUHurt} from "./stock-arcade-ichigo-air-u.mjs";
 import {ownsArcadeIchigoGroundBisha,ownsArcadeIchigoBishaHurt,ownsArcadeIchigoGroundBishaShot} from "./stock-arcade-ichigo-ground-bisha.mjs";
@@ -130,6 +137,15 @@ export function sampleArcadeCandidateNeutral(args={}){
  if(level===1&&mission===undefined)return sampleNeutral(args,false);
  if(!isStockArcadeCandidateFirstStage(mission)||mission.attackRate!==1||mission.hpRate!==1||level!==mission.aiLevel||
     !isVerifiedOriginalMode40MuyecunPack(map)||cpu.id!==mission.p2.fighter||cpu.slot!=="p2"||target?.slot!=="p1")return null;
+ const prior=args.resumePrior;
+ // FighterMcCtrler.renderAnimate calls AI before hurtResume/idle. On the
+ // signed final ordinary-J hurt callback its former idle grant is still
+ // installed; state21 is authoritative for this draw, not the newly lit F1.
+ if(prior&&isArcadeSakuraIdleHurtResume(cpu,mission)&&prior.hurt===cpu.hurt&&prior.pose==="hurt"&&prior.actionState===21&&prior.frame===939&&prior.cachedBodyFrame===939&&prior.hitGap===0&&prior.age+1===cpu.age&&prior.retainedGrant==="idle"&&prior.retainedGrantFrame===1){
+   const command=sampleNeutral({...args,cpu:{...cpu,pose:"hurt",actionState:21,frame:prior.frame}},false,source,false,false,true,true);
+   if(command?.action==="zhao2")hurtResumeCommands.set(command,{hurt:cpu.hurt,mission});
+   return command;
+ }
  return sampleNeutral(args,false,source,false,false,true);
 }
 export function sampleArcadeBleachFirstNeutral(args={}){
@@ -216,7 +232,7 @@ export function selectArcadeRenjiJumpAction({jumpState,airAttack,skillAIR,landin
  if(jumpState.inAir&&dash&&times&&(energy>=30||!energyOverLoad))return "air-dash";
  return "jump-motion";
 }
-function sampleNeutral({mission,map,level,cpu,target,moveFrame,otherTargets,defenseWasHeld,renjiZhao3=null,rng=Math.random},forest,roster=source,waterfall=false,bleach=false,villageDifficulty=false){
+function sampleNeutral({mission,map,level,cpu,target,moveFrame,otherTargets,defenseWasHeld,renjiZhao3=null,rng=Math.random},forest,roster=source,waterfall=false,bleach=false,villageDifficulty=false,retainedIdleResume=false){
   const jumpGeometry=waterfall||villageDifficulty;
   const onVillageSurface=a=>villageDifficulty&&(waterfallJump(a)||readArcadeTieredSurface(a,map)||ownsArcadeIchigoAirDash(a,null,mission)||(ownsArcadeIchigoAirJ(a,null,mission)||ownsArcadeIchigoAirU(a,null,mission))||ownsArcadeIchigoAirJHurt(a,mission)||ownsArcadeIchigoAirUHurt(a,null,mission)||ownsArcadeIchigoBishaHurt(a,mission));
   const airJHurt=villageDifficulty&&(ownsArcadeIchigoAirJHurt(cpu,mission)||ownsArcadeIchigoBishaHurt(cpu,mission));
@@ -303,8 +319,8 @@ function sampleNeutral({mission,map,level,cpu,target,moveFrame,otherTargets,defe
   const liftAction=(liftFall||sourceUryuuAir)&&airAttack?"attackAIR":(liftFall||liftCastAir)&&grants.has("skillAIR")?"skillAIR":(liftFall||liftCastAir)&&grants.has("bishaAIR")?"bishaAIR":liftFall&&jump?"jump":liftFall&&dash&&(cpu.energy>=30||!cpu.energyOverLoad)?"air-dash":liftLanding&&attack?"landing-j":liftFall&&(left||right)?"air-move":null;
   const zhao2Action=zhao2Follow&&(["bishaSuper","bishaUp","zhao3"].find(k=>grants.has(k))||
     dash&&(cpu.energy>=20||!cpu.energyOverLoad)&&"dash");
-  const baseAction=sasukeU?(grants.has("zhao3")?"zhao3":"sasuke-zhao1-active"):sakuraZhao1?(grants.has("skill1")?"skill1":"sakura-zhao1-active"):sakuraZhao2?zhao2Action||"sakura-zhao2-active":airJHurt?"hurt":j3Lift?(cpu.pose==="hurt"?"hurt":liftAction??cpu.active):sakuraSkill2||uryuuSkill2?liftAction??(sakuraSkill2?"sakura-skill2-active":"skill2-active"):uryuuSkill1?"skill1-active":uryuuZhao1?"zhao1-active":renjiZhao3?(grants.has("bisha")?"bisha":renjiZhao3.dashGrant&&dash&&(cpu.energy>=20||!cpu.energyOverLoad)?"dash":renjiZhao3.jumpGrant&&jump?"jump":"zhao3-active"):jumpRole?jumpAction:["hurt","ground-u-fly"].includes(cpu.pose)?"hurt":recoveryRole?"recover":(["bishaSuper","bishaUp","bisha","skill2","skill1","zhao3","zhao2",...(attack?["attack"]:[]),"zhao1"].find(k=>k==="attack"||grants.has(k))??
+  const baseAction=sasukeU?(grants.has("zhao3")?"zhao3":"sasuke-zhao1-active"):sakuraZhao1?(grants.has("skill1")?"skill1":"sakura-zhao1-active"):sakuraZhao2?zhao2Action||"sakura-zhao2-active":airJHurt?"hurt":j3Lift?(cpu.pose==="hurt"?"hurt":liftAction??cpu.active):sakuraSkill2||uryuuSkill2?liftAction??(sakuraSkill2?"sakura-skill2-active":"skill2-active"):uryuuSkill1?"skill1-active":uryuuZhao1?"zhao1-active":renjiZhao3?(grants.has("bisha")?"bisha":renjiZhao3.dashGrant&&dash&&(cpu.energy>=20||!cpu.energyOverLoad)?"dash":renjiZhao3.jumpGrant&&jump?"jump":"zhao3-active"):jumpRole?jumpAction:!retainedIdleResume&&["hurt","ground-u-fly"].includes(cpu.pose)?"hurt":recoveryRole?"recover":(["bishaSuper","bishaUp","bisha","skill2","skill1","zhao3","zhao2",...(attack?["attack"]:[]),"zhao1"].find(k=>k==="attack"||grants.has(k))??
     (guardRole?forest&&drop?"jump-down":"guard":dashRole?"dashing":follow&&dash&&["konan","madara"].includes(cpu.id)?"follow-dash":j1?"j1":defense?"defense":dash?"dash":jump?"jump":(forest||villageDifficulty)&&drop&&!cpu.isTouchBottom&&!left&&!right&&cid==="idle"?"jump-down":left||right?"walk":"idle"));
-  const action=!j3Lift&&!airJHurt&&free&&!["hurt","ground-u-fly"].includes(cpu.pose)&&(catch1||catch2)?catch1?"catch1":"catch2":baseAction;
+  const action=!j3Lift&&!airJHurt&&free&&(retainedIdleResume||!["hurt","ground-u-fly"].includes(cpu.pose))&&(catch1||catch2)?catch1?"catch1":"catch2":baseAction;
   return f({id:cpu.id,action:action==="attack"&&j1?"follow-j":action,frame:role[action]?.frame??null,...(action!==baseAction?{afterCatch:baseAction}:{}),nextMoveFrame,left,right,defense,inRange:f(inRange),draws:f(draws)});
 }

@@ -8,6 +8,19 @@ import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.
 import {readIchigoNarutoJ1TargetBody} from "./stock-naruto-j.mjs";
 import {stockSecondJWorldRect} from "./stock-second-j.mjs";
 import {ICHIGO_GUARD_PROFILE,stockGuardRearHit} from "./stock-guard.mjs";
+const resumeOwners=new WeakMap();
+export function isArcadeSakuraIdleHurtResume(a,mission,entry){
+ const owner=resumeOwners.get(a?.hurt);if(!owner)return false;
+ const r=a.hurt.read();
+ return owner.mission===mission&&(!entry||owner.entry===entry)&&isOriginalArcadeCandidateEntry(owner.entry,"sakura")&&
+  a.id==="sakura"&&a.slot==="p2"&&a.actorSymbol===629&&a.alive===true&&a.grounded===true&&!a.inAir&&a.isTouchBottom===true&&
+  a.active==="move"&&a.pose==="idle"&&a.frame===1&&a.child===2&&a.actionState===0&&a.retainedGrant==="idle"&&a.retainedGrantFrame===1&&
+  a.hp===r.hp&&a.hitGap===0&&a.cachedBodyFrame===null&&a.isAllowBeHit===false&&a.justHurtResume===true&&r.justHurtResume&&!r.finished;
+}
+export function takeArcadeSakuraIdleHurtResume(a,mission,entry){
+ if(!entry||resumeOwners.get(a?.hurt)?.entry!==entry||!isArcadeSakuraIdleHurtResume(a,mission,entry))return false;
+ a.hurt.retire();return true;
+}
 const f=Object.freeze,starts=f({madara:935,pain:1151,konan:946,naruto_xianren:1091,jiraiya:1001,orochimaru:1022,itachi:968,karin:989,sasuke_xz:1312,juggo:1085,temari:978,killerbee:1018,gaara:1005,ichigo:777,sakura:932,sasuke:798,kakashi:1164,lee:987,neji:962});
 export function beginArcadeCandidateHurt(args={}){return startHurt(args,false);}
 export function beginArcadeForestHurt(args={}){
@@ -38,7 +51,7 @@ function startHurt({hit,victim,entry,mission,guardBreak=false,attacker},forest){
     const r=stockSecondJWorldRect(readIchigoNarutoJ1TargetBody(frame),{x,y:victim.y,facing:victim.facing});
     return r?{x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top}:null;
   };
-  return f({read,body,step({animation,worldRan,constrainedX=x}={}){
+  const controller=f({read,body,step({animation,worldRan,constrainedX=x}={}){
     if(retired||!owns(entry)||typeof animation!=="boolean"||typeof worldRan!=="boolean"||!Number.isFinite(constrainedX))return null;
     if(finished||!worldRan)return read();
     x=constrainedX+vecX*.5;vecX=Math.sign(vecX)*Math.max(0,Math.abs(vecX)-.1);
@@ -49,5 +62,7 @@ function startHurt({hit,victim,entry,mission,guardBreak=false,attacker},forest){
       else{frame=start+Math.min(age,7);cached=frame;}
     }
     return read();
-  },retire(){retired=true;}});
+  },retire(){retired=true;resumeOwners.delete(controller);}});
+  if(!forest&&!guardBreak&&victim.id==="sakura"&&victim.actorSymbol===629&&victim.slot==="p2"&&hit.attacker==="ichigo"&&hit.frame===131&&hit.hitVO.id==="k1"&&hit.power===40&&((victim.pose==="idle"&&victim.frame===1)||(victim.pose==="hurt"&&victim.retainedGrant==="idle"&&victim.retainedGrantFrame===1)))resumeOwners.set(controller,{mission,entry});
+  return controller;
 }

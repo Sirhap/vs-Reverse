@@ -2,7 +2,7 @@ import {claimArcadeSasukeZhao1Hit,ownsArcadeSasukeZhao1} from "./stock-arcade-sa
 import {isOriginalSakuraZhao1} from "./original-stock-sakura-zhao1.mjs";
 import {beginSakuraZhao1,stepSakuraZhao1,isSakuraZhao1,spawnSakuraZhao1Shot,sampleSakuraZhao1Shot,isSakuraZhao1Shot} from "./stock-sakura-zhao1.mjs";
 import {isOriginalStockSasukeGuard} from "./original-stock-sasuke-guard.mjs";
-import {beginSakuraZhao2,stepSakuraZhao2,readSakuraZhao2Hit,isSakuraZhao2} from "./stock-sakura-zhao2.mjs";
+import {beginSakuraZhao2,beginSakuraZhao2FromHurt,stepSakuraZhao2,readSakuraZhao2Hit,isSakuraZhao2} from "./stock-sakura-zhao2.mjs";
 import {isOriginalSakuraZhao2} from "./original-stock-sakura-zhao2.mjs";
 import {resolveStagePosition} from "./xianshi-stage.mjs";
 import {payNormalGroundSteel} from "./stock-arcade-naruto-down-j.mjs";
@@ -305,7 +305,7 @@ export function openArcadeSakuraSpecialStrike({resources,receipts,mission,entry,
  const readHit=zhao1?()=>null:zhao2?readSakuraZhao2Hit:readStockSakuraSkill2Hit,isState=zhao1?a=>isSakuraZhao1(pack,a):zhao2?isSakuraZhao2:isStockSakuraSkill2State;
  const valid=()=>resources?.mode===20&&isStockArcadeCandidateFirstStage(mission)&&resources.mission===mission&&resources.p2?.candidate===entry&&mission.p2.fighter==="sakura"&&isOriginalArcadeCandidateEntry(entry,"sakura")&&signed(pack)&&ownsStockBattleLoadingReceipts(resources,receipts);
  if(!valid())return null;
- let s=begin(attacker,command,{enabled});if(!s)return null;
+ let s=zhao2&&attacker.justHurtResume?beginSakuraZhao2FromHurt(attacker,command,{enabled,mission,entry}):begin(attacker,command,{enabled});if(!s)return null;
  let animation=false,spent=[];
  function takeLandingJ(owner,position,command,enabled,maxPush){
   if(!valid()||!ownsArcadeSakuraSkill2(owner,mission)||owner.skill2!==strike||owner.frame!==s.frame||owner.cachedBodyFrame!==s.frame||position?.id!==owner.id||position.actorSymbol!==owner.actorSymbol||position.slot!==owner.slot||position.y!==resources.map.stage.playerBottom||position.facing!==owner.facing||!Number.isFinite(maxPush)||Math.abs(owner.x-s.x)>maxPush+1e-8)return null;
