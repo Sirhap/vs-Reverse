@@ -1,3 +1,4 @@
+import {ownsArcadeIchigoAirDashResumeTrack} from "./stock-ground-dash.mjs";
 // Multilevel Arcade maps use the same original fall/landing controller.
 // Every admitted map still owns its own source geometry and candidate roster.
 import {isVerifiedOriginalMode40PubuPack} from "./original-mode40-pubu-resources.mjs";
@@ -11,7 +12,7 @@ import {STOCK_JUMP_PROFILES} from "./stock-jump.mjs";
 // stage bottom is its own surface and may retain a stale FloorVO pointer.
 const roster=map=>isVerifiedOriginalMode40MuyecunPack(map)?["ichigo","sakura","sasuke"]:isVerifiedOriginalMode40WuyingcunPack(map)?["ichigo","pain","konan"]:isVerifiedOriginalMode40PubuPack(map)?["ichigo","sasuke_xz","karin","juggo"]:isVerifiedOriginalMode40YuzhibocunPack(map)?["ichigo","itachi"]:isVerifiedOriginalMode40WenquanPack(map)?["ichigo","naruto_xianren","jiraiya","orochimaru"]:null;
 const arcadeJumpTracks=new WeakMap();
-export const ownsArcadeTieredJumpTrack=(track,actor,map)=>arcadeJumpTracks.get(track)===map&&!!track?.jumpState&&track.jumpState.fighter===actor?.id&&track.jumpState.frame===actor.frame&&track.jumpState.actionState===actor.actionState;
+export const ownsArcadeTieredJumpTrack=(track,actor,map)=> (arcadeJumpTracks.get(track)===map||ownsArcadeIchigoAirDashResumeTrack(track,map))&&!!track?.jumpState&&track.jumpState.fighter===actor?.id&&track.jumpState.frame===actor.frame&&track.jumpState.actionState===actor.actionState;
 export function readArcadeTieredSurface(a,map){
  if(!roster(map)||!a||a.inAir!==false)return null;
  if(a.isTouchBottom===true&&a.y===map.stage.playerBottom)return map.stage;

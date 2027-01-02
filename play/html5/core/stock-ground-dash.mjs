@@ -1,3 +1,4 @@
+import {ownsArcadeTieredJumpTrack} from "./stock-arcade-tiered-movement.mjs";
 import {hasToushirouChainGrant} from "./stock-toushirou-first-j.mjs";
 import {hasYinChainGrant} from "./stock-yin-first-j.mjs";
 import {hasIkkakuChainGrant} from "./stock-ikkaku-first-j.mjs";
@@ -58,16 +59,16 @@ export function stepIchigoFloorDash(pack,a,input,c){
 
 // The first signed Mode20 village player owns its own timeline receipts.
 // Do not relax the existing Mode40 or Naruto host admissions.
-const arcadeIchigoDashRecords=new WeakMap();
+const arcadeIchigoDashRecords=new WeakMap(),arcadeIchigoAirDashResumeTracks=new WeakMap();
 export function ownsArcadeIchigoDashReceipt(d,resources,mission){
  const o=arcadeIchigoDashRecords.get(d);
  return !!o&&!!(resources||mission)&&(!resources||o.resources===resources)&&(!mission||o.resources.mission===mission)&&ownsStockBattleLoadingReceipts(o.resources,o.receipts);
 }
 export function ownsArcadeIchigoFloorDash(a,resources,mission){
  const d=a?.arcadeIchigoDash;
- return ownsArcadeIchigoDashReceipt(d,resources,mission)&&a.id==="ichigo"&&a.slot==="p1"&&a.actorSymbol===642&&a.active==="dash"&&!a.airDash&&d.frame===a.frame;
+ return !arcadeIchigoDashRecords.get(d)?.air&&ownsArcadeIchigoDashReceipt(d,resources,mission)&&a.id==="ichigo"&&a.slot==="p1"&&a.actorSymbol===642&&a.active==="dash"&&!a.airDash&&d.frame===a.frame;
 }
-export const isArcadeIchigoDashBrake=(a,resources)=>ownsArcadeIchigoFloorDash(a,resources)&&a.arcadeIchigoDash.phase==="brake"&&a.frame>=46&&a.frame<49;
+export const isArcadeIchigoDashBrake=(a,resources)=>(ownsArcadeIchigoFloorDash(a,resources)||ownsArcadeIchigoAirDash(a,resources))&&a.arcadeIchigoDash.phase==="brake"&&a.frame>=46&&a.frame<49;
 export function stepArcadeIchigoFloorDash(a,input,c,{resources,receipts}={}){
  const m=resources?.mission,stage=resources?.map?.stage,p=STOCK_GROUND_DASH.ichigo;
  if(resources?.mode!==20||c?.mode!==20||c.arcadeMission!==m||c.stage!==stage||!c.camera||!isStockArcadeCandidateFirstStage(m)||
@@ -86,6 +87,42 @@ export function stepArcadeIchigoFloorDash(a,input,c,{resources,receipts}={}){
  if(!r)return null;
  arcadeIchigoDashRecords.set(r.dash,{resources,receipts});
  return freeze({actor:{...r.actor,child:r.actor.active==="dash"?0:3,arcadeIchigoDash:r.actor.active==="dash"?r.dash:null},dash:r.dash});
+}
+// Unprivileged source motion, shared without forging a Mode40 context.
+// Its caller must authenticate the jump track and the actual stage.
+export function stepIchigoAirDashMotion(a,input,c){
+ if(a?.id!=="ichigo"||a.actorSymbol!==642||a.slot!=="p1"||!a.alive||!c?.stage||!c.camera||!Number.isFinite(a.energy)||a.energy<0)return null;
+ if(a.active==="dash"?!a.airDash:(!a.inAir||a.grounded||!a.move?.jumpState||a.active!=="move"||input.skill||input.super))return null;
+ return stepDash(a,null,input,c,{seat:1,cross:false,airOnly:true,stage:c.stage},STOCK_GROUND_DASH.ichigo);
+}
+export function ownsArcadeIchigoAirDash(a,resources,mission){
+ const d=a?.arcadeIchigoDash,o=arcadeIchigoDashRecords.get(d);
+ return !!o?.air&&ownsArcadeIchigoDashReceipt(d,resources,mission)&&a.id==="ichigo"&&a.slot==="p1"&&a.actorSymbol===642&&a.active==="dash"&&a.airDash===true&&d.frame===a.frame;
+}
+export function ownsArcadeIchigoAirDashResumeTrack(track,map){
+ const o=arcadeIchigoAirDashResumeTracks.get(track);return !!o&&o.resources.map===map&&ownsStockBattleLoadingReceipts(o.resources,o.receipts);
+}
+export function stepArcadeIchigoAirDash(a,input,c,{resources,receipts}={}){
+ const m=resources?.mission,stage=resources?.map?.stage;
+ if(resources?.mode!==20||c?.mode!==20||c.arcadeMission!==m||c.stage!==stage||!isStockArcadeCandidateFirstStage(m)||
+    m.p1.fighter!=="ichigo"||!isVerifiedOriginalMode40MuyecunPack(resources.map)||!ownsStockBattleLoadingReceipts(resources,receipts)||
+    !isVerifiedOriginalStockGroundDashArt(resources.p1?.arcadeDashArt)||!isVerifiedStockGroundDashFx(resources.p1?.arcadeDashFx)||
+    a?.id!=="ichigo"||a.actorSymbol!==642||a.slot!=="p1"||!a.alive||a.vec2X)return null;
+ const current=ownsArcadeIchigoAirDash(a,resources);
+ if(!current){
+   if(!a.inAir||a.grounded||a.active!=="jump"||a.pose!=="jump"||!ownsArcadeTieredJumpTrack(a.jumpTrack,a,resources.map)||!input.dash||input.skill||input.super||input.attack||input.assist||input.down||
+      c.actionEnabled===false)return null;
+   const j=a.jumpTrack.jumpState;
+   if(input.jump&&j.jumpGranted||!j.horizontalAirGrant||j.jumpTimes<=0||!canSpend(a,30)||a.dashUsed)return freeze({actor:a,dash:null,blocked:"air-grant"});
+ }
+ const r=stepIchigoAirDashMotion(current?a:{...a,active:"move",move:a.jumpTrack},{...input},{...c,tick:c.outerTick});
+ // At a real post-physics floor probe, doDashAir is refused. The ordinary
+ // jump/landing controller still owns that wall; don't spend energy.
+ if(!r)return !current?freeze({actor:a,dash:null,blocked:"air-surface"}):null;
+ arcadeIchigoDashRecords.set(r.dash,{resources,receipts,air:true});
+ if(r.actor.active!=="dash"&&r.actor.move&&r.dash.events.some(e=>e.type==="dash-idle"&&e.frame===49))arcadeIchigoAirDashResumeTracks.set(r.actor.move,{resources,receipts});
+ return freeze({actor:{...r.actor,...(!current?{dashUsed:true}:{}),active:r.actor.active==="dash"?"dash":r.actor.pose==="jump"?"jump":"move",child:r.actor.active==="dash"?0:r.actor.move?.evidence?.childFrame??3,
+   arcadeIchigoDash:r.actor.active==="dash"?r.dash:null,jumpTrack:r.actor.active==="dash"?null:r.actor.move},dash:r.dash});
 }
 export const STOCK_GROUND_DASH=freeze({
   ichigo:freeze({seat:1,entry:34,launch:35,stop:46,idle:49,speed:STOCK_WALK_PROFILES.ichigo.speed}),
@@ -374,7 +411,7 @@ function stepDash(actor,opponent,sample,context,{seat,cross,airOnly,from=null,ca
       // K precedes L only when the air-jump grant is already open.
       context.actionEnabled!==false&&sample.dash&&!sample.down&&!(sample.jump&&jump.jumpGranted)&&!sample.attack&&!sample.assist&&
       canSpend(actor,30)){
-    const physics=stepStockJumpPhysics({...jump,x:actor.x,y:actor.y},{camera:stageCamera(context.camera)});
+    const physics=stepStockJumpPhysics({...jump,x:actor.x,y:actor.y},{stage,camera:stageCamera(context.camera),speedPlus:context.speedPlus??.5,actorSpeedPlus:context.speedPlus??.5});
     if(physics.inAir){
       const a={...actor,x:physics.x,y:physics.y,inAir:true,grounded:false,isTouchBottom:false,
         platformContact:physics.platformContact,isTouchSide:physics.isTouchSide,airDash:true,

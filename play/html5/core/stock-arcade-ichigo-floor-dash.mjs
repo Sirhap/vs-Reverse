@@ -4,7 +4,7 @@ import {isVerifiedOriginalStockGroundDashArt,findOriginalStockGroundDashCell} fr
 import {isVerifiedStockGroundDashFx,createStockGroundDashFx} from "./stock-ground-dash-fx.mjs";
 import {createStockGroundDashShadow} from "./stock-ground-dash-shadow.mjs";
 import {createStockGroundDashShadowPainter} from "./stock-ground-dash-shadow-paint.mjs";
-import {ownsArcadeIchigoDashReceipt,ownsArcadeIchigoFloorDash,stepArcadeIchigoFloorDash} from "./stock-ground-dash.mjs";
+import {ownsArcadeIchigoDashReceipt,ownsArcadeIchigoFloorDash,stepArcadeIchigoFloorDash,ownsArcadeIchigoAirDash,stepArcadeIchigoAirDash} from "./stock-ground-dash.mjs";
 import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
 import {isStockArcadeCandidateFirstStage} from "./stock-arcade-mission.mjs";
 
@@ -16,16 +16,18 @@ export function createArcadeIchigoFloorDash({resources,receipts,play}={}){
  const fx=createStockGroundDashFx(effects,{acceptLaunch:e=>launches.has(e),playSound:id=>play(effects.audio[id])});
  const painter=createStockGroundDashShadowPainter(art);
  let receipt=null;
+ function consume(advanced){
+   if(!advanced||!advanced.dash)return advanced;
+   receipt=advanced.dash;shadow.consume(receipt);
+   for(const e of receipt.events){history.push(e);if(history.length>32)history.shift();if(e.type==="dash-launch"){launches.add(e);fx.begin(e);}}
+   return advanced;
+ }
  return Object.freeze({
-   step(a,input,ctx){
-     const advanced=stepArcadeIchigoFloorDash(a,input,ctx,{resources,receipts});if(!advanced||!advanced.dash)return advanced;
-     receipt=advanced.dash;shadow.consume(receipt);
-     for(const e of receipt.events){history.push(e);if(history.length>32)history.shift();if(e.type==="dash-launch"){launches.add(e);fx.begin(e);}}
-     return advanced;
-   },
+   step(a,input,ctx){return consume(stepArcadeIchigoFloorDash(a,input,ctx,{resources,receipts}));},
+   stepAir(a,input,ctx){return consume(stepArcadeIchigoAirDash(a,input,ctx,{resources,receipts}));},
    advance(animation,prior){fx.advance(animation);shadow.advance(animation,prior);},
    drawActor(ctx,a,x,y){
-     if(!ownsArcadeIchigoFloorDash(a,resources))return false;
+     if(!ownsArcadeIchigoFloorDash(a,resources)&&!ownsArcadeIchigoAirDash(a,resources))return false;
      const c=findOriginalStockGroundDashCell(art,"ichigo",a.frame);if(!c)return false;
      ctx.save();try{ctx.translate(x,y);ctx.scale(a.facing,1);ctx.drawImage(art.images.ichigo,c.sx,c.sy,c.sw,c.sh,c.x,c.y,c.width,c.height);}
      finally{ctx.restore();}return true;

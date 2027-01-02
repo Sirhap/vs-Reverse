@@ -8,7 +8,7 @@ import {readStockKonAttackRect} from "./stock-kon-assist-contact.mjs";
 import {STOCK_KON_ASSIST_HIT} from "./stock-kon-assist-state.mjs";
 import {ownsArcadeIchigoAirJ,claimArcadeIchigoAirJOverlap} from "./stock-arcade-ichigo-air-j.mjs";
 import {readIchigoAirJHitVO} from "./stock-ichigo-air-j.mjs";
-import {ownsArcadeIchigoFloorDash,isArcadeIchigoDashBrake} from "./stock-ground-dash.mjs";
+import {ownsArcadeIchigoFloorDash,ownsArcadeIchigoAirDash,isArcadeIchigoDashBrake} from "./stock-ground-dash.mjs";
 import {enterIchigoThirdJ,stepIchigoThirdJ,readIchigoThirdJBody,readIchigoThirdJAttack} from "./stock-ichigo-third-j.mjs";
 import {isOriginalIchigoThirdJ} from "./original-stock-ichigo-third-j.mjs";
 import {ICHIGO_ARCADE_J3_HIT} from "./stock-arcade-ichigo-j3.mjs";
@@ -204,7 +204,7 @@ function openStrike({mission,entry,seat,attacker,input,enabled,preempted,resourc
     const a=entry.firstJ.attackArea(s.frame,s.x,s.y,s.facing);return !!(a&&stockSecondJIntersection(edges(a),b));
   },contact(v,{hitEnabled,simultaneous,earlierContact,attackerX=s.x,sampleWall,konBuff}={}){
     if(!live.has(strike)||!owned(entry)||!animation||alreadyContacted()||hitEnabled!==true||simultaneous!==false||earlierContact!==false||
-      !isGroundRole(v,seat===1?entry.id:"ichigo")||villageJump&&(v.pose==="jump"||ownsArcadeIchigoFloorDash(v,resources))||forest&&!(tiered?readArcadeTieredSurface(v,resources.map)&&v.pose!=="jump":onPlatform(v,resources.map,attacker.platformContact))||v.cachedBodyFrame!==v.frame||!tiered&&v.y!==s.y||v.hitGap!==0||v.isAllowBeHit!==true||
+      !isGroundRole(v,seat===1?entry.id:"ichigo")||villageJump&&(v.pose==="jump"||ownsArcadeIchigoFloorDash(v,resources)||ownsArcadeIchigoAirDash(v,resources))||forest&&!(tiered?readArcadeTieredSurface(v,resources.map)&&v.pose!=="jump":onPlatform(v,resources.map,attacker.platformContact))||v.cachedBodyFrame!==v.frame||!tiered&&v.y!==s.y||v.hitGap!==0||v.isAllowBeHit!==true||
       (v.defending!==false&&!(seat===2&&v.active==="guard"&&v.guardProfile===ICHIGO_GUARD_PROFILE||seat===1&&isStockArcadeEnemyGuard(v)))||v.steel!==false||v.hurtOverride!==false||v.defenseRate!==1||v.flatDefense!==0||
       !Number.isFinite(v.hp)||v.hp<=0||!Number.isFinite(v.hpMax)||v.hp>v.hpMax)return null;
     const original=liveBody(v,entry,tiered,resources),b=original?{...original}:null;if(!b||!Number.isFinite(attackerX))return null;
