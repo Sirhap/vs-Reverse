@@ -28,7 +28,7 @@ export function createSasukeJ3Media(entry,{getSfxGain}={}){
 }
 export function createKenshinJ3Media(entry,{getSfxGain}={}){
  if(!isOriginalKenshinChain(entry?.kenshinChain)||!isOriginalTentenType6(entry?.kenshinType6)||!isOriginalIchigoHurtVoice(entry?.kenshinHurtVoice))return null;
- const heavy=createHeavyMedia(entry.kenshinType6,entry.kenshinHurtVoice.audio,["k3","kj21","zh3","sh12"],{getSfxGain,catchFx:entry.kenshinCatchFx});
+ const heavy=createHeavyMedia(entry.kenshinType6,entry.kenshinHurtVoice.audio,["k3","kj21","zh3","sh12","sh22"],{getSfxGain,catchFx:entry.kenshinCatchFx});
  return Object.freeze({...heavy,step(animation,contacts){heavy.step(animation,contacts.filter(c=>c.kind==="hit"));}});
 }
 export function createKonanJ3Media(entry,{getSfxGain,magicAudio}={}){

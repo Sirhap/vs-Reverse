@@ -68,8 +68,8 @@ try{
  const expected={farJ:156,farU:316,wrongJ:156,wrongU:316,farWJ:274,farSJ:221,farSU:376,farWSJ:274,farWSU:444,farJUK:316};
  for(const x of proof.cases){
   if(x.hold.length){
-   // X1 now owns genuine kind1; X2 remains explicitly reserved.
-   if(x.name==="nearU"){assert.equal(x.reserved.reserved?.kind,2,x.name);assert(x.hold.every(z=>z.active==="move"&&z.reserved?.kind===2&&z.hp===1000&&z.qi===0),x.name);}
+   // Both signed throws now implement the same source gate.
+   if(x.name==="nearU"){assert.equal(x.reserved.active,"kenshin-throw",x.name);assert([488,489].includes(x.reserved.frame));assert(x.hold.every(z=>z.active==="kenshin-throw"&&z.reserved===null&&z.hp===1000),x.name);}
    else {assert.equal(x.reserved.active,"kenshin-throw",x.name);assert([471,472].includes(x.reserved.frame));assert(x.hold.every(z=>z.active==="kenshin-throw"&&z.reserved===null&&z.hp===1000),x.name);}
   }
   else {assert.equal(x.entry.frame,expected[x.name],x.name);assert.equal(x.entry.reserved,null,x.name);}

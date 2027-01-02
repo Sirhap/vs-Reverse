@@ -559,6 +559,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
         ...(actor.active==="kenshin-guard"||actor.active==="kenshin-guard-break"?{kenshinOwnGuard:{frame:actor.frame,active:actor.defenseActive===true,hiting:actor.defenseHiting===true,hold:actor.defenseHold??0,breakAge:actor.kenshinDefenseBreak??null}}:{}),
         ...(actor.active==="move"&&actor.move?.jumpState?{kenshinMove:{phase:actor.move.jumpState.phase,jumps:actor.move.jumpState.jumpTimes,airHits:actor.move.jumpState.airHitTimes,platform:actor.move.jumpState.platformContact??null,inAir:actor.move.jumpState.inAir===true,event:actor.move.evidence.event}}:{}),
         ...(actor.kenshinCatchGate?{kenshinCatchGate:actor.kenshinCatchGate}:{}),
+        ...(actor.kenshinCatchJ||actor.kenshinCatchU?{kenshinCatchButtons:{j:actor.kenshinCatchJ??null,u:actor.kenshinCatchU??null}}:{}),
         ...(actor.kenshinThrow?{kenshinThrow:actor.kenshinThrow}:{}),
         ...(actor.kenshinCatchReserved?{kenshinCatchReserved:actor.kenshinCatchReserved}:{}),
         ...(actor.kenshinFloorDash?{kenshinFloorDash:{...actor.kenshinFloorDash,raw:actor.vecX,damper:actor.dampingX,cross:actor.isCross===true,hittable:actor.isAllowBeHit!==false,gravity:actor.isApplyG,energyOverLoad:actor.energyOverLoad===true,energyCooldown:actor.energyCooldown??0,body:actor.active==="dash"?candidate.dash.body(actor):null}}:{}),
