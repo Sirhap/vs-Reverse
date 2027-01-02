@@ -51,7 +51,7 @@ test("actual Neji #539 training jump enters own air-dash once, mirrors, obeys F2
   assert.deepEqual(fall.dash.bishaGrants,[]);assert.deepEqual(fall.grants,[false,false,false]);
   assert(!isNejiAirDashReceipt(entry.dash,launch.dash),"prior live dash is retired on advancement");
   assert(!hasNejiAirDashBishaGrant(entry.dash,{...launch.actor,nejiDash:{...launch.dash}},"normal"));
-  assert(rows.filter(r=>r.active==="dash"&&r.frame<29).every(r=>r.dash.bishaGrants.length===0));
+  assert(rows.filter(r=>r.active==="dash"&&(r.frame<29||r.frame>=33)).every(r=>r.dash.bishaGrants.length===0));
   assert.equal(brake.body,null,"F33 restored permission but source body is absent until F35");
   assert(rows.some(r=>r.active==="dash"&&r.frame===35&&r.body));
   assert.deepEqual(events.map(e=>[e.type,e.frame]),[["dash-enter",26],["dash-launch",29],["dash-stop",33],["dash-idle",40]]);

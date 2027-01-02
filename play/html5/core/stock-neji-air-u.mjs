@@ -6,6 +6,7 @@ import {STOCK_JUMP_PROFILES} from "./stock-jump.mjs";
 const states=new WeakMap(),F=Object.freeze,hit=F({id:"tz",power:110,hitType:3,hitx:3,hity:12,hurtTime:0,hurtType:1,isBreakDef:false});
 const own=(p,s)=>(states.set(s,p),F(s));
 export const isNejiAirU=(p,s)=>isOriginalNejiAir(p)&&states.get(s)===p;
+export const retireNejiAirU=(p,s)=>isNejiAirU(p,s)&&states.delete(s);
 export const readNejiAirUHitVO=(p,s)=>isNejiAirU(p,s)&&p.attackId(s.frame)==="tz"?hit:null;
 function advance(p,s,c){
  const frame=s.frame+Number(c.animation===true),n={...s,frame,soundFrame:null,qiDelta:0};

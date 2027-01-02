@@ -189,7 +189,7 @@ import {enterGaaraAirU,stepGaaraAirU,isGaaraAirU,sampleGaaraAirU} from "./stock-
 import {enterNejiAirU,stepNejiAirU,isNejiAirU,sampleNejiAirU} from "./stock-neji-air-u.mjs";
 import {enterNejiAirJ,stepNejiAirJ,isNejiAirJ,sampleNejiAirJ,markNejiAirJVictim,retireNejiAirJVictim} from "./stock-neji-air-j.mjs";
 import {enterGaaraAirJ,stepGaaraAirJ,isGaaraAirJ,sampleGaaraAirJ,markGaaraAirJVictim,retireGaaraAirJVictim} from "./stock-gaara-air-j.mjs";
-import {sampleGaaraAirCounter,beginGaaraAirCounter,stepGaaraAirDashHurt,releaseGaaraAirDashHurtResume} from "./stock-gaara-air-dash-hurt.mjs";
+import {sampleGaaraAirCounter,beginGaaraAirCounter,stepGaaraAirDashHurt,releaseGaaraAirDashHurtResume,sampleNejiAirCounter,beginNejiAirCounter,stepNejiAirDashHurt,releaseNejiAirDashHurtResume} from "./stock-gaara-air-dash-hurt.mjs";
 import {enterRooftopRivalFirstJ,stepRooftopRivalFirstJ,readRooftopRivalFirstJHitVO} from "./stock-rooftop-rival-first-j.mjs";
 import {temariTrainingProfile} from "./stock-training-temari.mjs";
 import {enterLeeFirstJ,stepLeeFirstJ,readLeeFirstJHitVO} from "./stock-lee-first-j.mjs";
@@ -723,6 +723,10 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    ...(id==="ichigo_neixu"&&entry.neixuGuardFx?{energy:a.energy,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true}:{}),...(id==="ichigo_zero"&&entry.zeroDownU?{zeroAirSpent:false,energy:a.energy,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true,steelBody:false,vec2X:0,damping2X:0}:{}),...((["didala","obito"].includes(id)||id==="sasuke_xz"&&entry.xzAirDashFx)?{energy:a.energy,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true,didalaDash:null,obitoDash:null}: {}),...(id==="ulquiorra"&&entry.ulquiorraGuard?{energy:a.energy,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true,steelBody:false,isSuperSteelBody:false,vec2X:0,damping2X:0}:{}),...(id==="chad"&&entry.chadGroundU?{energy:a.energy,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true,steelBody:false,isSuperSteelBody:false,vec2X:0,damping2X:0}:{}),...(id==="renji"&&entry.renjiDirection?{renjiDirectionJ:null,renjiGroundU:null,renjiDownU:null,energy:a.energy,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true,steelBody:false,vec2X:0,damping2X:0}:{}),...(id==="sasuke"&&entry.downJ?{energy:a.energy,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true,sasukeDownJ:null,sasukeUpJ:null,sasukeGroundU:null,sasukeDownU:null,sasukeUpU:null,sasukeAirJ:null,sasukeAirU:null,sasukeAirULandedJ:false,sasukeAirJSpent:false,vec2X:0,damping2X:0,steelBody:false}: {})};};
  function stepFighter(a,b,input,c){
   if(id==="kenshin"&&a.kenshinGuardResume&&c.animation)a={...a,kenshinGuardResume:false,isAllowBeHit:true,canBeHit:true};
+  if(id==="neji"&&entry.nejiAirDashClip&&c.mode===40&&a.slot==="p2"){
+   const hurt=stepNejiAirDashHurt(entry,a,c);if(hurt)return hurt;
+   a=releaseNejiAirDashHurtResume(entry,a,c.animation);
+  }
   if(id==="gaara"&&entry.gaaraAirDashClip&&c.mode===40&&a.slot==="p2"){
    const hurt=stepGaaraAirDashHurt(entry,a,c);if(hurt)return hurt;
    a=releaseGaaraAirDashHurtResume(entry,a,c.animation);
@@ -2144,6 +2148,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   if(id==="neji"&&entry.nejiAir&&world.mode===40&&a.active==="neji-air-u")return sampleNejiAirU(entry.nejiAir,a,b,world);
   if(id==="neji"&&entry.nejiAir&&world.mode===40&&a.active==="neji-air-j")return sampleNejiAirJ(entry.nejiAir,a,b,world);
   if(id==="gaara"&&entry.gaaraAir&&world.mode===40&&a.active==="gaara-air-j")return sampleGaaraAirJ(entry.gaaraAir,a,b,world);
+  if(id==="neji"&&entry.nejiAirDashClip&&world.mode===40){const h=sampleNejiAirCounter(entry,a,b,world);if(h)return h;}
   if(id==="gaara"&&entry.gaaraAirDashClip&&world.mode===40){
    const h=sampleGaaraAirCounter(entry,a,b,world);if(h)return h;
   }
@@ -2586,6 +2591,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    const {hitVO,rect}=h,steel=h.steel===true,superSteel=steel&&(victim.sasukeSuper?.superSteel===true||victim.isSuperSteelBody===true),hit=F({id:hitVO.id,kind:steel?"steel":"hit",...(h.didalaBisha?{didalaBisha:true}:h.bishaUp?{didalaBishaUp:true}:h.didalaBishaSuper?{didalaBishaSuper:true}:{}) ,attacker:owner.slot,target:victim.slot,sourceFrame:h.sourceFrame??owner.frame,...(h.energyBurst&&(ground?.burstOwner?.(entry,owner)||["yin","uryuu","kenpachi","ikkaku"].includes(id))?{energyBurst:true}:{}),...(h.superSteel?{superSteel:true,energyBefore:victim.energy,energyAfter:Math.max(0,victim.energy-8)}:{}),...(h.detachedSymbol?{detachedSymbol:h.detachedSymbol}:{}),...(h.sourceQi?{sourceQi:h.sourceQi}:[615,764].includes(h.detachedSymbol)?{sourceQi:F({before:owner.qi,gain:Math.min(300-owner.qi,h.ownerQiGain),after:Math.min(300,owner.qi+h.ownerQiGain)})}:{}),hitVO,hitType:hitVO.hitType,
     hpBefore:victim.hp,hpAfter:Math.max(0,victim.hp-hitVO.power*((h.superSteel||superSteel)?.3:steel?.65:1)),hitRect:F(rect),hitCenter:F({x:rect.x+rect.width/2,y:rect.y+rect.height/2}),hurtVelocity:F({x:hitVO.hitx*(h.energyBurst?1:owner.facing),y:victim.inAir&&hitVO.hity<=0?hitVO.hity-3:hitVO.hity<0?hitVO.hity-6:hitVO.hity})});
    contacts.push(hit);
+   if(h.nejiAirDashCounter||h.nejiAirActionCounter)return beginNejiAirCounter(entry,victim,hit);
    if(h.gaaraAirDashCounter||h.gaaraAirActionCounter)return beginGaaraAirCounter(entry,victim,hit);
    if(h.gaaraAirU){retireGaaraAirJVictim(victim);return {...beginNarutoZhao3Victim({...victim,gaaraAirJToken:null,gaaraAirJVictim:false,gaaraAirJResume:false,xzAirHurt:false},hit),gaaraAirUVictim:true,isAllowBeHit:false,qi:Math.min(300,victim.qi+hitVO.power*.08)};}
    if(h.nejiAirU){retireNejiAirJVictim(victim);return {...beginNarutoZhao3Victim({...victim,nejiAirJToken:null,nejiAirJVictim:false,nejiAirJResume:false,xzAirHurt:false},hit),nejiAirUVictim:true,isAllowBeHit:false,qi:Math.min(300,victim.qi+hitVO.power*.08)};}

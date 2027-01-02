@@ -76,7 +76,7 @@ export async function verifyNejiAirDash({p,cdp,read,wait}){
   console.log(JSON.stringify({nejiAirDash:name,face,base:base.p2.energy,enter:active[0]?.p2,launch:launch?.p2,brake:brake?.p2,events,airEnergy:air.p2.energy,last:last.p2,sound,paints:[...new Set(paint.map(x=>x.kind))]}));
   assert(rows.every(r=>!r.contacts.length&&r.p2.hp===1000&&r.p1.hp===1000));
   if(expect){
-   assert(active.length&&launch&&brake);assert.deepEqual(launch.p2.nejiDash.bishaGrants,["normal","up","super"]);assert(active.filter(q=>q.p2.frame<29).every(q=>q.p2.nejiDash.bishaGrants.length===0));assert.deepEqual([launch.p2.nejiDash.raw,launch.p2.nejiDash.cross,launch.p2.nejiDash.hittable,launch.p2.nejiDash.jumps],[40*face,true,false,0]);
+   assert(active.length&&launch&&brake);assert.deepEqual(launch.p2.nejiDash.bishaGrants,["normal","up","super"]);assert(active.filter(q=>(q.p2.frame<29||q.p2.frame>=33)).every(q=>q.p2.nejiDash.bishaGrants.length===0));assert.deepEqual([launch.p2.nejiDash.raw,launch.p2.nejiDash.cross,launch.p2.nejiDash.hittable,launch.p2.nejiDash.jumps],[40*face,true,false,0]);
    assert.deepEqual([brake.p2.nejiDash.damper,brake.p2.nejiDash.cross,brake.p2.nejiDash.hittable],[20,false,true]);
    assert(active.filter(r=>r.p2.frame<33).every(r=>r.p2.nejiDash.hittable===false&&r.p2.nejiDash.gravity===false));
    assert.equal(active.filter(r=>r.p2.nejiDash.events.some(e=>e.type==="dash-enter")&&r.p2.nejiDash.frame===r.p2.frame).length>=1,true);

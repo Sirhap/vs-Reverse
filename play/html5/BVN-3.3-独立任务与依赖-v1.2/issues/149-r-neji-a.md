@@ -48,3 +48,26 @@
 - 最终修正真实EXIT0 SHA256 `d4177ceedfd1eb95364f993f9730a4a324c6a0ef0f15ca8568a4e14602be5cf9`；复验 `BVN_NEJI_AIR_U=1 node play/html5/tests/stock-default-neji-training.browser.mjs`；`node --test play/html5/tests/stock-neji-air-u.test.mjs`。整149暂认领；普通宁次在空中受击、空瞬F35–39制动受击、原F33过期许可清除及剩余空中原禁止项另验，不扩到其他形态/墙边/全战斗。
 
 - 最新Arcade peer59c8fa1完整保留，本片Neji源码及真实入口与此前已验签路径等效。最终相关Node41/41 SHA256 `9bb43d254ef39e47306defdff44af203b39807e68c0dce8cd85ba3f5f001d38c`，库存4460/3233原父资产逐行相同、新增一runtime无新资源，release `4f99e3acee213d1cebc437daa411a41ee3a3ab0bad51a18330c9b1a449dca287`。本票仍开放，下一原普通跳/空J/U与空瞬F35–39受击、F33清过期地必杀授权/实际禁止及原余跳恢复；不冒称全角色或整149。
+### 2027-01-02：分片六，普通 #539 原空中受击、空瞬制动与F33原授权清除
+
+- 原 SWF普通#539 F962–969为`被打`，原#11身体矩阵在F35–40、F45–70、F962–969同签，F27–34无body；`FighterMcCtrler` 1728–1809普通一护 k1 raw40 Type1 真实空中普通受击水平±3/Y−3、State21、gap4/hold12、阻尼.1/.5，在实际未触地时保留余跳与余空击，不在空中重授。原F29 `setBisha/UP/SUPER` 仅暖地必杀许可；原 `renderAirAction` 976–1050的地必杀仅在attacking state[10,11,12,13]可消费，空气瞬步原state15，F33 `dashStop` 213–222 `clearAction()` (FighterAction 119–152 清三类许可)；F40 `idle` 清状态，原`fall`1146–1167仅审实际`空中必杀`标签（普通#539无此标签），不挪地面必杀。
+- 源修正：默认 Mode40 创建角色未注入 actorSymbol；真实普通 F50 move 私有凭据+已签 #539 motion 可补记539，错误显式形态/复制凭据仍拒。先源八路线真碰撞无伤、RED0/2；补默认入口 RED2/4（F50原交集17.7812307477×5.5995414815却HP1000），修后相关 Node62/62。保持源F33–34空body无伤且F39可受击；双向8种低位与三种高位原源都验，禁止错显式身份、复制私有receipt、无热缓存、isAllowBeHit=false、墙边、致死、Mode22。原署名Neji reactions manifest `e8ff2b799f5ff7735d181040b3004921db68702e97c92b76b0eb4f7e4ef1fe54`、原68×906 actor SHA256 `d0c11a2fa073e633c1e017ef09c3abb811ce82b233206cceac713e394c93b30c`；所有音画实际使用仓库已登记 `#539` 与 `#642` 原签资源，无新增素材。
+
+- 首轮 `air-hurt-browser.log` EXIT1：T108 launch、T184 地面命中 y=0，不算空中；暴露默认角色缺符号的真实缺口。
+- 第二轮 `air-hurt-browser2.log` EXIT1：站位605等待，P1=602.1、P2=645.1，真距离43，因夹具固定绝对位置未到招式阶段。
+- 第三轮 `air-hurt-browser3.log` EXIT1：以下四个低位场景逐项断言完整通过；末尾旧高位站位仍未完成，不整体宣称通过。SHA-256 `d1bfba0bd8a39c2dccd9e895045ffeae29a095e0caf9db72e22c5a46ed60f271`。
+
+| 真实低位入口 | 单次命中（tick/被击原帧） | signed 交集 W×H | 余跳/余空击 | F1恢复tick / 练习回复tick |
+|---|---|---|---|---|
+| jump | 106/F50 | 9.810470402×5.599541482 | 1/1 | 134 / 193 |
+| air-j | 214/F79 | 14.060470402×12.649541482 | 0/0 | 242 / 301 |
+| air-u | 322/F95 | 15.310470402×12.649541482 | 0/0 | 350 / 409 |
+| dash | 516/F35 | 11.560470402×12.349541482 | 0/1 | 544 / 603 |
+
+四低均为真实键盘输入、原 J1 F131 单次 `k1` raw40 Type1 HP1000→960、伤害速度(+3,-3)、F962–969 state21、原重力与冻结3（跳过两个外墙回调）、原身体扫描和F1 y570。每次只听见真实运行的 `#519` 7423@22050 mono，原画布出现 `#539-hurt`、`#519`；J/U两项同时出现 `#539-air`，而原F80/F99/F100未走到，不能声称这四低使用了那些声音。J/U由Neji F79/F95中断，空瞬F35中断。本轮F29–32 warm flags为3、F33–34 cold flags为0；满气I拒是源级hook而非实机输入（当前UI未绑定Numpad5）。
+
+- 第三轮高位旧夹具未完成：P1走至x368.1、P2 x642.1、raw−6，650次2ms轮询预算不足，也不排除相机边界；未算该轮高位验收。只修夹具真实移动/平台入场、源F55下降相位，不改生产。第四轮高位独立真实 Mode40 EXIT0，合法P1 T166实际跳上原#26屋顶 x281.1/y493.2，P2随后主地面x317.1/y570；T198 K F50、T236 F55下降y464.55真实按J、T244真F55×F131交叠17.781230748×28.103302002，单次HP1000→960/raw40 Type1/(+3,-3)，F962–969、freeze3、原#519 PCM7423@22050 mono一次和原伤图；T272真实原F60 y552.3仍在空中（inAir=true/phase=fall），余1/1保持，T274真实底层F66/y570才变2/1，T282 F1站、T331真训练回血。最终真实头像绘制/原Actor及返回title，未有外网/脚本错误；高位独立完整EXIT0 SHA `3bf20e8021fa6ed4629e6f5fb9687ceb40faa9969b2880a7ea4989eef7d9b507`。
+- 高位只实测普通K受击；高位空J/U的真实signed source-hook而非实机；F39和F33–34无body是源级真实碰撞，不假称此轮触发。非墙、非致死、原#642普通J1代表性受击，不声称其他攻击、墙、KO和全模式。满气I拒是源级hook而非真实绑定输入（当前UI未绑定Numpad5）。复验 `BVN_NEJI_AIR_HURT=1 node play/html5/tests/stock-default-neji-training.browser.mjs`；可设 `BVN_NEJI_AIR_HURT_HIGH_ONLY=1` 独立真高位；`node --test play/html5/tests/stock-neji-air-hurt.test.mjs`。整149暂认领，剩最后合法输入矩阵/台面drop/空气瞬步后未耗空击及重新落地授权复核。
+
+- 相关证据：原首次新受击源级RED SHA `86339f31e0dadef26dc9c7ea7c5a358f4c54c47bbe20d1ebb6e4e8ba18e1ef17`，默认入口 RED SHA `d3a3969c7eb40564e2e6bfb0f45f6a22b865f2325c2ab8cab7ccdfdf8d8e6541`，62/62 SHA `a9ccacc437203ba23acade7f58be2b7d40da19c50d05c42137a8ef9557f3ba49`。
+- 最新peer屋面drop独立Arcade已保留；原四低/独立高位真实入口源与当前修改等效，最终相关Node50/50 SHA256 `ed5b51e3c69b5d8760a194c12b7aec82ffca465b96086168620f6dcf9ed354c6`，库存release `cc84b40fcd7b8f94bdf66c2a07e74139506ee6f47542ff1513e89c752e82294a`。不同原训练Konan/Kenshin peer保留全部；无新资产，不冒称Arcade新peer另跑真实。149仍认领，最后原方向和同键优先/空瞬后续空击与平台S+K drop再授等独立实际矩阵待验，原无空气必杀标签；不提前勾整票。

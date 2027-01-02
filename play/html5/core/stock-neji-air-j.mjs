@@ -9,6 +9,7 @@ import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
 const states=new WeakMap(),victims=new WeakMap(),F=Object.freeze,hit=F({id:"tk",power:30,hitType:2,hitx:4,hity:0,hurtTime:300,hurtType:0,isBreakDef:false});
 const own=(p,s)=>(states.set(s,p),F(s));
 export const isNejiAirJ=(p,s)=>isOriginalNejiAir(p)&&states.get(s)===p;
+export const retireNejiAirJ=(p,s)=>isNejiAirJ(p,s)&&states.delete(s);
 export const hasNejiAirUSkillGrant=(p,s)=>isNejiAirJ(p,s)&&s.skillGrant===true&&s.frame>=85&&s.frame<89;
 export function consumeNejiAirUSkillGrant(p,s){return hasNejiAirUSkillGrant(p,s)&&states.delete(s);}
 export function markNejiAirJVictim(p,a,b,contact){

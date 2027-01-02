@@ -8,7 +8,7 @@ import {hasIkkakuChainGrant} from "./stock-ikkaku-first-j.mjs";
 import {createStockWalk,advanceStockWalkPosition,STOCK_WALK_PROFILES} from "./stock-walk.mjs";
 import {readRenjiGroundDashEntry} from "./stock-renji-ground-dash-entry.mjs";
 import {stepStockJumpPhysics} from "./stock-jump.mjs";
-import {createJumpPreviewState,resumeJumpAfterDash,hasKarinAirDashGrant,hasIkkakuAirDashGrant,hasYinAirDashGrant,hasKenshinAirDashGrant,hasKenpachiAirDashGrant,hasZeroAirDashGrant,hasSasukeAirDashGrant,hasSasukeXzAirDashGrant,hasChadAirDashGrant,hasToushirouAirDashGrant,hasItachiAirDashGrant,hasByakuyaAirDashGrant,hasJuggoAirDashGrant,hasGaaraAirDashGrant,hasNejiAirDashGrant} from "./jump-preview-state.mjs";
+import {createJumpPreviewState,resumeJumpAfterDash,hasKarinAirDashGrant,hasIkkakuAirDashGrant,hasYinAirDashGrant,hasKenshinAirDashGrant,hasKenpachiAirDashGrant,hasZeroAirDashGrant,hasSasukeAirDashGrant,hasSasukeXzAirDashGrant,hasChadAirDashGrant,hasToushirouAirDashGrant,hasItachiAirDashGrant,hasByakuyaAirDashGrant,hasJuggoAirDashGrant,hasGaaraAirDashGrant,hasNejiAirDashGrant,retireNejiAirMovementReceipt} from "./jump-preview-state.mjs";
 import {resolveXianshiStage,XIANSHI_STAGE} from "./xianshi-stage.mjs";
 import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 
@@ -184,6 +184,16 @@ export function stepGaaraAirDash(entry,a,b,input,c){
 // their attacks/individual admission rules remain outside this slice.
 const nejiAirDashReceipts=new WeakMap(),nejiBishaGrants=freeze(["normal","up","super"]);
 export const isNejiAirDashReceipt=(pack,r)=>!!pack&&nejiAirDashReceipts.get(r)===pack;
+export function isNejiAirDashBrake(pack,a){
+ const r=a?.nejiDash;
+ return a?.id==="neji"&&a.actorSymbol===539&&a.slot==="p2"&&a.active==="dash"&&a.airDash===true&&
+  isNejiAirDashReceipt(pack,r)&&r.frame===a.frame&&r.phase==="brake"&&a.frame>=35&&a.frame<pack.idle&&!!pack.body(a);
+}
+export function interruptNejiAirDash(pack,a){
+ if(!isNejiAirDashBrake(pack,a))return null;
+ const prior=a.nejiDash,r=freeze({...prior,phase:"hurt",bishaGrants:empty,events:freeze([event("dash-hurt",a.frame,a,2)])});
+ nejiAirDashReceipts.delete(prior);nejiAirDashReceipts.set(r,pack);return r;
+}
 export function hasNejiAirDashBishaGrant(pack,a,kind){
  const r=a?.nejiDash;return a?.id==="neji"&&a.actorSymbol===539&&a.slot==="p2"&&a.active==="dash"&&a.airDash===true&&
   isNejiAirDashReceipt(pack,r)&&r.frame===a.frame&&r.bishaGrants.includes(kind);
@@ -197,8 +207,8 @@ export function stepNejiAirDash(entry,a,b,input,c){
    (a.active!=="move"||!a.inAir||a.grounded||a.move?.actor.frame!==a.frame||a.move.actor.facing!==a.facing||!hasNejiAirDashGrant(a.move)||input.skill||input.super))return null;
  const n=stepDash(a,b,input,c,{seat:2,cross:true,airOnly:true},{seat:2,entry:p.first,cue:p.launch,launch:p.launch,stop:p.brake,idle:p.idle,fallFrom:p.idle,speed:STOCK_WALK_PROFILES.neji.speed,multiplier:5,deferLanding:true});
  if(!n)return null;
- const r=freeze({...n.dash,bishaGrants:n.dash.frame>=p.launch&&n.dash.frame<p.idle?nejiBishaGrants:empty});
- if(continuing)nejiAirDashReceipts.delete(a.nejiDash);
+ const r=freeze({...n.dash,bishaGrants:n.dash.frame>=p.launch&&n.dash.frame<p.brake?nejiBishaGrants:empty});
+ if(continuing)nejiAirDashReceipts.delete(a.nejiDash);else retireNejiAirMovementReceipt(a.move);
  nejiAirDashReceipts.set(r,p);return {...n.actor,nejiDash:r};
 }
 // Ordinary #640 F30–40 uses dash(3), with no stopMove at F38.
