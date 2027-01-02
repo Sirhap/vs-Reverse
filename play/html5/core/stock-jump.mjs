@@ -61,7 +61,7 @@ export const STOCK_JUMP_PROFILES = Object.freeze({
   gaara:Object.freeze({symbolId:500,speed:8,jumpPower:15,jumpCapacity:2,airHitCapacity:1,frames:Object.freeze({
     idle:1,windup:45,launch:50,midair:55,fall:60,land:65,landIdleCallback:70,
   })}),
-  neji:Object.freeze({symbolId:539,speed:8,jumpPower:15,jumpCapacity:2,frames:Object.freeze({
+  neji:Object.freeze({symbolId:539,speed:8,jumpPower:15,jumpCapacity:2,airHitCapacity:1,frames:Object.freeze({
     idle:1,windup:45,launch:50,midair:55,fall:60,land:65,landIdleCallback:70,
   })}),
   ichigo: Object.freeze({ frames: STOCK_JUMP_FRAMES, symbolId: 642, speed: 6, jumpPower: 15, jumpCapacity: 2 }),

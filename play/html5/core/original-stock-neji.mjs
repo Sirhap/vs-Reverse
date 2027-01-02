@@ -2,16 +2,18 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 import {isOriginalAirDashClip,loadOriginalAirDashClip} from "./stock-ground-dash-fx.mjs";
 const pins=Object.freeze({reactions:"e8ff2b799f5ff7735d181040b3004921db68702e97c92b76b0eb4f7e4ef1fe54",motion:"ea34890f1e513b47032dff2b14de55e0966e1b07949253bdffbcd2304b11758b",
- j1:"ddb758e441e2b9ed1f145075520ba65aeeab14cd4326b286fa3bfde2d4a4e401"}),owned=new WeakMap();
+ j1:"ddb758e441e2b9ed1f145075520ba65aeeab14cd4326b286fa3bfde2d4a4e401",air:"618209a93f20094a5dbb01c4855b1e90c733520fb513acda204522f81aeab253"}),owned=new WeakMap();
 export const isOriginalNejiMotion=pack=>owned.get(pack)==="motion";
 export const isOriginalNejiFirstJ=pack=>owned.get(pack)==="j1";
 export const loadOriginalNejiMotion=opts=>load("motion",opts);
 export const loadOriginalNejiFirstJ=opts=>load("j1",opts);
+export const isOriginalNejiAir=pack=>owned.get(pack)==="air";
+export const loadOriginalNejiAir=opts=>load("air",opts);
 export const loadOriginalNejiReactions=opts=>load("reactions",opts);
 export const isOriginalNejiReactions=pack=>owned.get(pack)==="reactions";
 export async function loadNejiTrainingExtras(signal){
- const nejiAirDashClip=await loadOriginalAirDashClip({signal}),ready=isOriginalAirDashClip(nejiAirDashClip);
- return {ready,fields:ready?{nejiAirDashClip}:{},dispose(){nejiAirDashClip?.dispose();}};
+ const [nejiAirDashClip,nejiAir]=await Promise.all([loadOriginalAirDashClip({signal}),loadOriginalNejiAir({signal})]),ready=isOriginalAirDashClip(nejiAirDashClip)&&isOriginalNejiAir(nejiAir);
+ return {ready,fields:ready?{nejiAirDashClip,nejiAir}:{},dispose(){nejiAirDashClip?.dispose();nejiAir?.dispose();}};
 }
 // Presentation only. The hit controller supplies the current label and elapsed animation steps.
 function reactionPose(action,age){
@@ -35,7 +37,7 @@ async function load(group,{signal}={}){
  async function bytes(path,type,max,hash){const raw=await readWinnerAssetBytes(new URL(path,dir),type,max,{signal});if(await winnerDigest(raw)!==hash)throw Error("Neji pin");return raw;}
  try{
   const m=JSON.parse(new TextDecoder().decode(await bytes("manifest.json","application/json",32768,pins[group])));
-  if(m.schema!=="neji-"+group+"/v1"||m.actor!==539)throw Error("Neji identity");
+  if(m.schema!=="neji-"+group+"/v1"||m.actor!==539||group==="air"&&m.source!=="50712038ac587694436def8c60e9be2bb44c0661b708f9af93be22538583efe9")throw Error("Neji identity");
   for(const [key,p] of Object.entries({actor:m.atlas,...m.faces})){
    const im=await createImageBitmap(new Blob([await bytes(p.path,"image/png",65536,p.sha256)],{type:"image/png"}));images.set(key,im);
    if(im.width!==p.width||im.height!==p.height)throw Error("Neji size");
@@ -53,6 +55,19 @@ async function load(group,{signal}={}){
    for(const [c,v] of e.level.entries()){const dst=buffer.getChannelData(c);for(let i=0;i<n;i++)dst[i]=raw[i]*v/32768;}
    startSounds.set(+frame,buffer);
   }
+  if(group==="air")for(const [frame,list] of Object.entries(m.startSounds)){
+   if(list.length!==m.cues[frame]?.length)throw Error("Neji start sound order");
+   const buffers=list.map((e,i)=>{
+    const source=sounds.get(e.id);if(!source||e.id!==m.cues[frame][i])throw Error("Neji pinned start sound");
+    if(e.outPoint44===undefined&&!e.level)return source;
+    const n=e.outPoint44===undefined?source.length:e.outPoint44*source.sampleRate/44100,channels=e.level?2:1;
+    if(!Number.isInteger(n)||n<=0||n>source.length||e.level&&e.envelopePos44!==0)throw Error("Neji original sound control");
+    const buffer=new AudioBuffer({length:n,numberOfChannels:channels,sampleRate:source.sampleRate}),raw=source.getChannelData(0);
+    if(e.level)for(const [c,level] of e.level.entries()){const dst=buffer.getChannelData(c);for(let i=0;i<n;i++)dst[i]=raw[i]*level/32768;}
+    else buffer.copyToChannel(raw.subarray(0,n),0);
+    return buffer;
+   });startSounds.set(+frame,buffers);
+  }
   if(signal?.aborted)throw Error("cancelled");
   const [a,,,d,tx,ty]=m.outer,ox=tx/20,oy=ty/20,ax=a/65536,ay=d/65536;
   const get=f=>Number.isInteger(f)&&Object.hasOwn(m.rows,f)?m.rows[f]:null;
@@ -63,7 +78,7 @@ async function load(group,{signal}={}){
    return {x:x+(face===1?left:-left-width),y:y+top,width,height};
   }
   const p=Object.freeze({
-   face(role){return Object.hasOwn(m.faces,role)?images.get(role)??null:null;},
+   face(role){return m.faces&&Object.hasOwn(m.faces,role)?images.get(role)??null:null;},
    ...(group==="reactions"?{
     pose:(action,age)=>owned.has(p)?reactionPose(action,age):null,
     // Controller voice channel guards BEFORE any RNG. One draw for the rate,
@@ -75,17 +90,26 @@ async function load(group,{signal}={}){
      return sounds.get(ids[Math.floor(choice*ids.length)])??null;
     }
    }:{}),
-   sounds(frame){if(owned.has(p)&&startSounds.has(frame))return [startSounds.get(frame)];return owned.has(p)&&Number.isInteger(frame)?(m.cues[frame]??[]).map(id=>sounds.get(id)):[];},
+   sounds(frame){if(owned.has(p)&&startSounds.has(frame))return group==="air"?[...startSounds.get(frame)]:[startSounds.get(frame)];return owned.has(p)&&Number.isInteger(frame)?(m.cues[frame]??[]).map(id=>sounds.get(id)):[];},
    introPose(age){
     if(!owned.has(p)||group!=="motion"||!Number.isSafeInteger(age)||age<0)return null;
     const frame=1050+age;
     // F1107 creates child #25 anew; F1139 idle() + this renderAnimate tick advances the new child twice.
     return frame>=1139?{frame:1,child:(age-89+2)%18+1}:{frame,child:frame<1107?0:(frame-1107+1)%18+1};
    },
-   bodyArea:(f,x,y,face)=>box(5,f,x,y,face),attackArea:(f,x,y,face)=>box(6,f,x,y,face),
+   bodyArea:(f,x,y,face)=>box(group==="air"?"body":5,f,x,y,face),attackArea:(f,x,y,face)=>box(group==="air"?"attack":6,f,x,y,face),
+   ...(group==="air"?{attackId:f=>owned.has(p)?m.attackIds[f]??null:null}:{}),
    draw(ctx,f,x,y,face,child=0){
     const r=get(f),im=images.get("actor");
-    if(!r||!im||!args(x,y,face)||!Number.isSafeInteger(child)||(r[4].length===1?child!==0:child<1||child>r[4].length))return false;
+    if(!r||!im||!args(x,y,face)||!Number.isSafeInteger(child))return false;
+    if(group==="air"){
+     if(child!==0)return false;
+     const transform=v=>ctx.transform(v[0]/65536,v[1]/65536,v[2]/65536,v[3]/65536,v[4]/20,v[5]/20);
+     ctx.save();try{ctx.translate(x,y);ctx.scale(face,1);transform(m.outer);
+      for(const l of r.layers){const [key,nested]=l.cells[0],[sx,sy,w,h,dx,dy]=m.cells[key];ctx.save();try{transform(l.matrix);transform(nested);ctx.drawImage(im,sx,sy,w,h,dx,dy,w,h);}finally{ctx.restore();}}
+     }finally{ctx.restore();}return true;
+    }
+    if(r[4].length===1?child!==0:child<1||child>r[4].length)return false;
     const [mx,my,dx,dy,ids]=r,[sx,sy,w,h,l,t]=m.cells[ids[child?child-1:0]];
     ctx.save();ctx.translate(x,y);ctx.scale(face,1);ctx.translate(ox,oy);ctx.scale(ax,ay);ctx.translate(dx,dy);ctx.scale(mx,my);
     ctx.drawImage(im,sx,sy,w,h,l,t,w,h);ctx.restore();return true;

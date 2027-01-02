@@ -141,6 +141,10 @@ export const hasStockAirStrikeGrant=(move,fighter)=>stockAirStrikeGrants.has(mov
 export const hasItachiAirStrikeGrant=move=>hasStockAirStrikeGrant(move,"itachi");
 const toushirouAirDashGrants=new WeakSet(),gaaraAirDashGrants=new WeakSet(),gaaraAirMovementReceipts=new WeakSet(),nejiAirDashGrants=new WeakSet();
 export const hasNejiAirDashGrant=move=>nejiAirDashGrants.has(move);
+export function consumeNejiAirStrikeGrant(move){
+ if(!hasStockAirStrikeGrant(move,"neji"))return false;
+ stockAirStrikeGrants.delete(move);nejiAirDashGrants.delete(move);return true;
+}
 export const hasGaaraAirMovementReceipt=move=>gaaraAirMovementReceipts.has(move);
 export function retireGaaraAirMovementReceipt(move){
  if(!gaaraAirMovementReceipts.delete(move))return false;
