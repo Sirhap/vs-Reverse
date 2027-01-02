@@ -10,12 +10,13 @@ try{
  await c.route("**/*",r=>{if(new URL(r.request().url()).origin===url.origin)return r.continue();external.push(r.request().url());return r.abort();});
  let blocked=0;if(missing)await c.route("**/assets/"+parts[missing],r=>{blocked++;return r.abort();});
  await c.addInitScript(()=>{
-  const m=window.nejiObserved={sounds:[],actor:0,ink:0},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage;
-  AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&!this.loop)m.sounds.push(this.buffer.length);if(this.buffer&&[3304,8064].includes(this.buffer.length))m.voices=(m.voices??[]).concat([[this.buffer.length,performance.now()]]);return src.apply(this,a);};
-  CanvasRenderingContext2D.prototype.drawImage=function(image,...a){if(image.width===57&&image.height===1117&&this.canvas.id==="duel")m.actor++;if(image.width===102&&image.height===64&&this.canvas.width===110)m.portrait=true;return orig.call(this,image,...a);};
+  const m=window.nejiObserved={sounds:[],actor:0,ink:0,jPaint:0,pcm:[]},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage;
+  m.hashPcm=b=>{let hash=2166136261;const bytes=new Uint8Array(b.getChannelData(0).buffer);for(const v of bytes)hash=Math.imul(hash^v,16777619)>>>0;return [b.length,b.sampleRate,b.numberOfChannels,hash.toString(16)];};
+  AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&!this.loop)m.sounds.push(this.buffer.length);if(this.buffer&&[3304,8064].includes(this.buffer.length)){const b=this.buffer; m.voices=(m.voices??[]).concat([[b.length,performance.now()]]);m.pcm.push(m.hashPcm(b));}return src.apply(this,a);};
+  CanvasRenderingContext2D.prototype.drawImage=function(image,...a){if(image.width===57&&image.height===1117&&this.canvas.id==="duel")m.actor++;if(image.width===52&&image.height===224&&this.canvas.id==="duel")m.jPaint++;if(image.width===102&&image.height===64&&this.canvas.width===110)m.portrait=true;return orig.call(this,image,...a);};
  });
  const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,s:window.bvnCharacterSelectEvidence,f:window.bvnStockTrainingFightEvidence?.rows?.at(-1),hitRows:window.bvnStockTrainingFightEvidence?.rows?.filter(r=>r.contacts?.length)??[],pause:window.bvnStockTrainingFightEvidence?.pause,admitted:window.bvnStockTrainingFightEvidence?.combatAdmission,returned:window.bvnStockTrainingFightEvidence?.returnedToTitle,notice:document.querySelector("#asset-status")?.textContent}));
- async function wait(fn,label){for(let i=0;i<650;i++){const w=await read();if(errors.length)throw Error(errors.join(";"));if(fn(w))return w;await p.clock.runFor(22);await snejip(4);}const w=await read();throw Error(label+" "+JSON.stringify({s:w.s?.stage,ids:w.s?.seats?.map(x=>[x.id,x.frame]),loading:w.s?.loading,events:w.s?.events?.slice(-5),notice:w.notice,t:w.t?.phase,f:w.f}));}
+ async function wait(fn,label){for(let i=0;i<650;i++){const w=await read();if(errors.length)throw Error(errors.join(";"));if(fn(w))return w;await p.clock.runFor(process.env.BVN_NEJI_LANDING_J==="1"?10:22);await snejip(4);}const w=await read();throw Error(label+" "+JSON.stringify({s:w.s?.stage,ids:w.s?.seats?.map(x=>[x.id,x.frame]),loading:w.s?.loading,events:w.s?.events?.slice(-5),notice:w.notice,t:w.t?.phase,f:w.f}));}
  const tap=async(x,y)=>{const r=await p.locator("#duel").boundingBox();await p.touchscreen.tap(r.x+x*r.width/800,r.y+y*r.height/600);};
  const mid=z=>tap(z.x+z.width/2,z.y+z.height/2);
  const now=Date.UTC(2026,0,1);await p.clock.install({time:now});await p.clock.pauseAt(now+1000);await p.goto(url.href);
@@ -54,6 +55,10 @@ try{
   await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:r.x+r.width/2,y:r.y+r.height/2,id:4}]});
   await p.clock.runFor(ms);await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
  };
+ if(process.env.BVN_NEJI_LANDING_J==="1"){
+  await (await import("./helpers/verify-neji-landing-j.mjs")).verifyNejiLandingJ({p,read,wait,cdp});
+  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+ }else{
  await hold("ArrowLeft",300);await wait(w=>w.f.p2.pose==="idle","touch walk");assert((await read()).f.p2.x<start);
  await hold("Numpad2",120);await wait(w=>w.f.p2.pose==="jump"&&w.f.p2.y<570,"touch jump");await wait(w=>w.f.p2.pose==="idle"&&w.f.p2.y===570,"Neji land");
  await p.keyboard.down("ArrowLeft");await wait(w=>w.f.p2.x-w.f.p1.x<26,"approach");await p.keyboard.up("ArrowLeft");await wait(w=>w.f.p2.pose==="idle"&&w.f.p2.x-w.f.p1.x<29&&w.f.p2.facing===-1&&w.f.p1.facing===1,"near standing");
@@ -64,6 +69,7 @@ try{
  await p.keyboard.down("j");await wait(w=>w.f.p1.pose==="attack","P1 response");await p.keyboard.up("j");
  await wait(w=>w.hitRows.some(r=>r.contacts.some(c=>c.attacker==="p1"&&c.hitVO.power===40&&c.sourceFrame===131&&c.hpBefore===1000&&c.hpAfter===960)&&r.p2.hp===960),"real Ichigo hit on Neji");
  await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.pose==="idle","Neji source hurt recovery");
+ }
  const d=await p.evaluate(()=>({rows:window.bvnStockTrainingFightEvidence.rows,hud:window.bvnStockTrainingFightEvidence.hud,obs:window.nejiObserved}));
  assert(d.hud.draws.some(r=>r.id==="portrait-neji"&&r.seat==="p2"));assert(d.obs.actor>0);assert(d.obs.sounds.includes(3304)&&d.obs.sounds.includes(8064));const n=d.obs.voices.findIndex(v=>v[0]===3304);assert(n>=0&&d.obs.voices[n+1][0]===8064&&d.obs.voices[n][1]===d.obs.voices[n+1][1]);
  await p.keyboard.down("Escape");w=await wait(w=>w.pause?.open,"pause");await p.keyboard.up("Escape");

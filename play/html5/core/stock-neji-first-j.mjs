@@ -1,5 +1,6 @@
 // Source neji.swf F2/#539. F128 grants 招2 ahead of 砍2 ahead of 招1 in renderFloorAction().
 import {STOCK_WALK_SPEED_PLUS,STOCK_WALK_PROFILES} from "./stock-walk.mjs";
+import {hasJumpLandingAttack} from "./jump-preview-state.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
 import {stockSecondJIntersection,stockSecondJWorldRect} from "./stock-second-j.mjs";
 import {isOriginalNejiFirstJ} from "./original-stock-neji.mjs";
@@ -7,10 +8,15 @@ const active=new WeakSet(),own=s=>{active.add(s);return Object.freeze(s);};
 const speed=STOCK_WALK_PROFILES.neji.speed;
 const hitVO=Object.freeze({id:"k1",power:20,hitType:2,hitx:2,hity:0,hurtTime:300,hurtType:0,isBreakDef:false});
 const neutralAttack=i=>i?.attack===true&&!i.up&&!i.down&&!i.jump;
-export function enterNejiFirstJ(w,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false}={}){
+export function enterNejiFirstJ(w,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false,jumpMove}={}){
+ // touchFloor authorizes just setAttack after its animation delay. A frame
+ // number alone, including a copy of the landing state, is not that grant.
+ const landing=hasJumpLandingAttack(jumpMove)&&w?.move===jumpMove&&jumpMove.actor.id==="neji"&&
+   w.pose==="jump"&&!w.inAir&&w.vecX===0&&w.frame===jumpMove.actor.frame&&w.facing===jumpMove.actor.facing&&
+   w.x===jumpMove.actor.x&&w.y===jumpMove.actor.y;
  if(!enabled||preempted||alive!==true||grounded!==true||w?.id!=="neji"||w.actorSymbol!=null&&w.actorSymbol!==539||
-    !(w.pose==="idle"&&w.frame===1&&w.vecX===0||fromWalk===true&&w.pose==="walk"&&Number.isInteger(w.frame)&&w.frame>=10&&w.frame<=22&&w.vecX===8*w.facing)||w.vecY!==0||![1,-1].includes(w.facing)||![w.x,w.y].every(Number.isFinite)||
-    !neutralAttack(input)||["left","right","dash","super","skill","assist","guard","catch"].some(k=>input[k]))return null;
+    !(landing||w.pose==="idle"&&w.frame===1&&w.vecX===0||fromWalk===true&&w.pose==="walk"&&Number.isInteger(w.frame)&&w.frame>=10&&w.frame<=22&&w.vecX===8*w.facing)||w.vecY!==0||![1,-1].includes(w.facing)||![w.x,w.y].every(Number.isFinite)||
+    !neutralAttack(input)||!landing&&["left","right","dash","super","skill","assist","guard","catch"].some(k=>input[k]))return null;
  return own({id:"neji",actorSymbol:539,frame:122,pose:"attack",actionLabel:"砍1",actionState:10,
    x:w.x,y:w.y,facing:w.facing,vecX:0,vecY:0,dampingX:0,soundFrame:null});
 }

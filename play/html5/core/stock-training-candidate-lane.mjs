@@ -1708,7 +1708,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   if(dirStart)j=dirStart;
   const fromLanding=((id==="mayuri"||id==="kenshin"||id==="gaara"&&a.cachedBodyFrame===a.frame)&&a.slot==="p2"&&a.grounded||
    ground?.landingAttack?.(entry,a)||id==="karin"&&entry.karinAir&&a.slot==="p2"||id==="didala"&&entry.didalaAirJ||id==="ikkaku"&&entry.ikkakuAir||id==="yin"&&entry.yinAir||id==="renji"&&entry.renjiAir||id==="chad"&&entry.chadAir||id==="ichigo_zero"&&entry.zeroAirJ)&&c.mode===40&&a.move?.jumpState?.landingAttackGranted===true;
-  const jumpMove=(id==="sasuke"&&entry.airJ||id==="kenpachi"&&entry.kenpachiAirJ)&&c.mode===40&&a.slot==="p2"&&a.grounded&&a.move?.jumpState?.phase==="landing"?a.move:null;
+  const jumpMove=(id==="neji"||id==="sasuke"&&entry.airJ||id==="kenpachi"&&entry.kenpachiAirJ)&&c.mode===40&&a.slot==="p2"&&a.grounded&&a.move?.jumpState?.phase==="landing"?a.move:null;
   if(!j&&a.active==="move"&&(!a.move.jumpState||jumpMove||fromLanding)&&c.actionEnabled!==false){
    const start=advanceStockWalkPosition(fixed);
    // FighterKeyCtrl.attack() excludes W/S/K, not horizontal movement. Only
