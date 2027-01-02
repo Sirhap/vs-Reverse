@@ -160,6 +160,16 @@ export function stepKenshinAirDash(e,a,b,input,c){
 // Ordinary #500 F25–40: F26 effect (no shadow), F28 dash(3), F35 dashStop().
 const gaaraAirDashReceipts=new WeakMap();
 export const isGaaraAirDashReceipt=(pack,r)=>!!pack&&gaaraAirDashReceipts.get(r)===pack;
+export function isGaaraAirDashBrake(pack,a){
+ const r=a?.gaaraDash;
+ return a?.id==="gaara"&&a.actorSymbol===500&&a.slot==="p2"&&a.active==="dash"&&a.airDash===true&&
+   isGaaraAirDashReceipt(pack,r)&&r.frame===a.frame&&r.phase==="brake"&&a.frame>=pack.brake&&a.frame<pack.idle;
+}
+export function interruptGaaraAirDash(pack,a){
+ if(!isGaaraAirDashBrake(pack,a))return null;
+ const prior=a.gaaraDash,r=freeze({...prior,phase:"hurt",events:freeze([event("dash-hurt",a.frame,a,2)])});
+ gaaraAirDashReceipts.delete(prior);gaaraAirDashReceipts.set(r,pack);return r;
+}
 export function stepGaaraAirDash(entry,a,b,input,c){
  const p=entry?.dash;
  if(!isOriginalArcadeCandidateDash(p,"gaara")||p.offset!==null||!isOriginalAirDashClip(entry.gaaraAirDashClip)||c.mode!==40||c.stage!==XIANSHI_STAGE||
