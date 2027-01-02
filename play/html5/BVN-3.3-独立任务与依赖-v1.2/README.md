@@ -295,3 +295,5 @@
 - 2027-01-02 20:29（UTC+08:00）Codex Cloud-157 再认领 [R-kakashi-A #157](issues/157-r-kakashi-a.md)，本次仅 A2 普通二段跳。A1 已验，空中招式另验。
 
 - 2027-01-02 20:34（UTC+08:00）Codex Cloud-157 已验 [R-kakashi-A #157](issues/157-r-kakashi-a.md) A2 并释放认领。Mode40 普通二段跳、左右空移、原特效与声音、提前及第三跳限制、落地恢复通过。低体力由签名角色专项测试验证。跳砍、跳招等仍待验，整票未完成。
+
+- 2027-01-02 20:36（UTC+08:00）Codex Cloud-157 再认领 [R-kakashi-A #157](issues/157-r-kakashi-a.md)，仅 A3 普通跳砍及 F89 许可，F108 跳招另验。
