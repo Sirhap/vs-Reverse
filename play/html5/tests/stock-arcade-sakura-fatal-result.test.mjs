@@ -507,6 +507,46 @@ test("signed Sasuke J2 two same-facing right-wall hurt windows allow only same-s
  }
 },"sasuke"));
 
+// Independent source reconstruction of the natural leftward open/open/wall
+// sequence. The two J2 hits must have been really paid by this same strike.
+test("signed Sasuke two open J2 windows authorize same-strike J3 after the target reaches genuine left wall",async()=>withSignedResources(async({mission,resources,receipts})=>{
+ const {openArcadeCandidateStrike}=await import(origin+"/core/stock-arcade-candidate-strike.mjs");
+ const {beginArcadeCandidateHurt,readArcadeSasukeJ3WallRehit}=await import(origin+"/core/stock-arcade-candidate-hurt.mjs");
+ const {resolveStagePosition}=await import(origin+"/core/xianshi-stage.mjs");
+ const {stockHitEffectFreezeFrames}=await import(origin+"/core/stock-hit-effect-freeze.mjs");
+ const stage=resources.map.stage,entry=resources.p2.candidate,wall=stage.left+10;
+ const actor=(id,x,slot,hp)=>({id,actorSymbol:id==="sasuke"?548:642,slot,x,y:570,facing:slot==="p2"?-1:1,alive:true,grounded:true,inAir:false,isTouchBottom:true,isTouchSide:false,vecX:0,vecY:0,vec2X:0,vec2Y:0,frame:1,child:3,cachedBodyFrame:1,pose:"idle",active:"move",actionLabel:"站立",actionState:0,hp,hpMax:500,hitGap:0,isAllowBeHit:true,defending:false,steel:false,hurtOverride:false,defenseRate:1,flatDefense:0});
+ for(const scenario of ["good","no-first-j2","retired"]){
+   const seed=actor("sasuke",102.39,"p2",380),target=actor("ichigo",76,"p1",420);
+   const strike=openArcadeCandidateStrike({mission,entry,resources,receipts,seat:2,attacker:seed,input:{attack:true},enabled:true,preempted:false});assert(strike);
+   const step=(input={},animationTick=true)=>assert(strike.step({worldRan:true,animationTick,constrainedX:seed.x,input}));
+   const go=f=>{while(strike.read().frame<f)step();};
+   const owner=x=>({...seed,...strike.read(),x,pose:({砍1:"j1",砍2:"j2",砍3:"j3"})[strike.read().actionLabel],active:"attack",strike,cachedBodyFrame:strike.read().frame});
+   const pay=(v,tick,x)=>{const a=owner(x),hit=strike.contact(v,{hitEnabled:true,simultaneous:false,earlierContact:false,sampleWall:tick,attackerX:a.x});assert(hit,"original F"+a.frame+" source geometry");const h=beginArcadeCandidateHurt({resources,receipts,hit,entry,mission,victim:v,attacker:a,sampleWall:tick});assert(h);return {h,hit};};
+   const warm=(v,h,count)=>{for(let i=0;i<count;i++){const r=h.read(),fixed=resolveStagePosition({...v,...r},{stage});v={...v,...fixed,...h.step({worldRan:true,animation:i%2===1,constrainedX:fixed.x})};}return {...v,pose:"hurt",active:"hurt",actionLabel:"被打",hurt:h};};
+   go(167);const one=pay(target,720,96);assert.deepEqual([one.hit.hpAfter,one.hit.wall,one.hit.recoil],[400,false,null]);
+   go(172);step({attack:true},false);go(192);
+   let v=warm(target,one.h,20),h=one.h;
+   assert.equal(v.isTouchSide,false);assert.equal(v.frame,784);
+   if(scenario!=="no-first-j2"){const first=pay(v,744,v.x+28.85);assert.deepEqual([first.hit.window,first.hit.hpAfter,first.hit.wall],[192,370,false]);h.retire();h=first.h;v=warm(v,h,12);}
+   go(198);
+   const second=pay(v,758,v.x+28.4);assert.deepEqual([second.hit.window,second.hit.hpAfter,second.hit.wall],[198,scenario==="no-first-j2"?370:340,false]);h.retire();h=second.h;
+   go(205);step({attack:true},false);go(230);v=warm(v,h,22);
+   assert.deepEqual([v.frame,v.age,v.hitGap,v.hp,v.isTouchSide],[784,11,0,scenario==="no-first-j2"?370:340,true]);
+   assert(Math.abs(v.x-wall)<=3);
+   const a=owner(v.x+6.5),hit=strike.contact(v,{hitEnabled:true,simultaneous:false,earlierContact:false,sampleWall:782,attackerX:a.x});
+   assert(hit,"original F230 genuine left-wall geometry");assert.deepEqual([hit.power,hit.wall,hit.hitVO.hitType],[80,true,6]);
+   const args={resources,receipts,mission,entry,victim:v,attacker:a,hit,sampleWall:782};
+   if(scenario==="retired")h.retire();
+   if(scenario!=="good"){assert.equal(readArcadeSasukeJ3WallRehit(args),null);assert.equal(beginArcadeCandidateHurt(args),null);h.retire();strike.retire();continue;}
+   const r=readArcadeSasukeJ3WallRehit(args);assert(r,"both actual nonwall J2 payments from same cast must authorize original left-wall J3");
+   assert.equal(r.x,11.2);assert.equal(r.dampingX,.3*.5*6);assert.equal(stockHitEffectFreezeFrames(6),24);
+   for(const bad of [{...args,hit:{...hit}},{...args,victim:{...v,facing:-1}},{...args,victim:{...v,defending:true}},{...args,victim:{...v,hitGap:1}},{...args,victim:{...v,isTouchSide:false}},{...args,victim:{...v,hp:80}},{...args,victim:{...v,hurt:{...h}}},{...args,attacker:{...a,strike:{...strike}}},{...args,sampleWall:781},{...args,receipts:[...receipts].reverse()}])assert.equal(readArcadeSasukeJ3WallRehit(bad),null);
+   const renewed=beginArcadeCandidateHurt(args);assert(renewed);assert.deepEqual([renewed.read().hp,renewed.read().frame,renewed.read().hitGap,renewed.read().vecX],[260,777,4,-8]);assert.equal(beginArcadeCandidateHurt(args),null);
+   h.retire();renewed.retire();strike.retire();
+ }
+},"sasuke"));
+
 test("signed ordinary Sasuke ground I pays 100 once, holds only caster, and checker is not damage and original nonwall living bs pays once",async()=>withSignedResources(async({resources,receipts,mission,source})=>{
  const entry=resources.p2.candidate,stage=resources.map.stage;
  const {isOriginalSasukeGroundBisha}=await import(origin+"/core/original-stock-sasuke-ground-bisha.mjs");
