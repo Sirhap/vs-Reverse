@@ -45,6 +45,7 @@ export function stepUryuuGroundU(pack,a,{animation=false,worldRan=true,constrain
  if(frame>=341)s.actionState=40;
  return own(pack,s);
 }
+export const ownsUryuuGroundUState=(pack,a)=>isOriginalUryuuGroundU(pack)&&states.get(a)===pack&&a.actionLabel==="招1"&&a.frame>=328&&a.frame<349;
 export function groundUryuuArrowSeed(pack,a){
  return isOriginalUryuuGroundU(pack)&&states.get(a)===pack&&a.frame===336&&a.fire?pack.groundArrowSeed(a.x,a.y,a.facing):null;
 }

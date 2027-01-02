@@ -39,9 +39,10 @@ import {isStockArcadeOppositeWinnerSecondStage} from "./stock-arcade-winner-flow
 import {enterRenjiFirstJ,stepRenjiFirstJ} from "./stock-renji-first-j.mjs";
 import {enterChadFirstJ,stepChadFirstJ} from "./stock-chad-first-j.mjs";
 import {enterIchigoZeroFirstJ,stepIchigoZeroFirstJ} from "./stock-ichigo-zero-first-j.mjs";
-import {enterUryuuFirstJ,stepUryuuFirstJ,spawnUryuuFirstArrow,stepUryuuFirstArrow,isOwnedUryuuFirstArrow} from "./stock-uryuu-first-j.mjs";
+import {enterUryuuFirstJ,stepUryuuFirstJ,spawnUryuuFirstArrow,spawnUryuuGroundArrow,stepUryuuFirstArrow,isOwnedUryuuFirstArrow} from "./stock-uryuu-first-j.mjs";
 import {stockSecondJIntersection} from "./stock-second-j.mjs";
-import {isOriginalUryuuEncounter} from "./original-stock-uryuu.mjs";
+import {isOriginalUryuuEncounter,isOriginalUryuuGroundU,isOriginalUryuuGroundArrow} from "./original-stock-uryuu.mjs";
+import {enterUryuuGroundU,stepUryuuGroundU,ownsUryuuGroundUState} from "./stock-uryuu-ground.mjs";
 const f=Object.freeze,actors=f({renji:f({symbol:696,hurt:1035,heavy:3,energy:100,enter:enterRenjiFirstJ,step:stepRenjiFirstJ}),uryuu:f({symbol:387,hurt:985,heavy:2,energy:150,enter:enterUryuuFirstJ,step:stepUryuuFirstJ}),chad:f({symbol:541,hurt:859,heavy:5,energy:100,enter:enterChadFirstJ,step:stepChadFirstJ}),ichigo_zero:f({symbol:270,hurt:604,heavy:3,energy:100,enter:enterIchigoZeroFirstJ,step:stepIchigoZeroFirstJ})});
 const nativeJumpOwners=new WeakMap(),fallOwners=new WeakMap(),lockedHits=new WeakMap(),terminal=new WeakMap(),targetOwners=new WeakMap();
 export const isArcadeBleachJ4Fall=(a,mission)=>fallOwners.get(a)===mission&&a.active==="j4-fall"&&a.j4Jump?.fighter===a.id&&a.j4Jump.frame===a.frame;
@@ -55,6 +56,12 @@ export function isArcadeUryuuGuard(a,mission){
   isOriginalUryuuEncounter(owner.entry.reactions)&&ownsStockBattleLoadingReceipts(owner.resources,owner.receipts)&&
   a.actorSymbol===387&&a.active==="uryuu-arcade-guard"&&a.guardProfile===URYUU_GUARD_PROFILE&&a.actionState===20&&
   (a.pose==="guard"&&a.frame>=961&&a.frame<=964||a.pose==="guard-recovery"&&a.frame===967);
+}
+export function isArcadeUryuuZhao1(a,mission){
+ const o=targetOwners.get(a);
+ return !!o&&o.mission===mission&&isStockArcadeBleachFirstStage(mission)&&o.entry.id==="uryuu"&&
+  ownsStockBattleLoadingReceipts(o.resources,o.receipts)&&a.active==="uryuu-arcade-ground-u"&&
+  a.actorSymbol===387&&a.frame===a.uryuuGroundU?.frame&&ownsUryuuGroundUState(o.entry.uryuuGroundU,a.uryuuGroundU);
 }
 const leaveUryuuGuard=()=>({guardProfile:null,isDefensing:false,defenseActive:false,defending:false,defenseHiting:false,defenseHold:0,defenseHit:null});
 export function readOwnedBleachArcadeTargetBody(a,authority){return ownsBleachArcadeTarget(a,authority)?targetOwners.get(a).body():null;}
@@ -81,6 +88,7 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
  }
  function body(a){
   if(!valid(a)||a.cachedBodyFrame!==a.frame)return null;
+  if(isArcadeUryuuZhao1(a,mission))return toRect(entry.uryuuGroundU.bodyArea(a.frame,a.x,a.y,a.facing));
   if(second&&a.active==="renji-ground-u")return readArcadeRenjiZhao3Body(a,{resources,receipts});
   return toRect(a.pose==="hurt"||isArcadeUryuuGuard(a,mission)||second&&isRenjiGuardLive(a)||["down-j-fly","zhao3-fly","throw2-fly","bisha-fly","upper-bisha-fly","air-u-heavy-down"].includes(a.active)?entry.reactions.bodyArea(a.frame,a.x,a.y,a.facing):a.active==="native-air-j"?entry.arcadeChadAir.bodyArea(a.frame,a.x,a.y,a.facing):a.pose==="j1"?entry.firstJ.bodyArea(a.frame,a.x,a.y,a.facing):a.pose==="dash"?entry.dash.body(a):entry.body(a));
  }
@@ -96,7 +104,7 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
   // Native one-tail J4 k3 keeps the signed victim airborne and hittable during its fall.
   const oneUTarget=!!(target?.inAir&&isArcadeBleachJ4Fall(target,mission)&&target.lastHurtId==="k3"&&attacker?.inAir&&attacker.active==="naruto-yw-air-u");
   if(!valid(target)||!animation||!opposingPair||earlierContact||simultaneous||target.isTouchSide||attacker?.isTouchSide||
-    target.alive!==true||target.canBeHit!==true||target.hitGap!==0||!["idle","walk","hurt","j1","dash"].includes(target.pose)&&!(second&&(isRenjiGuardLive(target)||ownsArcadeRenjiZhao3Actor(target,{resources,receipts})))&&!isArcadeUryuuGuard(target,mission)&&!oneUTarget||!(target.hp>0)||spent.has(attacker))return null;
+    target.alive!==true||target.canBeHit!==true||target.hitGap!==0||!["idle","walk","hurt","j1","dash"].includes(target.pose)&&!isArcadeUryuuZhao1(target,mission)&&!(second&&(isRenjiGuardLive(target)||ownsArcadeRenjiZhao3Actor(target,{resources,receipts})))&&!isArcadeUryuuGuard(target,mission)&&!oneUTarget||!(target.hp>0)||spent.has(attacker))return null;
   if(attacker.active==="naruto-down-bisha"&&isArcadeNarutoPlayer(attacker,mission)){
    const r=sampleNarutoDownBishaBody(attacker.bishaState,body(target));if(!r)return null;const vo=r.vo,hit=f({attacker:"naruto",target:entry.id,frame:attacker.frame,hitVO:vo,power:vo.power,hpBefore:target.hp,hpAfter:Math.max(0,target.hp-vo.power),hitRect:r.rect,pushX:vo.hitx*attacker.facing,hurtTime:vo.hurtTime});
    hits.set(hit,{attacker,target});if(hit.hpAfter===0)terminal.set(hit,{mission,entry,resources,receipts,attacker,victim:target});return hit;
@@ -174,6 +182,7 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
   const authority=hits.get(hit);if(!valid(target)||authority?.target!==target||spent.has(authority.attacker)||!(hit.hpAfter>0))return null;
   hits.delete(hit);spent.add(authority.attacker);
   if(isArcadeUryuuGuard(target,mission))target=own({...target,...leaveUryuuGuard()});
+  if(isArcadeUryuuZhao1(target,mission))target=own({...target,uryuuGroundU:null});
   if(authority.attacker.active==="naruto-yw-si"){const a=startOneTailSIFly(target,hit);return a?own(a):null;}
   if(isOneTailUpperAction(authority.attacker)){const a=startOneTailWIFly(target,hit);return a?own(a):null;}
   if(authority.attacker.active==="naruto-yw-i"&&hit.hitVO.id==="bs2"){const a=startOneTailIFly(target,hit);return a?own(a):null;}
@@ -280,6 +289,18 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
   }
   const cam={zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect},clamped=resolveStagePosition({...a,isFighter:true},{stage,camera:cam,speedPlus}),
    fixed=second?advanceArcadeRenjiSecondCpuWallRecoil(clamped,speedPlus):clamped,moved=advanceStockWalkPosition(fixed,{speedPlus});
+  const sourceUryuuU=isArcadeUryuuZhao1(a,mission),admitUryuuU=isStockArcadeBleachFirstStage(mission)&&entry.id==="uryuu"&&actionEnabled&&command.action==="zhao1";
+  if(sourceUryuuU||admitUryuuU){
+   if(!isOriginalUryuuGroundU(entry.uryuuGroundU)||!isOriginalUryuuGroundArrow(entry.uryuuGroundArrow))return null;
+   const prior=sourceUryuuU?a.uryuuGroundU:null,src=prior??enterUryuuGroundU(entry.uryuuGroundU,moved,{skill:true},{enabled:actionEnabled});
+   if(!src)return null;
+   const n=stepUryuuGroundU(entry.uryuuGroundU,src,{animation,constrainedX:prior?fixed.x:src.x});
+   let arrows=a.uryuuArrows??[];
+   if(n.fire){const arrow=spawnUryuuGroundArrow(entry.uryuuGroundU,entry.uryuuGroundArrow,n);if(!arrow)return null;arrows=[...arrows,arrow];}
+   return own({...moved,...n,uryuuArrows:f(arrows),candidateJ:null,uryuuGroundU:n.pose==="idle"?null:n,
+    active:n.pose==="idle"?"move":"uryuu-arcade-ground-u",qi:Math.min(300,a.qi+n.qiDelta),
+    child:n.pose==="idle"?3:0,cachedBodyFrame:animation?n.frame:a.cachedBodyFrame});
+  }
   const uryuuFirst=isStockArcadeBleachFirstStage(mission)&&entry.id==="uryuu"&&isOriginalUryuuEncounter(entry.reactions),uryuuGuard=uryuuFirst&&isArcadeUryuuGuard(a,mission);
   if(uryuuFirst&&(uryuuGuard||command.action==="defense")){
    if(!uryuuGuard&&!(actionEnabled&&command.defense===true&&a.active==="move"&&["idle","walk"].includes(a.pose)&&a.grounded&&!a.inAir))return null;
@@ -311,8 +332,8 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
   const v=stepStockWalk(moved,{left:command.left,right:command.right,actionEnabled,animate:animation,targetX:target.x});
   return own({...v,child:v.pose==="idle"?(a.child??1)%entry.idleFrames+1:0,actionLabel:v.pose==="walk"?"走":"站立",cachedBodyFrame:animation?v.frame:a.cachedBodyFrame});
  }
- function moveArrows(a,animation,speedPlus=.5){if(valid(a)&&entry.id!=="uryuu")return a;return valid(a)?own({...a,uryuuArrows:f((a.uryuuArrows??[]).map(v=>stepUryuuFirstArrow(entry.arrowCombat.arrow,v,{animation,stage,speedPlus})).filter(Boolean))}):null;}
+ function moveArrows(a,animation,speedPlus=.5){if(valid(a)&&entry.id!=="uryuu")return a;return valid(a)?own({...a,uryuuArrows:f((a.uryuuArrows??[]).map(v=>stepUryuuFirstArrow(v.kind==="zh1"?entry.uryuuGroundArrow:entry.arrowCombat.arrow,v,{animation,stage,speedPlus})).filter(Boolean))}):null;}
  function replaceArrow(a,index,old,arrow,receipt){if(!valid(a)||entry.id!=="uryuu"||a.uryuuArrows?.[index]!==old||!isOwnedUryuuFirstArrow(entry.arrowCombat.arrow,arrow)||!claimNarutoDownArrowClash(receipt,old,arrow))return null;const list=[...a.uryuuArrows];list[index]=arrow;return own({...a,uryuuArrows:f(list)});}
- function arrowContact(a,index,arrow){if(!valid(a)||!a.uryuuArrows?.[index])return null;const list=[...a.uryuuArrows];list[index]=arrow;return own({...a,uryuuArrows:f(list),qi:Math.min(300,a.qi+2)});}
+ function arrowContact(a,index,arrow){if(!valid(a)||!a.uryuuArrows?.[index])return null;const list=[...a.uryuuArrows];list[index]=arrow;return own({...a,uryuuArrows:f(list),qi:Math.min(300,a.qi+(a.uryuuArrows[index].kind==="zh1"?13:2))});}
  return f({beginTarget,body,justHit:(a,id)=>valid(a)&&a.active==="hurt"&&a.lastHurtId===id,sample,sampleKon,airborneContact,sampleShot,sampleClone,sampleLockedShot,beginGuardContact,beginHurt,stepHurt,retainGauges,capture,push,advance,chadAirContact,moveArrows,replaceArrow,arrowContact});
 }
