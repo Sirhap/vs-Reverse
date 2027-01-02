@@ -1345,6 +1345,7 @@ try{
  if(fighter==="gaara"&&process.env.BVN_GAARA_AIR_DASH==="1"){const {verifyGaaraAirDash}=await import("./verify-gaara-air-dash.mjs");await verifyGaaraAirDash({p,cdp,read,wait});}
  if(fighter==="gaara"&&process.env.BVN_GAARA_AIR_U==="1"){const {verifyGaaraAirU}=await import("./verify-gaara-air-u.mjs");await verifyGaaraAirU({p,read,wait,cdp});}
  if(fighter==="gaara"&&process.env.BVN_GAARA_AIR_J==="1"){const {verifyGaaraAirJ}=await import("./verify-gaara-air-j.mjs");await verifyGaaraAirJ({p,read,wait,cdp});}
+ if(fighter==="gaara"&&process.env.BVN_GAARA_FINAL_ALLOW==="1"){const {verifyGaaraFinalAllow}=await import("./verify-gaara-final-allow.mjs");await verifyGaaraFinalAllow({p,read,wait,cdp});}
  if(fighter==="gaara"&&process.env.BVN_GAARA_AIR_HURT==="1"){const {verifyGaaraAirHurt}=await import("./verify-gaara-air-hurt.mjs");await verifyGaaraAirHurt({p,read,wait,cdp});}
  if(fighter==="gaara"&&process.env.BVN_GAARA_DASH_BRAKE==="1"){const {verifyGaaraDashBrake}=await import("./verify-gaara-dash-brake.mjs");await verifyGaaraDashBrake({p,read,wait});}
  if(fighter==="renji"&&process.env.BVN_RENJI_LANDING_J==="1"){const {verifyRenjiLandingJ}=await import("./verify-renji-landing-j.mjs");await verifyRenjiLandingJ({p,wait,read});}
