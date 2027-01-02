@@ -38,7 +38,7 @@ test("missing or cloned signed content retains exact skill2 boundary",()=>{
  for(const p of [null,{...pack}])assert.equal(selected(p).cpu.read().reason,"skill2");
 });
 
-import {createStockArcadeCpuNarutoUpJ,ownsStockArcadeCpuNarutoUpJ,readStockArcadeCpuNarutoUpJBody,isStockArcadeCpuNarutoUpJRecovery,retireStockArcadeCpuNarutoUpJVictim} from "../core/stock-arcade-naruto-up-j.mjs";
+import {createStockArcadeCpuNarutoUpJ,issueStockArcadeCpuNarutoUpJ,ownsStockArcadeCpuNarutoUpJ,readStockArcadeCpuNarutoUpJBody,isStockArcadeCpuNarutoUpJRecovery,retireStockArcadeCpuNarutoUpJVictim} from "../core/stock-arcade-naruto-up-j.mjs";
 import {localStockWorldBody} from "../core/local-duel-contact.mjs";
 import {beginStockNarutoUpJCloneVictim,stepNarutoZhao3Victim,releaseNarutoZhao3HurtResume} from "../core/stock-naruto-zhao3-victim.mjs";
 function launch(dir=-1,center=500){
@@ -226,5 +226,44 @@ test("signed second clone #249 after prior true wall #236 launches original grou
    lifted=r;
   }
   assert(lifted);
+ }
+});
+
+test("real main kj2→kj22 wall hurt clock: F297/F303 source, true wall, owner second vector paid once, no detached clone or replay",()=>{
+ for(const dir of [-1,1]){
+  const mirror=x=>dir===-1?x:1000-x;
+  const actor=(id,slot,x,facing)=>({...createLocalStockActor(id,{slot,x:mirror(x),y:570,facing}),actorSymbol:id==="ichigo"?642:737,renderX:mirror(x),renderY:570,qi:0,hp:500,energy:100,energyMax:100,isTouchBottom:true,canBeHit:true,isAllowBeHit:true,hitGap:0});
+  let p1=actor("ichigo","p1",19,-dir),p2=actor("naruto","p2",67.175,dir),first=null,second=null;
+  const cam=dir===-1?camera:{zoom:1,targetRect:{x:200,y:0,width:800,height:600}},host=createStockArcadeCpuNarutoUpJ({mission,map,pack,worldBody:localStockWorldBody}),
+   base=makeLocalStockStep({capabilities:{p1:["walk","jump"],p2:["walk","jump"]}}),req=issueStockArcadeCpuNarutoUpJ(mission,map,pack,p2,p1);assert(req);
+  let until=0;
+  for(let tick=997;tick<1060&&!second;tick++){
+   if(tick<until)continue;
+   const c={mode:20,arcadeMission:mission,stage:map.stage,camera:cam,tick,outerTick:tick,animation:tick%2===0,actionEnabled:true,trackQi:true};
+   p1=base(p1,p2,{},c);p1={...p1,renderX:p1.x,renderY:p1.y};
+   p2=host.step(p2,p1,tick===997?{up:true,attack:true,narutoUpJRequest:req}:{},c);assert(p2);p2={...p2,renderX:p2.x,renderY:p2.y};
+   const pair={p1,p2,contacts:[]};
+   if(p2.frame===303&&p1.isTouchSide){
+    for(const bad of [{...p1,arcadeCpuUpJMainLight:{}},{...p1,hp:p1.hp-1},{...p1,hurtAge:p1.hurtAge-1},{...p1,currentHurtDamage:20}]){
+     const denied=host.contact({p1:bad,p2,contacts:[]},bad,p2,c);assert.equal(denied.contacts[0]?.sourceAction,"naruto-up-j-wall");assert.equal(denied.p1.hp,bad.hp);
+    }
+   }
+   const r=host.contact(pair,p1,p2,c),h=r.contacts[0];
+   if(!h)continue;
+   if(!first){assert.equal(h.id,"kj2");assert.equal(h.sourceFrame,297);assert(!p1.isTouchSide);assert.equal(r.p1.hp,490);first={r,tick};}
+   else{
+    assert.equal(p2.frame,303);assert.equal(p1.frame,783);assert(p1.isTouchSide&&p1.hurtAge===6&&p1.hitGap===0);
+    assert.equal(h.kind,"hit",JSON.stringify({h,p1,p2}));
+    assert.equal(h.id,"kj22");assert.deepEqual([r.p1.hp,r.p1.frame,r.p1.hurtHold,r.p1.hitGap,r.p1.vecX,r.p1.vecY,r.freeze],[470,777,15,4,5*dir,0,3]);
+    assert(Math.abs(r.p2.vec2X+7*dir)<1e-9&&Math.abs(r.p2.damping2X-.9)<1e-9);assert.equal(host.read().clones.length,0);
+    assert(Math.abs(r.p2.qi-5.1)<1e-9&&Math.abs(r.p1.qi-2.4)<1e-9);
+    assert.equal(host.contact(pair,p1,p2,c).contacts[0]?.sourceAction,"naruto-up-j-wall");
+    const next=host.step(r.p2,r.p1,{}, {...c,animation:false,outerTick:tick+3});
+    assert(Math.abs(next.x-r.p2.x-(r.p2.vecX+r.p2.vec2X)*.5)<1e-9);assert(Math.abs(next.vec2X-(-7*dir+.9*dir))<1e-9);
+    second={r,tick};
+   }
+   until=tick+r.freeze;p1=r.p1;p2=r.p2;
+  }
+  assert(first&&second);
  }
 });
