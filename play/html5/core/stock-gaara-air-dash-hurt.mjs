@@ -58,7 +58,9 @@ function beginCounter(p,e,a,h){
  const s=source(e,a,p),pack=s?.pack;if(!s||h.kind!=="hit"||h.attacker!=="p1"||h.target!=="p2"||![131,132].includes(h.sourceFrame)||
    h.hitVO!==readStockFirstJHitVO("ichigo")||h.hpBefore!==a.hp||h.hpAfter!==a.hp-40||Math.abs(h.hurtVelocity.x)!==3||h.hurtVelocity.y!==(a.inAir?-3:0))throw TypeError("Expected signed ordinary airborne counter "+p.symbol);
  const {jumpTimes,airHitTimes}=s.clock;
- if(!Number.isInteger(jumpTimes)||jumpTimes<0||jumpTimes>2||!Number.isInteger(airHitTimes)||airHitTimes<0||airHitTimes>1)throw TypeError("Expected source airborne budgets");
+ // Native vertical ghost-up unconditionally decrements jumpTimes. A signed
+ // #561 fall may therefore carry a negative (spent) balance until touchFloor.
+ if(!Number.isSafeInteger(jumpTimes)||p.id!=="konan"&&jumpTimes<0||jumpTimes>2||!Number.isInteger(airHitTimes)||airHitTimes<0||airHitTimes>1)throw TypeError("Expected source airborne budgets");
  const retired=s.kind==="dash"?p.interruptDash(e.dash,a):null;
  if(s.kind==="jump"&&!p.retireMove(a.move))throw TypeError("Cannot retire unsigned ordinary jump");
  if(s.kind==="air-j"||s.kind==="air-u")p.retireMove(s.clock.baseMove);

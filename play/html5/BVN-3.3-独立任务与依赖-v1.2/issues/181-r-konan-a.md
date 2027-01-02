@@ -4,14 +4,14 @@
 
 **阻塞任务：** [R-konan](179-r-konan.md)
 
-**状态：** 认领中（P1；普通 #561 空中动作与落地续接）
+**状态：** 未完成（P1；普通 #561 单招与原授权续接分片 A1–A6 已验，原鬼步主音缺件、同callback fresh混键仍待，整票不关闭）
 
-**认领方：** Dot-Direct（独立 Dot 云端执行方，2027-01-02 18:46 UTC+08:00；180地面票已完成释放，当前仅本票）
+**认领方：** 无（本提交发布后 Dot-Direct 明确释放；原主音或余原同拍混键具备继续实施条件时重新合法认领）
 
 ## 验收
 
 - [ ] 先列该形态的原版条目，再逐招验证 起跳、空中可用与禁止的动作、落地恢复；核对帧与身体区域；含实际音画及一个关键反例。
-- [ ] 过大则按单招再拆；原版没有的动作以出处标不适用，不能以缺代码代替不适用。
+- [x] 过大则按单招再拆；原版没有的动作以出处标不适用，不能以缺代码代替不适用。
 
 ## 认领范围
 
@@ -29,7 +29,7 @@
 | 空L | F26瞬步（原共用dash动作），doDashAir耗30体、余跳清0；F27原#46；F30 dash(3)，F36 brake，F40 idle | A4已验原普通空L签名/30体、保留空攻、原无敌跨身及左右真实键触、主地/屋顶、真实过载拒 |
 | 普通落地续J | FighterMcCtrler.touchFloor授setAttack延时1，原F73–77落地，F78 idle，合法下一地面J F161；空J/U动作中未授此窗口；F110/151结束后原fall/真实touchFloor同样可接已授权窗口 | A5a已验F75–77、早拒、方向组合键拒及原落地后独立续J |
 | 普通空中被打/恢复 | FighterMcCtrler.doHurt 原Type1/40、hurtType0、300ms+3帧、gap4、原F946–953；物理仍空则hurtResume→idle→fall F68，已物理触地则直接站立重置，不造F73落地 | A5b已验单K/二K、空J/U非互击窗、已触地F96、原音画与真F75再J；空L原无有效受击body，不造命中 |
-| 公共鬼步/空鬼步 | 原公共60气80体、.4秒及方向原effect；独立原 #21 snd_ghost_step 已授权，原主 snd_ghost_jump 仍缺 | 不以普通瞬步或#21冒充主音；如仍缺原主音真实完整验收受阻，保留具体缺件 |
+| 公共鬼步/空鬼步 | 原公共60气80体、.4秒及方向原effect；空中F58/F68、先普通空瞬30门、原蓝影，主独立 snd_ghost_jump | A6已验原单/二K、J/U/L动作中上下鬼步、费用/拒、真蓝影/回落F75新J；主音缺不伪造；同拍fresh混键仍未覆盖（非不适用） |
 | 原F750空中必杀 | 原 BishaAIR 原标签及 F102/独立授予、原实际气门槛 | 182 X 独立票，本票仅登记真实授权，不冒称执行 |
 
 ### 分片 A1：原普通K、二段跳及预算
@@ -85,3 +85,13 @@
 - 关联Node36/36：原宁次空伤、Konan J、公共jump-preview-state、stock-jump、候选受击人声，日志83ce424ca6b41dc828af1ec5e34b5cefd5c10c7fe2845dc7d251ffbddaea671d。整票仍认领中；鬼步主snd_ghost_jump缺原绑定/PCM而不伪造，原空中必杀另182。原签名资产不新增。 串行合8707684（Mode20佐助超必Type9）及9e08cb2（独立KO增强背景、新两原资产），A5b产品和真实测试文件逐字相同；邻Node12/12 d0c5e6d0dc38f2079962a21174910d6832c36a3da7ac4ff8e10e01cfc4a72a40、9/9 3a090374fb4241dadc4e4b23809f0dea1bc7610cfd34a8dcd467c3080c379aea 通过。 再串行合918067f（剑心X3），仅三文档末条及共同preview的两角色见证字段冲突，双方保留，新四原素材和运行模块完整；小南签名16路逐字同069da040…，剑心X3签名0cdcc22385b1cc858b9e59ee82cbbb5fe8caa891f7382bf5f8458bbf283a71ca、最新Node36/36 f3d689ae1153c42842a9946d9b82ba77393b18e99dae3393cb1263520ff76cfd 均EXIT0。
 
 - 最终再合 `ffdf56a`（原Dot独立Mode20鸣人普通受伤后招3），保留卡卡西#157独立认领及街机源码，本片A5b运行、测试逐字同已验冻结，相关鸣人街机Node 16/16，原3267资产逐条原样、库存4510不变，release `27bf7d8f364159ba9ab3d28d459ad7c202d313bb0105eef1d6c249f0f23689e7` --check通过。未重跑无变化的完整默认长程。
+
+
+### 分片 A6：原空中上下鬼步，真实独占时钟与缺件
+
+- 原 FighterKeyCtrl.as 94–97、164–172、194–207 和 FighterMcCtrler.as 976–1061、1390–1406、2156–2231：普通空动作末尾W/S+L；原普通L先于鬼步，且有余跳且上方向才可能先耗普通30、跳余清0；原上下鬼步真耗60气80体、.4秒（30fps的12倒数+1拍结束），上根F58 rawY−12/damp.1，原余跳无条件减1，可合法为−1；下根F68 rawY+15，严格越主底y>playerBottom可提前结束；独占世界、穿越/不可被击、结束重新朝目标、恢复可击/重力、原F68 fall，保留原剩余空击与跳数，真触地才恢复2/1。复用已有公共鬼步引擎，普通#561直接原叶片无需子帧，真签move/J/U/L及独占receipt逐拍退役；W+L鬼步拒绝时保原可用30普通瞬步，不误花60/80。原 FighterEffectCtrl.as 193–204 启蓝色shadow(0,0,255)，空中不触发146–152的walk()独立#313/#21；用原已签motion atlas同源蓝偏移，不新增原素材，不伪造主声音。
+- 签名RED af5f927 真实各合法空动作+W/S+L无ghost，且旧W+L气体不足错误把普通L也拒掉，SHA709c1447142672f0786f2703447a6c0c40d04127a5c41ab1770bf8c7f7a69e98。真实签名25路（普通move、J、U、L、二K×上下×两面对手20；低气59、体79已过载、体20未过载三种W+L失败仍原30支付；两向鬼步后负余跳普通受击）。20条真鬼步结束全部重新真实F73落地2/1并F75新J，旧receipt退役；仿造move/动作/角色/入口、禁击/锁控/低资源、错误模式和双方向键均拒；原单次扣费、13拍/越底提前、原−1与空击1或0，真后续不重复耗费/播放。A6→A5b特别RED：真实鬼步上后F68余−1/1、P1原F131 J1重叠时旧guard抛出Expected source airborne budgets（两向，SHA0723569e46ea06a2f8c939585c9cff6f9a75a8e88333fdcddb2f99ff7d1c154c）；仅对已签#561允许原负整数，双向真F946、HP960、余−1/1通过，不放宽他角色。签名命令 node play/html5/tests/stock-konan-air-ghost.browser.mjs，最终真实SHA f74e5e3073cf99fd4cbc075b06bab6659ae649db2ebe89aa8a95c46a1ead7496。
+- 正式默认无查询Mode40，9真实鬼步+额外真负余跳空伤正常结束、返回真title=true：原普通K上30+80体100→0、下80至20，J F93/U F124上下取消各保留0空击，L F31上下（原已耗30、体70→0，无重复30），二K上仅80体剩20、原余跳−1；每次气300→240，画真实#561 F58/F68、真键盘与可信双点触控。上13独占拍、下主底5/6/8拍提前，真P1/世界静止、零接触；真黑屏/原蓝影蓝色像素1997–2042，原画34853不透明像素逐RGBA对照满足源蓝偏移、错0，期间9路线无任何替代声（#21/#46及已取消空技后续声均未冒播）。实地鬼步后F68 y333、余−1/1，真实P1 F131打中原F946、HP1000→960、hity−3，恢复后新普通J20、最终原P1地面40反击，实际标题返回。真实命令 BVN_ROOFTOP_FIGHTER=konan BVN_KONAN_AIR_GHOST=1 node play/html5/tests/stock-default-rooftop-rival-training.browser.mjs，完整日志 aff9ab73ef8f9e1b7861042e90188e67e8ba1c38eed3c2faff049dd1a74d811f；云机重置前只见若干实际路未保存，不计最终，恢复后完整重新取得证据。
+- 关联Node34/34（原Neji/Kenshin/公共ghost、Konan J、Neji hurt、jump-preview等）4856a97cc9cbfe1c96c866620b2907e111c814e8348a797cea8f2d32fb6fe00b；串行合最新b2a2229（卡卡西第二K与独立街机鸣人J2）无冲突，双共享文件各自角色分支保留，A6真签名逐字同f74e5e30…、A5b原空伤逐字同069da040…，卡卡西签名965e419234adc3ff77ac1b7e6d9764e71cec61fd8732687389c83f30c7f58b18 与Node41/41 3e0a070a7b0439f8fd50d58b3396368e6436c83acaf531c313c1e067167bacbe 均EXIT0；已验真实长程未机械重复。
+- **整票未完成，本提交发布后明确释放认领。** A1–A6分别验普通单招与所列真实授予，原键盘classic FighterKeyCtrl.jumpQuick() 81–89直接false，不适用快捷跳；原F750空中必杀真实存在，另归182 X，不计此票、不称原没有。原普通空伤已验单次非互击非墙非KO，原W/S+L鬼步与已存在空J/U/L相继取消均验；尚未覆盖 FighterMcCtrler.renderAirAction 976–1061 先J/U/K/必杀再W/S+L的**同callback fresh混合多键**公共引擎精确先后与付费，现公共 stepStockGhost 明确拒fresh混键，不将未实现视为原禁止；后续按各真实状态签名/预算/优先顺序与真实物理多键复验，不能依赖已释放其他票的错误假设。
+- **准确缺件**：EffectCtrl.as 953–962 调主包原 SoundCtrl.I.playSwcSound(snd_ghost_jump)；授权ZIP（65,699,574 bytes，SHA ed421440f20cbe3761758ed301fafb8c6f9c5103484bfb1be8e6a85c6c8f5d14）91个SWF的SymbolClass/ExportAssets全部真实解析，仅 effect.swf #313 XG_ghost_step/#21 snd_ghost_step，无 snd_ghost_jump（扫描日志 5b4cac5475acf14c1e560ffc7fb5938c3e02ebf08f9a0471446dfcc228ace3bf）。原登记主包 main.swf FWS14，69,431,196字节，SHA256 5ddf9410af93872c2b988af81e2580d466cc0f87d5e885198687f129cc00ba3e（BVN-ANALYSIS.md及export-round-opening-audio.py），授权资料/仓库未含原主包或可核验该音频。新认领者须拿匹配主包/独立可核原素材，核绑定/SoundInfo/PCM，并在真实默认上下鬼步各播原主音一次、拒与落地不误播，再验fresh混键矩阵，整票第一项仍未通过。勿用#21或#46替代、不外站下载、不得生成假音。

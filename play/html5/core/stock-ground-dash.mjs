@@ -348,6 +348,9 @@ export function stepToushirouGroundDash(entry,a,b,i,c){
 // clip in the air costs 30, clears jumps, and leaves original air-hit allowance.
 const konanGroundDashReceipts=new WeakMap(),konanBishaGrants=freeze(["normal","up","super"]);
 export const isKonanGroundDashReceipt=(pack,d)=>!!pack&&konanGroundDashReceipts.get(d)===pack;
+export function retireKonanAirDashReceipt(pack,a){
+ return a?.id==="konan"&&a.actorSymbol===561&&a.slot==="p2"&&a.active==="dash"&&a.airDash===true&&isKonanGroundDashReceipt(pack,a.konanDash)&&a.konanDash.frame===a.frame&&konanGroundDashReceipts.delete(a.konanDash);
+}
 export function stepKonanGroundDash(entry,a,b,i,c){
  const art=entry?.dash,p={seat:2,entry:26,cue:27,launch:30,stop:36,idle:40,fallFrom:40,speed:STOCK_WALK_PROFILES.konan.speed,multiplier:3,deferLanding:true},opts={seat:2,cross:true,candidateGround:true,airOnly:false};
  if(!isOriginalArcadeCandidateDash(art,"konan")||art.offset!==null||c.mode!==40||c.stage!==XIANSHI_STAGE||entry.id!=="konan"||a.id!=="konan"||a.actorSymbol!==561||a.slot!=="p2"||!a.alive||!Number.isFinite(a.energy)||a.energy<0)return null;
@@ -356,9 +359,9 @@ export function stepKonanGroundDash(entry,a,b,i,c){
   if(!isKonanGroundDashReceipt(art,a.konanDash)||a.konanDash.frame!==a.frame||a.frame>=p.idle||Boolean(a.airDash)!==Boolean(a.konanDash.air))return null;
   n=stepDash(a,b,i,c,{...opts,airOnly:a.airDash===true},p);
  }else if(a.inAir){
-  // Ordinary L shares the root clip, not either W/S+L ghost step. The
-  // native doDashAir retains the prior facing (unlike doDash on floor).
-  if(a.active!=="move"||a.grounded||c.worldRan===false||a.dashUsed||i.up||i.down||i.skill||i.super||a.move?.actor.frame!==a.frame||a.move.actor.facing!==a.facing||!hasKonanAirDashGrant(a.move))return null;
+  // Native W+L polls the ordinary dash before the ghost. When ghost
+  // admission fails, retain the original ordinary payment and facing.
+  if(a.active!=="move"||a.grounded||c.worldRan===false||a.dashUsed||i.down||i.skill||i.super||a.move?.actor.frame!==a.frame||a.move.actor.facing!==a.facing||!hasKonanAirDashGrant(a.move))return null;
   n=stepDash(a,b,i,c,{...opts,airOnly:true},p);if(!n||!consumeKonanAirDashGrant(a.move))return null;
   from="jump";
  }else{

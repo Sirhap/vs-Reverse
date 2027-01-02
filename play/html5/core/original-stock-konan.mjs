@@ -1,3 +1,4 @@
+import {makeStockShadowAtlas} from "./stock-ground-dash-shadow-paint.mjs";
 import {loadOriginalNarutoGuardPack,isVerifiedOriginalNarutoGuardPack} from "./original-naruto-guard-pack.mjs";
 import {loadOriginalNarutoThrow1Contact,isOriginalNarutoThrow1Contact} from "./original-naruto-throw1.mjs";
 import {loadOriginalStockFireImpact,isOriginalStockFireImpact} from "./original-stock-fire-impact.mjs";
@@ -31,7 +32,7 @@ async function load(group,{signal,firstJ,thirdJ}={}){
  if(signal?.aborted||root.origin!==globalThis.location?.origin||!globalThis.crypto?.subtle||
     !globalThis.createImageBitmap||!globalThis.OfflineAudioContext)return null;
  const dir="stock-konan-"+group+"/",images=new Map(),sounds=new Map();
- const close=()=>{for(const i of images.values())i.close();images.clear();sounds.clear();};
+ const close=()=>{for(const i of images.values())i.close?.();images.clear();sounds.clear();};
  async function bytes(path,mime,hash,max=300000){
   const b=await readWinnerAssetBytes(new URL(dir+path,root),mime,max,{signal});
   if(await winnerDigest(b)!==hash)throw Error("Konan digest");return b;
@@ -99,8 +100,10 @@ async function load(group,{signal,firstJ,thirdJ}={}){
      for(const [,key,sx,sy,dx,dy,alpha] of r.paint){const [cx,cy,w,h,l,t]=a.cells[key];ctx.save();try{ctx.translate(dx,dy);ctx.scale(sx,sy);ctx.globalAlpha*=alpha;ctx.drawImage(image,cx,cy,w,h,l,t,w,h);}finally{ctx.restore();}}
     }finally{ctx.restore();}return true;
    },
-   draw(ctx,f,x,y,d,childTick=0){
-    const r=row(f),image=images.get("actor");if(!r||!image||!valid(x,y,d)||!Number.isSafeInteger(childTick)||childTick<0)return false;
+   draw(ctx,f,x,y,d,childTick=0,shadow=null){
+    if(shadow==="ghost"&&group==="motion"&&owned.has(pack)&&!images.has("ghost"))
+      images.set("ghost",makeStockShadowAtlas(images.get("actor"),[0,0,255],{allowPartialAlpha:true}));
+    const r=row(f),image=images.get(shadow==="ghost"?"ghost":"actor");if(!r||!image||!valid(x,y,d)||!Number.isSafeInteger(childTick)||childTick<0)return false;
     ctx.save();try{
      ctx.translate(x,y);ctx.scale(d,1);ctx.translate(ox/20,oy/20);ctx.scale(oa/65536,od/65536);
      for(const [,id,sx,sy,dx,dy,alpha] of r.paint){
