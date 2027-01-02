@@ -1,6 +1,6 @@
 import {getOriginalKonAudioBuffers} from "./original-kon-audio.mjs";
 import {readOriginalKonEffectFrame} from "./original-kon-effects.mjs";
-import {isKenshinNeutralBisha} from "./stock-kenshin-neutral-bisha.mjs";
+import {isKenshinBisha} from "./stock-kenshin-neutral-bisha.mjs";
 import {isKenshinAirDashReceipt,isKenshinFloorDashReceipt} from "./stock-ground-dash.mjs";
 import {createStockHitEffectTrack} from "./stock-hit-effect-track.mjs";
 import {createLocalRoundAudio} from "./local-round-audio.mjs";
@@ -18,10 +18,10 @@ export function createKenshinAirMedia(entry,{getSfxGain,magicAudio}={}){
  if(!isOriginalKenshinAir(entry?.kenshinAir))return null;
  const {kenshinFire:fire,kenshinLaunch:launch}=entry;
  if(!isOriginalStockFireImpact(fire)||!isOriginalLaunchImpactMedia(launch))return null;
- const bisha=entry.kenshinBisha,bsCues=bisha?.sounds(542)??[],bs8=getOriginalKonAudioBuffers(entry.kenshinBishaAudio)?.[8];
+ const bisha=entry.kenshinBisha,upperBisha=entry.kenshinUpperBisha,bsCues=bisha?.sounds(542)??[],bs8=getOriginalKonAudioBuffers(entry.kenshinBishaAudio)?.[8];
  const track=createStockHitEffectTrack(e=>e.source===842?readOriginalKonEffectFrame(entry.kenshinBishaFx,"flash",e.age):e.source===386?entry.dash.dust(e.age):e.source===365?entry.kenshinAirDashClip.read(e.age):e.source===825?fire.read(825,Math.max(0,e.age-1)):
   launch.floor.readFloor(e.source===543?"normal-floor":"low-floor",e.age));
- const bsAudio=bsCues.length===2&&bs8?createLocalRoundAudio({8:bs8,147:bsCues[0],184:bsCues[1]},[8,147,184],{getSfxGain}):null;
+ const bsAudio=bsCues.length===2&&bs8?createLocalRoundAudio({8:bs8,147:bsCues[0],184:bsCues[1],...(upperBisha?{434:upperBisha.sound(642),443:upperBisha.sound(645)}:{})},upperBisha?[8,147,184,434,443]:[8,147,184],{getSfxGain}):null;
  const sound=createLocalRoundAudio({18:entry.dash.audio,15:fire.voice,16:launch.floor.audio[16],22:launch.floor.audio[22],23:launch.fly.audio[2]},[15,16,18,22,23],{getSfxGain});
  const guard=isOriginalKenshinGuardMedia(entry.kenshinGuard)?entry.kenshinGuard:null;
  const guardTrack=guard?createStockHitEffectTrack(e=>{
@@ -68,11 +68,12 @@ export function createKenshinAirMedia(entry,{getSfxGain,magicAudio}={}){
    upperShadow?.advance(animation,previousActor);upperShadow?.observe(previousActor,battle.p2);
    const bs=battle.p2.kenshinBisha;
    bsShadow?.advance(animation,previousActor);bsShadow?.observe(previousActor,battle.p2);
-   if(bs&&isKenshinNeutralBisha(bisha,bs)&&bs!==previousBisha){
+   if(bs&&isKenshinBisha(entry,bs)&&bs!==previousBisha){
     if(bs.cutInStart){track.mark({source:842,x:battle.p2.x,y:battle.p2.y-50,age:0,add:true});bsAudio?.play(8);track.cue(8);}
     if(bs.soundFrame===542){bsAudio?.play(147);bsAudio?.play(184);track.cue(147);track.cue(184);}
+    if(bs.group==="upper"&&[642,645].includes(bs.soundFrame)){const id=bs.soundFrame===642?434:443;bsAudio?.play(id);track.cue(id);}
     if(bs.dashCue){track.mark({source:386,x:battle.p2.x,y:battle.p2.y,facing:battle.p2.facing,age:0});sound.play(18);track.cue(18);}
-    if(bs.shine){flash(1085664,16);flash(0xffffff,30);}
+    if(bs.shine){if(bs.group==="upper"){flash(0xffffff,30);flash(7360752,16);}else{flash(1085664,16);flash(0xffffff,30);}}
    }
    previousBisha=bs;
    const upper=battle.p2.kenshinUpU;

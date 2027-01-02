@@ -7,7 +7,7 @@ try{
   const R=await import("./original-arcade-second-stage.mjs"),H=await import("./stock-training-candidate-lane.mjs"),A=await import("./local-duel-actors.mjs"),S=await import("./xianshi-stage.mjs"),T=await import("./stock-kenshin-neutral-bisha.mjs"),M=await import("./stock-kenshin-air-media.mjs");
   const e=await R.loadOriginalArcadeSecondFighter({id:"kenshin",seat:2,training:true}),h=H.createTrainingCandidateHooks(e),pack=e.kenshinBisha,stage=S.XIANSHI_STAGE,camera={zoom:1,targetRect:{x:0,y:0,width:1000,height:600}};
   const mk=(id,slot,x,f,qi=100)=>({...A.createLocalStockActor(id,{slot,x,y:570,facing:f}),actorSymbol:id==="kenshin"?618:642,energy:100,energyMax:100,qi});
-  const rows=[];for(const d of [-1,1])for(const [gap,kind,qi] of [[20,"close",100],[100,"near",100],[100,"canonical",100],[220,"mid",100],[430,"far",100],[100,"low",99],[100,"guard",100],[100,"walk",100],[100,"up",300],[100,"down",300]]){
+  const rows=[];for(const d of [-1,1])for(const [gap,kind,qi] of [[20,"close",100],[100,"near",100],[100,"canonical",100],[220,"mid",100],[430,"far",100],[100,"low",99],[100,"guard",100],[100,"walk",100],[100,"down",300]]){
    const shadowMedia=kind==="far"?M.createKenshinAirMedia(e,{getSfxGain:()=>0}):null,shadowCanvas=document.createElement("canvas");shadowCanvas.width=1000;shadowCanvas.height=600;const shadowCtx=shadowCanvas.getContext("2d");let shadowSeen=0;
    let a=mk("kenshin","p2",500,d,qi);if(kind==="canonical")delete a.actorSymbol;let b=mk("ichigo","p1",500+d*gap,-d),freeze=0,tick=0,frames=[],contacts=[],cues=[],early=null,landing=null,teleport=null,black=[],admit=null,slow=0,slowCue=null,inputs=[];
    for(let outer=1;outer<850;outer++){
@@ -57,6 +57,7 @@ try{
   if(["low","up","down"].includes(row.kind)){assert.equal(row.admit.active,"move");assert.equal(row.admit.qi,row.qi);assert(!row.contacts.length&&!row.black);continue;}
   assert.equal(row.admit.frame,520);assert.equal(row.admit.qi,0);assert(row.held&&row.black===36);assert.deepEqual(row.cues,[542]);
   if(row.kind==="far"){assert.deepEqual(row.landing,[601,24*row.d,2.4]);assert(!row.early&&!row.teleport&&!row.contacts.length);assert.equal(row.end[3],1000);assert(row.shadowSeen>0);}
+  else if(row.kind==="guard"){assert(row.early&&row.teleport&&row.slowCue);assert.deepEqual(row.contacts.map(z=>[z[0],z[1],z[2],z[3],z[4],z[7]]),[...Array.from({length:8},(_,i)=>["bs",558+i*5,1,"block",3,3]),["bs1",598,6,"break",9,30]]);assert.equal(row.end[3],967);}
   else{assert(row.early&&row.early[1]===555&&row.early[4]===0);assert.equal(row.teleport[0]-row.teleport[1],100*row.d);assert.deepEqual(row.teleport.slice(2),[row.d,5*row.d,.2]);assert.equal(row.slowCue[0],556);assert.deepEqual(row.contacts.map(z=>[z[0],z[1],z[2],z[4],z[6]||0,z[7]]),[...Array.from({length:8},(_,i)=>["bs",558+i*5,1,60,0,3]),["bs1",598,6,60,-11,24]]);assert.equal(row.end[3],460);}
   assert.equal(row.end[1],0);
  }

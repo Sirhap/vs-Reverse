@@ -28,7 +28,7 @@ export function createSasukeJ3Media(entry,{getSfxGain}={}){
 }
 export function createKenshinJ3Media(entry,{getSfxGain}={}){
  if(!isOriginalKenshinChain(entry?.kenshinChain)||!isOriginalTentenType6(entry?.kenshinType6)||!isOriginalIchigoHurtVoice(entry?.kenshinHurtVoice))return null;
- const heavy=createHeavyMedia(entry.kenshinType6,entry.kenshinHurtVoice.audio,["k3","kj21","zh3","sh12","sh22","bs1"],{getSfxGain,catchFx:entry.kenshinCatchFx});
+ const heavy=createHeavyMedia(entry.kenshinType6,entry.kenshinHurtVoice.audio,["k3","kj21","zh3","sh12","sh22","bs1","sbs"],{getSfxGain,catchFx:entry.kenshinCatchFx,flyVoiceOwned:true});
  return Object.freeze({...heavy,step(animation,contacts){heavy.step(animation,contacts.filter(c=>c.kind==="hit"));}});
 }
 export function createKonanJ3Media(entry,{getSfxGain,magicAudio}={}){
@@ -121,7 +121,7 @@ export function createZeroJ3Media(entry,{getSfxGain}={}){
  witness:()=>({...heavy.witness(),directionEffects:effect.witness(),directionShine:shine}),dispose(){heavy.dispose();sound.destroy();}});
 
 }
-function createHeavyMedia(impact,voice,strike,{getSfxGain,catchFx,superFinish=false}){
+function createHeavyMedia(impact,voice,strike,{getSfxGain,catchFx,superFinish=false,flyVoiceOwned=false}){
  const track=createStockHitEffectTrack(e=>e.source===397?catchFx.read(e.age):impact.readImpact(e.age));
  const sound=createLocalRoundAudio({...voice,29:impact.voice,...(catchFx?{25:catchFx.audio}:{})},[2,3,29,...(catchFx?[25]:[])],{getSfxGain});
  let voiceDecision=null;
@@ -137,7 +137,8 @@ function createHeavyMedia(impact,voice,strike,{getSfxGain,catchFx,superFinish=fa
   for(const hit of contacts)if(catchFx&&hit.attacker==="p2"&&(hit.id==="sh1"||hit.id==="sh2")&&hit.hitType===11){
    track.mark({source:397,...hit.hitCenter,age:0});sound.play(25);track.cue(25);
   }else if(hit.attacker==="p2"&&((Array.isArray(strike)?strike.includes(hit.id):hit.id===strike)||catchFx&&hit.id==="sh12"||superFinish&&hit.id==="cbs3")&&hit.hitType===6){
-   playHurtVoice();
+   // Source doHurt only rolls ordinary heavy voice for hurtType0; Kenshin hurtType1 already has its signed fly voice in the follow-up owner.
+   if(!flyVoiceOwned||hit.hitVO?.hurtType!==1)playHurtVoice();
    track.mark({source:507,...hit.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});
    sound.play(29);track.cue(29);track.flash();track.startShake(6,400);
   }

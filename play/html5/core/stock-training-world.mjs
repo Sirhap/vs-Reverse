@@ -1,3 +1,4 @@
+import {sampleStockThrowButton} from "./stock-throw-input.mjs";
 import {isOriginalKenshinNeutralBisha} from "./original-stock-kenshin.mjs";
 import {isKenshinNeutralBisha} from "./stock-kenshin-neutral-bisha.mjs";
 import {stepKenshinAirGhost} from "./stock-kenshin-air.mjs";
@@ -321,13 +322,15 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
     (prior.narutoAirJump&&!isVerifiedOriginalStockAirJumpFx(owner.narutoJumpPack)))))
     throw new TypeError("Expected latest live Mode40 world owner");
   if(!Array.isArray(inputs))throw new TypeError("Expected two ordered human input seats");
-  const before=owner.raw;
+  let before=owner.raw;
   const hudBefore=stats(before);
   const manuallyPaused=paused===true;
   const sampled=inputs.slice(0,2).map(sample=>{
     const fields=["left","right","up","down","jump","attack","assist","dash","skill",...((ichigoBishaPack||isOriginalKenshinNeutralBisha(trainingCandidate(owner.resources)?.kenshinBisha)||trainingCandidate(owner.resources)?.byakuyaAirBisha||trainingCandidate(owner.resources)?.zyGroundBisha||trainingCandidate(owner.resources)?.renjiBisha||trainingCandidate(owner.resources)?.chadNeutralBisha||trainingCandidate(owner.resources)?.kenpachiNeutralBisha||trainingCandidate(owner.resources)?.uryuuGroundBisha||trainingCandidate(owner.resources)?.ulquiorraNeutralBisha||trainingCandidate(owner.resources)?.zeroUpperBisha||trainingCandidate(owner.resources)?.neixuBisha||trainingCandidate(owner.resources)?.bisha||trainingCandidate(owner.resources)?.xzAirBisha||trainingCandidate(owner.resources)?.xzGroundBisha||trainingCandidate(owner.resources)?.xzUpperBisha||trainingCandidate(owner.resources)?.xzSuperBisha||trainingCandidate(owner.resources)?.didalaBisha||trainingCandidate(owner.resources)?.karinNeutralBisha||trainingCandidate(owner.resources)?.ikkakuGroundBisha||trainingCandidate(owner.resources)?.yinBisha||isOriginalToushirouNeutralBisha(trainingCandidate(owner.resources)?.toushirouBisha))?["super"]:[])];
     return freeze(Object.fromEntries(fields.map(key=>[key,sample?.[key]===true])));
   });
+  // Source mode2 listenKeys clocks superSkill on every main wall even when another fighter is frozen. Only the signed Kenshin owner receives this input receipt.
+  if(isOriginalKenshinNeutralBisha(trainingCandidate(owner.resources)?.kenshinBisha))before={...before,p2:{...before.p2,kenshinBishaButton:sampleStockThrowButton(before.p2.kenshinBishaButton,sampled[1]?.super,{wall:before.outerTick+1})}};
   // The existing duel clock is mutable and private. Each state can spend it
   // once so a stale snapshot cannot rewind the 60/30 divider.
   usedStates.add(prior);

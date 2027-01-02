@@ -1,3 +1,4 @@
+import {sampleKenshinBisha} from "./stock-kenshin-neutral-bisha.mjs";
 import {sampleKenshinUpU} from "./stock-kenshin-up-u.mjs";
 import {isOriginalKenshinUpJ,isOriginalKenshinGuardMedia} from "./original-stock-kenshin.mjs";
 import {sampleKenshinAir} from "./stock-kenshin-air.mjs";
@@ -40,6 +41,7 @@ function ownsKenshinGuardSample(e,s,a,b){
  let hit;
  if(a.active==="kenshin-air")hit=sampleKenshinAir(e.kenshinAir,a,body);
  else if(a.active==="kenshin-up-u")hit=sampleKenshinUpU(e,a,body);
+ else if(a.active==="kenshin-bisha")hit=sampleKenshinBisha(e,a,b,body,{animation:true});
  else if(a.active==="candidate-j"&&a.candidateJ?.frame===a.frame){
   const pack=a.actionLabel==="招2"?e.kenshinDownU:a.actionLabel==="招1"?e.kenshinGroundU:a.actionLabel==="砍技2"?e.kenshinUpJ:["砍技1","砍技12"].includes(a.actionLabel)?e.kenshinDownJ:a.actionLabel==="砍1"?e.firstJ:e.kenshinChain;
   const vo=readKenshinFirstJHitVO(pack,a.candidateJ),m=pack?.attackArea(a.frame,a.x,a.y,a.facing);
